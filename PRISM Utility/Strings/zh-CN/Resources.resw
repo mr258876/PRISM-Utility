@@ -1084,7 +1084,7 @@
     <value>高级自动对焦设置</value>
   </data>
   <data name="ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>展开后编辑自动对焦预设、自定义算法输入和边界。</value>
+    <value>调整搜索范围、步长和迭代次数。</value>
   </data>
   <data name="ScanDebug_AutofocusNote.Text" xml:space="preserve">
     <value>自动对焦使用已保存的电机映射；自定义预设可调整搜索边界。</value>
@@ -1830,7 +1830,7 @@
   <data name="ScanDebug_FocusRoiEditorHelpText.Text" xml:space="preserve">
     <value>设置自动对焦使用的整体、左侧和右侧范围。</value>
   </data>
-  <data name="ScanDebug_FocusRoiTargetComboBox.Header" xml:space="preserve">
+  <data name="ScanDebug_FocusRoiTargetComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>对焦范围</value>
   </data>
   <data name="ScanDebug_ImageReferenceRoiEditorTitle.Text" xml:space="preserve">
@@ -1861,13 +1861,13 @@
     <value>黑值 (ADU)</value>
   </data>
   <data name="ScanDebug_UseSampleAsManualBlackLevelButton.Content" xml:space="preserve">
-    <value>使用采样填入黑值</value>
+    <value>填入黑值</value>
   </data>
   <data name="ScanDebug_ManualWhiteLevelTextBox.Header" xml:space="preserve">
     <value>白值 (ADU)</value>
   </data>
   <data name="ScanDebug_UseSampleAsManualWhiteLevelButton.Content" xml:space="preserve">
-    <value>使用采样填入白值</value>
+    <value>填入白值</value>
   </data>
   <data name="ScanDebug_ManualReferenceSourceLabel.Text" xml:space="preserve">
     <value>输入来源</value>
@@ -4008,10 +4008,10 @@
     <value>关</value>
   </data>
   <data name="ScanDebug_SaveColumnBlackLevelButton.Content" xml:space="preserve">
-    <value>保存黑电平到通道预设</value>
+    <value>保存黑值到预设</value>
   </data>
   <data name="ScanDebug_SaveColumnWhiteLevelButton.Content" xml:space="preserve">
-    <value>保存白电平到通道预设</value>
+    <value>保存白值到预设</value>
   </data>
   <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.Header" xml:space="preserve">
     <value>预览使用已保存白电平</value>
@@ -4501,10 +4501,10 @@
   <data name="ScanDebug_WorkbenchInspectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>显示或收起已有 ROI 和列采样状态。再次按下可收起。</value></data>
   <data name="ScanDebug_WorkbenchInspectionTitle.Text" xml:space="preserve"><value>信号检查</value></data>
   <data name="ScanDebug_WorkbenchInspectionSource.Text" xml:space="preserve"><value>仅显示已有设备、ROI 和列采样状态。不可用表示尚未测量，不代表零。</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>采集数据来源</value></data>
-  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>设备状态依据</value></data>
+  <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>采集来源</value></data>
+  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>设备</value></data>
   <data name="ScanDebug_WorkbenchInspectionCaptureComparisonLabel.Text" xml:space="preserve"><value>采集 / 设备 / 草稿对比</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>当前算法范围草稿</value></data>
+  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>黑白场 ROI</value></data>
   <data name="ScanDebug_WorkbenchInspectionColumnTitle.Text" xml:space="preserve"><value>列采样</value></data>
   <data name="ScanDebug_WorkbenchInspectionEditButton.Content" xml:space="preserve"><value>编辑黑白场 ROI</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>审查状态</value></data>
@@ -4916,8 +4916,8 @@
   <data name="ScanDebug_RoiRecoveryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>范围恢复选项与说明</value></data>
   <data name="ScanDebug_RoiRecoveryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>恢复默认范围、放弃未应用修改，或查看范围用途。</value></data>
   <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>使用当前预设开始自动对焦</value></data>
-  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>按当前预设开始自动对焦；可在“搜索参数”中调整预设。</value></data>
-  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>按当前预设开始自动对焦；可在“搜索参数”中调整。</value></data>
+  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>按所选预设开始自动对焦。</value></data>
+  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>按所选预设开始自动对焦。</value></data>
   <data name="ScanDebug_QuickFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>切换为快速预设并开始自动对焦。</value></data>
   <data name="ScanDebug_FineFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>切换为精细预设并开始自动对焦。</value></data>
   <data name="ScanDebug_ProfileStateDraftSaved" xml:space="preserve"><value>草稿已保存</value></data>
@@ -5290,4 +5290,12 @@
   </data>
   <data name="Scan_ConfigurationDetailsExpander.Header" xml:space="preserve"><value>已加载的配置详情</value></data>
   <data name="ScanDebug_Runtime_MotorMovePreview" xml:space="preserve"><value>预计 {1}&#160;mm · {2} 步 · {3}&#160;s&#10;逻辑方向：{4}</value></data>
+  <data name="ScanDebug_AcquisitionOrderLabel.Text" xml:space="preserve"><value>顺序</value></data>
+  <data name="ScanDebug_FocusRangeHeader.Text" xml:space="preserve"><value>对焦范围</value></data>
+  <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>当前轴设置</value></data>
+  <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>启用</value></data>
+  <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>禁用</value></data>
+  <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>应用设备配置并刷新</value></data>
+  <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>来源与设备详情</value></data>
+  <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>对焦范围</value></data>
 </root>

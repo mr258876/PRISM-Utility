@@ -260,12 +260,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         ChannelCalibrationTaskStack.Children.Insert(
             ChannelCalibrationTaskStack.Children.IndexOf(ChannelCalibrationDetailsGrid), ChannelCalibrationIlluminationCard);
 
-        ChannelCalibrationActionsStack.Children.Remove(ColumnSampleGroupTitle);
-        ColumnSampleUseStack.Children.Insert(
-            ColumnSampleUseStack.Children.IndexOf(UseSampleAsManualBlackLevelButton), ColumnSampleGroupTitle);
         ChannelCalibrationActionsStack.Children.Remove(ImageReferenceRoiEditorCard);
         ColumnSampleUseStack.Children.Insert(
-            ColumnSampleUseStack.Children.IndexOf(UseSampleAsManualBlackLevelButton), ImageReferenceRoiEditorCard);
+            0, ImageReferenceRoiEditorCard);
         ChannelCalibrationActionsStack.Children.Remove(ColumnSampleSaveActions);
         ColumnSampleUseStack.Children.Insert(
             ColumnSampleUseStack.Children.IndexOf(ClearManualReferenceLevelsButton), ColumnSampleSaveActions);
@@ -286,9 +283,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         Motor1DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 0);
         Motor2DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 1);
         Motor3DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 2);
-        Motor1SettingsExpander.Visibility = Motor1DetailsExpander.Visibility;
-        Motor2SettingsExpander.Visibility = Motor2DetailsExpander.Visibility;
-        Motor3SettingsExpander.Visibility = Motor3DetailsExpander.Visibility;
+        Motor1SettingsMenu.Visibility = Motor1DetailsExpander.Visibility;
+        Motor2SettingsMenu.Visibility = Motor2DetailsExpander.Visibility;
+        Motor3SettingsMenu.Visibility = Motor3DetailsExpander.Visibility;
         Motor1StatusTextBlock.Visibility = Motor1DetailsExpander.Visibility;
         Motor2StatusTextBlock.Visibility = Motor2DetailsExpander.Visibility;
         Motor3StatusTextBlock.Visibility = Motor3DetailsExpander.Visibility;
@@ -1894,7 +1891,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isNarrowPreviewOpen = false;
         _inspectionOpenOverride = false;
         _isAcquisitionTransportIssueOpen = sectionIndex == 1 && request.EditorTarget is
-            ScanFilmProfileIssueEditorTarget.ScanMotor or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine;
+            ScanFilmProfileIssueEditorTarget.ScanMotor or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine
+                or ScanFilmProfileIssueEditorTarget.TransportStrategy;
         _isAuxiliaryPanelOpen = sectionIndex is 0 or 4;
         if (sectionIndex == 2 && request.EditorTarget is
             ScanFilmProfileIssueEditorTarget.ChannelStatus or ScanFilmProfileIssueEditorTarget.ChannelParameters)
@@ -1904,7 +1902,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine))
             AcquisitionTransportDetailsExpander.IsExpanded = true;
         if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.TransportStrategy)
-            AcquisitionTransportStrategyExpander.IsExpanded = true;
+            AcquisitionTransportDetailsExpander.IsExpanded = true;
         if (sectionIndex == 2)
         {
             if (request.EditorTarget is ScanFilmProfileIssueEditorTarget.ChannelStatus

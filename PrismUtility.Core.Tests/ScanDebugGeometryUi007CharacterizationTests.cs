@@ -352,7 +352,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     public void Ui007_RoiLayout_SourceOnly_EditorsWrapActionsAndKeepTechnicalPathsSecondary()
     {
         var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
-        var adc = ExtractNamedRegion(xaml, "AdcRoiEditorCard", "ColumnSampleGroupTitle");
+        var adc = ExtractNamedRegion(xaml, "AdcRoiEditorCard", "ImageReferenceRoiEditorCard");
         var reference = ExtractNamedRegion(xaml, "ImageReferenceRoiEditorCard", "ChannelCalibrationIlluminationCard");
         var focus = ExtractNamedRegion(xaml, "FocusRoiEditorCard", "ScanDebug_AdvancedAutofocusExpander");
         var referenceColumnSampleTextBoxIndex = reference.IndexOf("ReferenceColumnSampleStartTextBox", StringComparison.Ordinal);
@@ -382,13 +382,14 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         Assert.Contains("HorizontalContentAlignment=\"Stretch\"", reference, StringComparison.Ordinal);
         Assert.Contains("ContentTemplate=\"{StaticResource ScanDebugWrappingButtonContentTemplate}\"", reference, StringComparison.Ordinal);
         Assert.Contains("HeaderTemplate=\"{StaticResource ScanDebugWrappingToggleHeaderTemplate}\"", reference, StringComparison.Ordinal);
-        Assert.Equal(3, CountOccurrences(referenceColumnSampleOwningGrid, "<RowDefinition Height=\"Auto\"/>"));
+        Assert.Equal(2, CountOccurrences(referenceColumnSampleOwningGrid, "<RowDefinition Height=\"Auto\"/>"));
         Assert.Contains("ReferenceColumnSampleStartTextBox", referenceColumnSampleOwningGrid, StringComparison.Ordinal);
         Assert.Contains("Grid.Row=\"0\"", ExtractNamedRegion(referenceColumnSampleOwningGrid, "ReferenceColumnSampleStartTextBox", "ReferenceColumnSampleEndTextBox"), StringComparison.Ordinal);
         Assert.Contains("<ToggleSwitch Grid.Row=\"1\"", referenceColumnSampleOwningGrid, StringComparison.Ordinal);
-        Assert.Contains("<TextBlock Grid.Row=\"2\"", referenceColumnSampleOwningGrid, StringComparison.Ordinal);
-        Assert.Contains("Grid.ColumnSpan=\"2\"", ExtractNamedRegion(reference, "ScanDebug_ColumnSampleEditToggleSwitch", "ScanDebug_ImageReferenceRoiEditorScopeText"), StringComparison.Ordinal);
-        Assert.Contains("<TextBlock Grid.Row=\"2\"", ExtractNamedRegion(reference, "ScanDebug_ColumnSampleEditToggleSwitch", "ColumnSampleStatusText"), StringComparison.Ordinal);
+        var editToggle = Assert.Single(XDocument.Parse(xaml).Descendants(), element =>
+            (string?)element.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")) == "ScanDebug_ColumnSampleEditToggleSwitch");
+        Assert.Equal("2", (string?)editToggle.Attribute("Grid.ColumnSpan"));
+        Assert.DoesNotContain("ScanDebug_ImageReferenceRoiEditorScopeText", reference, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -428,7 +429,10 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         foreach (var (editor, owner) in new[] { (adc, "Adc"), (focus, "Focus") })
         {
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Selected{owner}RoiSelection, Mode=TwoWay}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}\"", editor, StringComparison.Ordinal);
+            var summaryOwner = owner == "Focus"
+                ? Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "FocusRoiDetailsExpander").ToString()
+                : editor;
+            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}\"", summaryOwner, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", editor, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", editor, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiInputStatusText, Mode=OneWay}}\"", editor, StringComparison.Ordinal);

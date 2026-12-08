@@ -99,9 +99,9 @@ public sealed class FilmProfileSourceContractTests
         "Motor1DetailsExpander",
         "Motor2DetailsExpander",
         "Motor3DetailsExpander",
-        "Motor1SettingsExpander",
-        "Motor2SettingsExpander",
-        "Motor3SettingsExpander",
+        "Motor1SettingsMenu",
+        "Motor2SettingsMenu",
+        "Motor3SettingsMenu",
         "Motor1MoveValueTextBox",
         "Motor1MoveUnitComboBox",
         "Motor1SpeedValueTextBox",
@@ -178,7 +178,6 @@ public sealed class FilmProfileSourceContractTests
         "ChannelCalibrationActionsCard",
         "ChannelCalibrationActionsStack",
         "ChannelCalibrationIlluminationCard",
-        "ColumnSampleGroupTitle",
         "ColumnSampleUseStack",
         "ColumnSampleSaveActions",
         "UseSampleAsManualBlackLevelButton",
@@ -242,9 +241,7 @@ public sealed class FilmProfileSourceContractTests
         "ReturnToWorkbenchTaskButton",
         "BasicInfoSection",
         "AcquisitionPlanSection",
-        "AcquisitionPlanDetailsExpander",
         "AcquisitionTransportDetailsExpander",
-        "AcquisitionTransportStrategyExpander",
         "ChannelCalibrationSection",
         "LiveCalibrationSection",
         "DeviceSettingsSection",
@@ -302,6 +299,7 @@ public sealed class FilmProfileSourceContractTests
         "InspectionToggleButton",
         "InspectionCloseButton",
         "InspectionEvidenceContent",
+        "InspectionDetailsButton",
         "WorkbenchInspectionSeparatorColumn",
         "WorkbenchInspectionColumn",
         "WorkbenchInspectionRail",
@@ -353,8 +351,6 @@ public sealed class FilmProfileSourceContractTests
             ["ToggleObservationBaselineCommand"] = 1,
             ["ClearObservationBaselineCommand"] = 1,
             ["UseObservationRangeForCalibrationCommand"] = 1,
-            ["QuickFocusCommand"] = 1,
-            ["FineFocusCommand"] = 1,
             ["StopAllFocusCommand"] = 1,
             ["StopAllMotorsCommand"] = 1,
             ["RefreshIlluminationCommand"] = 1,
@@ -504,8 +500,6 @@ public sealed class FilmProfileSourceContractTests
 
     private static readonly string[] Todo10OperatorAcquisitionBindings =
     [
-        "x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle\"",
-        "x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription\"",
         "x:Uid=\"ScanDebug_RowsComboBox\"",
         "IsEnabled=\"{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}\"",
         "IsEditable=\"True\"",
@@ -541,7 +535,7 @@ public sealed class FilmProfileSourceContractTests
         "IsEnabled=\"{Binding IsSelectionEditable}\"",
         "Text=\"{Binding ChannelLedBindingText}\"",
         "Text=\"{Binding CalibrationStatusText}\"",
-        "x:Uid=\"ScanDebug_AcquisitionChannelOrderTitle\"",
+        "x:Uid=\"ScanDebug_AcquisitionOrderLabel\"",
         "Text=\"{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}\""
     ];
 
@@ -556,13 +550,9 @@ public sealed class FilmProfileSourceContractTests
 
     private static readonly string[] Todo21TransportStrategyBindings =
     [
-        "AutomationProperties.AutomationId=\"AcquisitionTransportStrategyCard\"",
-        "x:Uid=\"ScanDebug_AcquisitionTransportStrategyTitle\"",
-        "x:Uid=\"ScanDebug_AcquisitionTransportStrategyHelpText\"",
         "x:Uid=\"Scan_AlternateDirectionToggleSwitch\"",
         "IsEnabled=\"{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}\"",
         "IsOn=\"{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}\"",
-        "x:Uid=\"ScanDebug_AcquisitionTransportStrategySafetyText\""
     ];
 
     private static readonly string[] Todo21CaptureModeBindings =
@@ -738,7 +728,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Text=\"{x:Bind ViewModel.CurrentProfileNameText, Mode=OneWay}\"", header, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.ProfileSaveStateText, Mode=OneWay}\"", header, StringComparison.Ordinal);
         var inspection = xaml[xaml.IndexOf("x:Name=\"WorkbenchInspectionRail\"", StringComparison.Ordinal)..];
-        Assert.Contains("Text=\"{x:Bind ViewModel.FilmProfileDeviceStatusText, Mode=OneWay}\"", inspection, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.FilmProfileDeviceStatusText, Mode=OneWay}\"", inspection, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.DeviceEvidenceText, Mode=OneWay}\"", inspection, StringComparison.Ordinal);
         var feedback = GetNamedElement(xaml, "FilmProfileOperationInfoBar").ToString();
         Assert.DoesNotContain("x:Name=\"FilmProfileOperationInfoBar\"", header, StringComparison.Ordinal);
@@ -1602,7 +1592,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain(acquisition.Descendants(), element =>
             ((string?)element.Attribute("SelectedItem"))?.Contains("SelectedScanMotor", StringComparison.Ordinal) == true);
         Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), acquisition.Descendants());
-        Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), Named("AcquisitionTransportStrategyExpander").Descendants());
+        Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), Named("AcquisitionTransportDetailsExpander").Descendants());
         Assert.Contains(Named("CalibrationChannelStatusListView"), Named("ChannelCalibrationDetailsExpander").Descendants());
         Assert.Equal("None", (string?)Named("CalibrationChannelStatusListView").Attribute("SelectionMode"));
         Assert.Contains(Named("AdcRoiEditorCard"), Named("AdcRoiDetailsExpander").Descendants());
@@ -1627,7 +1617,7 @@ public sealed class FilmProfileSourceContractTests
                 Assert.Contains(textBox, card.Descendants());
                 Assert.Equal($"{{x:Bind ViewModel.{owner}Roi{input}Input, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}", (string?)textBox.Attribute("Text"));
             }
-            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}");
+            Assert.Single((owner == "Focus" ? Named("FocusRoiDetailsExpander") : card).Descendants(), element => (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}");
             Assert.Single(card.Descendants(), element => (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{owner}RoiInputStatusText, Mode=OneWay}}");
             var issues = Assert.Single(card.Descendants(), element => (string?)element.Attribute("ItemsSource") == $"{{x:Bind ViewModel.{owner}RoiValidationIssueDisplays, Mode=OneWay}}");
             Assert.Single(issues.Descendants(), element => (string?)element.Attribute("Command") == "{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}");
@@ -1655,7 +1645,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelStatus => ExposureMicrosecondsTextBox", code, StringComparison.Ordinal);
         Assert.Contains("FocusRoiDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
         Assert.Contains("AdcRoiDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
-        Assert.Contains("AcquisitionTransportStrategyExpander.IsExpanded = true;", code, StringComparison.Ordinal);
+        Assert.Contains("AcquisitionTransportDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
 
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var sampling = ExtractNamedRegion(xaml, "AcquisitionPlanSection", "ChannelCalibrationSection");
@@ -1719,10 +1709,11 @@ public sealed class FilmProfileSourceContractTests
             Assert.Contains($"TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.{command}", ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(viewModel, method), StringComparison.Ordinal);
         foreach (var motor in Enumerable.Range(1, 3))
         {
-            var settings = Assert.Single(motion.Descendants(), element => element.Name.LocalName == "Expander"
-                && (string?)element.Attribute(x + "Uid") == "ScanDebug_MotorSettingsExpander"
-                && element.Descendants().Any(child => (string?)child.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}ApplyConfigButton"));
-            Assert.Contains(settings.Descendants(), element => (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}EnableButton");
+            var settings = Assert.Single(motion.Descendants(), element => element.Name.LocalName == "DropDownButton"
+                && (string?)element.Attribute(x + "Uid") == "ScanDebug_MotorSettingsMenu"
+                && element.Descendants().Any(child => (string?)child.Attribute("Command") == "{x:Bind ViewModel.ApplyMotorConfigCommand}"
+                    && (string?)child.Attribute("CommandParameter") == motor.ToString()));
+            Assert.Contains(settings.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.EnableMotorCommand}");
             Assert.DoesNotContain(settings.Descendants(), element => (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}StopButton");
             Assert.Contains(motion.Descendants(), element => (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}StopButton");
         }
@@ -1782,10 +1773,10 @@ public sealed class FilmProfileSourceContractTests
             Assert.Same(actionGrid, move.Parent);
             Assert.Same(actionGrid, stop.Parent);
             Assert.Equal($"Motor{motor}StopButton", (string?)stop.Attribute("AutomationProperties.AutomationId"));
-            var settings = Named($"Motor{motor}SettingsExpander");
-            Assert.Equal("Expander", settings.Name.LocalName);
+            var settings = Named($"Motor{motor}SettingsMenu");
+            Assert.Equal("DropDownButton", settings.Name.LocalName);
             Assert.Same(motion, settings.Parent);
-            Assert.Equal("ScanDebug_MotorSettingsExpander", (string?)settings.Attribute(x + "Uid"));
+            Assert.Equal("ScanDebug_MotorSettingsMenu", (string?)settings.Attribute(x + "Uid"));
             Assert.Equal(motor == 1 ? null : "Collapsed", (string?)settings.Attribute("Visibility"));
 
             Assert.Equal("ScanDebug_MotorMoveDirectionComboBox", (string?)direction.Attribute(x + "Uid"));
@@ -1803,8 +1794,15 @@ public sealed class FilmProfileSourceContractTests
             Assert.Equal("{x:Bind ViewModel.MoveMotorCommand}", (string?)move.Attribute("Command"));
             Assert.Equal(motor.ToString(), (string?)move.Attribute("CommandParameter"));
             Assert.Equal(motor == 1 ? null : "Collapsed", (string?)move.Attribute("Visibility"));
-            Assert.Equal("False", (string?)settings.Attribute("IsExpanded"));
-            Assert.Equal(motor - 1, motionChildren.IndexOf(settings) - motionChildren.IndexOf(Named("Motor1SettingsExpander")));
+            Assert.Single(settings.Descendants(), element => element.Name.LocalName == "MenuFlyout");
+            foreach (var command in new[] { "EnableMotorCommand", "DisableMotorCommand", "ApplyMotorConfigCommand" })
+            {
+                var action = Assert.Single(settings.Descendants(), element =>
+                    (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+                Assert.Equal("MenuFlyoutItem", action.Name.LocalName);
+                Assert.Equal(motor.ToString(), (string?)action.Attribute("CommandParameter"));
+            }
+            Assert.Equal(motor - 1, motionChildren.IndexOf(settings) - motionChildren.IndexOf(Named("Motor1SettingsMenu")));
             Assert.True(motionChildren.IndexOf(settings) < motionChildren.IndexOf(effectiveSummary));
             Assert.Single(selector.Elements(), element =>
                 (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}AxisComboBoxItem");
@@ -1823,20 +1821,20 @@ public sealed class FilmProfileSourceContractTests
             Assert.True(motionChildren.IndexOf(axis) < motionChildren.IndexOf(settings));
             foreach (var (action, command) in new[]
             {
-                ("EnableButton", "EnableMotorCommand"),
-                ("DisableButton", "DisableMotorCommand"),
-                ("ApplyConfigButton", "ApplyMotorConfigCommand")
+                ("Enable", "EnableMotorCommand"),
+                ("Disable", "DisableMotorCommand"),
+                ("Apply", "ApplyMotorConfigCommand")
             })
             {
                 var button = Assert.Single(settings.Descendants(), element =>
-                    (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{motor}{action}");
-                Assert.Equal("Button", button.Name.LocalName);
+                    (string?)element.Attribute(x + "Uid") == $"ScanDebug_Motor{action}MenuItem");
+                Assert.Equal("MenuFlyoutItem", button.Name.LocalName);
                 Assert.Equal($"{{x:Bind ViewModel.{command}}}", (string?)button.Attribute("Command"));
                 Assert.Equal(motor.ToString(), (string?)button.Attribute("CommandParameter"));
             }
             Assert.Contains(axis, motion.Descendants());
             Assert.Contains($"Motor{motor}DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == {motor - 1});", selectAxis, StringComparison.Ordinal);
-            Assert.Contains($"Motor{motor}SettingsExpander.Visibility = Motor{motor}DetailsExpander.Visibility;", selectAxis, StringComparison.Ordinal);
+            Assert.Contains($"Motor{motor}SettingsMenu.Visibility = Motor{motor}DetailsExpander.Visibility;", selectAxis, StringComparison.Ordinal);
             Assert.Contains($"Motor{motor}StatusTextBlock.Visibility = Motor{motor}DetailsExpander.Visibility;", selectAxis, StringComparison.Ordinal);
             Assert.Contains($"Motor{motor}MoveButton.Visibility = Motor{motor}DetailsExpander.Visibility;", selectAxis, StringComparison.Ordinal);
         }
@@ -1908,8 +1906,12 @@ public sealed class FilmProfileSourceContractTests
         var inspection = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "WorkbenchInspectionRail");
         var evidence = Assert.Single(inspection.Descendants(), element =>
             (string?)element.Attribute("AutomationProperties.AutomationId") == "InspectionDiagnosticsPanel");
-        Assert.Single(inspection.Descendants(), element => element.Name.LocalName == "ScrollViewer");
-        Assert.DoesNotContain(evidence.Ancestors(), element => element.Name.LocalName is "Flyout" or "Expander" or "Button");
+        Assert.Single(inspection.Descendants(), element => element.Name.LocalName == "ScrollViewer"
+            && !element.Ancestors().Any(parent => parent.Name.LocalName == "Flyout"));
+        var details = Assert.Single(inspection.Descendants(), element => (string?)element.Attribute(x + "Name") == "InspectionDetailsButton");
+        Assert.Contains(evidence, details.Descendants());
+        Assert.Single(evidence.Ancestors(), element => element.Name.LocalName == "Flyout");
+        Assert.DoesNotContain(evidence.Ancestors(), element => element.Name.LocalName == "Expander");
         Assert.DoesNotContain(inspection.Descendants(), element =>
             (string?)element.Attribute("Text") == "{x:Bind ViewModel.FilmProfileHardwareUnavailableReasonText, Mode=OneWay}"
             || (string?)element.Attribute("Text") == "{x:Bind ViewModel.ObservationSourceSummaryText, Mode=OneWay}");
@@ -2120,7 +2122,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"LiveCalibrationSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"LiveCalibrationSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"DeviceSettingsSection\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("x:Name=\"AcquisitionPlanSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle\"", StringComparison.Ordinal));
+        Assert.True(xaml.IndexOf("x:Name=\"AcquisitionPlanSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Uid=\"ScanDebug_AcquisitionOrderLabel\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"FocusMappingContent\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"FocusMappingContent\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"EngineeringToolsSection\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"EngineeringToolsSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Uid=\"ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription\"", StringComparison.Ordinal));
@@ -2243,7 +2245,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("WorkbenchInspectionSeparatorColumn.Width = new GridLength(layout.InspectionGapWidth);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"WorkbenchInspectionRail\"", xaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"InspectionToggleButton\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"ScanDebug_AcquisitionOrderLabel\"", xaml, StringComparison.Ordinal);
         Assert.Contains("x:Uid=\"ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
     }
@@ -2755,13 +2757,9 @@ public sealed class FilmProfileSourceContractTests
 
         Assert.Contains("HorizontalScrollBarVisibility=\"Disabled\"", acquisition, StringComparison.Ordinal);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var setupTitle = Assert.Single(XDocument.Parse(xaml).Descendants(),
-            element => (string?)element.Attribute(x + "Uid") == "ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle");
-        var details = GetNamedElement(xaml, "AcquisitionPlanDetailsExpander");
-        Assert.Contains(details.Descendants(), element =>
-            (string?)element.Attribute(x + "Uid") == "ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle");
-        Assert.Equal("{StaticResource ScanDebugGroupTitleStyle}", (string?)setupTitle.Attribute("Style"));
-        Assert.Equal("False", (string?)details.Attribute("IsExpanded"));
+        var order = Assert.Single(GetNamedElement(xaml, "AcquisitionPlanSection").Descendants(),
+            element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}");
+        Assert.DoesNotContain(order.Ancestors(), element => element.Name.LocalName == "Expander");
         Assert.Contains("TextWrapping=\"WrapWholeWords\"", acquisition, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionStatusTitle\"", acquisition, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Uid=\"ScanDebug_FilmProfileWorkbenchAcquisitionStatusDescription\"", acquisition, StringComparison.Ordinal);
@@ -2781,7 +2779,7 @@ public sealed class FilmProfileSourceContractTests
             "ScanDebug_PreviewToggleSwitch",
             "Scan_StartingDirectionComboBox",
             "ScanDebug_AcquisitionChannelsTitle",
-            "ScanDebug_AcquisitionChannelsHelpText"
+            "ScanDebug_AcquisitionOrderLabel"
         })
         {
             Assert.Equal(1, CountOccurrences(acquisition, $"x:Uid=\"{uid}\""));
@@ -3315,7 +3313,7 @@ public sealed class FilmProfileSourceContractTests
             Assert.DoesNotContain(transportBinding, engineering, StringComparison.Ordinal);
         }
 
-        Assert.Equal(1, CountOccurrences(xaml, "AutomationProperties.AutomationId=\"AcquisitionTransportStrategyCard\""));
+        Assert.Equal(1, CountOccurrences(xaml, "AutomationProperties.AutomationId=\"ScanAlternateDirectionToggleSwitch\""));
         Assert.Equal(1, CountOccurrences(xaml, "x:Uid=\"Scan_AlternateDirectionToggleSwitch\""));
         Assert.Equal(1, CountOccurrences(xaml, "IsOn=\"{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}\""));
         Assert.DoesNotContain("ScanFilmTransportStrategy", xaml, StringComparison.Ordinal);
@@ -3850,14 +3848,14 @@ public sealed class FilmProfileSourceContractTests
         {
             ("ScanDebug_ManualReferenceLevelsTitle.Text", "Channel black/white reference (RAW 16-bit ADU)", "通道黑白参考值（RAW 16 位 ADU）"),
             ("ScanDebug_ManualReferenceLevelsHelpText.Text", "Black: 0–65535; white: 1–65535. Use integers with black below white. After editing or filling a sample, choose Update reference levels.", "黑值：0–65535；白值：1–65535，使用整数且黑值小于白值。编辑或填入采样值后，点击“更新参考值”。"),
-            ("ScanDebug_UseSampleAsManualBlackLevelButton.Content", "Fill black input from sample", "使用采样填入黑值"),
-            ("ScanDebug_UseSampleAsManualWhiteLevelButton.Content", "Fill white input from sample", "使用采样填入白值"),
+            ("ScanDebug_UseSampleAsManualBlackLevelButton.Content", "Fill black value", "填入黑值"),
+            ("ScanDebug_UseSampleAsManualWhiteLevelButton.Content", "Fill white value", "填入白值"),
             ("ScanDebug_ApplyManualReferenceLevelsButton.Content", "Update reference levels", "更新参考值"),
             ("ScanDebug_RevertManualReferenceLevelsButton.Content", "Revert this edit", "撤销本次编辑"),
             ("ScanDebug_ClearManualReferenceLevelsButton.Content", "Clear channel references...", "清除通道参考值…"),
             ("ScanDebug_ManualReferenceClearHelpText.Text", "Clear this channel's black and white reference levels to enter or sample new values.", "清除当前通道的黑白参考值，随后可重新输入或采样。"),
-            ("ScanDebug_SaveColumnBlackLevelButton.Content", "Save black level to channel preset", "保存黑电平到通道预设"),
-            ("ScanDebug_SaveColumnWhiteLevelButton.Content", "Save white level to channel preset", "保存白电平到通道预设")
+            ("ScanDebug_SaveColumnBlackLevelButton.Content", "Save black to preset", "保存黑值到预设"),
+            ("ScanDebug_SaveColumnWhiteLevelButton.Content", "Save white to preset", "保存白值到预设")
         })
         {
             Assert.Equal(expectedEnglish, english[key]);
@@ -4068,9 +4066,7 @@ public sealed class FilmProfileSourceContractTests
         foreach (var uid in new[]
         {
             "ScanDebug_AutofocusTitle",
-            "ScanDebug_QuickFocusButton",
             "ScanDebug_RunAutofocusButton",
-            "ScanDebug_FineFocusButton",
             "ScanDebug_ManualFocusNegativeButton",
             "ScanDebug_ManualFocusPositiveButton",
             "ScanDebug_StopAllFocusButton"
@@ -4091,13 +4087,10 @@ public sealed class FilmProfileSourceContractTests
         foreach (var automationId in new[]
         {
             "AdvancedAutofocusBoundsText",
-            "AutofocusInputLimitsText",
             "AutofocusResolutionLimitsText",
             "AutofocusEstimatedCapturesText",
             "AutofocusCumulativeTravelText",
             "AutofocusEstimatedDurationText",
-            "AutofocusEstimateDisclaimer",
-            "AutofocusPresetComboBox",
             "AutofocusSampleRowsTextBox",
             "AutofocusTiltProbeStepsTextBox",
             "AutofocusZProbeStepsTextBox",
@@ -4110,11 +4103,11 @@ public sealed class FilmProfileSourceContractTests
             Assert.Equal(1, CountOccurrences(advanced, $"AutomationProperties.AutomationId=\"{automationId}\""));
         }
 
-        Assert.Contains("x:Uid=\"ScanDebug_AutofocusPresetComboBox\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"ScanDebug_AutofocusPresetComboBox\"", liveFocus, StringComparison.Ordinal);
         Assert.Contains("HorizontalAlignment=\"Stretch\"", advanced, StringComparison.Ordinal);
-        Assert.Contains("ItemTemplate=\"{StaticResource ScanAutofocusPresetStringOptionTemplate}\"", advanced, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AutofocusPresetOptions, Mode=OneWay}\"", advanced, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedAutofocusPresetDisplayName, Mode=TwoWay}\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("ItemTemplate=\"{StaticResource ScanAutofocusPresetStringOptionTemplate}\"", liveFocus, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AutofocusPresetOptions, Mode=OneWay}\"", liveFocus, StringComparison.Ordinal);
+        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedAutofocusPresetDisplayName, Mode=TwoWay}\"", liveFocus, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.SelectedAutofocusPresetDisplayName, Mode=OneWay}\"", advanced, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.AutofocusBoundsText, Mode=OneWay}\"", advanced, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_QuickFocusButton", advanced, StringComparison.Ordinal);

@@ -9,10 +9,10 @@ public sealed class ScanDebugSampleActionLabelTests
     private static readonly XNamespace XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     [Theory]
-    [InlineData("en-us", "Fill black input from sample", "Fill white input from sample",
-        "Save black level to channel preset", "Save white level to channel preset", "channel preset", "save")]
-    [InlineData("zh-CN", "使用采样填入黑值", "使用采样填入白值",
-        "保存黑电平到通道预设", "保存白电平到通道预设", "通道预设", "保存")]
+    [InlineData("en-us", "Fill black value", "Fill white value",
+        "Save black to preset", "Save white to preset", "preset", "save")]
+    [InlineData("zh-CN", "填入黑值", "填入白值",
+        "保存黑值到预设", "保存白值到预设", "预设", "保存")]
     public void LocalizedButtons_DistinguishInputOnlyFromLibraryPersistence(
         string culture, string expectedBlackFill, string expectedWhiteFill,
         string expectedBlackSave, string expectedWhiteSave, string libraryTerm, string saveVerb)

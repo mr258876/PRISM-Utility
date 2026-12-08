@@ -331,14 +331,18 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var sampling = Named(xaml, "AcquisitionPlanSection");
-        var children = Named(xaml, "AcquisitionRowsComboBox").Parent!.Elements().ToList();
+        var children = sampling.Descendants().ToList();
         var transport = Named(xaml, "AcquisitionTransportDetailsExpander");
         var channels = Named(xaml, "AcquisitionChannelAssignmentList");
         var preview = Assert.Single(sampling.Descendants(), element => (string?)element.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")) == "ScanDebug_PreviewToggleSwitch");
 
-        Assert.True(children.IndexOf(Named(xaml, "AcquisitionRowsComboBox")) < children.IndexOf(channels));
-        Assert.True(children.IndexOf(channels) < children.IndexOf(preview));
-        Assert.True(children.IndexOf(preview) < children.IndexOf(transport));
+        var rows = Named(xaml, "AcquisitionRowsComboBox");
+        Assert.Same(rows.Parent, preview.Parent);
+        Assert.Equal("Grid", rows.Parent!.Name.LocalName);
+        Assert.Equal("1", (string?)preview.Attribute("Grid.Column"));
+        Assert.True(children.IndexOf(rows) < children.IndexOf(channels));
+        Assert.True(children.IndexOf(channels) < children.IndexOf(transport));
+        Assert.Contains(channels.Descendants(), element => element.Name.LocalName == "WrapPanel");
         Assert.Equal("True", (string?)transport.Attribute("IsExpanded"));
         var mappingEntry = Named(xaml, "AcquisitionDeviceMappingButton");
         Assert.Contains(mappingEntry, transport.Descendants());
@@ -346,16 +350,16 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("OpenDeviceChannelsSettings_Click", (string?)mappingEntry.Attribute("Click"));
         Assert.Null(mappingEntry.Attribute("SelectedItem"));
         Assert.Contains(Named(xaml, "AcquisitionMotorDistancePerLineTextBox"), transport.Descendants());
-        var detail = Named(xaml, "AcquisitionPlanDetailsExpander");
-        Assert.Contains(detail.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}");
-        Assert.False(string.IsNullOrWhiteSpace(Resource("en-us", "ScanDebug_AcquisitionChannelOrderTitle.Text")));
-        Assert.False(string.IsNullOrWhiteSpace(Resource("zh-CN", "ScanDebug_AcquisitionChannelOrderTitle.Text")));
-        Assert.DoesNotContain(detail.Descendants(), element => ((string?)element.Attribute("Text"))?.Contains("AcquisitionPlanSummaryText", StringComparison.Ordinal) == true
-            || ((string?)element.Attribute("Text"))?.Contains("ChannelLedBindingSummaryText", StringComparison.Ordinal) == true);
+        var order = Assert.Single(sampling.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}");
+        Assert.DoesNotContain(order.Ancestors(), element => element.Name.LocalName == "Expander");
+        Assert.Contains(Named(xaml, "AcquisitionTransportStrategyToggleSwitch"), transport.Descendants());
+        Assert.False(string.IsNullOrWhiteSpace(Resource("en-us", "ScanDebug_AcquisitionOrderLabel.Text")));
+        Assert.False(string.IsNullOrWhiteSpace(Resource("zh-CN", "ScanDebug_AcquisitionOrderLabel.Text")));
 
         var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
         Assert.Contains("EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", page, StringComparison.Ordinal);
         Assert.Contains("AcquisitionTransportDetailsExpander.Visibility = ToVisibility(ViewModel.IsScanMotorTransportEnabled);", page, StringComparison.Ordinal);
+        Assert.Contains("if (_isAcquisitionTransportIssueOpen && _activeWorkbenchSectionIndex == 1)", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -375,10 +379,15 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
             && (string?)element.Attribute("Text") == "{x:Bind ViewModel.FocusRoiSummaryText, Mode=OneWay}");
         Assert.Contains(explanation, roiSummary.Descendants());
         Assert.Contains(explanation.Ancestors(), element => element.Name.LocalName == "Flyout");
-        Assert.Equal("ScanDebug_AutofocusPresetComboBox", (string?)advanced.Elements().First().Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")));
+        var preset = Assert.Single(focus.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AutofocusPresetComboBox");
+        Assert.DoesNotContain(preset, advanced.Descendants());
+        Assert.DoesNotContain(preset.Ancestors(), element => element.Name.LocalName == "Expander");
+        Assert.Equal("False", (string?)roiSummary.Attribute("IsExpanded"));
+        Assert.Contains(roiSummary.Elements().First().Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.FocusRoiTargetText, Mode=OneWay}");
+        Assert.Equal("{x:Bind ViewModel.AutofocusInputLimitsText, Mode=OneWay}", (string?)advanced.Attribute("ToolTipService.ToolTip"));
         Assert.Contains(results, advanced.Descendants());
         Assert.Equal("{x:Bind ViewModel.AutofocusResolvedBoundsVisibility, Mode=OneWay}", (string?)results.Attribute("Visibility"));
-        Assert.Contains(results.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AutofocusEstimateDisclaimer");
+        Assert.DoesNotContain(results.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AutofocusEstimateDisclaimer");
         foreach (var (id, property) in new[]
         {
             ("AutofocusResolutionLimitsText", "AutofocusResolutionLimitsText"),

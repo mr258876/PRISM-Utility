@@ -141,7 +141,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_PendingCalibrationCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Cancel pending calibration review", "取消待处理校准审查"),
         ("ScanDebug_AdvancedAutofocusTitle.Text", "Search parameters", "搜索参数"),
         ("ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Advanced autofocus settings", "高级自动对焦设置"),
-        ("ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Expand to edit autofocus presets, custom algorithm inputs, and bounds.", "展开后编辑自动对焦预设、自定义算法输入和边界。"),
+        ("ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Adjust search bounds, step sizes, and iteration counts.", "调整搜索范围、步长和迭代次数。"),
         ("ScanDebug_AutofocusPresetComboBox.Header", "Autofocus preset", "自动对焦预设"),
         ("ScanDebug_AutofocusNote.Text", "Autofocus uses the saved motor mapping. Select Custom to edit search bounds.", "自动对焦使用已保存的电机映射；自定义预设可调整搜索边界。"),
         ("ScanDebug_AutofocusMaxTiltIterationsTextBox.Header", "Max tilt iterations", "最大倾斜迭代次数"),

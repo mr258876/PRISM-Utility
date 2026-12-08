@@ -1084,7 +1084,7 @@
     <value>Advanced autofocus settings</value>
   </data>
   <data name="ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>Expand to edit autofocus presets, custom algorithm inputs, and bounds.</value>
+    <value>Adjust search bounds, step sizes, and iteration counts.</value>
   </data>
   <data name="ScanDebug_AutofocusNote.Text" xml:space="preserve">
     <value>Autofocus uses the saved motor mapping. Select Custom to edit search bounds.</value>
@@ -1830,7 +1830,7 @@
   <data name="ScanDebug_FocusRoiEditorHelpText.Text" xml:space="preserve">
     <value>Set the overall, left and right ranges used for autofocus.</value>
   </data>
-  <data name="ScanDebug_FocusRoiTargetComboBox.Header" xml:space="preserve">
+  <data name="ScanDebug_FocusRoiTargetComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Focus range</value>
   </data>
   <data name="ScanDebug_ImageReferenceRoiEditorTitle.Text" xml:space="preserve">
@@ -1861,13 +1861,13 @@
     <value>Black (ADU)</value>
   </data>
   <data name="ScanDebug_UseSampleAsManualBlackLevelButton.Content" xml:space="preserve">
-    <value>Fill black input from sample</value>
+    <value>Fill black value</value>
   </data>
   <data name="ScanDebug_ManualWhiteLevelTextBox.Header" xml:space="preserve">
     <value>White (ADU)</value>
   </data>
   <data name="ScanDebug_UseSampleAsManualWhiteLevelButton.Content" xml:space="preserve">
-    <value>Fill white input from sample</value>
+    <value>Fill white value</value>
   </data>
   <data name="ScanDebug_ManualReferenceSourceLabel.Text" xml:space="preserve">
     <value>Input source</value>
@@ -4007,10 +4007,10 @@
     <value>Off</value>
   </data>
   <data name="ScanDebug_SaveColumnBlackLevelButton.Content" xml:space="preserve">
-    <value>Save black level to channel preset</value>
+    <value>Save black to preset</value>
   </data>
   <data name="ScanDebug_SaveColumnWhiteLevelButton.Content" xml:space="preserve">
-    <value>Save white level to channel preset</value>
+    <value>Save white to preset</value>
   </data>
   <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.Header" xml:space="preserve">
     <value>Use saved white level in preview</value>
@@ -4496,9 +4496,9 @@
   <data name="ScanDebug_WorkbenchInspectionTitle.Text" xml:space="preserve"><value>Signal inspection</value></data>
   <data name="ScanDebug_WorkbenchInspectionSource.Text" xml:space="preserve"><value>These are existing device, ROI and column-sample states. Unavailable means not measured, not zero.</value></data>
   <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>Capture source</value></data>
-  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>Device evidence</value></data>
+  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>Device</value></data>
   <data name="ScanDebug_WorkbenchInspectionCaptureComparisonLabel.Text" xml:space="preserve"><value>Capture / device / draft comparison</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>Current algorithm range draft</value></data>
+  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>Black / white ROI</value></data>
   <data name="ScanDebug_WorkbenchInspectionColumnTitle.Text" xml:space="preserve"><value>Column sample</value></data>
   <data name="ScanDebug_WorkbenchInspectionEditButton.Content" xml:space="preserve"><value>Edit black / white ROI</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>Review status</value></data>
@@ -4910,8 +4910,8 @@
   <data name="ScanDebug_RoiRecoveryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Range restore options and help</value></data>
   <data name="ScanDebug_RoiRecoveryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Restore default ranges, discard unapplied edits, or learn how the ranges are used.</value></data>
   <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Start autofocus with the current preset</value></data>
-  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Start autofocus with the current preset. Change the preset in Search parameters.</value></data>
-  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Start autofocus with the current preset. Adjust it in Search parameters.</value></data>
+  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Start autofocus with the selected preset.</value></data>
+  <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Start autofocus with the selected preset.</value></data>
   <data name="ScanDebug_QuickFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Switch to the Quick preset and start autofocus.</value></data>
   <data name="ScanDebug_FineFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Switch to the Fine preset and start autofocus.</value></data>
   <data name="ScanDebug_ProfileStateDraftSaved" xml:space="preserve"><value>Draft saved</value></data>
@@ -5287,4 +5287,12 @@
   <data name="ScanDebug_InspectionCloseButton.ToolTipService.ToolTip" xml:space="preserve"><value>Close signal inspection</value></data>
   <data name="ScanDebug_InspectionAwaitingSample.Text" xml:space="preserve"><value>Capture a sample to see column readings and data sources.</value></data>
   <data name="ScanDebug_Runtime_MotorMovePreview" xml:space="preserve"><value>Estimated {1}&#160;mm · {2} steps · {3}&#160;s&#10;Logical direction: {4}</value></data>
+  <data name="ScanDebug_AcquisitionOrderLabel.Text" xml:space="preserve"><value>Order</value></data>
+  <data name="ScanDebug_FocusRangeHeader.Text" xml:space="preserve"><value>Focus range</value></data>
+  <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>Axis settings</value></data>
+  <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>Enable</value></data>
+  <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>Disable</value></data>
+  <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
+  <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>Source and device details</value></data>
+  <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Focus range</value></data>
 </root>
