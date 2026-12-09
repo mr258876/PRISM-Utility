@@ -1,0 +1,54 @@
+name: WinUI workbench validation
+
+on:
+  push:
+    branches: [codex/winui-prototype-workspaces]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winui-workbench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-ui:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.4xx
+            8.0.x
+      - uses: microsoft/setup-msbuild@v2
+        with:
+          vs-version: '[18.0,19.0)'
+          msbuild-architecture: x64
+      - name: Compile the native WinUI pages and bindings
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .artifacts | Out-Null
+          msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /bl:.artifacts/winui-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build managed regression tests
+        shell: pwsh
+        run: |
+          msbuild 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:PlatformTarget=x64 /bl:.artifacts/test-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run managed regression tests
+        shell: pwsh
+        run: |
+          dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build --no-restore -c Debug -p:Platform=x64 -p:PlatformTarget=x64 --blame-hang-timeout 5min --logger 'trx;LogFileName=workbench.trx' --logger 'console;verbosity=minimal' --results-directory .artifacts/tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winui-workbench-validation
+          path: .artifacts/
+          retention-days: 7
