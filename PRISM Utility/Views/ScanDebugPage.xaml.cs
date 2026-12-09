@@ -132,10 +132,10 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction started");
 #endif
         InitializeComponent();
+        _inspectionActionLabel = (string)InspectionToggleButton.Content;
 #if PRISM_VISUAL_QA
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction completed");
 #endif
-        _inspectionActionLabel = (string)InspectionToggleButton.Content;
         _openPreviewActionLabel = "ScanDebug_PreviewOpenAction".GetLocalized();
         _hidePreviewActionLabel = "ScanDebug_PreviewHideAction".GetLocalized();
         StabilizePreviewToggleWidth();
