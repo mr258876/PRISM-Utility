@@ -128,7 +128,13 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         NavigationTimingLogger.Write($"ScanDebugPage.ctor GetService<ScanDebugViewModel>={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
         stepStopwatch.Restart();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction started");
+#endif
         InitializeComponent();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction completed");
+#endif
         _inspectionActionLabel = (string)InspectionToggleButton.Content;
         _openPreviewActionLabel = "ScanDebug_PreviewOpenAction".GetLocalized();
         _hidePreviewActionLabel = "ScanDebug_PreviewHideAction".GetLocalized();
@@ -136,11 +142,17 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         InitializeCalibrationChannelSelector();
         ComposeWorkspaceHeader();
         ArrangeBlackWhiteTaskControls();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Tuning layout composition started");
+#endif
         ComposePrototypeWorkbench();
         SetActiveWorkbenchSection(_activeWorkbenchSectionIndex);
         UpdateRawSignalMode();
         InitializeCurrentCalibrationIlluminationEditor();
         CurrentIlluminationDraftLabel.Text = "ScanDebug_BwIssueCurrentDraft".GetLocalized();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Tuning layout composition completed");
+#endif
         NavigationTimingLogger.Write($"ScanDebugPage.ctor InitializeComponent={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
         Loaded += OnLoaded;
@@ -824,6 +836,11 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 OpenScannerConnectionFlyout(origin);
                 break;
             case ScanDebugCalibrationGuideStep.PrepareDeviceClock:
+                if (App.MainWindow.Content is ShellPage clockShell)
+                {
+                    clockShell.ShowDeviceClockSettings();
+                    break;
+                }
                 OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());
                 BeginIssueTargetFocus(4, DeviceSettingsScrollViewer, DeviceClockMhzTextBox);
                 break;
@@ -1847,6 +1864,12 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void OnCurrentFilmProfileIssueNavigationRequested(ScanFilmProfileIssueNavigationRequest request)
     {
+        if (App.MainWindow.Content is ShellPage
+            && request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelParameters
+            && ViewModel.CurrentFilmProfileValidationIssues.Any(issue => issue.FieldPath == request.FieldPath
+                && FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue)))
+            return;
+
         if (!TryResolveCurrentFilmProfileNavigationTarget(request, allowDeferredRealization: false, out var sectionIndex, out var scroller, out var target))
             return;
 

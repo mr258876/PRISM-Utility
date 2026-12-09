@@ -101,6 +101,15 @@ public partial class App : Application
 
     public App()
     {
+#if PRISM_VISUAL_QA
+        // Persist startup failures for the isolated native rendering check.
+        // Observing the exception does not mark it handled or change shutdown.
+        UnhandledException += (_, args) => PrismVisualQaCaptureService.RecordDiagnostic(
+            $"Xaml.UnhandledException: {args.Message}", args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => PrismVisualQaCaptureService.RecordDiagnostic(
+            "AppDomain.UnhandledException", args.ExceptionObject as Exception);
+        PrismVisualQaCaptureService.RecordDiagnostic("App construction started");
+#endif
         Host = Microsoft.Extensions.Hosting.Host.
         CreateDefaultBuilder().
         UseContentRoot(AppContext.BaseDirectory).
@@ -195,6 +204,9 @@ public partial class App : Application
         InitializeComponent();
 
         UnhandledException += App_UnhandledException;
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("App construction completed");
+#endif
     }
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
@@ -209,6 +221,9 @@ public partial class App : Application
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
     {
         base.OnLaunched(args);
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Launch started");
+#endif
 
         await App.GetService<ILanguageSelectorService>().InitializeAsync();
         await App.GetService<ILanguageSelectorService>().ApplyLanguageAsync();
@@ -216,7 +231,13 @@ public partial class App : Application
 
         MainWindow.AppWindow.Closing -= MainWindow_Closing;
         MainWindow.AppWindow.Closing += MainWindow_Closing;
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Shell activation started");
+#endif
         await App.GetService<IActivationService>().ActivateAsync(args);
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Shell activation completed");
+#endif
     }
 
     private async void MainWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)

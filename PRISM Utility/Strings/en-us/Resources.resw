@@ -4776,9 +4776,9 @@
   <data name="FilmProfile_Field_Channels" xml:space="preserve"><value>Channel configuration</value></data>
   <data name="FilmProfile_Field_Acquisition" xml:space="preserve"><value>Acquisition settings</value></data>
   <data name="FilmProfile_Field_Configuration" xml:space="preserve"><value>Film configuration</value></data>
-  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}: In channel details, enter an exposure in μs within the allowed range. {1}</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>System clock is not set. In Configuration properties → Device settings, enter 30–200 MHz with at most three decimal places. You can save a draft now.</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>In Configuration properties → Device settings, enter a system clock from 30–200 MHz with at most three decimal places.</value></data>
+  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}: In Tune → Exposure, enter an exposure in μs within the allowed range. {1}</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>System clock is not set. In Settings → Connection and clock, enter 30–200 MHz with at most three decimal places. You can save a draft now.</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>In Settings → Connection and clock, enter a system clock from 30–200 MHz with at most three decimal places.</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} to fill in</value></data>
   <data name="FilmProfile_Validation_PendingLabel" xml:space="preserve"><value>To fill in</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>Check · {0} to fill in</value></data>
@@ -4993,9 +4993,9 @@
   <data name="Scan_PreparationReplaceAction" xml:space="preserve"><value>Missing channel calibration · Replace configuration…</value></data>
   <data name="Scan_PreparationColorAction" xml:space="preserve"><value>Color settings need attention · Review →</value></data>
   <data name="Scan_ExecutionSummaryTitle.Text" xml:space="preserve"><value>Execution summary</value></data>
-  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}: Exposure time is not entered. Set it in channel details, in μs.</value></data>
-  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}: {1} offset is not entered. Enter an integer from −255 to +255 in channel details.</value></data>
-  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}: {1} gain is not entered. Enter an integer from 0–63 in channel details.</value></data>
+  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}: Exposure time is not entered. Set it in Tune → Exposure, in μs.</value></data>
+  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}: {1} offset is not entered. Enter an integer from −255 to +255 in Tune → Exposure.</value></data>
+  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}: {1} gain is not entered. Enter an integer from 0–63 in Tune → Exposure.</value></data>
   <data name="FilmProfile_Field_SystemClock" xml:space="preserve"><value>System clock</value></data>
   <data name="FilmProfile_Field_Exposure" xml:space="preserve"><value>Exposure time</value></data>
   <data name="FilmProfile_Field_Adc1Offset" xml:space="preserve"><value>ADC1 offset</value></data>

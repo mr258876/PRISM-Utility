@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Core.Contracts.Services;
+using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
 using PRISM_Utility.ViewModels;
 using Windows.System;
@@ -32,6 +33,7 @@ public sealed partial class ShellPage
         ViewModel.Tuning.FilmProfileDiscardConfirmationRequested += OnShellDiscardConfirmationRequested;
         ViewModel.Tuning.NoticeRequested += OnShellNoticeRequested;
         ViewModel.Tuning.FilmProfileValidationReviewRequested += OnShellValidationRequested;
+        ViewModel.Tuning.CurrentFilmProfileIssueNavigationRequested += OnShellProfileIssueNavigationRequested;
         ViewModel.Tuning.PropertyChanged += OnTuningPresentationChanged;
         NavigationFrame.Navigated += OnWorkspaceNavigated;
         KeyDown += OnWorkbenchKeyDown;
@@ -45,6 +47,7 @@ public sealed partial class ShellPage
         ViewModel.Tuning.FilmProfileDiscardConfirmationRequested -= OnShellDiscardConfirmationRequested;
         ViewModel.Tuning.NoticeRequested -= OnShellNoticeRequested;
         ViewModel.Tuning.FilmProfileValidationReviewRequested -= OnShellValidationRequested;
+        ViewModel.Tuning.CurrentFilmProfileIssueNavigationRequested -= OnShellProfileIssueNavigationRequested;
         ViewModel.Tuning.PropertyChanged -= OnTuningPresentationChanged;
         NavigationFrame.Navigated -= OnWorkspaceNavigated;
         KeyDown -= OnWorkbenchKeyDown;
@@ -117,6 +120,9 @@ public sealed partial class ShellPage
     internal void ShowProfileReview()
         => OpenSidePanel(ViewModel.Tuning.HasPendingFilmProfileImportResult ? "import" : "issues");
 
+    internal void ShowDeviceClockSettings()
+        => ViewModel.NavigationService.NavigateTo(AppRoute.Settings, "clock");
+
     private void CloseSidePanel_Click(object sender, RoutedEventArgs args)
     {
         CloseSidePanel();
@@ -138,6 +144,14 @@ public sealed partial class ShellPage
     private void OnShellValidationRequested(object? sender, EventArgs args)
         => DispatcherQueue.TryEnqueue(() => OpenSidePanel("issues"));
 
+    private void OnShellProfileIssueNavigationRequested(ScanFilmProfileIssueNavigationRequest request)
+    {
+        if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelParameters
+            && ViewModel.Tuning.CurrentFilmProfileValidationIssues.Any(issue => issue.FieldPath == request.FieldPath
+                && FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue)))
+            ShowDeviceClockSettings();
+    }
+
     private void OnTuningPresentationChanged(object? sender, PropertyChangedEventArgs args)
     {
         var hasReview = ViewModel.Tuning.HasPendingFilmProfileImportResult;
@@ -149,6 +163,12 @@ public sealed partial class ShellPage
     private async void LocateProfileIssue_Click(object sender, RoutedEventArgs args)
     {
         if (sender is not FrameworkElement { Tag: ScanFilmProfileValidationIssueDisplay issue }) return;
+        if (FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue.Issue))
+        {
+            // The view model rejects stale/import issues before the shell routes its request.
+            await ViewModel.Tuning.TryRequestCurrentFilmProfileIssueNavigationAsync(issue);
+            return;
+        }
         if (NavigationFrame.Content is not ScanDebugPage)
         {
             if (!ViewModel.NavigationService.NavigateTo(AppRoute.ScanDebug)) return;

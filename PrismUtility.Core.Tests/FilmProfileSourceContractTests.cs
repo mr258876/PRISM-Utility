@@ -2250,7 +2250,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("WorkbenchPreviewSplitMinimumWidth", codeBehind, StringComparison.Ordinal);
         Assert.Contains("private int _activeWorkbenchSectionIndex = 1;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("private bool _isNarrowPreviewOpen;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("private double _workbenchPreviewEditorRatio = double.NaN;", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("private double _workbenchPreviewEditorRatio = 0.38;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SizeChanged=\"ScanDebugRootGrid_SizeChanged\"", xaml, StringComparison.Ordinal);
         Assert.Contains("private void ScanDebugRootGrid_SizeChanged", codeBehind, StringComparison.Ordinal);
         Assert.Contains("EnqueueForCurrentActivation(UpdateWorkbenchPreviewLayout);", codeBehind, StringComparison.Ordinal);
@@ -2646,18 +2646,22 @@ public sealed class FilmProfileSourceContractTests
         var globalSave = Assert.Single(shell.Descendants(), element => (string?)element.Attribute(x + "Name") == "SaveProfileButton");
         Assert.DoesNotContain(globalSave.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
         Assert.Equal("{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}", (string?)globalSave.Attribute("Command"));
-        var startActions = document.Descendants().Where(element =>
-            (string?)element.Attribute("Command") == "{x:Bind ViewModel.StartScanCommand}").ToArray();
-        Assert.Equal(2, startActions.Length);
-        Assert.Contains(Named("StartScanActionButton"), startActions);
-        Assert.Contains(Named("StartScanActionButton"), runElement.Descendants());
-        var emptyStateStart = Assert.Single(Named("PreviewEmptyStateGrid").Descendants(), element =>
+        var legacyStart = Assert.Single(document.Descendants(), element =>
             (string?)element.Attribute("Command") == "{x:Bind ViewModel.StartScanCommand}");
+        Assert.Same(Named("StartScanActionButton"), legacyStart);
+        Assert.Contains(Named("StartScanActionButton"), runElement.Descendants());
+        var startActions = document.Descendants().Where(element =>
+            (string?)element.Attribute("Command") == "{x:Bind ViewModel.StartTrialSampleCommand}").ToArray();
+        Assert.Equal(2, startActions.Length);
+        Assert.Contains(Named("StartTrialSampleButton"), startActions);
+        Assert.Contains(Named("StartTrialSampleButton"), Named("PrototypeSamplingBar").Descendants());
+        var emptyStateStart = Assert.Single(Named("PreviewEmptyStateGrid").Descendants(), element =>
+            (string?)element.Attribute("Command") == "{x:Bind ViewModel.StartTrialSampleCommand}");
         Assert.Contains(emptyStateStart, startActions);
         Assert.Equal("{x:Bind ViewModel.StartDisabledReasonText, Mode=OneWay}",
             (string?)emptyStateStart.Attribute("ToolTipService.ToolTip"));
         Assert.Null(emptyStateStart.Attribute("Click"));
-        foreach (var startAction in startActions)
+        foreach (var startAction in startActions.Append(legacyStart))
             Assert.DoesNotContain(startAction.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
         Assert.Contains(runElement.Descendants(), element => element.Name.LocalName == "ScrollViewer"
             && element.Descendants().Any(child => (string?)child.Attribute("ItemsSource") == "{x:Bind ViewModel.OperationNotices, Mode=OneWay}"));

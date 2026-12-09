@@ -21,6 +21,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
     private bool _allowNavigationAfterSave;
     private bool _isActive;
     private bool _isNarrow;
+    private bool _focusClockOnLoad;
 
     public SettingsViewModel ViewModel { get; }
     public ScanDebugViewModel Workbench { get; }
@@ -57,12 +58,17 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
             "application" or "app" => SettingsSection.Application,
             "about" => SettingsSection.About,
             "output" => SettingsSection.Output,
-            "connection" => SettingsSection.Connection,
+            "connection" or "clock" => SettingsSection.Connection,
             _ => _section
         };
-        if (section == _section) return false;
-        SetSection(section);
-        return true;
+        var changed = section != _section;
+        if (changed) SetSection(section);
+        if (target == "clock")
+        {
+            _focusClockOnLoad = true;
+            QueueClockInputFocus();
+        }
+        return changed || target == "clock";
     }
 
     // Settings is a single page; selecting categories does not add navigation history.
@@ -77,6 +83,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
     private void SetSection(SettingsSection section)
     {
         if (SettingsScrollViewer is null) return;
+        _focusClockOnLoad = false;
         _sectionOffsets[_section] = SettingsScrollViewer.VerticalOffset;
         _section = section;
         _isSynchronizingSection = true;
@@ -135,6 +142,25 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
             SettingsDisconnectButton.Command = shell.ViewModel.DisconnectScannerCommand;
         }
         UpdateDeviceEditingState();
+        QueueClockInputFocus();
+    }
+
+    private void QueueClockInputFocus()
+    {
+        if (!_focusClockOnLoad || !IsLoaded) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_focusClockOnLoad || !IsLoaded || _section != SettingsSection.Connection) return;
+            _focusClockOnLoad = false;
+            UpdateLayout();
+            SettingsSystemClockTextBox.StartBringIntoView(new BringIntoViewOptions
+            {
+                AnimationDesired = false,
+                VerticalAlignmentRatio = 0.5
+            });
+            if (SettingsSystemClockTextBox.Focus(FocusState.Programmatic))
+                SettingsSystemClockTextBox.SelectAll();
+        });
     }
 
     private void OnSettingsStateChanged(object? sender, PropertyChangedEventArgs args) => UpdateDeviceEditingState();
@@ -244,6 +270,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
     private async void OnUnloaded(object sender, RoutedEventArgs args)
     {
         _isActive = false;
+        _focusClockOnLoad = false;
         ViewModel.PropertyChanged -= OnSettingsStateChanged;
         Workbench.PropertyChanged -= OnSettingsStateChanged;
         Scan.PropertyChanged -= OnSettingsStateChanged;

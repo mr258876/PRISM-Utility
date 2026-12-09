@@ -42,7 +42,13 @@ public sealed partial class ShellPage : Page
     public ShellPage(ShellViewModel viewModel)
     {
         ViewModel = viewModel;
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Shell XAML construction started");
+#endif
         InitializeComponent();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Shell XAML construction completed");
+#endif
 
         ViewModel.NavigationService.Frame = NavigationFrame;
         ViewModel.NavigationViewService.Initialize(NavigationViewControl);
@@ -59,6 +65,9 @@ public sealed partial class ShellPage : Page
         App.MainWindow.Activated += MainWindow_Activated;
         Unloaded += OnUnloaded;
         AppTitleBarText.Text = "AppDisplayName".GetLocalized();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.RecordDiagnostic("Shell host construction completed");
+#endif
     }
 
     private void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

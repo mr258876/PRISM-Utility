@@ -25,6 +25,21 @@ internal static class PrismVisualQaCaptureService
     private static bool _stopping;
     private static bool _shutdownRequested;
 
+    internal static void RecordDiagnostic(string stage, Exception? exception = null)
+    {
+        try
+        {
+            var directory = GetRequestDirectory();
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory, "native-diagnostics.log"),
+                $"{DateTimeOffset.UtcNow:O} {stage}{Environment.NewLine}{exception}{Environment.NewLine}");
+        }
+        catch (Exception diagnosticFailure)
+        {
+            Debug.WriteLine($"Visual QA diagnostic could not be written: {diagnosticFailure.Message}");
+        }
+    }
+
     internal static void BeginShutdown() => _shutdownRequested = true;
 
     internal static void CancelShutdown() => _shutdownRequested = false;

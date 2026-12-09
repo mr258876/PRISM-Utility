@@ -4782,9 +4782,9 @@
   <data name="FilmProfile_Field_Channels" xml:space="preserve"><value>通道配置</value></data>
   <data name="FilmProfile_Field_Acquisition" xml:space="preserve"><value>采集设置</value></data>
   <data name="FilmProfile_Field_Configuration" xml:space="preserve"><value>胶片配置</value></data>
-  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}：请在通道详情输入当前时钟允许范围内的曝光时间（μs）。{1}</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>系统时钟待填写。请在“配置属性 → 设备设置”输入 30–200 MHz，最多保留三位小数；现在也可先保存草稿。</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>系统时钟格式或范围不正确。请在“配置属性 → 设备设置”输入 30–200 MHz，最多保留三位小数。</value></data>
+  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}：请在“调校 → 曝光”输入当前时钟允许范围内的曝光时间（μs）。{1}</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>系统时钟待填写。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数；现在也可先保存草稿。</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>系统时钟格式或范围不正确。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数。</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} 项待填写</value></data>
   <data name="FilmProfile_Validation_PendingLabel" xml:space="preserve"><value>待填写</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>检查 · {0} 项待填写</value></data>
@@ -4999,9 +4999,9 @@
   <data name="Scan_PreparationReplaceAction" xml:space="preserve"><value>缺少通道校准 · 更换配置…</value></data>
   <data name="Scan_PreparationColorAction" xml:space="preserve"><value>色彩参数待修正 · 检查色彩 →</value></data>
   <data name="Scan_ExecutionSummaryTitle.Text" xml:space="preserve"><value>执行摘要</value></data>
-  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}：曝光时间待填写。请在通道详情输入曝光时间（μs）。</value></data>
-  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}：{1} 偏移待填写。请在通道详情输入 −255 至 +255 的整数。</value></data>
-  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}：{1} 增益待填写。请在通道详情输入 0–63 的整数。</value></data>
+  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}：曝光时间待填写。请在“调校 → 曝光”输入曝光时间（μs）。</value></data>
+  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}：{1} 偏移待填写。请在“调校 → 曝光”输入 −255 至 +255 的整数。</value></data>
+  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}：{1} 增益待填写。请在“调校 → 曝光”输入 0–63 的整数。</value></data>
   <data name="FilmProfile_Field_SystemClock" xml:space="preserve"><value>系统时钟</value></data>
   <data name="FilmProfile_Field_Exposure" xml:space="preserve"><value>曝光时间</value></data>
   <data name="FilmProfile_Field_Adc1Offset" xml:space="preserve"><value>ADC1 偏移</value></data>

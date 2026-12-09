@@ -70,7 +70,7 @@
 </StackPanel></Border>
 <ContentControl x:Name="ConnectionClockPanel" HorizontalContentAlignment="Stretch">
 <Border Style="{StaticResource SettingCardStyle}" Padding="16"><StackPanel Spacing="12">
-<TextBox x:Uid="PrototypeSettings_ClockInput" Text="{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="280" HorizontalAlignment="Left"/>
+<TextBox x:Name="SettingsSystemClockTextBox" x:Uid="PrototypeSettings_ClockInput" Text="{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="280" HorizontalAlignment="Left"/>
 <TextBlock Text="{x:Bind Workbench.ClockInputErrorText, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
 <Button x:Uid="PrototypeSettings_ApplyClock" HorizontalAlignment="Left" Command="{x:Bind Workbench.ApplyDeviceClockCommand}"/>
 <TextBlock Text="{x:Bind Workbench.ClockDraftStatusText, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource SettingDescriptionStyle}"/>
