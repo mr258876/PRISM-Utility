@@ -1374,7 +1374,7 @@
           <TextBlock Text="{x:Bind ViewModel.WorkbenchAdcSummaryText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcSummaryText), Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
           <ItemsControl x:Name="ChannelCalibrationIssueItemsControl" ItemsSource="{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}" ItemTemplateSelector="{StaticResource FilmProfileBwIssueTemplateSelector}"/>
           <StackPanel x:Name="ChannelCalibrationPrimaryActions" Spacing="8">
-            <TextBlock Text="{x:Bind ViewModel.WorkbenchCalibrationStatusText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchCalibrationStatusText), Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+            <TextBlock Text="{x:Bind ViewModel.WorkbenchCalibrationPreparationText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchCalibrationPreparationText), Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
             <Button x:Name="CalibrationGuideNextButton" Content="{x:Bind ViewModel.CalibrationGuideActionText, Mode=OneWay}" Visibility="{x:Bind ViewModel.WorkbenchCalibrationNextActionVisibility, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CalibrationGuideActionEnabled, Mode=OneWay}" Click="CalibrationGuideNextButton_Click" HorizontalAlignment="Left"/>
           </StackPanel>
           <StackPanel x:Name="AutoCalibrationActions" Spacing="10" AutomationProperties.AutomationId="AutoCalibrationActions">

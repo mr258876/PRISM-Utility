@@ -33,7 +33,7 @@ public partial class ScanDebugViewModel
     public string WorkbenchAdc2OffsetHelpText => $"{Adc2OffsetMvDisplay}{Environment.NewLine}{Adc2OffsetLimitText}";
     public string WorkbenchAdc2GainHelpText => $"{Adc2GainVvDisplay}{Environment.NewLine}{Adc2GainLimitText}";
 
-    public string WorkbenchCalibrationStatusText => CalibrationGuideStep switch
+    public string WorkbenchCalibrationPreparationText => CalibrationGuideStep switch
     {
         ScanDebugCalibrationGuideStep.ConnectDevice => "Prototype_CalibrationNeedsConnection".GetLocalizedOrFallback("Connect a scanner to calibrate."),
         ScanDebugCalibrationGuideStep.PrepareDeviceClock => "Prototype_CalibrationNeedsClock".GetLocalizedOrFallback("Check the device clock before calibration."),
@@ -232,7 +232,7 @@ public partial class ScanDebugViewModel
         if (e.PropertyName == nameof(CalibrationGuideStep))
         {
             OnPropertyChanged(nameof(WorkbenchCalibrationNextActionVisibility));
-            OnPropertyChanged(nameof(WorkbenchCalibrationStatusText));
+            OnPropertyChanged(nameof(WorkbenchCalibrationPreparationText));
         }
         if (e.PropertyName is nameof(IsRunning) or nameof(IsConnecting) or nameof(IsConnected)
             or nameof(IsAutoCalibrating) or nameof(IsAutoFocusing) or nameof(IsManualFocusing)

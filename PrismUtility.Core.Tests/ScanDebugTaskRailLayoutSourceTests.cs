@@ -133,7 +133,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("{x:Bind ViewModel.WorkbenchCalibrationNextActionVisibility, Mode=OneWay}", (string?)next.Attribute("Visibility"));
         Assert.Equal("CalibrationGuideNextButton_Click", (string?)next.Attribute("Click"));
         Assert.Null(next.Attribute("Command"));
-        Assert.Contains(primary.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.WorkbenchCalibrationStatusText, Mode=OneWay}");
+        Assert.Contains(primary.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.WorkbenchCalibrationPreparationText, Mode=OneWay}");
         Assert.DoesNotContain(primary.Descendants(), element => element.Name.LocalName is "Flyout" or "Expander");
         var mode = Named(xaml, "CalibrationModeComboBox");
         Assert.Equal(3, mode.Elements().Count());
