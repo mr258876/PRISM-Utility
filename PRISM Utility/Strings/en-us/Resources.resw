@@ -5451,4 +5451,5 @@
   <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>Some inputs in Scan are incomplete. Return to Scan to finish them before saving or replacing this configuration.</value></data>
   <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>Review scan inputs</value></data>
   <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>Complete the current scan inputs before using the shared configuration. Your input is preserved.</value></data>
+  <data name="ScanWorkbench_ChangedDuringPreparation" xml:space="preserve"><value>The configuration changed during preparation. Review the current values and start again.</value></data>
 </root>

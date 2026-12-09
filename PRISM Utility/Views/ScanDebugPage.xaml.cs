@@ -651,6 +651,13 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void ShowFilmProfileReview()
     {
+        if (App.MainWindow.Content is ShellPage shell)
+        {
+            FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
+            shell.ShowProfileReview();
+            return;
+        }
+
         _isSampleOutputOpen = false;
         PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
         _inspectionOpenOverride = false;
@@ -1296,26 +1303,22 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void UpdateChannelDetailsColumns(double availableWidth)
     {
-        if (ChannelCalibrationParametersCard is null || ChannelCalibrationLibraryCard is null
-            || ChannelCalibrationStatusCard is null)
+        if (ChannelCalibrationLibraryCard is null || ChannelCalibrationStatusCard is null)
             return;
 
-        // The form has its own width cap and scroll gutter. Use its arranged width,
-        // not the surrounding workbench width, to decide whether two columns fit.
+        // Exposure has its own task. This auxiliary route contains only the
+        // calibration library and channel overview, with no empty parameter column.
         var useColumns = availableWidth >= 720;
         ChannelCalibrationDetailsGrid.ColumnSpacing = useColumns
             ? (double)Resources["ScanDebugSectionSpacing"] : 0;
-        ChannelCalibrationDetailsGrid.ColumnDefinitions[0].Width = useColumns
-            ? new GridLength(3, GridUnitType.Star) : new GridLength(1, GridUnitType.Star);
+        ChannelCalibrationDetailsGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
         ChannelCalibrationDetailsGrid.ColumnDefinitions[1].Width = useColumns
-            ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
-        Grid.SetRow(ChannelCalibrationParametersCard, 0);
-        Grid.SetColumn(ChannelCalibrationParametersCard, 0);
-        Grid.SetRow(ChannelCalibrationLibraryCard, useColumns ? 0 : 1);
-        Grid.SetColumn(ChannelCalibrationLibraryCard, useColumns ? 1 : 0);
-        Grid.SetRow(ChannelCalibrationStatusCard, useColumns ? 1 : 2);
-        Grid.SetColumn(ChannelCalibrationStatusCard, 0);
-        Grid.SetColumnSpan(ChannelCalibrationStatusCard, useColumns ? 2 : 1);
+            ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(ChannelCalibrationLibraryCard, 0);
+        Grid.SetColumn(ChannelCalibrationLibraryCard, 0);
+        Grid.SetRow(ChannelCalibrationStatusCard, useColumns ? 0 : 1);
+        Grid.SetColumn(ChannelCalibrationStatusCard, useColumns ? 1 : 0);
+        Grid.SetColumnSpan(ChannelCalibrationStatusCard, 1);
     }
 
     private static bool IsFocusedWithin(DependencyObject focusedElement, DependencyObject ancestor)

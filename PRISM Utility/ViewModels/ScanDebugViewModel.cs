@@ -10804,7 +10804,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         NotifyAcquisitionCalibrationPresentation();
 
-        IsMultiChannelScanEnabled = GetSelectedAcquisitionChannelCount() > 1;
+        IsMultiChannelScanEnabled = CaptureChannels(useTrialCapture: false).Count() > 1;
         OnPropertyChanged(nameof(AcquisitionPlanSummaryText));
         OnPropertyChanged(nameof(AcquisitionChannelOrderText));
         OnPropertyChanged(nameof(ChannelLedBindingSummaryText));

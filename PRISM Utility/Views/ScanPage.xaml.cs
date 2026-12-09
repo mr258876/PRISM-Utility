@@ -88,6 +88,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         _isLoaded = true;
         ViewModel.Activate();
+        ViewModel.SetScanWorkspaceActive(true);
         RefreshFilmProfileEditorSession();
         UpdatePreviewViewport();
         UpdateReadinessPresentation();
@@ -123,6 +124,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         var stopwatch = Stopwatch.StartNew();
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _isLoaded = false;
+        ViewModel.SetScanWorkspaceActive(false);
         _previewPanPointerId = null;
         PreviewScrollViewer.ReleasePointerCaptures();
 #if PRISM_VISUAL_QA

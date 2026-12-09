@@ -26,19 +26,20 @@ public partial class ShellViewModel
     public Visibility ProfileBarVisibility => _isSettingsWorkspace ? Visibility.Collapsed : Visibility.Visible;
     public bool HasActiveTask => Scan.IsRunning || Scan.IsOutputOperationRunning || Tuning.HasActiveWorkbenchOperation;
     private bool CanStopActiveTask => Scan.IsRunning ? Scan.StopScanCommand.CanExecute(null)
-        : Scan.IsOutputOperationRunning ? Scan.SaveRgbImageCancelCommand.CanExecute(null) || Scan.ExportDngChannelsCancelCommand.CanExecute(null)
-        : Tuning.StopActiveWorkbenchOperationCommand.CanExecute(null);
+        : Tuning.HasActiveWorkbenchOperation ? Tuning.StopActiveWorkbenchOperationCommand.CanExecute(null)
+        : Scan.IsOutputOperationRunning && (Scan.SaveRgbImageCancelCommand.CanExecute(null) || Scan.ExportDngChannelsCancelCommand.CanExecute(null));
     public Visibility TaskBarVisibility => HasActiveTask ? Visibility.Visible : Visibility.Collapsed;
     public string TaskTitle => Scan.IsRunning
         ? "PrototypeShell_TaskScan".GetLocalizedOrFallback("Scanning")
-        : Scan.IsOutputOperationRunning ? "PrototypeShell_TaskOutput".GetLocalizedOrFallback("Output")
-        : Tuning.ActiveWorkbenchOperationText;
+        : Tuning.HasActiveWorkbenchOperation ? Tuning.ActiveWorkbenchOperationText
+        : Scan.IsOutputOperationRunning ? "PrototypeShell_TaskOutput".GetLocalizedOrFallback("Output") : string.Empty;
     public string TaskDetail => Scan.IsRunning ? Scan.HeaderScanStatusText
-        : Scan.IsOutputOperationRunning ? Scan.StatusText : Tuning.RunContextText;
-    public double TaskProgress => Scan.IsRunning ? Scan.ScanProgressValue : Tuning.ActiveWorkbenchProgress;
+        : Tuning.HasActiveWorkbenchOperation ? Tuning.RunContextText : Scan.IsOutputOperationRunning ? Scan.StatusText : string.Empty;
+    public double TaskProgress => Scan.IsRunning ? Scan.ScanProgressValue
+        : Tuning.HasActiveWorkbenchOperation ? Tuning.ActiveWorkbenchProgress : 0;
     public double TaskProgressMaximum => Scan.IsRunning ? Math.Max(1, Scan.ScanProgressMaximum) : 100;
     public bool IsTaskProgressIndeterminate => Scan.IsRunning ? Scan.IsScanProgressIndeterminate
-        : Scan.IsOutputOperationRunning || Tuning.IsWorkbenchProgressIndeterminate;
+        : Tuning.HasActiveWorkbenchOperation ? Tuning.IsWorkbenchProgressIndeterminate : Scan.IsOutputOperationRunning;
     public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning && !Scan.HasUnpublishedScanInput;
     public bool CanSaveProfile => !Scan.HasUnpublishedScanInput && Tuning.SaveFilmProfileJsonCommand.CanExecute(null);
     public string ProfileStateText => Scan.HasUnpublishedScanInput
@@ -108,15 +109,20 @@ public partial class ShellViewModel
 
     private async Task StopActiveTaskAsync()
     {
-        if (Scan.IsRunning && Scan.StopScanCommand.CanExecute(null))
-            await Scan.StopScanCommand.ExecuteAsync(null);
+        if (Scan.IsRunning)
+        {
+            if (Scan.StopScanCommand.CanExecute(null)) await Scan.StopScanCommand.ExecuteAsync(null);
+        }
+        else if (Tuning.HasActiveWorkbenchOperation)
+        {
+            if (Tuning.StopActiveWorkbenchOperationCommand.CanExecute(null))
+                await Tuning.StopActiveWorkbenchOperationCommand.ExecuteAsync(null);
+        }
         else if (Scan.IsOutputOperationRunning)
         {
             if (Scan.SaveRgbImageCancelCommand.CanExecute(null)) Scan.SaveRgbImageCancelCommand.Execute(null);
             if (Scan.ExportDngChannelsCancelCommand.CanExecute(null)) Scan.ExportDngChannelsCancelCommand.Execute(null);
         }
-        else if (Tuning.StopActiveWorkbenchOperationCommand.CanExecute(null))
-            await Tuning.StopActiveWorkbenchOperationCommand.ExecuteAsync(null);
     }
 
     private void OnProfileSnapshotChanged(ScanFilmProfileWorkspaceSnapshot snapshot)

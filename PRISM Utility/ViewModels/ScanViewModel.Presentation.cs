@@ -25,8 +25,7 @@ public partial class ScanViewModel
     public bool HasRuntimeFeedback => !IsRunning && !IsTopRiskBannerVisible && !string.IsNullOrEmpty(_runtimeFeedbackText);
     public string RuntimeFeedbackText => _runtimeFeedbackText;
     public InfoBarSeverity RuntimeFeedbackSeverity => _runtimeFeedbackSeverity;
-    public bool HasOutputFeedback => !string.IsNullOrEmpty(_outputFeedbackText)
-        && !(IsTopRiskBannerVisible && string.Equals(TopRiskBannerText, _outputFeedbackText, StringComparison.Ordinal));
+    public bool HasOutputFeedback => !string.IsNullOrEmpty(_outputFeedbackText);
     public string OutputFeedbackText => _outputFeedbackText;
     public InfoBarSeverity OutputFeedbackSeverity => _outputFeedbackSeverity;
     public string LastOutputPath => _lastOutputPath;

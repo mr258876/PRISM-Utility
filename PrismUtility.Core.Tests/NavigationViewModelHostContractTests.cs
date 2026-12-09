@@ -308,7 +308,8 @@ public sealed class NavigationViewModelHostContractTests
 
                 // This probe validates Page/ViewModel metadata. It neither packages nor calls
                 // the native DNG bridge, which is validated separately in a full release build.
-                var result = DotnetRunner.Run("run --project ProductionProbe.csproj --configuration Debug --disable-build-servers --no-launch-profile --no-self-contained -p:Platform=x64 -p:RequireNativeDngSdkBuild=false", workspace, TimeSpan.FromMinutes(2));
+                // Do not inherit the app's single-file publishing profile into this metadata host.
+                var result = DotnetRunner.Run("run --project ProductionProbe.csproj --configuration Debug --disable-build-servers --no-launch-profile --no-self-contained -p:Platform=x64 -p:RequireNativeDngSdkBuild=false -p:PublishSingleFile=false", workspace, TimeSpan.FromMinutes(2));
                 Assert.True(result.ExitCode == 0, $"Production app probe exited {result.ExitCode}.\n{result.StandardOutput}\n{result.StandardError}");
                 foreach (var (route, page, viewModel) in expectedRouteHosts)
                 {

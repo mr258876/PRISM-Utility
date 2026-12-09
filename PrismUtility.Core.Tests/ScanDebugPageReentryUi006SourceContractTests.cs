@@ -274,9 +274,10 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         AssertBefore(issueVisibility, "AcquisitionTransportDetailsExpander.Visibility = Visibility.Visible;", "return;");
         Assert.Contains("AcquisitionTransportDetailsExpander.Visibility = ToVisibility(ViewModel.IsScanMotorTransportEnabled);", visibility, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focused, AcquisitionTransportDetailsExpander)", visibility, StringComparison.Ordinal);
-        AssertBefore(section, "AcquisitionPlanSection.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;",
+        AssertBefore(section, "AcquisitionPlanSection.Visibility = ToVisibility(index == 1 && _isAuxiliaryPanelOpen);",
             "UpdateAcquisitionTransportVisibility();");
-        AssertBefore(navigation, "_isAuxiliaryPanelOpen = sectionIndex is 0 or 4;", "SetActiveWorkbenchSection(sectionIndex);");
+        AssertBefore(navigation, "_isAuxiliaryPanelOpen = sectionIndex is 0 or 4", "SetActiveWorkbenchSection(sectionIndex);");
+        AssertBefore(navigation, "|| request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan;", "SetActiveWorkbenchSection(sectionIndex);");
         AssertBefore(navigation, "_isAcquisitionTransportIssueOpen = sectionIndex == 1", "SetActiveWorkbenchSection(sectionIndex);");
         AssertBefore(navigation, "SetActiveWorkbenchSection(sectionIndex);", "AcquisitionTransportDetailsExpander.IsExpanded = true;");
         AssertBefore(section, "if (index != 1)", "_isAcquisitionTransportIssueOpen = false;");

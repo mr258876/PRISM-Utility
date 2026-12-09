@@ -119,7 +119,7 @@
                 <ScrollViewer x:Name="OutputScroller" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Padding="16" Spacing="14">
                         <TextBlock x:Uid="Results_OutputTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <ContentControl DataContext="{x:Bind ViewModel.SelectedCaptureResult, Mode=OneWay}"
+                        <ContentControl DataContext="{x:Bind ViewModel.SelectedCaptureResult, Mode=OneWay}" HorizontalContentAlignment="Stretch"
                                         IsEnabled="{x:Bind ViewModel.IsResultProcessingEnabled, Mode=OneWay}">
                         <StackPanel Spacing="12">
                             <ComboBox x:Uid="Scan_DngExportModeComboBox" HorizontalAlignment="Stretch"
@@ -157,9 +157,8 @@
                         <InfoBar x:Name="ResultsOutputFeedbackBar" IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
                                  Severity="{x:Bind ViewModel.OutputFeedbackSeverity, Mode=OneWay}"
                                  Visibility="{x:Bind ViewModel.HasOutputFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <InfoBar IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.TopRiskBannerText, Mode=OneWay}"
-                                 Severity="{x:Bind ViewModel.TopRiskBannerSeverity, Mode=OneWay}"
-                                 Visibility="{x:Bind ViewModel.IsTopRiskBannerVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <InfoBar IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.SelectedResultWarningText, Mode=OneWay}" Severity="Warning"
+                                 Visibility="{x:Bind ViewModel.HasSelectedResultWarning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button x:Name="ResultsOpenOutputFolderButton" x:Uid="Scan_OpenOutputFolderButton" Command="{x:Bind ViewModel.OpenLastOutputFolderCommand}" HorizontalAlignment="Stretch"
                                 Visibility="{x:Bind ViewModel.HasOutputLocation, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <TextBlock Text="{x:Bind ViewModel.LastOutputPath, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" IsTextSelectionEnabled="True" />

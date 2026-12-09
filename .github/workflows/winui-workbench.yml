@@ -30,6 +30,7 @@ jobs:
           vs-version: '[18.0,19.0)'
           msbuild-architecture: x64
       - name: Compile the native WinUI pages and bindings
+        id: native_compile
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .artifacts | Out-Null
@@ -44,6 +45,20 @@ jobs:
         shell: pwsh
         run: |
           dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build --no-restore -c Debug -p:Platform=x64 -p:PlatformTarget=x64 --blame-hang-timeout 5min --logger 'trx;LogFileName=workbench.trx' --logger 'console;verbosity=minimal' --results-directory .artifacts/tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the isolated offline visual QA host
+        id: visual_build
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true /bl:.artifacts/visual-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render native workspaces without a scanner
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --output-directory .artifacts/native-ui
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain validation logs
         if: always()

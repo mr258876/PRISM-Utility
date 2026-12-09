@@ -590,10 +590,11 @@ public sealed class ScanFilmProfileSchemaV6Tests
         var build = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "TryBuildFilmAcquisitionSettings");
         var apply = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "ApplyProfileAcquisitionSettings");
 
-        Assert.Contains("TryParseRequestedRows(out var rows)", build, StringComparison.Ordinal);
+        Assert.Contains("TryParseConfigurationRows(out var rows)", build, StringComparison.Ordinal);
         Assert.Contains("rows,", build, StringComparison.Ordinal);
         Assert.Contains("TryParseSelectedScanMotor(out var motorId", build, StringComparison.Ordinal);
-        Assert.Contains("BuildDebugChannelAssignment()", build, StringComparison.Ordinal);
+        Assert.Contains("BuildDebugChannelAssignment(useTrialCapture: false)", build, StringComparison.Ordinal);
+        Assert.DoesNotContain("EffectiveCaptureRows", build, StringComparison.Ordinal);
         Assert.DoesNotContain("existing.Rows", build, StringComparison.Ordinal);
         Assert.DoesNotContain("existing.ScanMotorId", build, StringComparison.Ordinal);
         Assert.DoesNotContain("existing.TargetLinePitchMicrometers", build, StringComparison.Ordinal);

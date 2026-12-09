@@ -56,7 +56,14 @@ dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build 
 
 `.github/workflows/winui-workbench.yml` 在 Windows 上执行这组 XAML/绑定编译和 managed 回归检查，保存构建与测试日志。页面类型测试夹具使用同样的 UI 编译配置；正式应用的 `RequireNativeDngSdkBuild` 默认要求保持不变。
 
-编译与 managed 测试无法验证实际窗口渲染、扫描仪运动、拔插恢复或最终 DNG 文件。设备验收应覆盖以下实际流程：
+界面构造与渲染还通过现有 `PRISM_VISUAL_QA` 条件编译入口单独检查。该构建使用隔离的本地设置和离线空状态，运行曝光、运动和窄窗口场景，通过原生 `RenderTargetBitmap` 保存页面与整个主窗口。验证入口不进入普通发行构建，不连接扫描仪，也不保存方案。
+
+```powershell
+msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true
+python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --output-directory .artifacts/native-ui
+```
+
+离线界面检查与 managed 测试无法验证扫描仪运动、拔插恢复或最终 DNG 文件。设备验收应覆盖以下实际流程：
 
 1. 在曝光页切换到 G，试采样后确认实际光源和采样通道；修改试采样行数后确认正式扫描计划未改变。
 2. 采样或扫描运行时切换到设置、结果和日志，确认任务继续且全局停止可用。

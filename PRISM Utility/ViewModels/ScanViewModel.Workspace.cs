@@ -129,9 +129,21 @@ public partial class ScanViewModel
             return;
         var externalChange = _projectedWorkspaceDraft?.HasSameContentAs(current) != true;
         var local = CaptureCurrentScanSettings();
+        if (local == published && !HasUnpublishedScanInput)
+            return;
+        var sourceAcquisition = current.AcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault();
+        var intervalNs = sourceAcquisition.MotorIntervalNs;
+        // The displayed integer-microsecond interval is derived information for
+        // an explicit line pitch. A valid imported nanosecond value may have no
+        // lossless representation in that text box; retain the typed value.
+        if (_isMotorDistanceDerivedFromInterval && local.MotorInterval != published.MotorInterval
+            && (!ScanMotorIntervalText.TryParseMicroseconds(MotorIntervalUs, out intervalNs)
+                || intervalNs < ScanDebugConstants.MotionMinIntervalNs))
+        {
+            SetUnpublishedScanInput(true);
+            return;
+        }
         if (!int.TryParse(SelectedRows, out var rows) || rows <= 0
-            || !ScanMotorIntervalText.TryParseMicroseconds(MotorIntervalUs, out var intervalNs)
-            || intervalNs < ScanDebugConstants.MotionMinIntervalNs
             || !TryBuildColorManagementOptions(out var color, out _)
             || !double.IsFinite(color.RedWavelengthNm) || !double.IsFinite(color.GreenWavelengthNm)
             || !double.IsFinite(color.BlueWavelengthNm) || !double.IsFinite(color.OutputGamma)
@@ -151,33 +163,35 @@ public partial class ScanViewModel
             }
             linePitch = millimeters * 1000;
         }
-        var roles = GetConfiguredChannelRoles();
-        var assignment = new ScanChannelAssignment(roles[0], roles[1], roles[2], roles[3],
-            IsChannel1Reversed, IsChannel2Reversed, IsChannel3Reversed, IsChannel4Reversed,
-            roles.Length > 4 ? roles[4] : "Unused", _loadedChannel5Reversed);
-        var sourceAcquisition = current.AcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault();
-        var pitchChanged = local.LineDistance != published.LineDistance || local.LineDistanceUnit != published.LineDistanceUnit
-            || local.MotorInterval != published.MotorInterval || local.DistanceDerivedFromInterval != published.DistanceDerivedFromInterval;
-        var acquisition = sourceAcquisition with
+        var pitchChanged = local.DistanceDerivedFromInterval != published.DistanceDerivedFromInterval
+            || (local.DistanceDerivedFromInterval
+                ? local.MotorInterval != published.MotorInterval
+                : local.LineDistance != published.LineDistance || local.LineDistanceUnit != published.LineDistanceUnit);
+        var acquisitionChanged = local.Rows != published.Rows || local.StartingDirection != published.StartingDirection
+            || local.WarmUp != published.WarmUp || local.AlternateDirection != published.AlternateDirection || pitchChanged;
+        var acquisition = acquisitionChanged ? sourceAcquisition with
         {
-            Rows = !externalChange || local.Rows != published.Rows ? rows : sourceAcquisition.Rows,
-            StartingDirectionPositive = !externalChange || local.StartingDirection != published.StartingDirection
+            Rows = local.Rows != published.Rows ? rows : sourceAcquisition.Rows,
+            StartingDirectionPositive = local.StartingDirection != published.StartingDirection
                 ? SelectedStartingDirection == ForwardDirection : sourceAcquisition.StartingDirectionPositive,
-            WarmUpEnabled = !externalChange || local.WarmUp != published.WarmUp ? IsWarmUpEnabled : sourceAcquisition.WarmUpEnabled,
-            TransportStrategy = !externalChange || local.AlternateDirection != published.AlternateDirection
+            WarmUpEnabled = local.WarmUp != published.WarmUp ? IsWarmUpEnabled : sourceAcquisition.WarmUpEnabled,
+            TransportStrategy = local.AlternateDirection != published.AlternateDirection
                 ? IsAlternateMotorDirectionEnabled ? ScanFilmTransportStrategy.AlternateDirection : ScanFilmTransportStrategy.ReturnToStart
                 : sourceAcquisition.TransportStrategy,
-            MotorIntervalNs = !externalChange || pitchChanged ? intervalNs : sourceAcquisition.MotorIntervalNs,
-            TargetLinePitchMicrometers = !externalChange || pitchChanged ? linePitch : sourceAcquisition.TargetLinePitchMicrometers,
-            AcquisitionChannelAssignment = externalChange ? sourceAcquisition.AcquisitionChannelAssignment : assignment
-        };
-        var sourceRecipe = current.ScanRecipeSettings ?? new ScanFilmScanRecipeSettings();
-        var sharedColor = sourceRecipe.ColorManagement ?? color;
-        if (externalChange)
+            MotorIntervalNs = pitchChanged ? intervalNs : sourceAcquisition.MotorIntervalNs,
+            TargetLinePitchMicrometers = pitchChanged ? linePitch : sourceAcquisition.TargetLinePitchMicrometers
+        } : current.AcquisitionSettings;
+        var sourceRecipe = current.ScanRecipeSettings;
+        var colorChanged = local.ColorManagement != published.ColorManagement || local.Red != published.Red
+            || local.Green != published.Green || local.Blue != published.Blue || local.Gamma != published.Gamma
+            || local.WhitePointMode != published.WhitePointMode || local.WhitePointTemperature != published.WhitePointTemperature;
+        var recipe = sourceRecipe;
+        if (colorChanged || local.AlignmentMode != published.AlignmentMode || local.DngMode != published.DngMode)
         {
-            // Merge only the fields edited on the scan page. A tuning change made
-            // while a number was incomplete must retain its new channel data.
-            color = sharedColor with
+            var sharedColor = sourceRecipe?.ColorManagement ?? color;
+            // Patch only intentionally changed fields, preserving both a newer
+            // tuning edit and any higher-precision values in an imported file.
+            var mergedColor = sharedColor with
             {
                 IsEnabled = local.ColorManagement != published.ColorManagement ? color.IsEnabled : sharedColor.IsEnabled,
                 RedWavelengthNm = local.Red != published.Red ? color.RedWavelengthNm : sharedColor.RedWavelengthNm,
@@ -188,14 +202,13 @@ public partial class ScanViewModel
                 ManualWhitePointColorTemperatureK = local.WhitePointTemperature != published.WhitePointTemperature
                     ? color.ManualWhitePointColorTemperatureK : sharedColor.ManualWhitePointColorTemperatureK
             };
+            recipe = (sourceRecipe ?? new ScanFilmScanRecipeSettings()) with
+            {
+                ColorManagement = colorChanged ? mergedColor : sourceRecipe?.ColorManagement,
+                AlignmentMode = local.AlignmentMode != published.AlignmentMode ? SelectedAlignmentMode : sourceRecipe?.AlignmentMode,
+                DngExportMode = local.DngMode != published.DngMode ? SelectedDngExportMode : sourceRecipe?.DngExportMode
+            };
         }
-        var recipe = sourceRecipe with
-        {
-            ChannelAssignment = externalChange ? sourceRecipe.ChannelAssignment : assignment,
-            ColorManagement = color,
-            AlignmentMode = !externalChange || local.AlignmentMode != published.AlignmentMode ? SelectedAlignmentMode : sourceRecipe.AlignmentMode,
-            DngExportMode = !externalChange || local.DngMode != published.DngMode ? SelectedDngExportMode : sourceRecipe.DngExportMode
-        };
         var updated = new ScanFilmProfileDraft(current.ProfileName, current.SavedAtUtc, current.ChannelProfiles,
             current.SelectedCalibrationChannel, acquisition, recipe);
         SetUnpublishedScanInput(false);

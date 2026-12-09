@@ -50,6 +50,7 @@ public sealed class ScanCaptureRecord : ObservableObject
     public string OutputPath { get; set; } = string.Empty;
     public bool OutputIsFile { get; set; }
     public string OutputSuccessText { get; set; } = string.Empty;
+    public string OutputWarningText { get; set; } = string.Empty;
 }
 
 public sealed class ScanCapturedPassItem

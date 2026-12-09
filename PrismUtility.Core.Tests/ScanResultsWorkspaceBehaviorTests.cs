@@ -26,14 +26,46 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         Assert.Equal("Working configuration", harness.ViewModel.SelectedConfigProfileName);
         Assert.Equal("777", harness.ViewModel.SelectedRows);
         Assert.Equal(0, harness.Repository.ReplaceCount);
+        Assert.False(harness.ViewModel.HasUnpublishedScanInput);
+        Assert.Equal(edited.AcquisitionSettings, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings);
+        Assert.Equal(edited.ScanRecipeSettings, harness.Workspace.Snapshot.CurrentDraft.ScanRecipeSettings);
         Assert.Equal(harness.Document.ProfileName, harness.Workspace.Snapshot.BaselineDraft.ProfileName);
 
         harness.ViewModel.SelectedRows = "2048";
         Assert.Equal(2048, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings!.Rows);
+        Assert.Equal(2750u, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings.MotorIntervalNs);
+        Assert.Equal(12.5, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings.TargetLinePitchMicrometers);
+        Assert.Equal(edited.AcquisitionSettings!.AcquisitionChannelAssignment, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings.AcquisitionChannelAssignment);
+        Assert.Equal(edited.ScanRecipeSettings, harness.Workspace.Snapshot.CurrentDraft.ScanRecipeSettings);
         Assert.True(harness.Workspace.Snapshot.IsDirty);
         Assert.Equal("Working configuration", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
         Assert.Equal(0, harness.Repository.ReplaceCount);
         await harness.ViewModel.CleanupAsync();
+    }
+
+    [Fact]
+    public async Task SharedDraft_QueuedNotificationsDoNotRepublishTheSameEditorInput()
+    {
+        var harness = CreateHarness();
+        var vm = harness.ViewModel;
+        var dispatcher = GetScanField<RecordingUiDispatcher>(vm, "_dispatcher");
+        dispatcher.AutoDrain = false;
+        var publications = 0;
+        vm.TryPublishWorkspaceDraft = () =>
+        {
+            if (++publications > 1) return false; // Bound a regression instead of allowing an event loop.
+            var current = harness.Workspace.Snapshot.CurrentDraft;
+            harness.Workspace.SetCurrentDraft(new(current.ProfileName, current.SavedAtUtc, current.ChannelProfiles,
+                current.SelectedCalibrationChannel, current.AcquisitionSettings, current.ScanRecipeSettings));
+            return true;
+        };
+
+        await vm.SynchronizeWorkspaceDraftAsync();
+        dispatcher.DrainAll();
+
+        Assert.Equal(1, publications);
+        Assert.True(vm.IsConfigProfileLoaded, vm.WorkspaceReadinessText);
+        await vm.CleanupAsync();
     }
 
     [Fact]
@@ -159,6 +191,47 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
     }
 
     [Fact]
+    public async Task Scan_ChangedParametersDuringValidationCannotStartAnOutdatedRequest()
+    {
+        var harness = await CreateResultsHarnessAsync();
+        var vm = harness.ViewModel;
+        var coordinator = (CapturedOutputCoordinator)GetScanField<IScanWorkflowSessionCoordinator>(vm, "_scanSessionCoordinator");
+        coordinator.BeforeValidationReturns = () =>
+        {
+            vm.SelectedRows = vm.SelectedRows == "512" ? "1024" : "512";
+            return Task.CompletedTask;
+        };
+        var workflow = (CapturedOutputWorkflow)GetScanField<IScanWorkflowService>(vm, "_workflow");
+
+        await vm.StartScanCommand.ExecuteAsync(null);
+
+        Assert.Null(workflow.Request);
+        Assert.Empty(vm.CapturedResults);
+        Assert.False(vm.IsRunning);
+        Assert.Contains("changed during preparation", vm.StatusText, StringComparison.Ordinal);
+        await vm.CleanupAsync();
+    }
+
+    [Fact]
+    public async Task Results_OutputFailureStaysVisibleInTheIndependentResultWorkspace()
+    {
+        var harness = await CreateResultsHarnessAsync();
+        var vm = harness.ViewModel;
+        await vm.StartScanCommand.ExecuteAsync(null);
+        var images = DispatchProxy.Create<IScanChannelImageService, HeldResultsPicker>();
+        ((HeldResultsPicker)(object)images).Failure = new IOException("Output location unavailable");
+        SetScanPrivateField(vm, "_channelImages", images);
+
+        await vm.ExportDngChannelsCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsOutputOperationRunning);
+        Assert.True(vm.HasOutputFeedback);
+        Assert.Equal(Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error, vm.OutputFeedbackSeverity);
+        Assert.Equal(vm.OutputFeedbackText, vm.SelectedCaptureResult!.OutputFeedback);
+        await vm.CleanupAsync();
+    }
+
+    [Fact]
     public async Task Results_LeavingDuringOutputDoesNotCancelAndExplicitCancelRemainsBusyUntilPickerReturns()
     {
         var harness = await CreateResultsHarnessAsync();
@@ -236,13 +309,14 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
     public class HeldResultsPicker : DispatchProxy
     {
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Exception? Failure { get; set; }
         public TaskCompletionSource<StorageFolder?> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method!.Name != "PickDngExportFolderAsync")
                 throw new InvalidOperationException($"Unexpected output call: {method.Name}");
             Entered.TrySetResult();
-            return Completion.Task;
+            return Failure is null ? Completion.Task : Task.FromException<StorageFolder?>(Failure);
         }
     }
 }

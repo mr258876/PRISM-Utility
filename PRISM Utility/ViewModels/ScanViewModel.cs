@@ -65,7 +65,10 @@ public partial class ScanViewModel : ObservableRecipient
 
     private sealed record ScanStartBlocker(string CardId, string Message);
     private sealed record PreparedScanRequest(ScanWorkflowRequest Request,
-        IReadOnlyDictionary<string, ScanChannelCalibrationProfile> ChannelProfiles);
+        IReadOnlyDictionary<string, ScanChannelCalibrationProfile> ChannelProfiles,
+        string ProfileName, ScanColorManagementOptions ColorManagement,
+        ScanChannelAlignmentMode AlignmentMode, ScanDngExportMode DngMode,
+        LoadedScanSettings Settings, ScanFilmProfileDraft? WorkspaceDraft);
 
     private readonly IScannerDeviceSessionManager _sessionManager;
     private readonly IScanWorkflowSessionCoordinator _scanSessionCoordinator;
@@ -1132,15 +1135,19 @@ public partial class ScanViewModel : ObservableRecipient
     }
 
     private void OnFilmProfileWorkspaceSnapshotChanged(ScanFilmProfileWorkspaceSnapshot snapshot)
-        => _dispatcher.TryEnqueue(() =>
+    {
+        // Capture publication ownership before queuing. Checking these flags only
+        // on dispatch would turn our own projection into another editor publish.
+        var shouldProject = _isWorkspaceLinked && !_isWritingWorkspace && !_isProjectingWorkspace
+            && _projectedWorkspaceDraft?.HasSameContentAs(snapshot.CurrentDraft) != true;
+        _dispatcher.TryEnqueue(() =>
         {
-            if (!_isDisposed && _areSessionEventsSubscribed)
-            {
-                RefreshSavedFilmProfileAvailability();
-                if (_isWorkspaceLinked && !_isWritingWorkspace && !_isProjectingWorkspace)
-                    _ = SynchronizeWorkspaceDraftAsync();
-            }
+            if (_isDisposed || !_areSessionEventsSubscribed) return;
+            RefreshSavedFilmProfileAvailability();
+            if (shouldProject)
+                _ = SynchronizeWorkspaceDraftAsync();
         });
+    }
 
     private void RefreshSavedFilmProfileAvailability()
     {
@@ -1223,8 +1230,16 @@ public partial class ScanViewModel : ObservableRecipient
             return null;
         }
 
-        // Keep references paired with the submitted parameters before validation yields.
-        var preparedRequest = new PreparedScanRequest(request, CaptureChannelProfiles(request));
+        if (!TryBuildColorManagementOptions(out var colorManagement, out var colorError))
+        {
+            ApplyStartValidationBlockers([new(ScanWorkflowBlockerIds.Configuration, colorError)]);
+            return null;
+        }
+        // Keep references, processing and document identity paired with the
+        // submitted parameters before validation yields to the session.
+        var preparedRequest = new PreparedScanRequest(request, CaptureChannelProfiles(request),
+            SelectedConfigProfileName, colorManagement, SelectedAlignmentMode, SelectedDngExportMode,
+            CaptureCurrentScanSettings(), _isWorkspaceLinked ? _filmProfileWorkspace.Snapshot.CurrentDraft : null);
         var singleTransferMaxRows = await _scanSessionCoordinator.UseConnectedSessionAsync(
             (session, _) => Task.FromResult(session.SingleTransferMaxRows),
             CancellationToken.None);
@@ -1456,12 +1471,21 @@ public partial class ScanViewModel : ObservableRecipient
         if (_isDisposed || preparedRequest is null)
             return;
 
+        if (preparedRequest.Settings != CaptureCurrentScanSettings()
+            || (_isWorkspaceLinked && (TryPublishWorkspaceDraft?.Invoke() == false
+                || preparedRequest.WorkspaceDraft?.HasSameContentAs(_filmProfileWorkspace.Snapshot.CurrentDraft) != true)))
+        {
+            StatusText = "ScanWorkbench_ChangedDuringPreparation".GetLocalizedOrFallback(
+                "The configuration changed during preparation. Review the current values and start again.");
+            ApplyStartValidationBlockers([new(ScanWorkflowBlockerIds.Configuration, StatusText)]);
+            return;
+        }
         var request = preparedRequest.Request;
-        var captureProfileName = SelectedConfigProfileName;
+        var captureProfileName = preparedRequest.ProfileName;
         var captureStartedAt = DateTimeOffset.UtcNow;
-        _ = TryBuildColorManagementOptions(out var captureColor, out _);
-        var captureAlignment = SelectedAlignmentMode;
-        var captureDngMode = SelectedDngExportMode;
+        var captureColor = preparedRequest.ColorManagement;
+        var captureAlignment = preparedRequest.AlignmentMode;
+        var captureDngMode = preparedRequest.DngMode;
         _currentPlanPass = 0;
         ClearStartValidationState();
         ClearTopRiskBanner();
@@ -1615,6 +1639,7 @@ public partial class ScanViewModel : ObservableRecipient
         }
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _uiLifetimeCts.Token);
         _outputOperationCapture = output.Owner;
+        SetResultOutputWarning(string.Empty);
         IsOutputOperationRunning = true;
         using var cancellationStatus = WatchOutputCancellation(lifetime.Token);
         StatusText = "Results_ChoosePngLocation".GetLocalizedOrFallback("Choose where to save the RGB image.");
@@ -1670,6 +1695,7 @@ public partial class ScanViewModel : ObservableRecipient
         }
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _uiLifetimeCts.Token);
         _outputOperationCapture = output.Owner;
+        SetResultOutputWarning(string.Empty);
         IsOutputOperationRunning = true;
         using var cancellationStatus = WatchOutputCancellation(lifetime.Token);
         StatusText = "Results_ChooseDngLocation".GetLocalizedOrFallback("Choose a folder for the DNG files.");
@@ -1694,6 +1720,7 @@ public partial class ScanViewModel : ObservableRecipient
                 var affectedChannels = FormatDngAffectedChannelRoles(exportResult);
                 StatusText = "Scan_Runtime_StatusDngExportedWithAlignmentWarning".GetLocalizedFormat(folder.Path, affectedChannels);
                 RecordOutputSuccess(folder.Path, false, "Scan_Runtime_StatusDngExported".GetLocalizedFormat(folder.Path));
+                SetResultOutputWarning("Scan_Runtime_DngAlignmentWarningText".GetLocalizedFormat(affectedChannels));
                 ShowTopRiskBanner("Scan_Runtime_DngAlignmentWarningTitle".GetLocalized(),
                     "Scan_Runtime_DngAlignmentWarningText".GetLocalizedFormat(affectedChannels), InfoBarSeverity.Warning);
             }
@@ -1950,6 +1977,11 @@ public partial class ScanViewModel : ObservableRecipient
     {
         if (_isRestoringLoadedSettings)
             return;
+        if (!_scanWorkspaceActive)
+        {
+            PreviewImage = null;
+            return;
+        }
         if (!IsPreviewEnabled)
         {
             PreviewImage = null;

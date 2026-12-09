@@ -202,7 +202,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task RunActivity_WhenPageOwnerChanges_RejectsQueuedWorkflowProgress()
+    public async Task RunActivity_WhenPageOwnerChanges_RetainsProgressForTheActiveWorkbenchOperation()
     {
         var release = new TaskCompletionSource<ScanWorkflowResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var workflow = new StatusWorkflow((_, _, _) => release.Task);
@@ -217,7 +217,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         harness.Dispatcher.DrainAll();
 
-        Assert.Equal("ScanDebug_DisabledReasonScanRunning".GetLocalized(), harness.ViewModel.RunActivityText);
+        var stage = ScanRuntimeMessageLocalizer.LocalizeScanWorkflowStage("Preparing");
+        Assert.Equal("ScanDebug_RunActivityWorkflowProgress".GetLocalizedFormatOrFallback("Scanning · pass {0}/{1} · {2}", 1, 2, stage),
+            harness.ViewModel.RunActivityText);
         release.SetResult(CreateStreamingPreviewFinalResult());
         await scan;
     }
@@ -527,7 +529,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task RunNotice_WhenManualFocusStopFailureIsQueued_OldOwnerCannotPublishIt()
+    public async Task RunNotice_WhenManualFocusStopFailureIsQueued_NavigationRetainsItAndCleanupRejectsIt()
     {
         var motion = new FocusMotionProbe { StopFailureMotorId = 0 };
         var session = new StatusSession(isConnected: true, focusMotion: motion);
@@ -547,14 +549,24 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var nextOwner = harness.ViewModel.ReservePageActivation();
         Assert.True(harness.ViewModel.AttachRuntimeBindingsForPage(nextOwner));
         harness.Dispatcher.DrainAll();
-        Assert.Empty(harness.ViewModel.OperationNotices);
+        notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocusStop", notice.Target);
+        Assert.Contains("Motor 0", notice.Message);
         Assert.Equal(4, session.StopMotorRequests.Count);
+        harness.ViewModel.AcknowledgeOperationNoticeCommand.Execute(notice.Id);
+
+        await Assert.IsAssignableFrom<Task>(stop.Invoke(harness.ViewModel, null));
+        await harness.ViewModel.CleanupAsync();
+        harness.Dispatcher.DrainAll();
+
+        Assert.Empty(harness.ViewModel.OperationNotices);
+        Assert.Equal(6, session.StopMotorRequests.Count);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RunNotice_WhenReleaseStopFailsAfterSessionAdmission_RetainsOnlyCurrentOwnerFailure(bool switchOwner)
+    public async Task RunNotice_WhenReleaseStopFailsAfterSessionAdmission_RetainsFailureAcrossNavigation(bool switchOwner)
     {
         var admissionEntered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var admitSession = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -590,20 +602,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.Dispatcher.DrainAll();
 
         Assert.Equal([(byte)0, (byte)2], session.StopMotorRequests.Select(request => request.MotorId).ToArray());
-        if (switchOwner)
-            Assert.Empty(harness.ViewModel.OperationNotices);
-        else
-        {
-            var notice = Assert.Single(harness.ViewModel.OperationNotices);
-            Assert.Equal("ManualFocusStop", notice.Target);
-            Assert.Contains("Motor 0: delayed stop failure", notice.Message);
-        }
+        var notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocusStop", notice.Target);
+        Assert.Contains("Motor 0: delayed stop failure", notice.Message);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RunNotice_WhenManualFocusJogFailsAfterOwnerChange_OnlyCurrentOwnerSeesFailure(bool switchOwner)
+    public async Task RunNotice_WhenManualFocusJogFails_RetainsFailureAcrossNavigation(bool switchOwner)
     {
         var motion = new FocusMotionProbe { BlockFirstManualMove = true };
         var session = new StatusSession(isConnected: true, motionStates: CreateIdleMotionStates(), focusMotion: motion);
@@ -629,18 +636,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Single(motion.ManualMoveRequests);
         Assert.False(harness.ViewModel.IsManualFocusing);
-        if (switchOwner)
-        {
-            Assert.Equal("new owner diagnostic", harness.ViewModel.StatusText);
-            Assert.Empty(harness.ViewModel.OperationNotices);
-        }
-        else
-        {
-            var notice = Assert.Single(harness.ViewModel.OperationNotices);
-            Assert.Equal("ManualFocus", notice.Target);
-            Assert.Equal("ScanDebug_Runtime_StatusManualFocusFailed".GetLocalizedFormat("delayed jog failure"), notice.Message);
-            Assert.Equal(notice.Message, harness.ViewModel.StatusText);
-        }
+        var notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocus", notice.Target);
+        Assert.Equal("ScanDebug_Runtime_StatusManualFocusFailed".GetLocalizedFormat("delayed jog failure"), notice.Message);
+        Assert.Equal(notice.Message, harness.ViewModel.StatusText);
     }
 
     [Fact]
@@ -5045,6 +5044,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var formalRows = vm.SelectedRows;
         var formalMode = vm.SelectedCaptureMode;
         var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
 
         vm.TrialRows = "64";
         vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
@@ -5058,7 +5060,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(64, request.Rows);
         Assert.Equal(["Unused", "Green", "Unused", "Unused"], request.PassChannelRoles);
         Assert.False(request.EnableMotorTransport);
-        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
         Assert.Equal(formalRows, vm.SelectedRows);
         Assert.Equal(formalMode, vm.SelectedCaptureMode);
         Assert.Equal(formalChannels, vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
@@ -5084,6 +5089,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await SetValidParameterInputsAsync(harness, "48");
         InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
         var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
         vm.TrialRows = "32";
         Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
 
@@ -5094,7 +5102,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(["Red", "Unused", "Blue", "Unused"], request.PassChannelRoles);
         Assert.Equal("Green", vm.SelectedCalibrationChannel);
         Assert.Equal(["Red", "Blue"], vm.TrialChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
-        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
     }
 
     [Fact]
@@ -5114,6 +5125,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var harness = await CreatePrototypeTrialHarnessAsync(workflow);
         var vm = harness.ViewModel;
         var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
+        var formalRows = vm.SelectedRows;
+        var formalMode = vm.SelectedCaptureMode;
+        var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
         vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
         var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -5128,11 +5145,22 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.False(vm.IsRunning);
         Assert.True(vm.CanEditTrialSampling);
         Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
-        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
+        Assert.Equal(formalRows, vm.SelectedRows);
+        Assert.Equal(formalMode, vm.SelectedCaptureMode);
+        Assert.Equal(formalChannels, vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
         vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
         Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
         await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
         Assert.Equal(2, calls);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
     }
 
     [Fact]

@@ -114,6 +114,9 @@ public sealed partial class ShellPage
         SaveProfileButton.Focus(FocusState.Programmatic);
     }
 
+    internal void ShowProfileReview()
+        => OpenSidePanel(ViewModel.Tuning.HasPendingFilmProfileImportResult ? "import" : "issues");
+
     private void CloseSidePanel_Click(object sender, RoutedEventArgs args)
     {
         CloseSidePanel();

@@ -33,12 +33,16 @@ public sealed class ScanDebugRawSignalUiSourceTests
     }
 
     [Fact]
-    public void PreviewToolbar_ExposesZoomControlsAndKeepsSecondaryToolsInTheFlyout()
+    public void PreviewToolbar_ExposesZoomControlsWithIndependentSamplingAndNonmodalOutput()
     {
         var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var preview = Named(page, "WorkbenchPreviewColumnContent");
         var interactionHost = Named(page, "WorkbenchPreviewInteractionHost");
-        Assert.Same(preview, interactionHost.Parent);
+        Assert.Contains(interactionHost, preview.Descendants());
+        var sampling = Named(page, "PrototypeSamplingBar");
+        Assert.Same(interactionHost.Parent, sampling.Parent);
+        Assert.DoesNotContain(sampling, interactionHost.Descendants());
+        Assert.Equal("1", (string?)sampling.Attribute("Grid.Row"));
         var content = Assert.Single(interactionHost.Elements(), element => element.Name.LocalName == "Grid");
         var header = Assert.Single(content.Elements(), element => element.Name.LocalName == "Grid" && (string?)element.Attribute("Grid.Row") == "0");
         var toolbar = Named(page, "PreviewToolbar");
@@ -66,6 +70,11 @@ public sealed class ScanDebugRawSignalUiSourceTests
         }
         Assert.Equal("Flyout", Assert.Single(auxiliary.Descendants(), element => element.Name.LocalName == "Flyout" &&
             element.Descendants().Any(descendant => (string?)descendant.Attribute("AutomationProperties.AutomationId") == "WorkbenchDataExportButton")).Name.LocalName);
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
+        Assert.Contains("SampleOutputButton.Flyout = null;", composition, StringComparison.Ordinal);
+        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;", composition, StringComparison.Ordinal);
+        Assert.Contains("PreviewToolbar.Children.Add(SampleOutputButton);", composition, StringComparison.Ordinal);
+        Assert.Equal("Collapsed", (string?)Named(page, "PrototypeSampleOutputPane").Attribute("Visibility"));
     }
 
     [Fact]

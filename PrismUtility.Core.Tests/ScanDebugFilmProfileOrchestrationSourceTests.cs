@@ -419,7 +419,9 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
     {
         var app = File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), "PRISM Utility", "App.xaml.cs"));
 
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>();", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
+        Assert.Contains("ActivatorUtilities.CreateInstance<ScanDebugViewModel>(provider)", app, StringComparison.Ordinal);
+        Assert.Contains("TrackResolvedViewModel(viewModel);", app, StringComparison.Ordinal);
         Assert.DoesNotContain("services.AddTransient<ScanDebugViewModel>();", app, StringComparison.Ordinal);
     }
 
@@ -561,7 +563,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.Contains("var acquisitionDevice = _deviceSettings.Settings.Normalize();", acquisition, StringComparison.Ordinal);
         foreach (var channel in Enumerable.Range(1, 4))
             Assert.Contains($"acquisitionDevice.Channel{channel}Role", acquisition, StringComparison.Ordinal);
-        Assert.Contains("AcquisitionChannelAssignment: BuildDebugChannelAssignment()", acquisition, StringComparison.Ordinal);
+        Assert.Contains("AcquisitionChannelAssignment: BuildDebugChannelAssignment(useTrialCapture: false)", acquisition, StringComparison.Ordinal);
         Assert.Contains("WhiteChannelSettings: _whiteChannelSettings", acquisition, StringComparison.Ordinal);
         Assert.Contains("clearUnusedInputs: false", acquisition, StringComparison.Ordinal);
     }
@@ -725,7 +727,12 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.DoesNotContain("_calibrationProfiles.SaveProfileAsync", save, StringComparison.Ordinal);
         Assert.DoesNotContain("_calibrationProfiles.ReplaceAsync", load, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.ApplyStagedImportAsync", apply, StringComparison.Ordinal);
-        Assert.Contains("if (!TryGetSavedCalibrationProfile(channelRole, out var profile))", workflow, StringComparison.Ordinal);
+        Assert.Contains("if (!TryGetCaptureProfile(channelRole, out var profile))", workflow, StringComparison.Ordinal);
+        var trialSampling = File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.PrototypeSampling.cs"));
+        var captureProfile = ExtractMethod(trialSampling, "TryGetCaptureProfile");
+        Assert.Contains("if (_trialCaptureContext is null) return TryGetSavedCalibrationProfile(role, out profile!);", captureProfile, StringComparison.Ordinal);
+        Assert.Contains("return TryBuildCurrentCalibrationProfile(out profile!);", captureProfile, StringComparison.Ordinal);
+        Assert.Contains("return TryGetCalibrationProfile(role, out profile!);", captureProfile, StringComparison.Ordinal);
         Assert.Contains("ScanDebug_Runtime_CalibrationChannel_NoSavedProfile", workflow, StringComparison.Ordinal);
         Assert.Contains("passProfiles[passIndex] = profile.Parameters;", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("? profile.Parameters : fallbackSnapshot", workflow, StringComparison.Ordinal);

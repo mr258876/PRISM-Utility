@@ -23,6 +23,7 @@ public partial class ScanViewModel
     private int _currentPlanPass;
     private string _selectedPlanRole = string.Empty;
     private bool _resultsWorkspaceActive;
+    private bool _scanWorkspaceActive = true;
     private bool _updatingResultSelection;
     private bool _deactivateAfterTask;
 
@@ -38,6 +39,8 @@ public partial class ScanViewModel
     public bool IsResultSelectionEnabled => !IsOutputOperationRunning;
     public bool IsResultProcessingEnabled => SelectedCaptureResult is not null && !IsOutputOperationRunning && !IsRunning;
     public bool IsResultsExportRunning => IsOutputOperationRunning;
+    public string SelectedResultWarningText => SelectedCaptureResult?.OutputWarningText ?? string.Empty;
+    public bool HasSelectedResultWarning => !string.IsNullOrEmpty(SelectedResultWarningText);
     public bool IsResultPreviewPlaceholderVisible => ResultPreviewImage is null;
     public string ResultPreviewText { get => _resultPreviewText; private set => SetProperty(ref _resultPreviewText, value); }
     public WriteableBitmap? ResultPreviewImage
@@ -159,6 +162,15 @@ public partial class ScanViewModel
             }
             return result;
         }
+    }
+
+    public void SetScanWorkspaceActive(bool active)
+    {
+        _scanWorkspaceActive = active;
+        if (active)
+            UpdatePreviewState();
+        else
+            PreviewImage = null;
     }
 
     public void SetResultsWorkspaceActive(bool active)
@@ -332,6 +344,8 @@ public partial class ScanViewModel
         OnPropertyChanged(nameof(IsResultSelectionEnabled));
         OnPropertyChanged(nameof(IsResultProcessingEnabled));
         OnPropertyChanged(nameof(IsResultsExportRunning));
+        OnPropertyChanged(nameof(SelectedResultWarningText));
+        OnPropertyChanged(nameof(HasSelectedResultWarning));
         SaveRgbImageCommand.NotifyCanExecuteChanged();
         ExportDngChannelsCommand.NotifyCanExecuteChanged();
     }
@@ -365,6 +379,14 @@ public partial class ScanViewModel
         context = new(_lastResult, GetOutputChannelAssignment(), _lastResultChannelProfiles,
             currentColor, SelectedAlignmentMode, SelectedDngExportMode, null);
         return true;
+    }
+
+    private void SetResultOutputWarning(string message)
+    {
+        if ((_outputOperationCapture ?? SelectedCaptureResult) is not { } capture) return;
+        capture.OutputWarningText = message;
+        OnPropertyChanged(nameof(SelectedResultWarningText));
+        OnPropertyChanged(nameof(HasSelectedResultWarning));
     }
 
     private void PersistOutputPresentation()

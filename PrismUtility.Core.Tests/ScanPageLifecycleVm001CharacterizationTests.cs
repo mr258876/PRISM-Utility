@@ -141,9 +141,10 @@ public sealed class ScanPageLifecycleVm001CharacterizationTests
         Assert.DoesNotContain("ViewModel.Deactivate()", results, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.CleanupAsync()", results, StringComparison.Ordinal);
         Assert.Contains("ViewModel.SetResultsWorkspaceActive(false)", results, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.SetScanWorkspaceActive(false)", scan, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged", results, StringComparison.Ordinal);
         Assert.Contains("App.GetService<ScanViewModel>()", results, StringComparison.Ordinal);
-        Assert.Contains("services.AddSingleton<ScanViewModel>()", ReadAppSource("App.xaml.cs"), StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanViewModel>(provider =>", ReadAppSource("App.xaml.cs"), StringComparison.Ordinal);
     }
 
     private static string ReadAppSource(params string[] relativePath)

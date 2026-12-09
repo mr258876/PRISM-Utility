@@ -144,15 +144,15 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
 
         var notifyAcquisitionPlanChanged = ExtractMemberBodyAtDeclaration(scanDebugViewModel, "private void NotifyAcquisitionPlanChanged()");
         Assert.Contains("if (GetSelectedAcquisitionChannelCount() > 1 && IsWaterfallEnabled)", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
-        Assert.Contains("IsMultiChannelScanEnabled = GetSelectedAcquisitionChannelCount() > 1;", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
+        Assert.Contains("IsMultiChannelScanEnabled = CaptureChannels(useTrialCapture: false).Count() > 1;", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
         Assert.Contains("NotifyScanWorkflowDependencyEditabilityChanged();", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
 
         Assert.Contains("private bool ShouldUseDebugWorkflowScan()", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("=> IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("=> _trialCaptureContext is not null || IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditCaptureMode => AreScanAcquisitionSettingsEditable;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditWaterfall => AreScanAcquisitionSettingsEditable && GetSelectedAcquisitionChannelCount() == 1;", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("public bool IsContinuousScanEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Continuous;", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("public bool IsScanMotorTransportEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Transport;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("public bool IsContinuousScanEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Continuous;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("public bool IsScanMotorTransportEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Transport;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditScanLedAutoControl => false;", scanDebugViewModel, StringComparison.Ordinal);
 
         Assert.Contains("OnPropertyChanged(nameof(CanEditCaptureMode));", scanDebugViewModel, StringComparison.Ordinal);

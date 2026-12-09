@@ -308,7 +308,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("_isSynchronizingFilmProfileWorkspace = true;", constructor, StringComparison.Ordinal);
         Assert.Contains("RefreshFilmProfileWorkspaceProjection();", constructor, StringComparison.Ordinal);
         Assert.Contains("await EnsureDeviceSettingsInitializedAsync();", refreshBindings, StringComparison.Ordinal);
-        Assert.Contains("await _filmProfileWorkspace.InitializeAsync(CancellationToken.None);", refreshBindings, StringComparison.Ordinal);
+        Assert.Contains("await _filmProfileWorkspace.InitializeAsync(_terminalCleanupCts.Token);", refreshBindings, StringComparison.Ordinal);
 
         Assert.Contains("ReferenceEquals(snapshot.CurrentDraft, _lastProjectedFilmProfileDraft)", externalSnapshot, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(snapshot.ImportResult, _lastProjectedFilmProfileImportResult)", externalSnapshot, StringComparison.Ordinal);
@@ -504,7 +504,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("request.HostCancellationToken.Register(() => request.CompletionSource.TrySetCanceled(request.HostCancellationToken))", noticeRequest, StringComparison.Ordinal);
         Assert.Contains("handler(this, request);", noticeRequest, StringComparison.Ordinal);
         Assert.Contains("await request.CompletionSource.Task;", noticeRequest, StringComparison.Ordinal);
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.Contains("services.AddTransient<ScanDebugPage>()", app, StringComparison.Ordinal);
     }
 
@@ -541,7 +541,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             Assert.DoesNotContain(forbidden, app, StringComparison.Ordinal);
         }
 
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugPreviewPresenter", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugRoiWorkspace", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugCalibrationWorkspace", app, StringComparison.Ordinal);

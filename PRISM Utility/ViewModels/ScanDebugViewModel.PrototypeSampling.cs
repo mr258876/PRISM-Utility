@@ -47,7 +47,11 @@ public partial class ScanDebugViewModel
     public ScanDebugCaptureMode TrialCaptureMode
     {
         get => _trialCaptureMode;
-        set { if (CanEditTrialSampling && SetProperty(ref _trialCaptureMode, value)) NotifyTrialSamplingState(); }
+        set
+        {
+            if (value is ScanDebugCaptureMode.Single or ScanDebugCaptureMode.Continuous
+                && CanEditTrialSampling && SetProperty(ref _trialCaptureMode, value)) NotifyTrialSamplingState();
+        }
     }
     public bool CanEditTrialSampling => AreScanAcquisitionSettingsEditable && _trialCaptureContext is null;
     public Visibility TrialChannelSelectionVisibility => TrialTargetModeIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -63,7 +67,10 @@ public partial class ScanDebugViewModel
         : GetTrialSelectedRoles().Length == 0
             ? "Prototype_TrialChannelRequired".GetLocalizedOrFallback("Select at least one channel.")
             : TrialCaptureMode == ScanDebugCaptureMode.Continuous && GetTrialSelectedRoles().Length != 1
-                ? "ScanDebug_Runtime_ErrorContinuousRequiresSingleChannel".GetLocalized() : string.Empty;
+                ? "ScanDebug_Runtime_ErrorContinuousRequiresSingleChannel".GetLocalized()
+                : GetTrialSelectedRoles().Any(role => !IsTrialRoleMapped(role))
+                    ? "Prototype_TrialMappingRequired".GetLocalizedOrFallback("Configure an LED mapping for every trial channel.")
+                    : string.Empty;
     public Visibility TrialSamplingValidationVisibility => string.IsNullOrEmpty(TrialSamplingValidationText) ? Visibility.Collapsed : Visibility.Visible;
 
     private void InitializeTrialSampling()
@@ -88,6 +95,11 @@ public partial class ScanDebugViewModel
         ? string.IsNullOrWhiteSpace(SelectedCalibrationChannel) ? [] : [SelectedCalibrationChannel]
         : TrialChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
 
+    private bool IsTrialRoleMapped(string role)
+        => AcquisitionChannels.Any(channel => string.Equals(channel.Role, role, StringComparison.OrdinalIgnoreCase)
+            && channel.LedIndex < 5)
+            && (!string.Equals(role, "White", StringComparison.OrdinalIgnoreCase) || IsWhiteSourceAvailable(SelectedWhiteLightSource));
+
     private bool CanStartTrialSample() => CanEditTrialSampling && IsConnected
         && string.IsNullOrEmpty(TrialSamplingValidationText)
         && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.StartScan, GetTrialSelectedRoles());
@@ -102,6 +114,7 @@ public partial class ScanDebugViewModel
         if (channels.Any(channel => channel is null))
         {
             StatusText = "Prototype_TrialMappingRequired".GetLocalizedOrFallback("Configure an LED mapping for every trial channel.");
+            ReportOperationFailure("TrialSampling", StatusText);
             return;
         }
         _trialCaptureContext = new(TrialRows, TrialCaptureMode, channels.Select(channel => channel!).ToArray());

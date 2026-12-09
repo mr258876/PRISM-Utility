@@ -84,7 +84,13 @@ public sealed partial class ScanDebugPage
         if (_prototypePreviewSamplingHost is null) return;
         var target = previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid;
         if (!ReferenceEquals(PrototypeSamplingBar.Parent, target))
+        {
+            var focused = XamlRoot is { } root ? Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as Control : null;
+            var restoreFocus = focused is not null && IsFocusedWithin(focused, PrototypeSamplingBar);
             MovePrototypeElement(PrototypeSamplingBar, target);
+            if (restoreFocus && !isPropertiesPanelOpen && !reviewFullWidth)
+                EnqueueForCurrentActivation(() => focused!.Focus(FocusState.Programmatic));
+        }
         Grid.SetRow(PrototypeSamplingBar, previewVisible ? 1 : 3);
         PrototypeSamplingBar.Visibility = ToVisibility(!isPropertiesPanelOpen && !reviewFullWidth);
     }

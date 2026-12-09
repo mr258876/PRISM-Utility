@@ -316,8 +316,9 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
             (string?)Named(settings, "TransportMotorLabel").Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")));
         var rows = Assert.Single(scan.Descendants(), element =>
             (string?)element.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")) == "Scan_RowsComboBox");
-        Assert.Equal("{x:Bind ViewModel.RowOptions, Mode=OneWay}", (string?)rows.Attribute("ItemsSource"));
-        Assert.Equal("{x:Bind ViewModel.SelectedRows, Mode=TwoWay}", (string?)rows.Attribute("SelectedItem"));
+        Assert.Equal("{x:Bind ViewModel.RowOptions}", (string?)rows.Attribute("ItemsSource"));
+        Assert.Equal("{x:Bind ViewModel.SelectedRows, Mode=TwoWay}", (string?)rows.Attribute("Text"));
+        Assert.Equal("True", (string?)rows.Attribute("IsEditable"));
         Assert.Equal("{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}", (string?)rows.Attribute("IsEnabled"));
         var mappingEntry = Named(debug, "AcquisitionDeviceMappingButton");
         Assert.Equal("HyperlinkButton", mappingEntry.Name.LocalName);
@@ -444,6 +445,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var shell = ReadSource("PRISM Utility", "Views", "ShellPage.Workbench.cs");
         var review = Named(xaml, "FilmProfileLifecycleDetailsScrollViewer");
         var split = Named(xaml, "WorkbenchContentSplitGrid");
         var status = Named(xaml, "FilmProfileOperationInfoBar");
@@ -460,9 +462,15 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.DoesNotContain("Grid.SetColumnSpan(FilmProfileLifecycleDetailsScrollViewer", page, StringComparison.Ordinal);
         foreach (var method in new[] { "ShowFilmProfileReview", "CloseFilmProfileReview" })
             Assert.Contains("UpdateWorkbenchPreviewLayout();", ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, method), StringComparison.Ordinal);
-        Assert.Contains("ViewModel.FilmProfileValidationReviewRequested += OnFilmProfileValidationReviewRequested;", page, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.FilmProfileValidationReviewRequested -= OnFilmProfileValidationReviewRequested;", page, StringComparison.Ordinal);
-        Assert.Contains("=> EnqueueForCurrentActivation(ShowFilmProfileReview);", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.FilmProfileValidationReviewRequested += OnFilmProfileValidationReviewRequested;", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.FilmProfileValidationReviewRequested -= OnFilmProfileValidationReviewRequested;", page, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.Tuning.FilmProfileValidationReviewRequested += OnShellValidationRequested;", shell, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.Tuning.FilmProfileValidationReviewRequested -= OnShellValidationRequested;", shell, StringComparison.Ordinal);
+        var showReview = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "ShowFilmProfileReview");
+        Assert.Contains("if (App.MainWindow.Content is ShellPage shell)", showReview, StringComparison.Ordinal);
+        Assert.Contains("shell.ShowProfileReview();", showReview, StringComparison.Ordinal);
+        Assert.True(showReview.IndexOf("shell.ShowProfileReview();", StringComparison.Ordinal)
+            < showReview.IndexOf("FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Visible;", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -50,7 +50,8 @@ public partial class ScanDebugViewModel
             or nameof(ScanReadProgressValue) or nameof(ScanReadProgressMaximum) or nameof(IsScanReadProgressVisible)
             or nameof(RunActivityText) or nameof(HasUnsavedProfileChanges) or nameof(SelectedCalibrationChannel)
             or nameof(MotionStateReadRequiredVisibility) or nameof(Motor1StatusText) or nameof(Motor2StatusText)
-            or nameof(Motor3StatusText) or nameof(CurrentCalibrationChannelSummaryText))
+            or nameof(Motor3StatusText) or nameof(CurrentCalibrationChannelSummaryText)
+            or nameof(AcquisitionChannelsInDisplayOrder) or nameof(WhiteSourceAvailabilityText))
         {
             NotifyPrototypeWorkbenchState();
             NotifyTrialSamplingState();

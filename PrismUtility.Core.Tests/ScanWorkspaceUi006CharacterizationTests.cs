@@ -237,7 +237,7 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
             Assert.DoesNotContain(productionSources, source => source.Content.Contains(forbidden, StringComparison.Ordinal));
         }
 
-        Assert.Contains("services.AddSingleton<ScanViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanPageWorkspace", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanWorkflowWorkspace", app, StringComparison.Ordinal);
         Assert.Contains("services.AddTransient<IScanPreviewPresenter, ScanPreviewPresenter>();", app, StringComparison.Ordinal);

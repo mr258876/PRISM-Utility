@@ -573,6 +573,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     public void Ui007_SourceOnly_DialogFilePickerLifecycleAndPropertySyncBoundariesAreInventoried()
     {
         var codeBehind = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var shell = ReadHostSource("PRISM Utility", "Views", "ShellPage.Workbench.cs");
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var imageService = ReadHostSource("PRISM Utility", "Services", "ScanChannelImageService.cs");
         var loaded = ExtractMemberBodyAtDeclaration(codeBehind, "private async void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)");
@@ -593,12 +594,25 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         Assert.Contains("await ViewModel.DeactivateForPageAsync(pageOwner);", unloaded, StringComparison.Ordinal);
         Assert.Contains("if (_areViewModelEventsSubscribed)", subscribe, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged += OnViewModelPropertyChanged;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.NoticeRequested += OnNoticeRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.NoticeRequested += OnNoticeRequested;", subscribe, StringComparison.Ordinal);
         Assert.Contains("if (!_areViewModelEventsSubscribed)", unsubscribe, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged;", unsubscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.NoticeRequested -= OnNoticeRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.NoticeRequested -= OnNoticeRequested;", unsubscribe, StringComparison.Ordinal);
+        foreach (var eventName in new[] { "CalibrationPromptRequested", "NoticeRequested" })
+        {
+            Assert.Contains($"ViewModel.Tuning.{eventName} += OnShell", shell, StringComparison.Ordinal);
+            Assert.Contains($"ViewModel.Tuning.{eventName} -= OnShell", shell, StringComparison.Ordinal);
+        }
+        var shellCalibration = ExtractMemberBodyAtDeclaration(shell, "private async Task ShowCalibrationPromptAsync(");
+        Assert.Contains("CreateLinkedTokenSource(request.HostCancellationToken, _shellLifetime.Token)", shellCalibration, StringComparison.Ordinal);
+        Assert.Contains("ShellPrompt.Visibility = Visibility.Visible;", shellCalibration, StringComparison.Ordinal);
+        Assert.Contains("ShellPrompt.Visibility = Visibility.Collapsed;", shellCalibration, StringComparison.Ordinal);
+        Assert.DoesNotContain("new ContentDialog", shellCalibration, StringComparison.Ordinal);
+        var shellNotice = ExtractMemberBodyAtDeclaration(shell, "private void OnShellNoticeRequested(");
+        Assert.Contains("ShellNotice.IsOpen = true;", shellNotice, StringComparison.Ordinal);
+        Assert.DoesNotContain("new ContentDialog", shellNotice, StringComparison.Ordinal);
 
         Assert.Contains("nameof(ScanDebugViewModel.ObservationFrame)", propertyChanged, StringComparison.Ordinal);
         Assert.Contains("RefreshPreviewLayout();", propertyChanged, StringComparison.Ordinal);
@@ -733,7 +747,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
             Assert.DoesNotContain(forbidden, app, StringComparison.Ordinal);
         }
 
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.Contains("services.AddTransient<ScanDebugPage>()", app, StringComparison.Ordinal);
     }
 
