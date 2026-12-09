@@ -228,9 +228,8 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         Assert.Contains("nameof(ScanDebugViewModel.IsScanMotorTransportEnabled)", propertyChanged, StringComparison.Ordinal);
         Assert.Contains("EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", propertyChanged, StringComparison.Ordinal);
         Assert.Contains("nameof(ScanDebugViewModel.SelectedCalibrationChannel)", propertyChanged, StringComparison.Ordinal);
-        AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.SelectedCalibrationChannel)", "ExitBwIssueView(returnFocus: false);");
+        AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.SelectedCalibrationChannel)", "CancelIssueTargetFocus();");
         Assert.Contains("CancelIssueTargetFocus();", propertyChanged, StringComparison.Ordinal);
-        Assert.Contains("CancelBwIssueFocus();", ExtractBody(source, "private async void OnUnloaded("), StringComparison.Ordinal);
         Assert.Contains("CancelIssueTargetFocus();", ExtractBody(source, "private async void OnUnloaded("), StringComparison.Ordinal);
         Assert.Contains("ViewModel.CancelPendingCalibrationChannelSelection();", ExtractBody(source, "private async void OnUnloaded("), StringComparison.Ordinal);
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
@@ -319,56 +318,44 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
     }
 
     [Fact]
-    public void BwIssueNavigation_ReturnAndReopenSupersedeAnAwaitingRoleLoad()
+    public void InlineBwIssueNavigation_TaskDepartureSupersedesAnAwaitingRoleLoad()
     {
         var page = ReadPageSource();
         var vm = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
         var navigate = ExtractBody(page, "private async void BwIssueButton_Click(");
-        var returnToParameters = ExtractBody(page, "private void BwReturnToParametersButton_Click(");
-        var reopenIssues = ExtractBody(page, "private void BwViewIssuesButton_Click(");
+        var section = ExtractBody(page, "private void SetActiveWorkbenchSection(");
         var requestNavigation = ExtractBody(vm, "public async Task<bool> TryRequestCurrentFilmProfileIssueNavigationAsync(");
-
+        Assert.Contains("_activeWorkbenchSectionIndex != 2", navigate, StringComparison.Ordinal);
         Assert.Contains("await ViewModel.TryRequestCurrentFilmProfileIssueNavigationAsync(display);", navigate, StringComparison.Ordinal);
-        AssertBefore(returnToParameters, "ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();", "ExitBwIssueView(returnFocus: true);");
-        AssertBefore(reopenIssues, "ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();", "CancelBwIssueFocus();");
-        AssertBefore(reopenIssues, "ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();", "ChannelCalibrationIssuePanel.Visibility = Visibility.Visible;");
-        Assert.Contains("public void CancelPendingCurrentFilmProfileIssueNavigation()\n        => _filmProfileNavigationRequestVersion++;",
-            vm.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        AssertBefore(section, "if (index != 2)", "ViewModel.CancelPendingCalibrationChannelSelection();");
+        var cancel = ExtractBody(vm, "public void CancelPendingCalibrationChannelSelection()");
+        Assert.Contains("_filmProfileNavigationRequestVersion++;", cancel, StringComparison.Ordinal);
         AssertBefore(requestNavigation, "var navigationVersion = ++_filmProfileNavigationRequestVersion;", "await EnsureCurrentFilmProfileNavigationRoleReadyAsync(request.ChannelRole);");
         AssertBefore(requestNavigation, "navigationVersion != _filmProfileNavigationRequestVersion", "CurrentFilmProfileIssueNavigationRequested?.Invoke(refreshedRequest);");
+        Assert.DoesNotContain("BwViewIssuesButton_Click", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("BwReturnToParametersButton_Click", page, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void BwCompactReturn_RestoresSavedEditorOffsetOnlyForCurrentReturnContext()
+    public void InlineBwIssueFocus_UsesTheSingleEditorViewportAndRetainsEpochAndChannelGuards()
     {
         var page = ReadPageSource();
-        var openIssues = ExtractBody(page, "private void BwViewIssuesButton_Click(");
-        var returnToParameters = ExtractBody(page, "private void BwReturnToParametersButton_Click(");
-        var exitIssues = ExtractBody(page, "private void ExitBwIssueView(bool returnFocus)");
-        var restore = ExtractBody(page, "private void RestoreBwCompactEditorScrollAfterLayout(");
-        var cancelReturnScroll = ExtractBody(page, "private void CancelBwCompactReturnScroll()");
-        var cancelFocus = ExtractBody(page, "private void CancelBwIssueFocus()");
+        var begin = ExtractBody(page, "private void BeginIssueTargetFocus(");
+        var complete = ExtractBody(page, "private void TryCompleteIssueTargetFocus(");
+        var cancel = ExtractBody(page, "private void CancelIssueTargetFocus()");
         var unloaded = ExtractBody(page, "private async void OnUnloaded(");
-
-        AssertBefore(openIssues, "_bwCompactEditorScrollOffset = _bwCompactMode ? ChannelCalibrationCompactScrollViewer.VerticalOffset : null;",
-            "ChannelCalibrationIssuePanel.Visibility = Visibility.Visible;");
-        Assert.Contains("ExitBwIssueView(returnFocus: true);", returnToParameters, StringComparison.Ordinal);
-        AssertBefore(exitIssues, "var restoreOffset = returnFocus && _bwCompactMode ? _bwCompactEditorScrollOffset : null;",
-            "_bwCompactEditorScrollOffset = null;");
-        AssertBefore(exitIssues, "_bwCompactEditorScrollOffset = null;", "CancelBwIssueFocus();");
-        AssertBefore(exitIssues, "if (restoreOffset is { } offset)", "RestoreBwCompactEditorScrollAfterLayout(offset, requestVersion, channelRole);");
-        Assert.Contains("CancelBwCompactReturnScroll();", cancelFocus, StringComparison.Ordinal);
-        Assert.Contains("_bwCompactEditorScrollOffset = null;", unloaded, StringComparison.Ordinal);
-        Assert.Contains("CancelBwIssueFocus();", unloaded, StringComparison.Ordinal);
-
-        AssertBefore(restore, "CancelBwCompactReturnScroll();", "requestVersion == _bwFocusRequestVersion");
-        AssertBefore(restore, "requestVersion == _bwFocusRequestVersion", "ChannelCalibrationCompactScrollViewer.ChangeView(null, offset, null, true)");
-        Assert.Contains("IsCurrentActivation(activationEpoch)", restore, StringComparison.Ordinal);
-        Assert.Contains("_activeWorkbenchSectionIndex == 2 && _bwCompactMode", restore, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationIssuePanel.Visibility != Visibility.Visible", restore, StringComparison.Ordinal);
-        Assert.Contains("string.Equals(channelRole, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)", restore, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationCompactScrollViewer.LayoutUpdated += _bwCompactReturnLayoutHandler;", restore, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationCompactScrollViewer.LayoutUpdated -= _bwCompactReturnLayoutHandler;", cancelReturnScroll, StringComparison.Ordinal);
+        Assert.Contains("_issueTargetViewport = scroller;", begin, StringComparison.Ordinal);
+        Assert.Contains("_issueTargetViewport.ViewChanged += _issueTargetViewChangedHandler;", begin, StringComparison.Ordinal);
+        Assert.Contains("!IsCurrentActivation(activationEpoch)", complete, StringComparison.Ordinal);
+        Assert.Contains("sectionIndex != _activeWorkbenchSectionIndex", complete, StringComparison.Ordinal);
+        Assert.Contains("string.Equals(channelRole, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)", complete, StringComparison.Ordinal);
+        Assert.Contains("requestVersion != _issueTargetFocusRequestVersion", complete, StringComparison.Ordinal);
+        Assert.Contains("var viewport = scroller;", complete, StringComparison.Ordinal);
+        AssertBefore(complete, "IsControlFullyVisible(target, viewport)", "target.Focus(FocusState.Programmatic)");
+        Assert.Contains("_issueTargetViewport.ViewChanged -= _issueTargetViewChangedHandler;", cancel, StringComparison.Ordinal);
+        Assert.Contains("CancelIssueTargetFocus();", unloaded, StringComparison.Ordinal);
+        Assert.DoesNotContain("ChannelCalibrationCompactScrollViewer", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("_bwCompactEditorScrollOffset", page, StringComparison.Ordinal);
     }
 
     private static void AssertBefore(string source, string before, string after)

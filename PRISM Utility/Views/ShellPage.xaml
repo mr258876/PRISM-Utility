@@ -67,7 +67,7 @@
             <Grid x:Name="PageContentHost" Margin="16,0,20,8" RowSpacing="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Border BorderBrush="{ThemeResource WorkbenchBorderBrush}" BorderThickness="0,0,0,1" Padding="0,10,0,14" Margin="0,0,0,10"
                         Visibility="{x:Bind ViewModel.ProfileBarVisibility, Mode=OneWay}">
@@ -78,7 +78,6 @@
                             <DropDownButton.Flyout>
                                 <Flyout x:Name="ProfilePickerFlyout">
                                     <StackPanel MinWidth="280" Spacing="8">
-                                        <TextBlock Text="{x:Bind ViewModel.Tuning.CurrentProfileNameText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <Button x:Uid="PrototypeShell_OpenProfile" Click="OpenProfile_Click" HorizontalAlignment="Stretch"/>
                                         <Button x:Uid="PrototypeShell_NewProfile" Click="NewProfile_Click" HorizontalAlignment="Stretch"/>
                                         <Border Height="1" Background="{ThemeResource WorkbenchBorderBrush}" Margin="0,4"/>
@@ -90,10 +89,9 @@
                         </DropDownButton>
                         <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.ProfileStateText, Mode=OneWay}"
                                 Click="ProfileChanges_Click" Background="Transparent" BorderThickness="0"/>
-                        <TextBlock Text="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
-                                   MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                   Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                        <Button Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"/>
+                        <Button Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
+                                AutomationProperties.HelpText="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"/>
                         <Button x:Name="SaveProfileButton" x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
                                 IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"/>
                         <Button x:Uid="PrototypeShell_SaveAsProfile" Click="SaveAsProfile_Click" IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}"/>
@@ -199,7 +197,6 @@
                         <ContentControl x:Name="LogDockContent" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                     </Grid>
                 </Border>
-                <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.ScannerStatusText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" TextTrimming="CharacterEllipsis" Margin="0,10,0,0"/>
             </Grid>
         </NavigationView>
     </Grid>

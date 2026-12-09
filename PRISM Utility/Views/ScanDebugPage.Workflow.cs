@@ -34,7 +34,6 @@ public sealed partial class ScanDebugPage
         FilmProfileWorkflowFlyout.Hide();
         ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
         CloseCandidateReview(returnFocus: false);
-        ExitBwIssueView(returnFocus: false);
 
         switch (step)
         {

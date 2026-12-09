@@ -239,11 +239,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (e.PropertyName is nameof(ScanViewModel.IsOutputAvailable)
             or nameof(ScanViewModel.IsOutputOperationRunning) or nameof(ScanViewModel.IsOutputCardBlocked)
             or nameof(ScanViewModel.IsDeviceCardBlocked) or nameof(ScanViewModel.NeedsDeviceConnection)
-            or nameof(ScanViewModel.HasOutputFeedback) or nameof(ScanViewModel.HasCapturedResults))
+            or nameof(ScanViewModel.HasOutputFeedback) or nameof(ScanViewModel.HasCapturedResults)
+            or nameof(ScanViewModel.IsRunning) or nameof(ScanViewModel.IsPreviewEnabled))
             UpdateReadinessPresentation();
-
-        if (e.PropertyName == nameof(ScanViewModel.IsRunning))
-            UpdateWorkspaceLayout();
     }
 
     private void UpdateReadinessPresentation()
@@ -257,6 +255,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         // Keep output failures visible even if the result itself is unavailable.
         OutputPreparationCard.Visibility = ViewModel.HasCapturedResults
             || ViewModel.IsOutputOperationRunning || ViewModel.IsOutputCardBlocked
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        PreviewCard.Visibility = ViewModel.IsPreviewEnabled && (ViewModel.IsRunning || ViewModel.IsOutputAvailable)
             ? Visibility.Visible
             : Visibility.Collapsed;
         UpdateWorkspaceLayout();

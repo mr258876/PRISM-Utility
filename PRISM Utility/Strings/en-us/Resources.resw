@@ -2551,7 +2551,7 @@
     <value>White</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleIr" xml:space="preserve">
-    <value>IR</value>
+    <value>Infrared</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleUnused" xml:space="preserve">
     <value>Unused</value>
@@ -5452,4 +5452,43 @@
   <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>Review scan inputs</value></data>
   <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>Complete the current scan inputs before using the shared configuration. Your input is preserved.</value></data>
   <data name="ScanWorkbench_ChangedDuringPreparation" xml:space="preserve"><value>The configuration changed during preparation. Review the current values and start again.</value></data>
+  <data name="Prototype_EditingChannelContext.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Editing channel and default trial sampling channel</value></data>
+  <data name="Prototype_OpticalLedLevel.Header" xml:space="preserve"><value>LED level</value></data>
+  <data name="Prototype_OpticalLedLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Current channel LED level</value></data>
+  <data name="Prototype_ApplyExposure.Content" xml:space="preserve"><value>Apply exposure and ADC</value></data>
+  <data name="Prototype_OpticalReferenceDetails.Header" xml:space="preserve"><value>Reference values and channel presets</value></data>
+  <data name="Prototype_UseSampleBlack.Content" xml:space="preserve"><value>Use sample</value></data>
+  <data name="Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use column sample as black reference</value></data>
+  <data name="Prototype_UseSampleWhite.Content" xml:space="preserve"><value>Use sample</value></data>
+  <data name="Prototype_UseSampleWhite.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use column sample as white reference</value></data>
+  <data name="Prototype_ReferenceScope.Text" xml:space="preserve"><value>Black/white references normalize the image. Set ADC calibration ranges in Black/White.</value></data>
+  <data name="Prototype_SaveChannelPreset.Content" xml:space="preserve"><value>Save channel preset</value></data>
+  <data name="Prototype_RoiStartColumn.Text" xml:space="preserve"><value>Start column</value></data>
+  <data name="Prototype_RoiEndColumn.Text" xml:space="preserve"><value>End column</value></data>
+  <data name="Prototype_RoiPreviewTarget.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC range to edit in the preview</value></data>
+  <data name="Prototype_EditExposure.Content" xml:space="preserve"><value>Edit exposure</value></data>
+  <data name="Prototype_CalibrationMode.Header" xml:space="preserve"><value>Calibration mode</value></data>
+  <data name="Prototype_CalibrationBoth.Content" xml:space="preserve"><value>Black and white</value></data>
+  <data name="Prototype_CalibrationBlack.Content" xml:space="preserve"><value>Black only</value></data>
+  <data name="Prototype_CalibrationWhite.Content" xml:space="preserve"><value>White only</value></data>
+  <data name="Prototype_OffsetColumn.Text" xml:space="preserve"><value>Offset</value></data>
+  <data name="Prototype_GainColumn.Text" xml:space="preserve"><value>Gain</value></data>
+  <data name="Prototype_Adc1Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 offset</value></data>
+  <data name="Prototype_Adc1Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 gain</value></data>
+  <data name="Prototype_Adc2Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 offset</value></data>
+  <data name="Prototype_Adc2Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 gain</value></data>
+  <data name="Prototype_AdcActiveStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC active range start column</value></data>
+  <data name="Prototype_AdcActiveEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC active range end column</value></data>
+  <data name="Prototype_AdcShieldStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC shield range start column</value></data>
+  <data name="Prototype_AdcShieldEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC shield range end column</value></data>
+  <data name="Prototype_ExposureSummary" xml:space="preserve"><value>{0} · {1} µs · LED {2}</value></data>
+  <data name="Prototype_AdcSummary" xml:space="preserve"><value>ADC 1: offset {0} · gain {1}    ADC 2: offset {2} · gain {3}</value></data>
+  <data name="Prototype_AdcRangesPending" xml:space="preserve"><value>Apply the edited ranges before calibrating.</value></data>
+  <data name="Prototype_ApplyAdcRanges.Content" xml:space="preserve"><value>Apply ranges</value></data>
+  <data name="Prototype_ReloadAdcRanges.Content" xml:space="preserve"><value>Revert inputs</value></data>
+  <data name="Prototype_ResetAdcRanges.Content" xml:space="preserve"><value>Restore default ranges</value></data>
+  <data name="Prototype_CalibrationNeedsConnection" xml:space="preserve"><value>Connect a scanner to calibrate.</value></data>
+  <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>Check the device clock before calibration.</value></data>
+  <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>Complete the exposure and ADC values for this channel.</value></data>
+  <data name="Prototype_ExposureTicks" xml:space="preserve"><value>Exposure clock ticks: {0}</value></data>
 </root>

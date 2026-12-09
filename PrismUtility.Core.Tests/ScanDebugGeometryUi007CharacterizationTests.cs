@@ -351,45 +351,30 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     [Fact]
     public void Ui007_RoiLayout_SourceOnly_EditorsWrapActionsAndKeepTechnicalPathsSecondary()
     {
-        var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
-        var adc = ExtractNamedRegion(xaml, "AdcRoiEditorCard", "ImageReferenceRoiEditorCard");
-        var reference = ExtractNamedRegion(xaml, "ImageReferenceRoiEditorCard", "ChannelCalibrationIlluminationCard");
-        var focus = ExtractNamedRegion(xaml, "FocusRoiEditorCard", "ScanDebug_AdvancedAutofocusExpander");
-        var referenceColumnSampleTextBoxIndex = reference.IndexOf("ReferenceColumnSampleStartTextBox", StringComparison.Ordinal);
-
-        Assert.True(referenceColumnSampleTextBoxIndex >= 0, "Reference editor column sample start input should remain in the reference editor card.");
-        var referenceColumnSampleOwningGridStart = reference.LastIndexOf("<Grid ColumnSpacing=\"{StaticResource ScanDebugInlineSpacing}\"", referenceColumnSampleTextBoxIndex, StringComparison.Ordinal);
-        var referenceColumnSampleOwningGridEnd = reference.IndexOf("ColumnSampleStatusText", referenceColumnSampleTextBoxIndex, StringComparison.Ordinal);
-        Assert.True(referenceColumnSampleOwningGridStart >= 0, "Reference column sample input should be owned by the inline two-column grid.");
-        Assert.True(referenceColumnSampleOwningGridEnd >= 0, "Reference column sample owning grid should precede the column sample status text.");
-        var referenceColumnSampleOwningGrid = reference[referenceColumnSampleOwningGridStart..referenceColumnSampleOwningGridEnd];
-
-        foreach (var editor in new[] { adc, focus })
+        var document = XDocument.Parse(ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
+        foreach (var name in new[] { "AdcRoiEditorCard", "ManualReferenceLevelsCard", "FocusRoiEditorCard" })
         {
-            Assert.Contains("Grid.ColumnSpan=\"2\"", editor, StringComparison.Ordinal);
-            Assert.Contains("<controls:WrapPanel Grid.Row=\"3\"", editor, StringComparison.Ordinal);
-            Assert.Contains("ContentTemplate=\"{StaticResource ScanDebugWrappingButtonContentTemplate}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("ToolTipService.ToolTip=\"{Binding TechnicalPath}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("AutomationProperties.HelpText=\"{Binding TechnicalPath}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("HorizontalContentAlignment=\"Stretch\"", editor, StringComparison.Ordinal);
-            Assert.Contains("TextWrapping=\"Wrap\"", editor, StringComparison.Ordinal);
-            Assert.DoesNotContain("Spacing=\"2\"", editor, StringComparison.Ordinal);
+            var editor = Named(name);
+            Assert.Contains(editor.Descendants(), element => element.Name.LocalName == "WrapPanel");
+            Assert.Contains(editor.Descendants(), element => (string?)element.Attribute("ItemTemplate") == "{StaticResource PrototypeRoiIssueTemplate}");
+            Assert.DoesNotContain(editor.Descendants(), element => (string?)element.Attribute("Text") == "{Binding TechnicalPath}");
         }
-
-        Assert.Contains("ToolTipService.ToolTip=\"{Binding TechnicalPath}\"", reference, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding TechnicalPath}\"", reference, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"Wrap\"", reference, StringComparison.Ordinal);
-        Assert.Contains("HorizontalContentAlignment=\"Stretch\"", reference, StringComparison.Ordinal);
-        Assert.Contains("ContentTemplate=\"{StaticResource ScanDebugWrappingButtonContentTemplate}\"", reference, StringComparison.Ordinal);
-        Assert.Contains("HeaderTemplate=\"{StaticResource ScanDebugWrappingToggleHeaderTemplate}\"", reference, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(referenceColumnSampleOwningGrid, "<RowDefinition Height=\"Auto\"/>"));
-        Assert.Contains("ReferenceColumnSampleStartTextBox", referenceColumnSampleOwningGrid, StringComparison.Ordinal);
-        Assert.Contains("Grid.Row=\"0\"", ExtractNamedRegion(referenceColumnSampleOwningGrid, "ReferenceColumnSampleStartTextBox", "ReferenceColumnSampleEndTextBox"), StringComparison.Ordinal);
-        Assert.Contains("<ToggleSwitch Grid.Row=\"1\"", referenceColumnSampleOwningGrid, StringComparison.Ordinal);
-        var editToggle = Assert.Single(XDocument.Parse(xaml).Descendants(), element =>
-            (string?)element.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")) == "ScanDebug_ColumnSampleEditToggleSwitch");
-        Assert.Equal("2", (string?)editToggle.Attribute("Grid.ColumnSpan"));
-        Assert.DoesNotContain("ScanDebug_ImageReferenceRoiEditorScopeText", reference, StringComparison.Ordinal);
+        var template = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Key") == "PrototypeRoiIssueTemplate");
+        var button = Assert.Single(template.Elements());
+        Assert.Equal("{Binding TechnicalPath}", (string?)button.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)button.Attribute("AutomationProperties.HelpText"));
+        Assert.Equal("{Binding AutomationName}", (string?)button.Attribute("AutomationProperties.Name"));
+        Assert.Equal("Stretch", (string?)button.Attribute("HorizontalContentAlignment"));
+        Assert.Contains(button.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Message}"
+            && (string?)element.Attribute("TextWrapping") == "Wrap");
+        Assert.DoesNotContain(button.Descendants(), element => (string?)element.Attribute("Text") == "{Binding TechnicalPath}");
+        var reference = Named("ImageReferenceRoiEditorCard");
+        Assert.Equal("Grid", reference.Name.LocalName);
+        Assert.Same(reference, Named("ReferenceColumnSampleStartTextBox").Parent);
+        Assert.Same(reference, Named("ReferenceColumnSampleEndTextBox").Parent);
+        Assert.Equal("1", (string?)Named("ReferenceColumnSampleEndTextBox").Attribute("Grid.Column"));
     }
 
     [Fact]
@@ -418,80 +403,32 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     [Fact]
     public void Ui007_SourceOnly_RoiEditorsBindOwnerDraftsWithoutUsingPreviewNumericInputs()
     {
-        var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
-        var english = ReadHostSource("PRISM Utility", "Strings", "en-us", "Resources.resw");
-        var chinese = ReadHostSource("PRISM Utility", "Strings", "zh-CN", "Resources.resw");
-        var document = XDocument.Parse(xaml);
+        var document = XDocument.Parse(ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var adc = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "AdcRoiEditorCard").ToString();
         var focus = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "FocusRoiEditorCard").ToString();
-
+        foreach (var property in new[] { "AdcActiveStartInput", "AdcActiveEndInput", "AdcShieldStartInput", "AdcShieldEndInput" })
+            Assert.Contains($"Text=\"{{x:Bind ViewModel.{property}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", adc, StringComparison.Ordinal);
+        foreach (var property in new[] { "FocusRoiStartInput", "FocusRoiEndInput" })
+            Assert.Contains($"Text=\"{{x:Bind ViewModel.{property}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", focus, StringComparison.Ordinal);
+        foreach (var command in new[] { "ApplyWorkbenchAdcRangesCommand", "ResetWorkbenchAdcRangesCommand", "ReloadWorkbenchAdcRangesCommand" })
+            Assert.Contains($"Command=\"{{x:Bind ViewModel.{command}}}\"", adc, StringComparison.Ordinal);
+        foreach (var command in new[] { "ApplyFocusRoiInputsCommand", "ResetFocusRoiCommand", "ReloadFocusRoiInputsCommand" })
+            Assert.Contains($"Command=\"{{x:Bind ViewModel.{command}}}\"", focus, StringComparison.Ordinal);
         foreach (var (editor, owner) in new[] { (adc, "Adc"), (focus, "Focus") })
         {
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Selected{owner}RoiSelection, Mode=TwoWay}}\"", editor, StringComparison.Ordinal);
-            var summaryOwner = owner == "Focus"
-                ? Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "FocusRoiDetailsExpander").ToString()
-                : editor;
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}\"", summaryOwner, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.{owner}RoiInputStatusText, Mode=OneWay}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Command=\"{{x:Bind ViewModel.Apply{owner}RoiInputsCommand}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Command=\"{{x:Bind ViewModel.Reset{owner}RoiCommand}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains($"Command=\"{{x:Bind ViewModel.Reload{owner}RoiInputsCommand}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("x:Uid=\"ScanDebug_RoiDraftSourceText\"", editor, StringComparison.Ordinal);
             Assert.Contains("IsOn=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("Command=\"{x:Bind ViewModel.ResetAllRoisCommand}\"", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiStartInput,", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiEndInput,", editor, StringComparison.Ordinal);
-            Assert.DoesNotContain("ViewModel.RoiInputStatusText,", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ApplySelectedRoiInputsCommand", editor, StringComparison.Ordinal);
-            Assert.DoesNotContain("ViewModel.ResetSelectedRoiCommand", editor, StringComparison.Ordinal);
-            Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.SelectedRoiSelection", editor, StringComparison.Ordinal);
-
-            var card = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == $"{owner}RoiEditorCard");
-            var apply = Assert.Single(card.Descendants(), element =>
-                (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.Apply{owner}RoiInputsCommand}}");
-            var resetAll = Assert.Single(card.Descendants(), element =>
-                (string?)element.Attribute("Command") == "{x:Bind ViewModel.ResetAllRoisCommand}");
-            var recoveryFlyout = Assert.Single(resetAll.Ancestors(), element => element.Name.LocalName == "Flyout");
-            var recoveryButton = Assert.Single(recoveryFlyout.Ancestors(), element =>
-                (string?)element.Attribute("AutomationProperties.AutomationId") == $"{owner}RoiRecoveryButton");
-            Assert.Equal("Button", recoveryButton.Name.LocalName);
-            Assert.DoesNotContain(apply.Ancestors(), element => element.Name.LocalName == "Flyout");
-            Assert.DoesNotContain(apply, recoveryFlyout.Descendants());
-            Assert.Same(apply.Parent, recoveryButton.Parent);
-            foreach (var command in new[] { $"Reset{owner}RoiCommand", $"Reload{owner}RoiInputsCommand" })
-                Assert.Single(recoveryFlyout.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
-            Assert.Contains(recoveryFlyout.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_RoiDraftSourceText");
-            Assert.DoesNotContain(recoveryFlyout.Descendants(), element => element.Name.LocalName == "TextBox");
-
-            foreach (var resource in new[] { english, chinese })
-            {
-                foreach (var action in new[] { $"Apply{owner}RoiButton", $"Reset{owner}RoiButton", $"Reload{owner}RoiInputsButton" })
-                    Assert.Contains($"name=\"ScanDebug_{action}.Content\"", resource, StringComparison.Ordinal);
-                Assert.Contains("name=\"ScanDebug_RoiDraftSourceText.Text\"", resource, StringComparison.Ordinal);
-            }
+            Assert.DoesNotContain("<Flyout", editor, StringComparison.Ordinal);
+            Assert.DoesNotContain("<Expander", editor, StringComparison.Ordinal);
         }
-
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AdcRoiSelectionOptions, Mode=OneWay}\"", adc, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}\"", focus, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_PreviewSelectionLabel\"", adc, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.RoiStatusText, Mode=OneWay}\"", adc, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.FocusRoiSummaryText", focus, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_FocusEvaluationScope\"", focus, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.WorkbenchAdcRoiValidationIssueDisplays", adc, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.FocusRoiValidationIssueDisplays", focus, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.FocusRoiStartInput", adc, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.AdcRoiStartInput", focus, StringComparison.Ordinal);
-        foreach (var (resource, expectedGuidance) in new[]
-        {
-            (english, "Edit this channel's range, then choose Apply selected range to update the configuration."),
-            (chinese, "编辑当前通道的范围，点击“应用所选范围”更新配置。")
-        })
-        {
-            var guidance = Assert.Single(XDocument.Parse(resource).Descendants("data"), element =>
-                (string?)element.Attribute("name") == "ScanDebug_RoiDraftSourceText.Text");
-            Assert.Equal(expectedGuidance, guidance.Element("value")!.Value);
-        }
+        Assert.DoesNotContain("ViewModel.AdcActiveStartInput", focus, StringComparison.Ordinal);
     }
 
     [Fact]

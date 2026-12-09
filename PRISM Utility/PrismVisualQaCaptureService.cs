@@ -161,6 +161,8 @@ internal static class PrismVisualQaCaptureService
                 if (Enum.TryParse<ElementTheme>(request.Theme, true, out var theme)
                     && App.MainWindow.Content is FrameworkElement shell)
                     shell.RequestedTheme = theme;
+                if (pageRoot is SettingsPage settings)
+                    settings.SelectVisualQaSection(request.Scenario);
                 pageRoot.UpdateLayout();
                 await Task.Delay(250);
                 return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot), DateTimeOffset.UtcNow);
@@ -255,7 +257,8 @@ internal static class PrismVisualQaCaptureService
             actualSessionConnected = App.GetService<Core.Contracts.Services.IScannerDeviceSessionManager>().TryGetConnectedSession() is not null,
             capturedResultCount = page is ResultsPage results ? results.ViewModel.CapturedResults.Count : (int?)null,
             isDeviceSettingsLoaded = page is SettingsPage settings ? settings.ViewModel.IsDeviceSettingsLoaded : (bool?)null,
-            hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null
+            hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null,
+            settingsSection = page is SettingsPage settingsPage ? settingsPage.VisualQaSection : null
         };
     }
 
@@ -282,20 +285,17 @@ internal static class PrismVisualQaCaptureService
         if (string.IsNullOrWhiteSpace(request.OutputPath))
             throw new InvalidOperationException("Capture output path is required.");
 
-        var isScanPopup = page is ScanPage && request.TargetAutomationId == "ScanPreviewSettingsPopup";
-        var focusApplied = false;
-        if (!isScanPopup)
-        {
-            var scrollTarget = ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId);
-            scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
-            await Task.Delay(350);
+        var scrollTarget = ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId);
+        if (!string.IsNullOrWhiteSpace(request.ScrollAutomationId) && scrollTarget is null)
+            throw new InvalidOperationException($"Missing scroll target AutomationId '{request.ScrollAutomationId}'.");
+        scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
+        await Task.Delay(350);
 
-            var focusTarget = ResolveTarget(page, request.FocusAutomationId);
-            focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
-            if (focusTarget is null)
-                page.Focus(FocusState.Programmatic);
-            await Task.Delay(150);
-        }
+        var focusTarget = ResolveTarget(page, request.FocusAutomationId);
+        var focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
+        if (focusTarget is null)
+            page.Focus(FocusState.Programmatic);
+        await Task.Delay(150);
 
         var target = ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
         target.UpdateLayout();

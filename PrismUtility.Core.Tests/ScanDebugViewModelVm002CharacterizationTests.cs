@@ -76,16 +76,16 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "ItemsSource=\"{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedAdcRoiSelection, Mode=TwoWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedFocusRoiSelection, Mode=TwoWay}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiTargetText, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiInputStatusText, Mode=OneWay}\"",
-            "Command=\"{x:Bind ViewModel.ApplyAdcRoiInputsCommand}\"",
-            "Command=\"{x:Bind ViewModel.ResetAdcRoiCommand}\"",
-            "Command=\"{x:Bind ViewModel.ReloadAdcRoiInputsCommand}\"",
+            "Text=\"{x:Bind ViewModel.AdcActiveStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcActiveEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcShieldStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcShieldEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.WorkbenchAdcRangeStatusText, Mode=OneWay}\"",
+            "Command=\"{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}\"",
+            "Command=\"{x:Bind ViewModel.ResetWorkbenchAdcRangesCommand}\"",
+            "Command=\"{x:Bind ViewModel.ReloadWorkbenchAdcRangesCommand}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.FocusRoiTargetText, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiInputStatusText, Mode=OneWay}\"",
             "Command=\"{x:Bind ViewModel.ApplyFocusRoiInputsCommand}\"",
             "Command=\"{x:Bind ViewModel.ResetFocusRoiCommand}\"",
@@ -101,13 +101,19 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             ExtractNamedRegion(xaml, "FocusRoiEditorCard", "ScanDebug_AdvancedAutofocusExpander")
         })
         {
-            Assert.Contains("Command=\"{x:Bind ViewModel.ResetAllRoisCommand}\"", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiStartInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiEndInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiInputStatusText", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.SelectedRoiSelection", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ApplySelectedRoiInputsCommand", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ResetSelectedRoiCommand", editor, StringComparison.Ordinal);
+        }
+        var roiDocument = System.Xml.Linq.XDocument.Parse(xaml);
+        foreach (var (owner, command) in new[] { ("Adc", "ResetWorkbenchAdcRangesCommand"), ("Focus", "ResetFocusRoiCommand") })
+        {
+            var card = roiDocument.Descendants().Single(element => (string?)element.Attribute(
+                System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == owner + "RoiEditorCard");
+            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
         }
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.StatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.SelectedRows, Mode=TwoWay", xaml, StringComparison.Ordinal);

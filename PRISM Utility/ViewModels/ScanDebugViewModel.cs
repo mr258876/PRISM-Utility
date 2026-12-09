@@ -9738,6 +9738,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private void NotifyRoiNumericDraftsChanged()
     {
         NotifyCalibrationGuideChanged();
+        OnPropertyChanged(nameof(AdcActiveStartInput));
+        OnPropertyChanged(nameof(AdcActiveEndInput));
+        OnPropertyChanged(nameof(AdcShieldStartInput));
+        OnPropertyChanged(nameof(AdcShieldEndInput));
+        OnPropertyChanged(nameof(WorkbenchAdcRangeStatusText));
         OnPropertyChanged(nameof(AdcRoiStartInput));
         OnPropertyChanged(nameof(AdcRoiEndInput));
         OnPropertyChanged(nameof(FocusRoiStartInput));
@@ -9747,6 +9752,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         OnPropertyChanged(nameof(AdcRoiInputStatusText));
         OnPropertyChanged(nameof(FocusRoiInputStatusText));
         ApplyAdcRoiInputsCommand.NotifyCanExecuteChanged();
+        ApplyWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
+        ReloadWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
+        ResetWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
         ResetAdcRoiCommand.NotifyCanExecuteChanged();
         ReloadAdcRoiInputsCommand.NotifyCanExecuteChanged();
         ApplyFocusRoiInputsCommand.NotifyCanExecuteChanged();
@@ -10038,6 +10046,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private IReadOnlyList<ScanRoiValidationIssue> BuildAdcRoiValidationIssues()
     {
+        if (HasUnappliedCalibrationGuideRoiInputs())
+            return BuildWorkbenchAdcRoiValidationIssues();
         if (GetRoiNumericDraft(SelectedAdcRoiSelection) is { } adcDraft
             && (adcDraft.Start != adcDraft.AppliedRange.Start.ToString(CultureInfo.InvariantCulture)
                 || adcDraft.End != adcDraft.AppliedRange.EndInclusive.ToString(CultureInfo.InvariantCulture)))
@@ -10084,6 +10094,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool IsRoiEditCandidateValid(ScanRoiOperationOwner owner)
     {
+        if (owner == ScanRoiOperationOwner.AdcCalibration && HasUnappliedCalibrationGuideRoiInputs())
+            return BuildWorkbenchAdcRoiValidationIssues().Count == 0;
         var selection = owner == ScanRoiOperationOwner.AdcCalibration ? SelectedAdcRoiSelection : SelectedFocusRoiSelection;
         if (GetRoiNumericDraft(selection) is { } draft
             && (draft.Start != draft.AppliedRange.Start.ToString(CultureInfo.InvariantCulture)
@@ -10287,6 +10299,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         NotifyCalibrationGuideChanged();
         OnPropertyChanged(nameof(AdcRoiValidationIssues));
         OnPropertyChanged(nameof(AdcRoiValidationIssueDisplays));
+        OnPropertyChanged(nameof(WorkbenchAdcRoiValidationIssueDisplays));
         OnPropertyChanged(nameof(FocusRoiValidationIssues));
         OnPropertyChanged(nameof(FocusRoiValidationIssueDisplays));
         OnPropertyChanged(nameof(ImageReferenceRoiValidationIssues));
@@ -10750,6 +10763,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         UseObservationRangeForCalibrationCommand.NotifyCanExecuteChanged();
         ResetAllRoisCommand.NotifyCanExecuteChanged();
         ApplyAdcRoiInputsCommand.NotifyCanExecuteChanged();
+        ApplyWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
+        ReloadWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
+        ResetWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
         ResetAdcRoiCommand.NotifyCanExecuteChanged();
         ReloadAdcRoiInputsCommand.NotifyCanExecuteChanged();
         ApplyFocusRoiInputsCommand.NotifyCanExecuteChanged();

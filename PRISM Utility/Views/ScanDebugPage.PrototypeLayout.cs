@@ -28,22 +28,6 @@ public sealed partial class ScanDebugPage
     private void ComposePrototypeWorkbench()
     {
         _prototypePreviewSamplingHost = (Panel)WorkbenchPreviewColumnContent.Child;
-        // Reuse the established hardware editors and validation targets. Their
-        // bindings remain attached while the visual parent follows the task.
-        // Before Loaded, FrameworkElement.Parent can be null even though the
-        // XAML owner still holds the element. Remove through its actual collection.
-        MovePrototypeElement(CalibrationChannelSelectorBar, ChannelCalibrationIdentityHeader, PrototypeChannelHeaderHost);
-        MovePrototypeElement(CalibrationChannelFallbackComboBox, ChannelCalibrationIdentityHeader, PrototypeChannelHeaderHost);
-        Grid.SetRow(CalibrationChannelSelectorBar, 0);
-        Grid.SetColumnSpan(CalibrationChannelSelectorBar, 1);
-        Grid.SetRow(CalibrationChannelFallbackComboBox, 0);
-
-        MovePrototypeElement(WhiteSourceEditor, ChannelCalibrationIdentityHeader, ExposureTaskStack);
-        MovePrototypeElement(ChannelCalibrationIlluminationCard, ChannelCalibrationTaskStack, ExposureTaskStack);
-        MovePrototypeElement(ChannelCalibrationParametersCard, ChannelCalibrationDetailsGrid, ExposureTaskStack);
-        AdvancedAdcAdjustmentExpander.IsExpanded = true;
-        ChannelCalibrationTaskStack.HorizontalAlignment = HorizontalAlignment.Stretch;
-
         if (AcquisitionPlanScrollViewer.Content is StackPanel acquisitionPlan)
         {
             DetachPrototypeElement(RunCaptureModePanel, WorkbenchRunContentGrid);
@@ -60,7 +44,7 @@ public sealed partial class ScanDebugPage
         DetachPrototypeElement(SampleOutputButton, (Panel)((Flyout)PreviewAuxiliaryToolsButton.Flyout).Content);
         PreviewToolbar.Children.Add(SampleOutputButton);
         SampleOutputButton.Click += OpenPrototypeOutput_Click;
-        MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, WorkspacePreviewToolbar);
+        MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, PreviewToolbar);
         FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;
         WorkbenchRunBar.Visibility = Visibility.Collapsed;
     }
@@ -152,6 +136,24 @@ public sealed partial class ScanDebugPage
         PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
         UpdateWorkbenchPreviewLayout();
         SampleOutputButton.Focus(FocusState.Programmatic);
+    }
+
+    private void CalibrationModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AutoCalibrateButton is null || BwAutoBlackButton is null || BwAutoWhiteButton is null) return;
+        var mode = CalibrationModeComboBox.SelectedIndex;
+        AutoCalibrateButton.Visibility = ToVisibility(mode == 0);
+        BwAutoBlackButton.Visibility = ToVisibility(mode == 1);
+        BwAutoWhiteButton.Visibility = ToVisibility(mode == 2);
+    }
+
+    private void AdcRangeInput_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string selection })
+        {
+            ViewModel.SelectedAdcRoiSelection = selection;
+            ViewModel.SelectedRoiSelection = selection;
+        }
     }
 
     private void TrialRowsComboBox_Loaded(object sender, RoutedEventArgs e)

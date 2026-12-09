@@ -143,10 +143,10 @@ def main():
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
         return state
 
-    def offline_page_state():
+    def offline_page_state(section=None):
         deadline = time.monotonic() + args.timeout_seconds
         while True:
-            state = request(kind="state", theme=args.theme)["state"]
+            state = request(kind="state", theme=args.theme, scenario=section)["state"]
             if args.page != "Settings" or state.get("isDeviceSettingsLoaded") is True:
                 break
             if time.monotonic() >= deadline:
@@ -161,19 +161,33 @@ def main():
             raise RuntimeError("The Results capture must use the real empty state, without seeded captures.")
         if args.page == "Settings" and state.get("hasDeviceSettingsChanges") is not False:
             raise RuntimeError("The Settings capture must use untouched default settings.")
-        report["states"].append({"scenario": "initial", "state": state})
+        if section is not None and state.get("settingsSection") != section:
+            raise RuntimeError(f"Settings did not select the requested category {section}: {state}")
+        report["states"].append({"scenario": section or "initial", "state": state})
 
-    def capture(label, target):
+    def capture(label, target, scroll_target=None):
         path = output / f"{label}.png"
-        response = request(kind="capture", targetAutomationId=target, outputPath=str(path))
+        response = request(kind="capture", targetAutomationId=target, outputPath=str(path),
+                           scrollAutomationId=scroll_target)
         image = inspect_png(path, response["pixelWidth"], response["pixelHeight"])
-        report["captures"].append({"name": label, "target": target, **image})
+        geometry = None
+        if scroll_target is not None:
+            geometry = request(kind="state", targetAutomationId=scroll_target)["state"].get("targetGeometry")
+            if (not isinstance(geometry, dict) or geometry.get("isVisible") is not True
+                    or geometry.get("width", 0) <= 0 or geometry.get("height", 0) <= 0
+                    or geometry["x"] >= geometry["rootActualWidth"]
+                    or geometry["y"] >= geometry["rootActualHeight"]
+                    or geometry["x"] + geometry["width"] <= 0
+                    or geometry["y"] + geometry["height"] <= 0):
+                raise RuntimeError(f"The requested scroll target is not in the native page viewport: {scroll_target}, {geometry}")
+        report["captures"].append({"name": label, "target": target, "scrollTarget": scroll_target,
+                                   "scrollTargetGeometry": geometry, **image})
         print(f"Captured {label}: {image['pixelWidth']}x{image['pixelHeight']}", flush=True)
 
-    def capture_pair(label):
+    def capture_pair(label, scroll_target=None):
         page_target = "ScanDebugRootGrid" if args.page == "ScanDebug" else "ContentArea"
         for suffix, target in [("page", page_target), ("shell", "ApplicationShell")]:
-            capture(f"{label}-{suffix}", target)
+            capture(f"{label}-{suffix}", target, scroll_target)
 
     try:
         with (output / "native-stdout.log").open("wb") as stdout, (output / "native-stderr.log").open("wb") as stderr:
@@ -191,22 +205,38 @@ def main():
             if args.page == "ScanDebug":
                 initial = scenario("fluentSampling")
                 capture_pair("initial-exposure")
-                scenario("fluentSampling", args.wide_size)
-                capture_pair("wide-exposure")
-                motion = scenario("fluentMotion")
-                if motion.get("activeSection") == initial.get("activeSection"):
-                    raise RuntimeError("The motion request did not switch the active workbench section.")
-                capture_pair("wide-motion")
-                scenario("fluentSampling", args.narrow_size)
-                capture_pair("narrow-exposure")
-                scenario("fluentMotion")
-                capture_pair("narrow-motion")
+                sections = {"fluentSampling": initial.get("activeSection")}
+                views = [
+                    ("exposure", "fluentSampling", "ExposureMicrosecondsTextBox", "ManualReferenceLevelsCard"),
+                    ("black-white", "fluentBlackWhite", "BlackWhiteExposureContext", "AutoCalibrationActions"),
+                    ("focus", "fluentFocus", None, None),
+                    ("motion", "fluentMotion", "MotorAxisComboBox", "PrototypeAxisStatusPanel"),
+                ]
+                for size_name, viewport in [("wide", args.wide_size), ("narrow", args.narrow_size)]:
+                    for index, (label, name, top_target, lower_target) in enumerate(views):
+                        state = scenario(name, viewport if index == 0 else None)
+                        section = state.get("activeSection")
+                        if not isinstance(section, int) or any(
+                                value == section for other, value in sections.items() if other != name):
+                            raise RuntimeError(f"The {name} request did not select its own workbench section: {section}")
+                        if name in sections and sections[name] != section:
+                            raise RuntimeError(f"The {name} section changed between window sizes.")
+                        sections[name] = section
+                        capture_pair(f"{size_name}-{label}", top_target)
+                        if lower_target is not None:
+                            if name == "fluentSampling":
+                                scenario("fluentReferences")
+                            capture(f"{size_name}-{label}-lower-shell", "ApplicationShell", lower_target)
             elif args.page == "Scan":
                 scenario("offline")
                 capture_pair("initial-scan")
             else:
                 offline_page_state()
                 capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")
+                if args.page == "Settings":
+                    for section in ["Motors", "Lights", "Geometry", "Transfer", "Output", "Application", "About"]:
+                        offline_page_state(section)
+                        capture(f"settings-{section.lower()}-shell", "ApplicationShell")
             ensure_alive()
             success = True
             report["status"] = "PASS_OFFLINE_NATIVE_SMOKE"

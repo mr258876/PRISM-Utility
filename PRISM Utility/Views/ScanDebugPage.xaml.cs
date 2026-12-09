@@ -86,14 +86,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private double _workbenchPreviewEditorRatio = 0.38;
     private double _auxiliaryPanelEditorRatio = 0.60;
     private int _workbenchFocusHandoffVersion;
-    private int _bwFocusRequestVersion;
     private int _issueTargetFocusRequestVersion;
-    private EventHandler<object>? _bwIssueLayoutHandler;
-    private EventHandler<ScrollViewerViewChangedEventArgs>? _bwIssueViewChangedHandler;
-    private ScrollViewer? _bwIssueScrollOwner;
-    private DependencyObject? _bwIssueExpectedFocus;
-    private double? _bwCompactEditorScrollOffset;
-    private EventHandler<object>? _bwCompactReturnLayoutHandler;
     private EventHandler<object>? _issueTargetLayoutHandler;
     private EventHandler<ScrollViewerViewChangedEventArgs>? _issueTargetViewChangedHandler;
     private Control? _issueTargetFocusControl;
@@ -102,7 +95,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private bool _issueTargetBringIntoViewRequested;
     private bool _isUpdatingCalibrationChannelSelection;
     private bool _calibrationChannelSelectionPending;
-    private bool _bwCompactMode;
     private bool _isSynchronizingAcquisitionRows;
     private bool _isCancelingAcquisitionRowsEdit;
 #if PRISM_VISUAL_QA
@@ -141,7 +133,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         StabilizePreviewToggleWidth();
         InitializeCalibrationChannelSelector();
         ComposeWorkspaceHeader();
-        ArrangeBlackWhiteTaskControls();
 #if PRISM_VISUAL_QA
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning layout composition started");
 #endif
@@ -149,7 +140,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         SetActiveWorkbenchSection(_activeWorkbenchSectionIndex);
         UpdateRawSignalMode();
         InitializeCurrentCalibrationIlluminationEditor();
-        CurrentIlluminationDraftLabel.Text = "ScanDebug_BwIssueCurrentDraft".GetLocalized();
 #if PRISM_VISUAL_QA
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning layout composition completed");
 #endif
@@ -232,12 +222,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private void ComposeWorkspaceHeader()
     {
         CaptureModeComboBox.Header = null;
-        // The details route already has its own title; avoid a second disclosure.
-        var detailParent = ChannelCalibrationTaskStack;
-        var details = ChannelCalibrationDetailsGrid;
-        ChannelCalibrationDetailsExpander.Content = null;
-        detailParent.Children.Insert(detailParent.Children.IndexOf(ChannelCalibrationDetailsExpander) + 1, details);
-
         // Keep image tools beside their canvas; the task rail stays compact.
         var zoomPanel = PreviewZoomStepPanel;
         zoomPanel.Children.Remove(ZoomOutButton);
@@ -270,27 +254,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private void BwReviewCandidateButton_Click(object sender, RoutedEventArgs e)
     {
         OpenCandidateReview();
-    }
-
-    private void ArrangeBlackWhiteTaskControls()
-    {
-        ChannelCalibrationTaskStack.Children.Remove(ChannelCalibrationIlluminationCard);
-        ChannelCalibrationTaskStack.Children.Insert(
-            ChannelCalibrationTaskStack.Children.IndexOf(ChannelCalibrationDetailsGrid), ChannelCalibrationIlluminationCard);
-
-        ChannelCalibrationActionsStack.Children.Remove(ImageReferenceRoiEditorCard);
-        ColumnSampleUseStack.Children.Insert(
-            0, ImageReferenceRoiEditorCard);
-        ChannelCalibrationActionsStack.Children.Remove(ColumnSampleSaveActions);
-        ColumnSampleUseStack.Children.Insert(
-            ColumnSampleUseStack.Children.IndexOf(ClearManualReferenceLevelsButton), ColumnSampleSaveActions);
-
-        var detailGrid = ChannelCalibrationDetailsGrid;
-        foreach (var section in detailGrid.Children.OfType<Border>().OrderBy(Grid.GetRow).ToArray())
-        {
-            detailGrid.Children.Remove(section);
-            detailGrid.Children.Add(section);
-        }
     }
 
     private void MotorAxisComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -390,7 +353,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         foreach (var role in ViewModel.CalibrationChannelOptions)
         {
             var name = (string)converter.Convert(role, typeof(string), "CalibrationChannel", string.Empty);
-            var item = new SelectorBarItem { Text = $"ScanDebug_CalibrationChannelShort{role}".GetLocalized(), Tag = role };
+            var item = new SelectorBarItem { Text = role switch { "Red" => "R", "Green" => "G", "Blue" => "B", "White" => "W", _ => "IR" }, Tag = role };
             AutomationProperties.SetName(item, name);
             AutomationProperties.SetAutomationId(item, $"CalibrationChannel_{role}");
             ToolTipService.SetToolTip(item, name);
@@ -445,79 +408,11 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         finally
         {
             _calibrationChannelSelectionPending = false;
-            if (IsCurrentActivation(activationEpoch) && _activeWorkbenchSectionIndex == 2)
+            if (IsCurrentActivation(activationEpoch))
             {
                 SynchronizeCalibrationChannelSelectors();
             }
         }
-    }
-
-    private void ChannelCalibrationSection_Loaded(object sender, RoutedEventArgs e)
-        => UpdateChannelCalibrationRailLayout(ChannelCalibrationSection.ActualHeight);
-
-    private void ChannelCalibrationSection_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e)
-        => UpdateChannelCalibrationRailLayout(e.NewSize.Height);
-
-    private void ChannelCalibrationSummary_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e)
-        => UpdateChannelCalibrationRailLayout(ChannelCalibrationSection.ActualHeight);
-
-    private void UpdateChannelCalibrationRailLayout(double availableHeight)
-    {
-        if (_isCandidateReviewOpen)
-            return;
-        if (ChannelCalibrationRail is null || ChannelCalibrationCompactScrollViewer is null
-            || BwRoiSummary is null || !ChannelCalibrationSection.IsLoaded || availableHeight <= 0)
-            return;
-
-        var useSingleScroll = availableHeight < Math.Max(440,
-            ChannelCalibrationIdentityHeader.ActualHeight + ChannelCalibrationSaveFooter.ActualHeight + 280);
-        if (_bwCompactMode == useSingleScroll)
-            return;
-
-        _bwCompactMode = useSingleScroll;
-        // A pending navigation may have requested visibility before the compact
-        // scroll owner was arranged. Rebind it to the owner that will actually scroll.
-        _issueTargetBringIntoViewRequested = false;
-        if (_issueTargetViewChangedHandler is not null && _issueTargetViewport is not null)
-        {
-            _issueTargetViewport.ViewChanged -= _issueTargetViewChangedHandler;
-            _issueTargetViewport = useSingleScroll ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer;
-            _issueTargetViewport.ViewChanged += _issueTargetViewChangedHandler;
-        }
-        if (useSingleScroll)
-        {
-            ChannelCalibrationSection.Children.Remove(ChannelCalibrationRail);
-            ChannelCalibrationBodyRow.Height = GridLength.Auto;
-            ChannelCalibrationScrollViewer.VerticalScrollMode = ScrollMode.Disabled;
-            ChannelCalibrationScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-            ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer.VerticalScrollMode = ScrollMode.Disabled;
-            ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-            ChannelCalibrationCompactScrollViewer.Content = ChannelCalibrationRail;
-            ChannelCalibrationCompactScrollViewer.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            ChannelCalibrationCompactScrollViewer.Content = null;
-            ChannelCalibrationCompactScrollViewer.Visibility = Visibility.Collapsed;
-            ChannelCalibrationSection.Children.Insert(0, ChannelCalibrationRail);
-            ChannelCalibrationBodyRow.Height = new GridLength(1, GridUnitType.Star);
-            ChannelCalibrationScrollViewer.VerticalScrollMode = ScrollMode.Auto;
-            ChannelCalibrationScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-            ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer.VerticalScrollMode = ScrollMode.Auto;
-            ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        }
-    }
-
-    private void BwAutoActionGrid_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e)
-    {
-        if (BwAutoBlackButton is null || BwAutoWhiteButton is null)
-            return;
-
-        var stackSingleActions = e.NewSize.Width < 232;
-        Grid.SetColumn(BwAutoWhiteButton, stackSingleActions ? 0 : 1);
-        Grid.SetColumnSpan(BwAutoBlackButton, stackSingleActions ? 2 : 1);
-        Grid.SetColumnSpan(BwAutoWhiteButton, stackSingleActions ? 2 : 1);
-        Grid.SetRow(BwAutoWhiteButton, stackSingleActions ? 1 : 0);
     }
 
     private void WorkbenchSectionSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -529,8 +424,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if ((uint)index < WorkbenchPropertySectionIndices.Length)
             SetActiveWorkbenchSection(WorkbenchPropertySectionIndices[index]);
     }
-
-
 
     private void WorkbenchTaskSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
@@ -590,8 +483,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isAuxiliaryPanelOpen = false;
         _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(2);
-        CancelChannelRouteScrollRestore();
-        BwRoiEditButton_Click(sender, e);
+
+        FocusAdcRoiEditor();
     }
 
     private void OpenConfigurationButton_Click(object sender, RoutedEventArgs e)
@@ -739,73 +632,23 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ShowFilmProfileReview();
     }
 
-    private void BwRoiEditButton_Click(object sender, RoutedEventArgs e)
+    private void FocusAdcRoiEditor()
     {
         CloseCandidateReview(returnFocus: false);
         ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
-        ExitBwIssueView(returnFocus: false);
-        _ = BwRoiEditButton.Focus(FocusState.Programmatic);
-        AdcRoiDetailsExpander.IsExpanded = true;
-        BeginIssueTargetFocus(2, ChannelCalibrationScrollViewer, AdcRoiTargetComboBox,
+        _isAuxiliaryPanelOpen = false;
+        SetActiveWorkbenchSection(2);
+        BeginIssueTargetFocus(2, ChannelCalibrationScrollViewer, AdcRoiStartTextBox,
             ViewModel.SelectedCalibrationChannel);
     }
-
-    private void BwViewIssuesButton_Click(object sender, RoutedEventArgs e)
-    {
-        CloseCandidateReview(returnFocus: false);
-        if (double.IsFinite(BwViewIssuesButton.ActualHeight) && BwViewIssuesButton.ActualHeight > 0)
-        {
-            BwValidationActionPanel.MinHeight = BwViewIssuesButton.ActualHeight;
-            var inset = Math.Max(0, (BwViewIssuesButton.ActualHeight - BwValidationSummaryTextBlock.ActualHeight) / 2);
-            BwValidationSummaryTextBlock.Margin = new Thickness(0, inset, 0, 0);
-            BwViewingIssuesText.Margin = new Thickness(0, inset, 0, 0);
-        }
-        ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
-        CancelIssueTargetFocus();
-        CancelBwIssueFocus();
-        var requestVersion = _bwFocusRequestVersion;
-        var activationEpoch = _activationEpoch;
-        var channelRole = ViewModel.SelectedCalibrationChannel;
-        _bwIssueExpectedFocus = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
-        _bwCompactEditorScrollOffset = _bwCompactMode ? ChannelCalibrationCompactScrollViewer.VerticalOffset : null;
-        ChannelCalibrationIssuePanel.Visibility = Visibility.Visible;
-        ChannelCalibrationScrollViewer.Visibility = Visibility.Collapsed;
-        BwViewIssuesButton.Visibility = Visibility.Collapsed;
-        BwViewingIssuesText.Visibility = Visibility.Visible;
-        var scrollOwner = _bwCompactMode ? ChannelCalibrationCompactScrollViewer
-            : ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer;
-        _ = scrollOwner.ChangeView(null, 0, null, true);
-        if (BwReturnToParametersButton.Focus(FocusState.Programmatic)
-            && XamlRoot is { } focusRoot
-            && ReferenceEquals(FocusManager.GetFocusedElement(focusRoot), BwReturnToParametersButton))
-            _bwIssueExpectedFocus = BwReturnToParametersButton;
-
-        _bwIssueLayoutHandler = (_, _) => TryFocusBwIssue(requestVersion, activationEpoch, channelRole);
-        ChannelCalibrationIssueItemsControl.LayoutUpdated += _bwIssueLayoutHandler;
-        _bwIssueScrollOwner = scrollOwner;
-        _bwIssueViewChangedHandler = (_, _) => TryFocusBwIssue(requestVersion, activationEpoch, channelRole);
-        scrollOwner.ViewChanged += _bwIssueViewChangedHandler;
-        EnqueueForCurrentActivation(() => TryFocusBwIssue(requestVersion, activationEpoch, channelRole));
-    }
-
-    private void BwReturnToParametersButton_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
-        ExitBwIssueView(returnFocus: true);
-    }
-
-    private void BwOpenChannelDetailsButton_Click(object sender, RoutedEventArgs e)
-        => BwConfigureChannelButton_Click(sender, e);
 
     private void BwManageChannelProfilesButton_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
-        ExitBwIssueView(returnFocus: false);
-        _isAuxiliaryPanelOpen = true;
-        SetActiveWorkbenchSection(2);
-        ChannelCalibrationDetailsExpander.IsExpanded = true;
-        _ = ReturnToWorkbenchTaskButton.Focus(FocusState.Programmatic);
-        BeginIssueTargetFocus(2, ChannelCalibrationScrollViewer, CalibrationCopySourceComboBox,
+        _isAuxiliaryPanelOpen = false;
+        SetActiveWorkbenchSection(1);
+        OpticalReferenceDetails.IsExpanded = true;
+        BeginIssueTargetFocus(1, ExposureScrollViewer, CalibrationCopySourceComboBox,
             ViewModel.SelectedCalibrationChannel);
     }
 
@@ -815,21 +658,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             NavigateCalibrationGuideStep(ViewModel.CalibrationGuideStep, sender as FrameworkElement);
     }
 
-    private void CalibrationGuideStepButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string stepName }
-            && Enum.TryParse<ScanDebugCalibrationGuideStep>(stepName, out var step))
-            NavigateCalibrationGuideStep(step, sender as FrameworkElement);
-    }
-
     private void NavigateCalibrationGuideStep(ScanDebugCalibrationGuideStep step, FrameworkElement? origin = null)
     {
-        // The overview's step buttons disappear when its flyout closes. Keep a
-        // connection follow-up beside the overview entry that remains on screen.
-        if (origin is not null && CalibrationGuideOverviewFlyout.Content is DependencyObject overviewContent
-            && IsFocusedWithin(origin, overviewContent))
-            origin = CalibrationGuideOverviewExpander;
-        CalibrationGuideOverviewFlyout.Hide();
         switch (step)
         {
             case ScanDebugCalibrationGuideStep.ConnectDevice:
@@ -851,7 +681,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                     BwConfigureChannelButton_Click(this, new RoutedEventArgs());
                 break;
             case ScanDebugCalibrationGuideStep.ReviewAdcRoi:
-                BwRoiEditButton_Click(this, new RoutedEventArgs());
+                FocusAdcRoiEditor();
                 break;
             case ScanDebugCalibrationGuideStep.ShowCalibrationActions:
                 ShowGuidedCalibrationActions(origin);
@@ -896,24 +726,23 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         }
 
         CloseCandidateReview(returnFocus: false);
-        ExitBwIssueView(returnFocus: false);
+
         _isAuxiliaryPanelOpen = false;
         SetActiveWorkbenchSection(2);
-        var scrollOwner = _bwCompactMode ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer;
-        scrollOwner.ChangeView(null, 0, null, true);
-        EnqueueForCurrentActivation(() =>
+        var action = CalibrationModeComboBox.SelectedIndex switch
         {
-            if (AutoCalibrateButton.IsEnabled)
-                AutoCalibrateButton.Focus(FocusState.Programmatic);
-            else
-                CalibrationGuideNextButton.Focus(FocusState.Programmatic);
-        });
+            1 => BwAutoBlackButton,
+            2 => BwAutoWhiteButton,
+            _ => AutoCalibrateButton
+        };
+        BeginIssueTargetFocus(2, ChannelCalibrationScrollViewer,
+            action.IsEnabled ? action : CalibrationModeComboBox, ViewModel.SelectedCalibrationChannel);
     }
 
     private void BwConfigureChannelButton_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
-        ExitBwIssueView(returnFocus: false);
+
         _isAuxiliaryPanelOpen = false;
         SetActiveWorkbenchSection(1);
         BeginIssueTargetFocus(1, ExposureScrollViewer,
@@ -924,138 +753,10 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private async void BwIssueButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ScanFilmProfileValidationIssueDisplay display }
-            || ChannelCalibrationIssuePanel.Visibility != Visibility.Visible)
+            || _activeWorkbenchSectionIndex != 2)
             return;
 
-        CancelBwIssueFocus();
         await ViewModel.TryRequestCurrentFilmProfileIssueNavigationAsync(display);
-    }
-
-    private void TryFocusBwIssue(int requestVersion, int activationEpoch, string channelRole)
-    {
-        if (requestVersion != _bwFocusRequestVersion)
-            return;
-
-        if (!IsCurrentActivation(activationEpoch) || _activeWorkbenchSectionIndex != 2
-            || ChannelCalibrationIssuePanel.Visibility != Visibility.Visible
-            || !string.Equals(channelRole, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
-        {
-            CancelBwIssueFocus();
-            return;
-        }
-
-        if (XamlRoot is not { } root)
-            return;
-        var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
-        if (!ReferenceEquals(focused, _bwIssueExpectedFocus))
-        {
-            CancelBwIssueFocus();
-            return;
-        }
-
-        var scrollOwner = _bwCompactMode ? ChannelCalibrationCompactScrollViewer
-            : ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer;
-        if (scrollOwner.ActualHeight <= 0 || !double.IsFinite(scrollOwner.ActualHeight))
-            return;
-
-        var issues = ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays;
-        var issueButton = issues.Count > 0 && issues[0].CanNavigate
-            ? FindFirstIssueButton(ChannelCalibrationIssueItemsControl) : null;
-        if (issues.Count > 0 && issues[0].CanNavigate && issueButton is null)
-            return;
-
-        var target = issueButton ?? BwReturnToParametersButton;
-        FrameworkElement targetViewport = _bwCompactMode ? scrollOwner
-            : issueButton is null ? ChannelCalibrationIssuePanel : scrollOwner;
-        if (!IsControlFullyVisible(target, targetViewport))
-        {
-            if (issueButton is null || issueButton.ActualHeight <= scrollOwner.ViewportHeight)
-                target.StartBringIntoView();
-            else
-                target = BwReturnToParametersButton;
-            targetViewport = _bwCompactMode ? scrollOwner
-                : target == issueButton ? scrollOwner : ChannelCalibrationIssuePanel;
-            if (!IsControlFullyVisible(target, targetViewport))
-                return;
-        }
-
-        if (target.Focus(FocusState.Programmatic)
-            && ReferenceEquals(FocusManager.GetFocusedElement(root), target))
-            CancelBwIssueFocus();
-    }
-
-    private void CancelBwIssueFocus()
-    {
-        _bwFocusRequestVersion++;
-        if (_bwIssueLayoutHandler is not null)
-            ChannelCalibrationIssueItemsControl.LayoutUpdated -= _bwIssueLayoutHandler;
-        if (_bwIssueScrollOwner is not null && _bwIssueViewChangedHandler is not null)
-            _bwIssueScrollOwner.ViewChanged -= _bwIssueViewChangedHandler;
-        _bwIssueLayoutHandler = null;
-        _bwIssueViewChangedHandler = null;
-        _bwIssueScrollOwner = null;
-        _bwIssueExpectedFocus = null;
-        CancelBwCompactReturnScroll();
-    }
-
-    private void ExitBwIssueView(bool returnFocus)
-    {
-        var restoreOffset = returnFocus && _bwCompactMode ? _bwCompactEditorScrollOffset : null;
-        _bwCompactEditorScrollOffset = null;
-        CancelBwIssueFocus();
-        if (ChannelCalibrationIssuePanel.Visibility != Visibility.Visible)
-            return;
-
-        ChannelCalibrationIssuePanel.Visibility = Visibility.Collapsed;
-        ChannelCalibrationScrollViewer.Visibility = Visibility.Visible;
-        BwValidationSummaryTextBlock.Margin = new Thickness(0);
-        BwViewingIssuesText.Margin = new Thickness(0);
-        BwViewIssuesButton.Visibility = Visibility.Visible;
-        BwViewingIssuesText.Visibility = Visibility.Collapsed;
-        if (returnFocus)
-        {
-            var requestVersion = _bwFocusRequestVersion;
-            var channelRole = ViewModel.SelectedCalibrationChannel;
-            if (restoreOffset is { } offset)
-                RestoreBwCompactEditorScrollAfterLayout(offset, requestVersion, channelRole);
-
-            if (!BwViewIssuesButton.Focus(FocusState.Programmatic))
-            {
-                EnqueueForCurrentActivation(() =>
-                {
-                    if (requestVersion == _bwFocusRequestVersion && _activeWorkbenchSectionIndex == 2
-                        && string.Equals(channelRole, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
-                        && BwViewIssuesButton.Visibility == Visibility.Visible && XamlRoot is { } root)
-                    {
-                        var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
-                        if (focused is null || ReferenceEquals(focused, BwReturnToParametersButton) || !IsVisibleInTree(focused))
-                            _ = BwViewIssuesButton.Focus(FocusState.Programmatic);
-                    }
-                });
-            }
-        }
-    }
-
-    private void RestoreBwCompactEditorScrollAfterLayout(double offset, int requestVersion, string channelRole)
-    {
-        var activationEpoch = _activationEpoch;
-        _bwCompactReturnLayoutHandler = (_, _) =>
-        {
-            CancelBwCompactReturnScroll();
-            if (requestVersion == _bwFocusRequestVersion && IsCurrentActivation(activationEpoch)
-                && _activeWorkbenchSectionIndex == 2 && _bwCompactMode
-                && ChannelCalibrationIssuePanel.Visibility != Visibility.Visible
-                && string.Equals(channelRole, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
-                _ = ChannelCalibrationCompactScrollViewer.ChangeView(null, offset, null, true);
-        };
-        ChannelCalibrationCompactScrollViewer.LayoutUpdated += _bwCompactReturnLayoutHandler;
-    }
-
-    private void CancelBwCompactReturnScroll()
-    {
-        if (_bwCompactReturnLayoutHandler is not null)
-            ChannelCalibrationCompactScrollViewer.LayoutUpdated -= _bwCompactReturnLayoutHandler;
-        _bwCompactReturnLayoutHandler = null;
     }
 
     private static bool IsControlFullyVisible(Control target, FrameworkElement viewport)
@@ -1082,7 +783,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         EnqueueForCurrentActivation(() =>
         {
             var target = WorkbenchInspectionRail.Visibility == Visibility.Visible
-                ? InspectionCloseButton : InspectionToggleButton;
+                ? InspectionCloseButton : IsVisibleInTree(InspectionToggleButton) ? InspectionToggleButton : PreviewToggleButton;
             target.Focus(FocusState.Programmatic);
         });
     }
@@ -1178,7 +879,10 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var toolbarWidth = MeasureNaturalWidth(WorkspacePreviewToolbar);
         var taskSelectorWidth = MeasureNaturalWidth(WorkbenchTaskSelectorBar);
         // Keep the preview action at the right edge. Task navigation adapts first.
-        var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - spacing * 2);
+        var channelTabsWidth = MeasureNaturalWidth(CalibrationChannelSelectorBar) + 8;
+        var channelTabsFit = availableWidth >= taskSelectorWidth + toolbarWidth + channelTabsWidth + spacing * 3;
+        var channelContextWidth = channelTabsFit ? channelTabsWidth : 130;
+        var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - channelContextWidth - spacing * 3);
         var isTaskSelectorBarAvailable = !_isAuxiliaryPanelOpen && taskNavigationWidth >= taskSelectorWidth;
         var focusedElement = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
         var focusReplacement = FindWorkbenchFocusReplacement(focusedElement, layout, isTaskSelectorBarAvailable);
@@ -1217,7 +921,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var taskIndex = Array.IndexOf(WorkbenchTaskSectionIndices, _lastWorkbenchTaskSectionIndex);
         ReturnToWorkbenchTaskButton.Content = "ScanDebug_ReturnToTaskFormat".GetLocalizedFormatOrFallback(
             "← Back to {0}", WorkbenchTaskSelectorBar.Items[taskIndex].Text);
-        var channelTabsFit = availableWidth >= MeasureNaturalWidth(CalibrationChannelSelectorBar) + 24;
         PrototypeChannelHeaderHost.Visibility = ToVisibility(!_isAuxiliaryPanelOpen);
         CalibrationChannelSelectorBar.Visibility = ToVisibility(channelTabsFit);
         CalibrationChannelFallbackComboBox.Visibility = ToVisibility(!channelTabsFit);
@@ -1290,7 +993,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return GetActiveWorkbenchTaskButton();
         if (WorkbenchEditorColumnContent.Visibility == Visibility.Visible && !layout.IsEditorVisible
             && IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent))
-            return layout.IsBackToEditorButtonVisible ? BackToEditorButton : InspectionToggleButton;
+            return layout.IsInspectionVisible ? InspectionCloseButton
+                : layout.IsBackToEditorButtonVisible ? BackToEditorButton : PreviewToggleButton;
         if (WorkbenchPreviewColumnContent.Visibility == Visibility.Visible && !layout.IsPreviewVisible
             && IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent))
             return PreviewToggleButton;
@@ -1302,7 +1006,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return PreviewToggleButton;
         if (WorkbenchInspectionRail.Visibility == Visibility.Visible && !layout.IsInspectionVisible
             && IsFocusedWithin(focusedElement, WorkbenchInspectionRail))
-            return InspectionToggleButton;
+            return layout.IsPreviewVisible ? InspectionToggleButton : PreviewToggleButton;
         if (PreviewSplitter.Visibility == Visibility.Visible && !layout.IsSplitterVisible
             && IsFocusedWithin(focusedElement, PreviewSplitter))
             return PreviewToggleButton;
@@ -1313,29 +1017,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     {
         if (ChannelCalibrationTaskStack is { } taskStack)
             taskStack.Width = Math.Max(0, Math.Min(taskStack.MaxWidth, e.NewSize.Width));
-    }
-
-    private void ChannelCalibrationDetailsGrid_SizeChanged(object sender, SizeChangedEventArgs e)
-        => UpdateChannelDetailsColumns(e.NewSize.Width);
-
-    private void UpdateChannelDetailsColumns(double availableWidth)
-    {
-        if (ChannelCalibrationLibraryCard is null || ChannelCalibrationStatusCard is null)
-            return;
-
-        // Exposure has its own task. This auxiliary route contains only the
-        // calibration library and channel overview, with no empty parameter column.
-        var useColumns = availableWidth >= 720;
-        ChannelCalibrationDetailsGrid.ColumnSpacing = useColumns
-            ? (double)Resources["ScanDebugSectionSpacing"] : 0;
-        ChannelCalibrationDetailsGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-        ChannelCalibrationDetailsGrid.ColumnDefinitions[1].Width = useColumns
-            ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        Grid.SetRow(ChannelCalibrationLibraryCard, 0);
-        Grid.SetColumn(ChannelCalibrationLibraryCard, 0);
-        Grid.SetRow(ChannelCalibrationStatusCard, useColumns ? 0 : 1);
-        Grid.SetColumn(ChannelCalibrationStatusCard, useColumns ? 1 : 0);
-        Grid.SetColumnSpan(ChannelCalibrationStatusCard, 1);
     }
 
     private static bool IsFocusedWithin(DependencyObject focusedElement, DependencyObject ancestor)
@@ -1496,27 +1177,12 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
         }
 
-        var isChannelRouteChange = (_activeWorkbenchSectionIndex == 2 || index == 2)
-            && (_activeWorkbenchSectionIndex != index
-                || (ChannelCalibrationDetailsGrid.Visibility == Visibility.Visible) != _isAuxiliaryPanelOpen);
-        if (isChannelRouteChange)
-        {
-            RememberChannelRouteScrollPosition();
-            CancelChannelRouteScrollRestore();
-        }
-        if (_activeWorkbenchSectionIndex != index || isChannelRouteChange)
+        if (_activeWorkbenchSectionIndex != index)
             CancelIssueTargetFocus();
-        if (index != 2 || _isAuxiliaryPanelOpen)
-            CloseCandidateReview(returnFocus: false);
         if (index != 2)
         {
-            ExitBwIssueView(returnFocus: false);
+            CloseCandidateReview(returnFocus: false);
             ViewModel.CancelPendingCalibrationChannelSelection();
-        }
-
-        if (isChannelRouteChange)
-        {
-            CancelBwCompactReturnScroll();
         }
 
         if (_activeWorkbenchSectionIndex == 3 && index != 3)
@@ -1543,14 +1209,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             DeviceSettingsSection.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
             EngineeringToolsSection.Visibility = index == 5 && _isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;
             MotionTaskSection.Visibility = index == 5 && !_isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;
-            var showChannelDetail = index == 2 && _isAuxiliaryPanelOpen;
-            ChannelCalibrationPrimaryActions.Visibility = ToVisibility(index == 2 && !showChannelDetail);
-            ChannelCalibrationActionsCard.Visibility = ToVisibility(index == 2 && !showChannelDetail);
-            ChannelCalibrationDetailsExpander.Visibility = Visibility.Collapsed;
-            ChannelCalibrationDetailsGrid.Visibility = ToVisibility(showChannelDetail);
-            BwRoiSummary.Visibility = ToVisibility(index == 2 && !showChannelDetail);
-            if (showChannelDetail)
-                ChannelCalibrationDetailsExpander.IsExpanded = true;
             if (index == 2 && string.IsNullOrWhiteSpace(ViewModel.SelectedCalibrationChannel))
                 _ = ViewModel.TrySelectCalibrationChannelAsync(ViewModel.CalibrationChannelOptions[0]);
             if (index == 5 && !_isAuxiliaryPanelOpen)
@@ -1565,8 +1223,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             }
             SynchronizeWorkbenchSectionSelectors(index);
             UpdateWorkbenchPreviewLayout();
-            if (isChannelRouteChange && index == 2)
-                RestoreChannelRouteScrollPositionAfterLayout(_isAuxiliaryPanelOpen);
+
         }
         finally
         {
@@ -1768,9 +1425,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         RetireWorkbenchNavigationReady();
         CloseCandidateReview(returnFocus: false);
         var unloadEpoch = ++_activationEpoch;
-        _bwCompactEditorScrollOffset = null;
-        CancelChannelRouteScrollRestore();
-        CancelBwIssueFocus();
+
         CancelIssueTargetFocus();
         ViewModel.CancelPendingCalibrationChannelSelection();
         var pageOwner = _pageActivationOwner;
@@ -1875,7 +1530,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        ExitBwIssueView(returnFocus: false);
+
         CloseCandidateReview(returnFocus: false);
         _isNarrowPreviewOpen = false;
         _inspectionOpenOverride = false;
@@ -1890,20 +1545,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             AcquisitionTransportDetailsExpander.IsExpanded = true;
         if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.TransportStrategy)
             AcquisitionTransportDetailsExpander.IsExpanded = true;
-        if (sectionIndex == 2)
-        {
-            if (request.EditorTarget is ScanFilmProfileIssueEditorTarget.ChannelStatus
-                or ScanFilmProfileIssueEditorTarget.ChannelParameters)
-                ChannelCalibrationDetailsExpander.IsExpanded = true;
-            if (target is TextBox && (ReferenceEquals(target, Adc1OffsetTextBox)
-                || ReferenceEquals(target, Adc2OffsetTextBox) || ReferenceEquals(target, Adc1GainTextBox)
-                || ReferenceEquals(target, Adc2GainTextBox)))
-                AdvancedAdcAdjustmentExpander.IsExpanded = true;
-            if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelRoiSettings)
-                AdcRoiDetailsExpander.IsExpanded = true;
-        }
-        if (sectionIndex == 2 && _isAuxiliaryPanelOpen)
-            _ = ReturnToWorkbenchTaskButton.Focus(FocusState.Programmatic);
         BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole,
             request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelAssignment
                 ? () => FindFirstEligibleAssignmentCheckBox() : null,
@@ -1927,7 +1568,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             sectionIndex, channelRole, scroller, resolveRealizedTarget, requireCurrentProfileValidation);
         _issueTargetFocusControl = target;
         target.LayoutUpdated += _issueTargetLayoutHandler;
-        _issueTargetViewport = sectionIndex == 2 && _bwCompactMode ? ChannelCalibrationCompactScrollViewer : scroller;
+        _issueTargetViewport = scroller;
         _issueTargetViewChangedHandler = (_, _) => TryCompleteIssueTargetFocus(requestVersion, activationEpoch,
             sectionIndex, channelRole, scroller, resolveRealizedTarget, requireCurrentProfileValidation);
         _issueTargetViewport.ViewChanged += _issueTargetViewChangedHandler;
@@ -1973,11 +1614,10 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             _issueTargetBringIntoViewRequested = false;
         }
 
-        var viewport = sectionIndex == 2 && _bwCompactMode ? ChannelCalibrationCompactScrollViewer : scroller;
+        var viewport = scroller;
         if (!IsControlFullyVisible(target, viewport))
         {
-            // The compact editor contains a disabled inner ScrollViewer. A bring-
-            // into-view request can stop there, so scroll the actual viewport directly.
+            // Center the editor in its actual viewport before transferring focus.
             var targetTop = target.TransformToVisual(viewport).TransformPoint(default).Y;
             var viewportHeight = viewport.ViewportHeight > 0 ? viewport.ViewportHeight : viewport.ActualHeight;
             if (double.IsFinite(targetTop) && viewportHeight > 0)
@@ -2117,36 +1757,17 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         return null;
     }
 
-    private static Button? FindFirstIssueButton(DependencyObject parent)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is Button { Visibility: Visibility.Visible, IsEnabled: true } button)
-                return button;
-
-            var descendant = FindFirstIssueButton(child);
-            if (descendant is not null)
-                return descendant;
-        }
-
-        return null;
-    }
-
     private void OnRoiIssueNavigationRequested(ScanRoiIssueNavigationRequest request)
     {
         if (!TryResolveRoiNavigationTarget(request, out var sectionIndex, out var scroller, out var target))
             return;
 
-        ExitBwIssueView(returnFocus: false);
         CloseCandidateReview(returnFocus: false);
         _inspectionOpenOverride = false;
         _isAuxiliaryPanelOpen = false;
         SetActiveWorkbenchSection(sectionIndex);
-        if (request.Target is ScanRoiEditorTarget.AdcEffective or ScanRoiEditorTarget.AdcShield)
-            AdcRoiDetailsExpander.IsExpanded = true;
-        if (sectionIndex == 3)
-            FocusRoiDetailsExpander.IsExpanded = true;
+        if (request.Target == ScanRoiEditorTarget.ImageReferenceColumn)
+            OpticalReferenceDetails.IsExpanded = true;
         BeginIssueTargetFocus(sectionIndex, scroller, target,
             sectionIndex == 2 ? ViewModel.SelectedCalibrationChannel : null);
     }
@@ -2163,7 +1784,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             case ScanRoiEditorTarget.AdcShield:
                 sectionIndex = 2;
                 scroller = ChannelCalibrationScrollViewer;
-                target = AdcRoiStartTextBox;
+                target = request.Target == ScanRoiEditorTarget.AdcShield ? AdcShieldRoiStartTextBox : AdcRoiStartTextBox;
                 return true;
             case ScanRoiEditorTarget.FocusOverall:
             case ScanRoiEditorTarget.FocusLeft:
@@ -2173,8 +1794,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 target = FocusRoiStartTextBox;
                 return true;
             case ScanRoiEditorTarget.ImageReferenceColumn:
-                sectionIndex = 2;
-                scroller = ChannelCalibrationScrollViewer;
+                sectionIndex = 1;
+                scroller = ExposureScrollViewer;
                 target = ReferenceColumnSampleStartTextBox;
                 return true;
             default:
@@ -2561,7 +2182,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         {
             SynchronizeCalibrationChannelSelectors();
             CloseCandidateReview(returnFocus: false);
-            ExitBwIssueView(returnFocus: false);
+
             CancelIssueTargetFocus();
         }
 

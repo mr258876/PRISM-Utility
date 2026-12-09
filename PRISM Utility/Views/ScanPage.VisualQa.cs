@@ -31,7 +31,6 @@ public sealed partial class ScanPage
         if (ViewModel.IsConnected || App.GetService<IScannerDeviceSessionManager>().TryGetConnectedSession() is not null)
             throw new InvalidOperationException("Scan visual QA requires a disconnected scanner session.");
 
-        ((Flyout)ScanPreviewSettingsButton.Flyout).Hide();
         if (FindName("ScanExecutionDetailsButton") is Button detailsButton && detailsButton.Flyout is Flyout detailsFlyout)
             detailsFlyout.Hide();
 
@@ -104,10 +103,9 @@ public sealed partial class ScanPage
             case "scrollOutput":
                 OutputPreparationCard.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
                 break;
-            case "previewSettings":
-                ScanPreviewSettingsButton.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
-                await Task.Delay(150);
-                ((Flyout)ScanPreviewSettingsButton.Flyout).ShowAt(ScanPreviewSettingsButton);
+            case "processingSettings":
+                ColorManagementExpander.IsExpanded = true;
+                ColorManagementExpander.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
                 break;
             case "executionDetails":
                 if (FindName("ScanExecutionDetailsButton") is not Button executionDetailsButton
@@ -227,7 +225,11 @@ public sealed partial class ScanPage
                 .Count(bar => bar.IsOpen && IsScanVisualQaVisible(bar) && !string.IsNullOrEmpty(ViewModel.RuntimeFeedbackText)
                     && bar.Message == ViewModel.RuntimeFeedbackText),
             actualSessionConnected = App.GetService<IScannerDeviceSessionManager>().TryGetConnectedSession() is not null,
-            previewSettings = GetScanVisualQaPopupState(),
+            processingSettings = new
+            {
+                isExpanded = ColorManagementExpander.IsExpanded,
+                bounds = GetScanVisualQaBounds(ColorManagementExpander)
+            },
             executionDetails = GetScanVisualQaPopupState("ScanExecutionDetailsPopup"),
             previewLayout = GetScanVisualQaPreviewLayout(),
             executionSummary = GetScanVisualQaExecutionSummary(),
@@ -362,7 +364,6 @@ public sealed partial class ScanPage
     {
         var button = name switch
         {
-            "ScanPreviewSettingsPopup" => ScanPreviewSettingsButton,
             "ScanExecutionDetailsPopup" => FindName("ScanExecutionDetailsButton") as Button,
             _ => null
         };
@@ -374,7 +375,7 @@ public sealed partial class ScanPage
         return current as FrameworkElement;
     }
 
-    private object GetScanVisualQaPopupState(string target = "ScanPreviewSettingsPopup")
+    private object GetScanVisualQaPopupState(string target)
     {
         var popup = ResolveScanVisualQaTarget(target);
         if (popup is not { IsLoaded: true })

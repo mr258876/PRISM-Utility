@@ -105,6 +105,97 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, harness.ViewModel.FilmProfileExportVersion);
     }
 
+    [Fact]
+    public async Task WorkbenchAdcRanges_AppliesBothRowsAtomicallyAndPreservesOtherOwnersAndChannels()
+    {
+        var red = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var green = CreateProfile(2000);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, red), ["Green"] = green }, "Red"),
+            attachRuntimeBindings: true, parameters: parameters);
+        var viewModel = harness.ViewModel;
+        Assert.True(viewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
+
+        // Swapping the two ranges is valid as a pair. Applying either row alone
+        // would overlap the other row's old range and must not be required.
+        viewModel.AdcActiveStartInput = "20";
+        viewModel.AdcActiveEndInput = "80";
+        viewModel.AdcShieldStartInput = "100";
+        viewModel.AdcShieldEndInput = "500";
+        Assert.Empty(viewModel.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+
+        viewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        var actual = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles;
+        Assert.Equal(red with { EffectiveRange = red.ShieldRange, ShieldRange = red.EffectiveRange }, actual["Red"].RoiSettings);
+        Assert.Equal(green, actual["Green"]);
+        Assert.Empty(viewModel.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.Empty(viewModel.WorkbenchAdcRangeStatusText);
+        Assert.Empty(harness.Repository.SavedProfileRoles);
+        Assert.Equal(0, parameters.ChannelApplyCount);
+        Assert.Equal(0, parameters.GlobalClockApplyCount);
+    }
+
+    [Theory]
+    [InlineData("not-a-number", ScanRoiValidationCode.Missing)]
+    [InlineData("200", ScanRoiValidationCode.Overlap)]
+    [InlineData("999999", ScanRoiValidationCode.OutOfBounds)]
+    public async Task WorkbenchAdcRanges_InvalidShieldNeverPartiallyAppliesValidEffectiveRange(string shieldEnd, ScanRoiValidationCode code)
+    {
+        var red = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, red) }, "Red"),
+            attachRuntimeBindings: true, parameters: parameters);
+        var viewModel = harness.ViewModel;
+        viewModel.AdcActiveEndInput = "490";
+        viewModel.AdcShieldEndInput = shieldEnd;
+        var draftBefore = harness.Workspace.Snapshot.CurrentDraft;
+        var dirtyBefore = viewModel.HasUnsavedProfileChanges;
+        Assert.Contains(viewModel.WorkbenchAdcRoiValidationIssueDisplays,
+            display => display.Issue.FieldPath == "ShieldRange" && display.Issue.Code == code);
+
+        viewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        Assert.True(draftBefore.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+        Assert.Equal(dirtyBefore, viewModel.HasUnsavedProfileChanges);
+        Assert.Equal("490", viewModel.AdcActiveEndInput);
+        Assert.Equal(shieldEnd, viewModel.AdcShieldEndInput);
+        Assert.Empty(harness.Repository.SavedProfileRoles);
+        Assert.Equal(0, parameters.ChannelApplyCount);
+        Assert.Equal(0, parameters.GlobalClockApplyCount);
+    }
+
+    [Fact]
+    public async Task WorkbenchAdcRanges_AppliedOverlayChangePreventsStaleInputFromOverwritingNewBaseline()
+    {
+        var original = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var replacement = original with { EffectiveRange = new ScanColumnRange(100, 600) };
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, original) }, "Red"));
+        harness.ViewModel.AdcActiveEndInput = "490";
+        harness.ViewModel.SelectedRoiSelection = "BW Active";
+        harness.ViewModel.UpdateSelectedRoiRange(100, 600, ScanDebugConstants.DecodedPixelsPerLine);
+        await harness.FlushAsync();
+        Assert.Equal("490", harness.ViewModel.AdcActiveEndInput);
+        Assert.Contains("ScanDebug_Runtime_RoiNumericConflict".GetLocalizedFormat(harness.ViewModel.AdcRoiTargetText),
+            harness.ViewModel.WorkbenchAdcRangeStatusText, StringComparison.Ordinal);
+
+        harness.ViewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        Assert.Equal(replacement, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+        Assert.Equal("490", harness.ViewModel.AdcActiveEndInput);
+        harness.ViewModel.ReloadWorkbenchAdcRangesCommand.Execute(null);
+        Assert.Equal("600", harness.ViewModel.AdcActiveEndInput);
+        Assert.Empty(harness.ViewModel.WorkbenchAdcRangeStatusText);
+    }
+
     private static readonly IReadOnlyDictionary<string, ScanChannelCalibrationProfile> EmptyProfiles =
         new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase);
 

@@ -89,7 +89,14 @@ public sealed partial class ScanDebugPage
                 _previewCollapsedOverride = false;
                 SelectWorkbenchTask(0);
                 break;
-            case "fluentSampling": SelectWorkbenchTask(0); break;
+            case "fluentSampling":
+                SelectWorkbenchTask(0);
+                OpticalReferenceDetails.IsExpanded = false;
+                break;
+            case "fluentReferences":
+                SelectWorkbenchTask(0);
+                OpticalReferenceDetails.IsExpanded = true;
+                break;
             case "fluentBlackWhite": SelectWorkbenchTask(1); break;
             case "fluentFocus": SelectWorkbenchTask(2); break;
             case "fluentMotion": SelectWorkbenchTask(3); break;
@@ -223,10 +230,9 @@ public sealed partial class ScanDebugPage
                 alignmentTarget = AutofocusZProbeStepsTextBox;
                 break;
             case "alignmentAdc":
-                BwOpenChannelDetailsButton_Click(this, new RoutedEventArgs());
+                BwConfigureChannelButton_Click(this, new RoutedEventArgs());
                 await Task.Delay(100);
                 UpdateLayout();
-                ((Expander)FindVisualQaElement(this, "AdvancedAdcAdjustmentExpander")!).IsExpanded = true;
                 alignmentTarget = Adc1OffsetTextBox;
                 break;
             case "transportMotorIssue":
@@ -288,7 +294,7 @@ public sealed partial class ScanDebugPage
             case "sameTaskReturn": WorkbenchTaskButton_Tapped(WorkbenchTaskSelectorBar.Items[Array.IndexOf(WorkbenchTaskSectionIndices, _lastWorkbenchTaskSectionIndex)], null!); break;
             case "configuration": OpenConfigurationButton_Click(this, new RoutedEventArgs()); break;
             case "deviceProperties": OpenDevicePropertiesButton_Click(this, new RoutedEventArgs()); break;
-            case "channelDetails": BwOpenChannelDetailsButton_Click(this, new RoutedEventArgs()); break;
+            case "channelDetails": BwConfigureChannelButton_Click(this, new RoutedEventArgs()); break;
             case "workspaceReturn": ReturnToWorkbenchTaskButton_Click(this, new RoutedEventArgs()); break;
             case "pending":
                 CloseCandidateReview(returnFocus: false);
@@ -309,7 +315,7 @@ public sealed partial class ScanDebugPage
             case "previewHidden": HidePreviewButton_Click(this, new RoutedEventArgs()); break;
             case "editorDraft":
                 CurrentCalibrationIlluminationLevelTextBox.Text = "17";
-                (_bwCompactMode ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer).ChangeView(null, 140, null, true);
+                ChannelCalibrationScrollViewer.ChangeView(null, 140, null, true);
                 break;
             case "rawInteractive":
                 PrismVisualQaPendingCalibrationHook.SeedInteractiveRaw(ViewModel);
@@ -447,8 +453,8 @@ public sealed partial class ScanDebugPage
             "ChannelCalibrationRail", "CalibrationCandidateReviewPanel", "CandidateReturnToParametersButton",
             "PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
             "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton", "CalibrationChannelFallbackComboBox",
-            "CalibrationChannelSelectorBar", "ChannelCalibrationSection", "ChannelCalibrationScrollViewer", "ChannelCalibrationSaveFooter",
-            "WorkbenchAuxiliaryHeader", "ReturnToWorkbenchTaskButton", "BwRoiSummary",
+            "CalibrationChannelSelectorBar", "ChannelCalibrationSection", "ChannelCalibrationScrollViewer",
+            "WorkbenchAuxiliaryHeader", "ReturnToWorkbenchTaskButton",
             "WorkbenchSectionSelectorBar", "WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox", "PropertiesEngineeringTab",
             "BasicInfoSection", "DeviceSettingsSection", "EngineeringToolsSection", "BasicInfoScrollViewer",
             "EngineeringToolsScrollViewer", "FocusMappingEngineeringExpander", "SessionIlluminationTestExpander", "RawIlluminationExpander",
@@ -456,14 +462,15 @@ public sealed partial class ScanDebugPage
             "AcquisitionTransportDetailsExpander", "AcquisitionDeviceMappingButton", "AcquisitionMotorDistancePerLineTextBox"];
         string[] alignmentNames = ["WorkbenchProfileSummaryGrid", "CurrentProfileFileNameText", "ProfileSaveStateText", "WorkbenchTitleTextBlock", "RunPresentationText", "RunContextText", "RunScannerConnectionButton", "WorkbenchParameterSurface", "WorkbenchAuxiliaryTitle", "ProfileAlignmentModeComboBox", "ProfileDngExportModeComboBox", "ProfileRedWavelengthTextBox", "ProfileGreenWavelengthTextBox", "ProfileBlueWavelengthTextBox", "ProfileOutputGammaTextBox", "ProfileTargetWhitePointComboBox", "ProfileManualWhitePointColorTemperatureTextBox", "AcquisitionMotorDistancePerLineTextBox", "AcquisitionMotorDistancePerLineUnitComboBox", "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationPulseClockTextBox", "DeviceClockMhzTextBox", "ApplyDeviceClockButton", "FocusMappingLeftMotorComboBox", "FocusMappingRightMotorComboBox", "FocusMappingZPositiveDirectionComboBox", "FocusMappingTiltPositiveDirectionComboBox", "SessionTestLedIndexTextBox", "SessionTestLedLevelTextBox", "AutofocusZProbeStepsTextBox", "AutofocusMotorIntervalUsTextBox", "Adc1OffsetTextBox", "Adc1GainTextBox", "Motor1MoveValueTextBox", "Motor1MoveUnitComboBox", "Motor1SpeedValueTextBox", "Motor1SpeedUnitComboBox", "Motor2MoveValueTextBox", "Motor2MoveUnitComboBox", "Motor2SpeedValueTextBox", "Motor2SpeedUnitComboBox", "Motor3MoveValueTextBox", "Motor3MoveUnitComboBox", "Motor3SpeedValueTextBox", "Motor3SpeedUnitComboBox"];
         string[] improvementNames = ["AcquisitionRowsComboBox", "AcquisitionChannelAssignmentList", "SaveAndOpenScanButton",
-            "FilmProfileSaveHintTextBlock", "ChannelCalibrationDetailsGrid", "ChannelCalibrationParametersCard",
-            "ChannelCalibrationLibraryCard", "ChannelCalibrationStatusCard", "ExposureTimingDetailsExpander",
-            "CalibrationCopySourceComboBox", "ChannelCalibrationCompactScrollViewer", "FilmProfileWorkflowGuide",
+            "FilmProfileSaveHintTextBlock",
+            "ChannelCalibrationLibraryCard",
+            "CalibrationCopySourceComboBox", "FilmProfileWorkflowGuide",
             "FilmProfileWorkflowTitle", "FilmProfileWorkflowNextButton", "WorkbenchCalibrationStatusButton",
             "SaveFilmProfileDraftButton", "LoadFilmProfileDraftButton", "PreviewConnectionAction",
             "PreviewStartSamplingAction", "RunActionPanel", "CurrentFilmProfileValidationInspector",
             "CloseValidationReviewButton", "PreviewEmptyStateGrid", "PrototypeSamplingBar", "TrialRowsComboBox",
-            "ExposureTaskSection", "ExposureScrollViewer"];
+            "ExposureTaskSection", "ExposureScrollViewer", "BlackWhiteExposureContext", "CalibrationModeComboBox",
+            "AdcRoiEditorCard", "AutoCalibrationActions", "OpticalAdcGrid", "OpticalReferenceDetails", "ManualReferenceLevelsCard"];
         var elements = names.Concat(alignmentNames).Concat(improvementNames).Concat(alignmentNames.Select(name => "FieldHeader_" + name)).Distinct().Select(name =>
         {
             var target = FindName(name) as FrameworkElement ?? FindVisualQaElement(this, name)
@@ -545,7 +552,7 @@ public sealed partial class ScanDebugPage
             hasPageBackground = ScanDebugRootGrid.ReadLocalValue(Panel.BackgroundProperty) != DependencyProperty.UnsetValue,
             shellContentMargin = (App.MainWindow.Content as ShellPage)?.GetVisualQaContentMargin(),
             illuminationDraft = ViewModel.CurrentCalibrationIlluminationLevel,
-            editorScrollOffset = (_bwCompactMode ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer).VerticalOffset,
+            editorScrollOffset = ChannelCalibrationScrollViewer.VerticalOffset,
             focusedControl = (FocusManager.GetFocusedElement(XamlRoot) as FrameworkElement)?.Name,
             selectedRows = ViewModel.SelectedRows,
             rowsEditorText = AcquisitionRowsComboBox.Text,

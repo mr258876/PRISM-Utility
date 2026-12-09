@@ -104,7 +104,7 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
         HistoryPanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         ResultsHistoryColumn.Width = new GridLength(compact ? 0 : 210);
         CompactResultSelector.Visibility = compact && ViewModel.HasCapturedResults ? Visibility.Visible : Visibility.Collapsed;
-        ResultsTitle.Visibility = compact && ViewModel.HasCapturedResults ? Visibility.Collapsed : Visibility.Visible;
+        ResultsHeader.Visibility = compact && ViewModel.HasCapturedResults ? Visibility.Visible : Visibility.Collapsed;
         ResultsOutputColumn.Width = new GridLength(stacked ? 0 : 300);
         Grid.SetColumn(OutputPanel, stacked ? 1 : 2);
         Grid.SetRow(OutputPanel, stacked ? 1 : 0);
@@ -121,6 +121,7 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
         PreviewZoomTools.IsEnabled = hasPreview;
         PreviewZoomTools.Visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
         PreviewScrollViewer.IsEnabled = hasPreview;
+        ResultPreviewCaption.Visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
         PreviewInteractionHintElement.Visibility = hasPreview ? Visibility.Visible : Visibility.Collapsed;
         UpdateWorkspaceLayout();
         if (!hasPreview)

@@ -28,7 +28,6 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
         {
             "ViewModel.HeaderScanStatusText",
             "ViewModel.TopRiskBannerText",
-            "ViewModel.StartValidationPromptText",
             "ViewModel.PreparationTitle",
             "ViewModel.PreparationSteps",
             "ViewModel.ScanPassPlan",

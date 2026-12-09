@@ -31,22 +31,17 @@ public sealed class FilmProfileSourceContractTests
         "PreviewToggleButton",
         "WorkbenchWorkspaceGrid",
         "AutoCalibrationActions",
-        "AdvancedAdcAdjustmentExpander",
         "DeviceSettingsScrollViewer",
         "CalibrationGuideNextButton",
-        "CalibrationGuideOverviewExpander",
-        "CalibrationGuideOverviewFlyout",
         "ConfigurationFileMenuButton",
         "ConfigurationFileFlyout",
         "AutoCalibrateButton",
-        "BwRoiEditButton",
         "WorkbenchValidationButton",
         "CloseValidationReviewButton",
         "DiscardStagedFilmProfileImportButton",
         "StartScanActionButton",
         "StopScanActionButton",
         "PropertiesEngineeringTab",
-        "ChannelCalibrationSaveFooter",
         "AcquisitionMotorDistancePerLineUnitComboBox",
         "DeviceClockMhzTextBox",
         "DeviceClockInputsGrid",
@@ -84,7 +79,6 @@ public sealed class FilmProfileSourceContractTests
         "AdvancedAutofocusContent",
         "AdvancedAutofocusResults",
         "DeviceClockContent",
-        "AdvancedAdcAdjustmentContent",
         "FocusMappingContent",
         "ManualFocusNegativeButton",
         "ManualFocusPositiveButton",
@@ -138,7 +132,6 @@ public sealed class FilmProfileSourceContractTests
         "OverlayToolsFlyout",
         "OverlayToolsScrollViewer",
         "AdcRoiEditorCard",
-        "AdcRoiDetailsExpander",
         "AdcRoiTargetComboBox",
         "AdcRoiStartTextBox",
         "AdcRoiEndTextBox",
@@ -151,38 +144,16 @@ public sealed class FilmProfileSourceContractTests
         "ReferenceColumnSampleEndTextBox",
         "ManualReferenceLevelsCard",
         "ManualReferenceStatusTextBlock",
-        "MissingCalibrationProfileEntry",
-        "BwRoiSummary",
-        "BwValidationActionPanel",
-        "BwValidationSummaryTextBlock",
         "BwAutoActionGrid",
         "BwAutoBlackButton",
         "BwAutoWhiteButton",
-        "BwReturnToParametersButton",
-        "BwViewIssuesButton",
-        "BwViewingIssuesText",
         "ChannelCalibrationRail",
-        "ChannelCalibrationBodyRow",
-        "ChannelCalibrationIdentityHeader",
-        "ChannelCalibrationIssuePanel",
-        "ChannelCalibrationCompactScrollViewer",
-        "ChannelCalibrationDetailsExpander",
-        "ChannelCalibrationDetailsGrid",
-        "ChannelCalibrationParametersCard",
         "ChannelCalibrationLibraryCard",
-        "ChannelCalibrationStatusCard",
-        "ExposureTimingDetailsExpander",
         "ChannelCalibrationContentWidthHost",
         "ChannelCalibrationTaskStack",
         "ChannelCalibrationPrimaryActions",
-        "ChannelCalibrationActionsCard",
-        "ChannelCalibrationActionsStack",
-        "ChannelCalibrationIlluminationCard",
-        "ColumnSampleUseStack",
-        "ColumnSampleSaveActions",
         "UseSampleAsManualBlackLevelButton",
         "ClearManualReferenceLevelsButton",
-        "CurrentIlluminationDraftLabel",
         "WhiteLightComponentsEditor",
         "WhiteLightSourceComboBox",
         "WhiteSourceEditor",
@@ -192,7 +163,6 @@ public sealed class FilmProfileSourceContractTests
         "LiveCalibrationScrollViewer",
         "CaptureModeComboBox",
         "FocusRoiEditorCard",
-        "FocusRoiDetailsExpander",
         "FocusRoiTargetComboBox",
         "FocusRoiStartTextBox",
         "FocusRoiEndTextBox",
@@ -218,17 +188,15 @@ public sealed class FilmProfileSourceContractTests
         "RawSignalProfileSwatch",
         "RawSignalHistogramSwatch",
         "RawSignalGridSwatch",
-            "CalibrationChannelFallbackComboBox",
-            "CalibrationChannelStatusListView",
-            "ChannelCalibrationScrollViewer",
-            "ChannelCalibrationLibraryActionsGrid",
-            "PreviewEmptyStateGrid",
-            "CursorPositionTextBlock",
-            "CursorIntensityTextBlock",
-            "CalibrationCopySourceComboBox",
-            "CopyCalibrationProfileButton",
-            "FilmProfileLifecycleHeader",
-            "FilmProfileLifecycleActionsPanel",
+        "CalibrationChannelFallbackComboBox",
+        "ChannelCalibrationScrollViewer",
+        "PreviewEmptyStateGrid",
+        "CursorPositionTextBlock",
+        "CursorIntensityTextBlock",
+        "CalibrationCopySourceComboBox",
+        "CopyCalibrationProfileButton",
+        "FilmProfileLifecycleHeader",
+        "FilmProfileLifecycleActionsPanel",
         "FilmProfileOperationInfoBar",
         "FilmProfileLifecycleDetailsScrollViewer",
         "ScanDebugRootGrid",
@@ -279,7 +247,6 @@ public sealed class FilmProfileSourceContractTests
         "AcquisitionMotorDistancePerLineTextBox",
         "AcquisitionChannelAssignmentList",
         "AcquisitionTransportStrategyToggleSwitch",
-        "ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer",
         "ExposureMicrosecondsTextBox",
         "WorkbenchRunBar",
         "WorkbenchRunContentGrid",
@@ -333,6 +300,12 @@ public sealed class FilmProfileSourceContractTests
         "TrialRowsComboBox",
         "TrialTargetComboBox",
         "WorkbenchFeedbackButton",
+        "AdcShieldRoiEndTextBox",
+        "AdcShieldRoiStartTextBox",
+        "BlackWhiteExposureContext",
+        "CalibrationModeComboBox",
+        "OpticalAdcGrid",
+        "OpticalReferenceDetails",
     ];
 
     private static readonly IReadOnlyDictionary<string, int> ExpectedCommandBindingCounts =
@@ -359,8 +332,6 @@ public sealed class FilmProfileSourceContractTests
             ["AcceptAndSavePendingCalibrationCommand"] = 1,
             ["RestorePendingCalibrationCommand"] = 1,
             ["CancelPendingCalibrationCommand"] = 1,
-            ["SaveColumnSampleAsBlackLevelCommand"] = 1,
-            ["SaveColumnSampleAsWhiteLevelCommand"] = 1,
             ["ApplyManualReferenceLevelsCommand"] = 1,
             ["RevertManualReferenceLevelsCommand"] = 1,
             ["ClearManualReferenceLevelsCommand"] = 1,
@@ -388,22 +359,21 @@ public sealed class FilmProfileSourceContractTests
             ["MoveMotorCommand"] = 3,
             ["StopMotorCommand"] = 3,
             ["ApplyMotorConfigCommand"] = 3,
-            ["ResetAllRoisCommand"] = 2,
-            ["ApplyAdcRoiInputsCommand"] = 1,
-            ["ResetAdcRoiCommand"] = 1,
-            ["ReloadAdcRoiInputsCommand"] = 1,
+            ["ResetAllRoisCommand"] = 1,
             ["ApplyFocusRoiInputsCommand"] = 1,
             ["ResetFocusRoiCommand"] = 1,
             ["ReloadFocusRoiInputsCommand"] = 1,
             ["StartTrialSampleCommand"] = 2,
             ["StopActiveWorkbenchOperationCommand"] = 1,
             ["ToggleWorkbenchMotorCommand"] = 3,
+            ["ApplyWorkbenchAdcRangesCommand"] = 1,
+            ["ReloadWorkbenchAdcRangesCommand"] = 1,
+            ["ResetWorkbenchAdcRangesCommand"] = 1,
         };
 
     private static readonly IReadOnlyDictionary<string, int> ExpectedEventHandlerBindingCounts =
         new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            ["Loaded=ChannelCalibrationSection_Loaded"] = 1,
             ["Loaded=AcquisitionRowsComboBox_Loaded"] = 1,
             ["SelectionChanged=AcquisitionRowsComboBox_SelectionChanged"] = 1,
             ["DropDownClosed=AcquisitionRowsComboBox_DropDownClosed"] = 1,
@@ -414,7 +384,7 @@ public sealed class FilmProfileSourceContractTests
             ["Click=LoadFilmProfileDraftButton_Click"] = 1,
             ["Click=FilmProfileWorkflowNextButton_Click"] = 1,
             ["Click=FilmProfileWorkflowStepButton_Click"] = 4,
-            ["Loaded=PairedField_Loaded"] = 41,
+            ["Loaded=PairedField_Loaded"] = 35,
             ["TextChanged=CurrentCalibrationIlluminationLevelTextBox_TextChanged"] = 1,
             ["TextChanged=CurrentCalibrationIlluminationPulseClockTextBox_TextChanged"] = 1,
             ["SelectionChanged=CurrentCalibrationIlluminationWorkModeComboBox_SelectionChanged"] = 1,
@@ -431,7 +401,6 @@ public sealed class FilmProfileSourceContractTests
             ["Click=FitPreviewButton_Click"] = 1,
             ["Click=ActualSizePreviewButton_Click"] = 1,
             ["PreviewKeyDown=LineProfilePreview_KeyDown"] = 1,
-            ["ItemClick=CalibrationChannelStatusListView_ItemClick"] = 1,
             ["SelectionChanged=ZoomScaleComboBox_SelectionChanged"] = 1,
             ["SelectionChanged=RawSignalModeSelector_SelectionChanged"] = 1,
             ["SelectionChanged=WorkbenchSectionSelectorBar_SelectionChanged"] = 1,
@@ -441,7 +410,6 @@ public sealed class FilmProfileSourceContractTests
             ["SizeChanged=ScanDebugRootGrid_SizeChanged"] = 1,
             ["Click=PreviewToggleButton_Click"] = 1,
             ["Click=CalibrationGuideNextButton_Click"] = 1,
-            ["Click=CalibrationGuideStepButton_Click"] = 6,
             ["Click=BackToEditorButton_Click"] = 1,
             ["Click=RunScannerConnectionButton_Click"] = 2,
             ["SelectionChanged=WorkbenchTaskSelectorBar_SelectionChanged"] = 1,
@@ -454,24 +422,15 @@ public sealed class FilmProfileSourceContractTests
             ["Click=CloseValidationReviewButton_Click"] = 1,
             ["Click=InspectionToggleButton_Click"] = 2,
             ["KeyDown=InspectionRail_KeyDown"] = 1,
-            ["Click=BwRoiEditButton_Click"] = 1,
-            ["Click=BwViewIssuesButton_Click"] = 1,
-            ["Click=BwReturnToParametersButton_Click"] = 1,
             ["Click=BwIssueButton_Click"] = 1,
             ["Click=BwConfigureChannelButton_Click"] = 1,
-            ["Click=BwOpenChannelDetailsButton_Click"] = 1,
-            ["Click=BwManageChannelProfilesButton_Click"] = 1,
             ["Click=BwReviewCandidateButton_Click"] = 1,
             ["Click=CandidateReturnToParametersButton_Click"] = 1,
             ["Opening=ObservationCompareFlyout_Opening"] = 1,
             ["Opening=ObservationSelectionFlyout_Opening"] = 1,
             ["SelectionChanged=CalibrationChannelFallbackComboBox_SelectionChanged"] = 1,
             ["SelectionChanged=CalibrationChannelSelectorBar_SelectionChanged"] = 1,
-            ["SizeChanged=BwAutoActionGrid_SizeChanged"] = 1,
-            ["SizeChanged=ChannelCalibrationSection_SizeChanged"] = 1,
-            ["SizeChanged=ChannelCalibrationSummary_SizeChanged"] = 3,
             ["SizeChanged=ChannelCalibrationContentWidthHost_SizeChanged"] = 1,
-            ["SizeChanged=ChannelCalibrationDetailsGrid_SizeChanged"] = 1,
             ["DragDelta=PreviewSplitter_DragDelta"] = 1,
             ["KeyDown=PreviewSplitter_KeyDown"] = 1,
             ["Opening=PreviewDisplayToolsFlyout_Opening"] = 1,
@@ -507,6 +466,7 @@ public sealed class FilmProfileSourceContractTests
             ["Loaded=TrialRowsComboBox_Loaded"] = 1,
             ["DropDownClosed=TrialRowsComboBox_DropDownClosed"] = 1,
             ["PreviewKeyDown=TrialRowsComboBox_PreviewKeyDown"] = 1,
+            ["SelectionChanged=CalibrationModeComboBox_SelectionChanged"] = 1,
         };
 
     private static readonly IReadOnlyDictionary<string, string> ExpectedPackageReferences =
@@ -1466,142 +1426,72 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage01V_ChannelEditorAndIssueDetailUseBoundedSiblingScrollOwnersWithCompactFixedActions()
+    public void Workbench_BlackWhiteShowsRangesActionsAndIssuesInOneEditor()
     {
-        var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
+        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
+        var document = XDocument.Parse(xaml);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
         var channel = Named("ChannelCalibrationSection");
-        var rail = Named("ChannelCalibrationRail");
-        var identity = Named("ChannelCalibrationIdentityHeader");
-        var editScroll = Named("ChannelCalibrationScrollViewer");
-        var issuePanel = Named("ChannelCalibrationIssuePanel");
-        var issueScroll = Named("ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer");
-        var issueItems = Named("ChannelCalibrationIssueItemsControl");
-        var editor = Named("ManualReferenceLevelsCard");
-        var footer = Named("BwRoiSummary");
-
-        Assert.Equal("Grid", channel.Name.LocalName);
-        Assert.Equal("ChannelCalibrationSection_Loaded", (string?)channel.Attribute("Loaded"));
-        Assert.Equal("ChannelCalibrationSection_SizeChanged", (string?)channel.Attribute("SizeChanged"));
-        Assert.Contains(rail, channel.Descendants());
-        Assert.Equal(["Auto", "*", "Auto"], rail.Elements().Single(element => element.Name.LocalName == "Grid.RowDefinitions")
-            .Elements().Select(element => (string?)element.Attribute("Height")));
-        Assert.Same(rail, identity.Parent);
-        Assert.Contains(Named("CalibrationChannelFallbackComboBox"), identity.Descendants());
-        Assert.Equal("{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}",
-            (string?)Named("CalibrationChannelFallbackComboBox").Attribute("SelectedItem"));
-        Assert.Same(rail, editScroll.Parent);
-        Assert.Same(rail, issuePanel.Parent);
-        Assert.Contains(footer, editScroll.Descendants());
-        Assert.Same(rail, Named("ChannelCalibrationSaveFooter").Parent);
-        Assert.Equal("1", (string?)editScroll.Attribute("Grid.Row"));
-        Assert.Equal("1", (string?)issuePanel.Attribute("Grid.Row"));
-        Assert.Equal("Collapsed", (string?)issuePanel.Attribute("Visibility"));
-        Assert.Equal("1", (string?)issueScroll.Attribute("Grid.Row"));
-        Assert.Null(footer.Attribute("Grid.Row"));
-        Assert.Equal("2", (string?)Named("ChannelCalibrationSaveFooter").Attribute("Grid.Row"));
-        Assert.Contains(editor, editScroll.Descendants());
-        Assert.Contains(issueItems, issueScroll.Descendants());
-        Assert.Equal("{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}",
-            (string?)issueItems.Attribute("ItemsSource"));
-        Assert.Equal("{StaticResource FilmProfileBwIssueTemplateSelector}",
-            (string?)issueItems.Attribute("ItemTemplateSelector"));
-        Assert.DoesNotContain(issueScroll, editScroll.Descendants());
-        Assert.DoesNotContain(editScroll, issueScroll.Descendants());
-        Assert.DoesNotContain(issuePanel, editScroll.Descendants());
-        Assert.DoesNotContain(issueScroll.Descendants(), element => element.Name.LocalName == "ScrollViewer");
-        Assert.Null(issueScroll.Attribute("MaxHeight"));
-        Assert.DoesNotContain(Named("ChannelCalibrationSaveFooter"), editScroll.Descendants());
-        Assert.DoesNotContain(footer, issueScroll.Descendants());
-        Assert.Contains(footer.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.BwValidationSummaryText, Mode=OneWay}");
-        Assert.Contains(footer.Descendants(), element => (string?)element.Attribute("Click") == "BwViewIssuesButton_Click");
-        Assert.Contains(Named("BwValidationActionPanel"), footer.Descendants());
-        Assert.Contains(issuePanel.Descendants(), element => (string?)element.Attribute("Click") == "BwReturnToParametersButton_Click");
-        Assert.Contains(issueScroll.Descendants(), element => (string?)element.Attribute("Visibility") == "{x:Bind ViewModel.ChannelCalibrationIssueEmptyVisibility, Mode=OneWay}");
-        Assert.Equal("Collapsed", (string?)Named("ChannelCalibrationCompactScrollViewer").Attribute("Visibility"));
+        var scroll = Named("ChannelCalibrationScrollViewer");
+        Assert.Contains(scroll, channel.Descendants());
+        foreach (var name in new[] { "AdcRoiEditorCard", "AutoCalibrationActions", "CalibrationModeComboBox", "ChannelCalibrationIssueItemsControl" })
+            Assert.Contains(Named(name), scroll.Descendants());
+        Assert.DoesNotContain(scroll.Descendants(), element => element.Name.LocalName == "ScrollViewer");
+        foreach (var retired in new[]
+        {
+            "CalibrationGuideOverviewExpander", "CalibrationGuideOverviewFlyout", "BwViewIssuesButton",
+            "BwReturnToParametersButton", "ChannelCalibrationIssuePanel", "AdcRoiDetailsExpander",
+            "ChannelCalibrationCompactScrollViewer", "ChannelCalibrationDetailsExpander", "ColumnSampleSaveActions"
+        })
+            Assert.DoesNotContain(document.Descendants(), element => (string?)element.Attribute(x + "Name") == retired);
+        var issues = Named("ChannelCalibrationIssueItemsControl");
+        Assert.Equal("{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}", (string?)issues.Attribute("ItemsSource"));
+        Assert.Equal("{StaticResource FilmProfileBwIssueTemplateSelector}", (string?)issues.Attribute("ItemTemplateSelector"));
+        Assert.Contains(Named("ManualReferenceLevelsCard"), Named("ExposureTaskSection").Descendants());
     }
 
     [Fact]
-    public void Stage01V_ChannelIssueDetailRendersActualMessagesAndOnlyNavigableIssuesOfferLocate()
+    public void Workbench_InlineIssueMessagesKeepTheirNavigationPermissions()
     {
         var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
         XElement Template(string key) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Key") == key);
-        var issuePanel = Named("ChannelCalibrationIssuePanel");
-        var issueItems = Named("ChannelCalibrationIssueItemsControl");
         var navigable = Template("FilmProfileBwNavigableValidationIssueTemplate");
         var passive = Template("FilmProfilePassiveValidationIssueTemplate");
         var bwPassive = Template("FilmProfileBwPassiveValidationIssueTemplate");
         var selector = Template("FilmProfileBwIssueTemplateSelector");
-
-        Assert.Contains(issueItems, issuePanel.Descendants());
-        Assert.DoesNotContain(issueItems, Named("ChannelCalibrationDetailsExpander").Descendants());
         Assert.Equal("{StaticResource FilmProfileBwNavigableValidationIssueTemplate}", (string?)selector.Attribute("NavigableTemplate"));
         Assert.Equal("{StaticResource FilmProfileBwPassiveValidationIssueTemplate}", (string?)selector.Attribute("PassiveTemplate"));
-        var locate = Assert.Single(navigable.Descendants(), element => element.Name.LocalName == "Button");
+        var locate = Assert.Single(navigable.Descendants(), element => element.Name.LocalName is "Button" or "HyperlinkButton");
         Assert.Equal("BwIssueButton_Click", (string?)locate.Attribute("Click"));
         Assert.Equal("{Binding AutomationId}", (string?)locate.Attribute("AutomationProperties.AutomationId"));
         Assert.Equal("{Binding AutomationName}", (string?)locate.Attribute("AutomationProperties.Name"));
         Assert.Contains(locate.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Message}");
-        Assert.Contains(locate.Descendants(), element => (string?)element.Attribute("Text") == "{Binding FieldDisplayName}");
-        Assert.Contains(locate.Descendants(), element => (string?)element.Attribute("ToolTipService.ToolTip") == "{Binding FieldPath}");
-        Assert.Contains(locate.Descendants(), element => (string?)element.Attribute("Text") == "{Binding SourceSeverityText}");
-        Assert.Contains(locate.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_BwLocateIssueAction");
-        Assert.DoesNotContain(passive.Descendants(), element => element.Name.LocalName == "Button");
+        Assert.DoesNotContain(passive.Descendants(), element => element.Name.LocalName is "Button" or "HyperlinkButton");
+        Assert.DoesNotContain(bwPassive.Descendants(), element => element.Name.LocalName is "Button" or "HyperlinkButton");
         Assert.Contains(passive.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Message}");
-        Assert.Contains(passive.Descendants(), element => (string?)element.Attribute("Text") == "{Binding FieldDisplayName}");
-        Assert.Contains(passive.Descendants(), element => (string?)element.Attribute("ToolTipService.ToolTip") == "{Binding FieldPath}");
-        Assert.DoesNotContain(bwPassive.Descendants(), element => element.Name.LocalName == "Button");
-        Assert.Contains(bwPassive.Descendants(), element => (string?)element.Attribute("ContentTemplate") == "{StaticResource FilmProfilePassiveValidationIssueTemplate}");
-        Assert.Contains(bwPassive.Descendants(), element => (string?)element.Attribute("Text") == "{Binding SourceSeverityText}");
-        Assert.DoesNotContain(issuePanel.Descendants(), element => element.Name.LocalName == "InfoBar");
     }
 
     [Fact]
-    public void Stage01V_ChannelIssueViewShowsMessagesDirectlyAndReturnPreservesTheEditor()
+    public void Workbench_InlineIssueNavigationFocusesTheExistingInputWithoutApplyingIt()
     {
         var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-        var show = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "BwViewIssuesButton_Click");
-        var returnToEditor = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "BwReturnToParametersButton_Click");
-        var exit = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "ExitBwIssueView");
         var locate = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "BwIssueButton_Click");
         var configure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "BwConfigureChannelButton_Click");
-        var focus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "TryFocusBwIssue");
-        var cancelFocus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "CancelBwIssueFocus");
-
-        Assert.Contains("ChannelCalibrationIssuePanel.Visibility = Visibility.Visible;", show, StringComparison.Ordinal);
-        Assert.Contains("BwValidationActionPanel.MinHeight = BwViewIssuesButton.ActualHeight;", show, StringComparison.Ordinal);
-        Assert.Contains("BwValidationSummaryTextBlock.Margin = new Thickness(0, inset, 0, 0);", show, StringComparison.Ordinal);
-        Assert.Contains("BwValidationSummaryTextBlock.Margin = new Thickness(0);", exit, StringComparison.Ordinal);
-        Assert.True(show.IndexOf("BwValidationActionPanel.MinHeight = BwViewIssuesButton.ActualHeight;", StringComparison.Ordinal)
-            < show.IndexOf("BwViewIssuesButton.Visibility = Visibility.Collapsed;", StringComparison.Ordinal));
-        Assert.Contains("ChannelCalibrationScrollViewer.Visibility = Visibility.Collapsed;", show, StringComparison.Ordinal);
-        Assert.Contains("BwReturnToParametersButton.Focus(FocusState.Programmatic)", show, StringComparison.Ordinal);
-        Assert.DoesNotContain("ChannelCalibrationDetailsExpander.IsExpanded", show, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdateLayout()", show, StringComparison.Ordinal);
-        Assert.Contains("ExitBwIssueView(returnFocus: true)", returnToEditor, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationIssuePanel.Visibility = Visibility.Collapsed;", exit, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationScrollViewer.Visibility = Visibility.Visible;", exit, StringComparison.Ordinal);
-        Assert.Contains("BwViewIssuesButton.Focus(FocusState.Programmatic)", exit, StringComparison.Ordinal);
-        Assert.DoesNotContain("LoadManualReferenceFromCurrentTarget", show + exit, StringComparison.Ordinal);
-        Assert.DoesNotContain("ChannelCalibrationScrollViewer.ChangeView", show + exit, StringComparison.Ordinal);
+        var focus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "TryCompleteIssueTargetFocus");
+        Assert.Contains("_activeWorkbenchSectionIndex != 2", locate, StringComparison.Ordinal);
         Assert.Contains("TryRequestCurrentFilmProfileIssueNavigationAsync(display)", locate, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationIssuePanel.Visibility != Visibility.Visible", locate, StringComparison.Ordinal);
-        Assert.Contains("ExitBwIssueView(returnFocus: false);", configure, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();", configure, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(1);", configure, StringComparison.Ordinal);
         Assert.Contains("BeginIssueTargetFocus(1, ExposureScrollViewer,", configure, StringComparison.Ordinal);
         Assert.Contains("ViewModel.IsWhiteCalibrationChannel ? WhiteLightSourceComboBox : ExposureMicrosecondsTextBox", configure, StringComparison.Ordinal);
-        Assert.DoesNotContain("Command.Execute", show + exit + locate + configure, StringComparison.Ordinal);
-
+        Assert.DoesNotContain("Command.Execute", locate + configure, StringComparison.Ordinal);
+        Assert.DoesNotContain("LoadManualReferenceFromCurrentTarget", locate + configure, StringComparison.Ordinal);
         Assert.Contains("IsCurrentActivation(activationEpoch)", focus, StringComparison.Ordinal);
-        Assert.Contains("requestVersion != _bwFocusRequestVersion", focus, StringComparison.Ordinal);
-        Assert.Contains("channelRole, ViewModel.SelectedCalibrationChannel", focus, StringComparison.Ordinal);
-        Assert.Contains("IsControlFullyVisible(target", focus, StringComparison.Ordinal);
-        Assert.Contains("FocusManager.GetFocusedElement(root)", focus, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationIssueItemsControl.LayoutUpdated -= _bwIssueLayoutHandler", cancelFocus, StringComparison.Ordinal);
-        Assert.Contains("CancelBwIssueFocus();", exit, StringComparison.Ordinal);
+        Assert.Contains("!IsCurrentFilmProfileNavigationStillValid()", focus, StringComparison.Ordinal);
+        Assert.Contains("IsControlFullyVisible(target, viewport)", focus, StringComparison.Ordinal);
+        Assert.Contains("target.Focus(FocusState.Programmatic)", focus, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1616,7 +1506,6 @@ public sealed class FilmProfileSourceContractTests
         var cancelFocus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "CancelIssueTargetFocus");
         var switchTask = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "SetActiveWorkbenchSection");
         var unload = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "OnUnloaded");
-        var resize = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "ChannelCalibrationSection_SizeChanged");
 
         Assert.Contains("CalibrationChannelFallbackComboBox.SelectedItem = ViewModel.SelectedCalibrationChannel;", synchronize, StringComparison.Ordinal);
         Assert.Contains("if (_calibrationChannelSelectionPending)", select, StringComparison.Ordinal);
@@ -1625,7 +1514,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("ViewModel.SelectedCalibrationChannel = nextChannel", select, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", select, StringComparison.Ordinal);
 
-        Assert.Contains("ExitBwIssueView(returnFocus: false);", navigate, StringComparison.Ordinal);
         Assert.Contains("request.EditorTarget is ScanFilmProfileIssueEditorTarget.ChannelStatus", navigate, StringComparison.Ordinal);
         Assert.Contains("request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelRoiSettings", navigate, StringComparison.Ordinal);
         Assert.Contains("BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole", navigate, StringComparison.Ordinal);
@@ -1646,20 +1534,15 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("_issueTargetViewport.ViewChanged -= _issueTargetViewChangedHandler", cancelFocus, StringComparison.Ordinal);
         Assert.Contains("CancelIssueTargetFocus();", switchTask, StringComparison.Ordinal);
         Assert.Contains("ViewModel.CancelPendingCalibrationChannelSelection();", switchTask, StringComparison.Ordinal);
-        Assert.Contains("CancelBwIssueFocus();", unload, StringComparison.Ordinal);
         Assert.Contains("CancelIssueTargetFocus();", unload, StringComparison.Ordinal);
 
-        Assert.Contains("ChannelCalibrationCompactScrollViewer.Content = ChannelCalibrationRail;", resize, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationScrollViewer.VerticalScrollMode = ScrollMode.Disabled;", resize, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer.VerticalScrollMode = ScrollMode.Disabled;", resize, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationCompactScrollViewer.Content = null;", resize, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationBodyRow.Height = new GridLength(1, GridUnitType.Star);", resize, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Stage01V_TaskFirstEditorsAndDisclosurePreserveSingleInputOwners()
+    public void Workbench_TaskEditorsKeepIndependentInputsAndGuardedRoiOperations()
     {
-        var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
+        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
+        var document = XDocument.Parse(xaml);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
         var acquisition = Named("AcquisitionPlanSection");
@@ -1667,30 +1550,17 @@ public sealed class FilmProfileSourceContractTests
         var focus = Named("LiveCalibrationSection");
         var motion = Named("MotionTaskSection");
         var engineering = Named("EngineeringToolsSection");
-        var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-
         Assert.Contains(Named("AcquisitionRowsComboBox"), acquisition.Descendants());
         Assert.Contains(Named("AcquisitionChannelAssignmentList"), acquisition.Descendants());
+        Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), acquisition.Descendants());
         var mappingEntry = Named("AcquisitionDeviceMappingButton");
-        Assert.Contains(mappingEntry, Named("AcquisitionTransportDetailsExpander").Descendants());
-        Assert.Equal("HyperlinkButton", mappingEntry.Name.LocalName);
         Assert.Equal("OpenDeviceChannelsSettings_Click", (string?)mappingEntry.Attribute("Click"));
-        Assert.Null(mappingEntry.Attribute("SelectedItem"));
         Assert.DoesNotContain(acquisition.Descendants(), element =>
             ((string?)element.Attribute("SelectedItem"))?.Contains("SelectedScanMotor", StringComparison.Ordinal) == true);
-        Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), acquisition.Descendants());
-        Assert.Contains(Named("AcquisitionTransportStrategyToggleSwitch"), Named("AcquisitionTransportDetailsExpander").Descendants());
-        Assert.Contains(Named("CalibrationChannelStatusListView"), Named("ChannelCalibrationDetailsExpander").Descendants());
-        Assert.Equal("None", (string?)Named("CalibrationChannelStatusListView").Attribute("SelectionMode"));
-        Assert.Contains(Named("AdcRoiEditorCard"), Named("AdcRoiDetailsExpander").Descendants());
-        Assert.Contains(Named("FocusRoiEditorCard"), Named("FocusRoiDetailsExpander").Descendants());
         Assert.Contains(Named("AdcRoiEditorCard"), channel.Descendants());
         Assert.Contains(Named("FocusRoiEditorCard"), focus.Descendants());
         Assert.DoesNotContain(Named("FocusRoiEditorCard"), channel.Descendants());
         Assert.DoesNotContain(Named("AdcRoiEditorCard"), focus.Descendants());
-        Assert.Single(focus.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.FocusRoiSummaryText, Mode=OneWay}");
-        Assert.Single(channel.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.BwActiveRoiRangeText, Mode=OneWay}");
-        Assert.Single(channel.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.BwShieldRoiRangeText, Mode=OneWay}");
         foreach (var owner in new[] { "Adc", "Focus" })
         {
             var card = Named($"{owner}RoiEditorCard");
@@ -1698,58 +1568,14 @@ public sealed class FilmProfileSourceContractTests
             Assert.Contains(selector, card.Descendants());
             Assert.Equal($"{{x:Bind ViewModel.{owner}RoiSelectionOptions, Mode=OneWay}}", (string?)selector.Attribute("ItemsSource"));
             Assert.Equal($"{{x:Bind ViewModel.Selected{owner}RoiSelection, Mode=TwoWay}}", (string?)selector.Attribute("SelectedItem"));
-            foreach (var (suffix, input) in new[] { ("Start", "Start"), ("End", "End") })
-            {
-                var textBox = Named($"{owner}Roi{suffix}TextBox");
-                Assert.Contains(textBox, card.Descendants());
-                Assert.Equal($"{{x:Bind ViewModel.{owner}Roi{input}Input, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}", (string?)textBox.Attribute("Text"));
-            }
-            Assert.Single((owner == "Focus" ? Named("FocusRoiDetailsExpander") : card).Descendants(), element => (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{owner}RoiTargetText, Mode=OneWay}}");
-            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{owner}RoiInputStatusText, Mode=OneWay}}");
-            var issues = Assert.Single(card.Descendants(), element => (string?)element.Attribute("ItemsSource") == $"{{x:Bind ViewModel.{owner}RoiValidationIssueDisplays, Mode=OneWay}}");
-            Assert.Single(issues.Descendants(), element => (string?)element.Attribute("Command") == "{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}");
-            foreach (var (action, command) in new[]
-            {
-                ($"Apply{owner}Roi", $"Apply{owner}RoiInputsCommand"),
-                ($"Reset{owner}Roi", $"Reset{owner}RoiCommand"),
-                ($"Reload{owner}RoiInputs", $"Reload{owner}RoiInputsCommand")
-            })
-            {
-                var button = Assert.Single(card.Descendants(), element => (string?)element.Attribute(x + "Uid") == $"ScanDebug_{action}Button");
-                Assert.Equal($"{{x:Bind ViewModel.{command}}}", (string?)button.Attribute("Command"));
-                Assert.Equal("{StaticResource ScanDebugWrappingButtonContentTemplate}", (string?)button.Attribute("ContentTemplate"));
-            }
-            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ResetAllRoisCommand}");
-            Assert.DoesNotContain(card.Descendants(), element => ((string?)element.Attribute("Text"))?.Contains("ViewModel.RoiStartInput", StringComparison.Ordinal) == true
+            Assert.DoesNotContain(card.Descendants(), element =>
+                ((string?)element.Attribute("Text"))?.Contains("ViewModel.RoiStartInput", StringComparison.Ordinal) == true
                 || ((string?)element.Attribute("Text"))?.Contains("ViewModel.RoiEndInput", StringComparison.Ordinal) == true);
         }
-        Assert.DoesNotContain(Named("ChannelCalibrationIssueItemsControl"), Named("ChannelCalibrationDetailsExpander").Descendants());
-        Assert.Contains(Named("ChannelCalibrationIssuePanel"), channel.Descendants());
-        Assert.Contains(Named("ManualReferenceLevelsCard"), channel.Descendants());
-        var navigation = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "OnCurrentFilmProfileIssueNavigationRequested");
-        Assert.Contains("request.EditorTarget is ScanFilmProfileIssueEditorTarget.ChannelStatus", navigation, StringComparison.Ordinal);
-        Assert.Contains("ChannelCalibrationDetailsExpander.IsExpanded = true;", navigation, StringComparison.Ordinal);
-        Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelStatus => ExposureMicrosecondsTextBox", code, StringComparison.Ordinal);
-        Assert.Contains("FocusRoiDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
-        Assert.Contains("AdcRoiDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
-        Assert.Contains("AcquisitionTransportDetailsExpander.IsExpanded = true;", code, StringComparison.Ordinal);
-
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var sampling = ExtractNamedRegion(xaml, "AcquisitionPlanSection", "ChannelCalibrationSection");
-        var blackWhite = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-        var focusing = ExtractNamedRegion(xaml, "LiveCalibrationSection", "DeviceSettingsSection");
-        Assert.True(sampling.IndexOf("AcquisitionRowsComboBox", StringComparison.Ordinal) < sampling.IndexOf("AcquisitionChannelAssignmentList", StringComparison.Ordinal));
-        Assert.True(blackWhite.IndexOf("CalibrationChannelFallbackComboBox", StringComparison.Ordinal) < blackWhite.IndexOf("ManualReferenceLevelsCard", StringComparison.Ordinal));
-        Assert.True(blackWhite.IndexOf("ManualReferenceLevelsCard", StringComparison.Ordinal) < blackWhite.IndexOf("ChannelCalibrationDetailsExpander", StringComparison.Ordinal));
-        Assert.True(focusing.IndexOf("ScanDebug_RunAutofocusButton", StringComparison.Ordinal) < focusing.IndexOf("FocusRoiDetailsExpander", StringComparison.Ordinal));
-        Assert.True(focusing.IndexOf("ManualFocusNegativeButton", StringComparison.Ordinal) < focusing.IndexOf("FocusRoiDetailsExpander", StringComparison.Ordinal));
-        Assert.Equal("0", (string?)Named("MotionExpander").Attribute("Grid.Row"));
-        Assert.Contains(Named("MotionExpander"), motion.Descendants());
-        Assert.Contains("FindName(\"MotionContent\")", code, StringComparison.Ordinal);
+        Assert.Contains(channel.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}");
+        Assert.Contains(focus.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ApplyFocusRoiInputsCommand}");
         Assert.Contains(Named("MotionScrollViewer"), motion.Descendants());
         Assert.Contains(Named("EngineeringToolsScrollViewer"), engineering.Descendants());
-        Assert.DoesNotContain(Named("MotionScrollViewer"), engineering.Descendants());
-        Assert.DoesNotContain(Named("EngineeringToolsScrollViewer"), motion.Descendants());
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.ApplySelectedRoiInputsCommand}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.ResetSelectedRoiCommand}\"", xaml, StringComparison.Ordinal);
         var viewModel = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
@@ -2034,35 +1860,33 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage01V_ChannelStatusListOffersDirectSelectionWithoutIssuingHardwareCommands()
+    public void Workbench_ChannelEditingUsesOneSharedSelectorWithoutIssuingHardwareCommands()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var list = GetOpeningTag(xaml, "CalibrationChannelStatusListView");
-        var selector = GetOpeningTag(xaml, "CalibrationChannelFallbackComboBox");
-        var english = FilmProfileContractSource.ReadResources("en-us");
-        var chinese = FilmProfileContractSource.ReadResources("zh-CN");
+        var document = XDocument.Parse(xaml);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
+        var header = Named("WorkbenchWorkspaceHeader");
+        var selector = Named("CalibrationChannelSelectorBar");
+        var compact = Named("CalibrationChannelFallbackComboBox");
+        Assert.Contains(selector, header.Descendants());
+        Assert.Contains(compact, header.Descendants());
+        Assert.DoesNotContain("x:Name=\"CalibrationChannelStatusListView\"", xaml, StringComparison.Ordinal);
+        Assert.Equal("CalibrationChannelSelectorBar_SelectionChanged", (string?)selector.Attribute("SelectionChanged"));
+        Assert.Equal("CalibrationChannelFallbackComboBox_SelectionChanged", (string?)compact.Attribute("SelectionChanged"));
+        Assert.Equal("{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}", (string?)compact.Attribute("SelectedItem"));
+        var initialization = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
+            ReadAppSource("Views", "ScanDebugPage.xaml.cs"), "InitializeCalibrationChannelSelector");
+        Assert.Contains("foreach (var role in ViewModel.CalibrationChannelOptions)", initialization, StringComparison.Ordinal);
+        Assert.Contains("CalibrationChannelSelectorBar.Items.Add(item);", initialization, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(item, name);", initialization, StringComparison.Ordinal);
 
-        Assert.Contains("SelectionMode=\"None\"", list, StringComparison.Ordinal);
-        Assert.Contains("IsTabStop=\"True\"", list, StringComparison.Ordinal);
-        Assert.Contains("IsItemClickEnabled=\"True\"", list, StringComparison.Ordinal);
-        Assert.Contains("ItemClick=\"CalibrationChannelStatusListView_ItemClick\"", list, StringComparison.Ordinal);
         var select = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
-            ReadAppSource("Views", "ScanDebugPage.UiRefinement.cs"), "CalibrationChannelStatusListView_ItemClick");
-        Assert.Contains("await ViewModel.TrySelectCalibrationChannelAsync(channel.Role);", select, StringComparison.Ordinal);
+            ReadAppSource("Views", "ScanDebugPage.xaml.cs"), "SelectCalibrationChannelAsync");
+        Assert.Contains("await ViewModel.TrySelectCalibrationChannelAsync(nextChannel)", select, StringComparison.Ordinal);
+        Assert.Contains("IsCurrentActivation(activationEpoch)", select, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", select, StringComparison.Ordinal);
         Assert.DoesNotContain("ApplyParameters", select, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}\"", selector, StringComparison.Ordinal);
-        Assert.Contains("SelectionChanged=\"CalibrationChannelFallbackComboBox_SelectionChanged\"", selector, StringComparison.Ordinal);
-        Assert.Contains("Visibility=\"Collapsed\"", selector, StringComparison.Ordinal);
-        var directSelector = GetOpeningTag(xaml, "CalibrationChannelSelectorBar");
-        Assert.DoesNotContain("Visibility=\"Collapsed\"", directSelector, StringComparison.Ordinal);
-        Assert.Contains("SelectionChanged=\"CalibrationChannelSelectorBar_SelectionChanged\"", directSelector, StringComparison.Ordinal);
-        Assert.Equal("Select a channel to edit its parameters.",
-            english["ScanDebug_ChannelCalibrationStatusListHelpText.Text"]);
-        Assert.Equal("选择通道以编辑参数。",
-            chinese["ScanDebug_ChannelCalibrationStatusListHelpText.Text"]);
-        Assert.Equal("Move direction", english["ScanDebug_MotorMoveDirectionComboBox.Header"]);
-        Assert.Equal("移动方向", chinese["ScanDebug_MotorMoveDirectionComboBox.Header"]);
     }
 
     [Fact]
@@ -2103,7 +1927,7 @@ public sealed class FilmProfileSourceContractTests
         {
             "Text=\"{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
             "Text=\"{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.ExposureTicks, Mode=OneWay}\"",
+            "Text=\"{x:Bind ViewModel.ExposureTimeDisplay, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.Adc1Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
             "Text=\"{x:Bind ViewModel.Adc1Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
             "Text=\"{x:Bind ViewModel.Adc2Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
@@ -2544,13 +2368,8 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.CurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\"", currentInspector, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.CurrentFilmProfileValidationSummary, Mode=OneWay}\"", acquisition, StringComparison.Ordinal);
 
-        Assert.Contains("x:Name=\"ChannelCalibrationIssuePanel\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer\"", channel, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\"", channel, StringComparison.Ordinal);
         Assert.Contains("ItemTemplateSelector=\"{StaticResource FilmProfileBwIssueTemplateSelector}\"", channel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.BwValidationSummaryText, Mode=OneWay}\"", channel, StringComparison.Ordinal);
-        Assert.Contains("Visibility=\"{x:Bind ViewModel.ChannelCalibrationIssueEmptyVisibility, Mode=OneWay}\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("MaxHeight=\"160\"", GetOpeningTag(channel, "ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer"), StringComparison.Ordinal);
         Assert.DoesNotContain("ChannelCalibrationCurrentFilmProfileValidationCard", channel, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationHeadline, Mode=OneWay}\"", channel, StringComparison.Ordinal);
         Assert.DoesNotContain("CurrentFilmProfileValidationHeadline", engineering, StringComparison.Ordinal);
@@ -2564,7 +2383,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("TryResolveCurrentFilmProfileNavigationTarget(request, allowDeferredRealization: false, out var sectionIndex, out var scroller, out var target)", codeBehind, StringComparison.Ordinal);
         Assert.Contains("_isNarrowPreviewOpen = false;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(sectionIndex);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("ExitBwIssueView(returnFocus: false);", ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(codeBehind, "OnCurrentFilmProfileIssueNavigationRequested"), StringComparison.Ordinal);
         Assert.Contains("BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole", codeBehind, StringComparison.Ordinal);
         Assert.Contains("IsCurrentFilmProfileNavigationStillValid()", codeBehind, StringComparison.Ordinal);
         Assert.Contains("target.Focus(FocusState.Programmatic)", codeBehind, StringComparison.Ordinal);
@@ -3318,8 +3136,9 @@ public sealed class FilmProfileSourceContractTests
         var live = ExtractNamedRegion(xaml, "LiveCalibrationSection", "DeviceSettingsSection");
         var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
 
-        Assert.Contains("AutomationProperties.AutomationId=\"ChannelCalibrationIlluminationCard\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ChannelCalibrationIlluminationCard", engineering, StringComparison.Ordinal);
+        var exposure = GetNamedElement(xaml, "ExposureTaskSection").ToString();
+        Assert.Contains("x:Name=\"CurrentCalibrationIlluminationLevelTextBox\"", exposure, StringComparison.Ordinal);
+        Assert.DoesNotContain("CurrentCalibrationIlluminationLevelTextBox", engineering, StringComparison.Ordinal);
         var acquisition = ExtractNamedRegion(xaml, "AcquisitionPlanSection", "ChannelCalibrationSection");
         var engineeringTools = ExtractNamedRegion(xaml, "EngineeringToolsSection", "MotionTaskSection");
         Assert.Contains("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", engineeringTools, StringComparison.Ordinal);
@@ -3454,11 +3273,9 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal(1, CountOccurrences(xaml, "IsOn=\"{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}\""));
         Assert.DoesNotContain("ScanFilmTransportStrategy", xaml, StringComparison.Ordinal);
 
-        Assert.Contains("AutomationProperties.AutomationId=\"AdvancedAdcAdjustmentExpander\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"AdvancedAdcAdjustmentContent\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_AdvancedAdcAdjustmentScopeText\"", channel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.ChannelParametersDisabledReasonText, Mode=OneWay}\"", channel, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"ChannelParametersDisabledReasonText\"", channel, StringComparison.Ordinal);
+        var exposure = GetNamedElement(xaml, "ExposureTaskSection").ToString();
+        Assert.Contains("Text=\"{x:Bind ViewModel.ChannelInputFeedbackText, Mode=OneWay}\"", exposure, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.AutomationId=\"ChannelParameterValidationMessage\"", exposure, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.CompactClockStateText, Mode=OneWay}\"", deviceSettings, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.ClockInputErrorText, Mode=OneWay}\"", deviceSettings, StringComparison.Ordinal);
         Assert.Contains("Visibility=\"{x:Bind RunContextVisibility(ViewModel.ClockInputErrorText), Mode=OneWay}\"", deviceSettings, StringComparison.Ordinal);
@@ -3488,46 +3305,24 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Todo21SourceContract_AdvancedAdcExpanderContainsOnlyAdcManualEditsAndPreservesBindings()
+    public void Workbench_ExposureOwnsTheAdcEditorsWithoutAnExtraDisclosure()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-        var document = XDocument.Parse(xaml);
-        var expanderElement = Assert.Single(document.Descendants(), element =>
-            (string?)element.Attribute("AutomationProperties.AutomationId") == "AdvancedAdcAdjustmentExpander");
-        Assert.Equal("Expander", expanderElement.Name.LocalName);
-        var expander = expanderElement.ToString();
-
-        Assert.Contains("IsExpanded=\"False\"", expander, StringComparison.Ordinal);
-        Assert.DoesNotContain("Expanding=\"DeferredExpander_Expanding\"", expander, StringComparison.Ordinal);
-        Assert.DoesNotContain("x:Load=\"False\"", expander, StringComparison.Ordinal);
-
-        foreach (var binding in new[]
+        var exposure = GetNamedElement(xaml, "ExposureTaskSection").ToString();
+        Assert.DoesNotContain("x:Name=\"AdvancedAdcAdjustmentExpander\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"ExposureTimingDetailsExpander\"", xaml, StringComparison.Ordinal);
+        foreach (var property in new[] { "Adc1Offset", "Adc1Gain", "Adc2Offset", "Adc2Gain", "ExposureMicroseconds" })
         {
-            "Text=\"{x:Bind ViewModel.Adc1Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.Adc1Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.Adc2Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.Adc2Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.Adc1OffsetLimitText, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.Adc1GainLimitText, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.Adc2OffsetLimitText, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.Adc2GainLimitText, Mode=OneWay}\""
-        })
-        {
-            Assert.Equal(1, CountOccurrences(expander, binding));
-            Assert.Equal(1, CountOccurrences(channel, binding));
+            var binding = $"Text=\"{{x:Bind ViewModel.{property}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"";
+            Assert.Equal(1, CountOccurrences(xaml, binding));
+            Assert.Contains(binding, exposure, StringComparison.Ordinal);
         }
-
-        foreach (var normalBinding in new[]
+        Assert.Contains("Text=\"{x:Bind ViewModel.ExposureTimeDisplay, Mode=OneWay}\"", exposure, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{x:Bind ViewModel.ApplyParametersCommand}\"", exposure, StringComparison.Ordinal);
+        foreach (var name in new[] { "Adc1OffsetTextBox", "Adc1GainTextBox", "Adc2OffsetTextBox", "Adc2GainTextBox" })
         {
-            "Text=\"{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.ExposureTicks, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.CompactClockStateText, Mode=OneWay}\"",
-            "Command=\"{x:Bind ViewModel.ApplyParametersCommand}\""
-        })
-        {
-            Assert.Contains(normalBinding, channel, StringComparison.Ordinal);
-            Assert.DoesNotContain(normalBinding, expander, StringComparison.Ordinal);
+            var input = GetNamedElement(xaml, name);
+            Assert.DoesNotContain(input.Ancestors(), element => element.Name.LocalName == "Expander");
         }
     }
 
@@ -3736,237 +3531,78 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Todo11DesiredContract_ChannelCalibrationSectionOwnsVisibleStatusListStableEditorAndNoLossInventory()
+    public void Workbench_OpticalParametersHaveOneVisibleEditorInExposure()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
-
-        foreach (var name in new[]
-        {
-            "CalibrationChannelStatusListView",
-            "CalibrationChannelFallbackComboBox",
-            "ChannelCalibrationLibraryActionsGrid",
-            "ChannelCalibrationPrimaryActions",
-            "ChannelCalibrationActionsCard",
-            "ColumnSampleUseStack",
-            "ColumnSampleSaveActions",
-            "ChannelCalibrationIlluminationCard",
-            "CurrentIlluminationDraftLabel",
-            "CurrentCalibrationIlluminationEditorGrid",
-            "CurrentCalibrationIlluminationLevelTextBox",
-            "CurrentCalibrationIlluminationPulseClockTextBox",
-            "CurrentCalibrationIlluminationWorkModeComboBox"
-        })
-        {
-            Assert.Equal(1, CountOccurrences(channel, $"x:Name=\"{name}\""));
-        }
-
-        foreach (var binding in new[]
-        {
-            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelItems, Mode=OneWay}\"",
-            "AutomationProperties.Name=\"{Binding AccessibilityText}\"",
-            "Text=\"{Binding DisplayName}\"",
-            "Text=\"{Binding StatusText}\"",
-            "Text=\"{Binding LedMappingText}\"",
-            "Text=\"{Binding StatusIconGlyph}\"",
-            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}\"",
-            "Command=\"{x:Bind ViewModel.SaveChannelProfileCommand}\"",
-            "Command=\"{x:Bind ViewModel.ClearChannelProfileCommand}\"",
-            "ItemsSource=\"{x:Bind ViewModel.CalibrationCopySourceChannelOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationCopySourceChannel, Mode=TwoWay}\"",
-            "Command=\"{x:Bind ViewModel.CopyCalibrationProfileFromChannelCommand}\"",
-            "ColumnSpacing=\"{StaticResource ScanDebugInlineSpacing}\"",
-            "RowSpacing=\"{StaticResource ScanDebugInlineSpacing}\"",
-            "HorizontalScrollBarVisibility=\"Disabled\""
-        })
-        {
-            Assert.Contains(binding, channel, StringComparison.Ordinal);
-        }
-
-        Assert.Contains("SelectionMode=\"None\"", GetOpeningTag(channel, "CalibrationChannelStatusListView"), StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannelItem, Mode=TwoWay}\"", channel, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}\"", GetOpeningTag(channel, "CalibrationChannelFallbackComboBox"), StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_ChannelCalibrationLibraryHelpText\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"CalibrationCopySourceComboBox\"", channel, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"CalibrationCopySourceComboBox\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_CalibrationCopySourceComboBox\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"CopyCalibrationProfileButton\"", channel, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"CopyCalibrationProfileButton\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_CopyCalibrationProfileButton\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_CalibrationCopyHelperText\"", channel, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"WrapWholeWords\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_SaveChannelButton\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_ClearChannelButton\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"ScanDebugWrappingButtonContentTemplate\"", xaml, StringComparison.Ordinal);
         var document = XDocument.Parse(xaml);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var channelElement = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "ChannelCalibrationSection");
-        var adcReload = Assert.Single(channelElement.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_ReloadAdcRoiInputsButton");
-        Assert.Equal("{x:Bind ViewModel.ReloadAdcRoiInputsCommand}", (string?)adcReload.Attribute("Command"));
-        Assert.Contains(adcReload, channelElement.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "AdcRoiEditorCard").Descendants());
-        Assert.Equal("{StaticResource ScanDebugWrappingButtonContentTemplate}", (string?)adcReload.Attribute("ContentTemplate"));
-        var copyCalibration = Assert.Single(channelElement.Descendants(), element => (string?)element.Attribute(x + "Name") == "CopyCalibrationProfileButton");
-        Assert.Equal("{StaticResource ScanDebugWrappingButtonContentTemplate}", (string?)copyCalibration.Attribute("ContentTemplate"));
-        Assert.Equal(19, channelElement.Descendants().Count(element => element.Name.LocalName == "Button"
-            && (string?)element.Attribute("ContentTemplate") == "{StaticResource ScanDebugWrappingButtonContentTemplate}"
-            && element != adcReload));
-        Assert.Contains("<DataTemplate x:Key=\"ScanDebugWrappingButtonContentTemplate\">", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"WrapWholeWords\"/>", xaml, StringComparison.Ordinal);
-        Assert.Contains("<FontIcon", channel, StringComparison.Ordinal);
-        Assert.Contains("FontFamily=\"{ThemeResource SymbolThemeFontFamily}\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("SaveChannelProfileCommand", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("ClearChannelProfileCommand", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("CurrentCalibrationIlluminationEditorGrid", engineering, StringComparison.Ordinal);
-        var page = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-        var arrange = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "ArrangeBlackWhiteTaskControls");
-        Assert.Contains("ChannelCalibrationTaskStack.Children.Remove(ChannelCalibrationIlluminationCard);", arrange, StringComparison.Ordinal);
-        Assert.Matches(@"ChannelCalibrationTaskStack\.Children\.Insert\(\s*ChannelCalibrationTaskStack\.Children\.IndexOf\(ChannelCalibrationDetailsGrid\),\s*ChannelCalibrationIlluminationCard\)", arrange);
-        Assert.DoesNotContain("ChannelCalibrationPrimaryActions.Children.Add(ChannelCalibrationIlluminationCard);", arrange, StringComparison.Ordinal);
-        Assert.Contains("ColumnSampleUseStack.Children.Insert(", arrange, StringComparison.Ordinal);
-        Assert.Contains("ColumnSampleSaveActions);", arrange, StringComparison.Ordinal);
-        Assert.DoesNotContain("Command.Execute", arrange, StringComparison.Ordinal);
-        var entry = Assert.Single(channelElement.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "BwDetailsEntryButton");
-        Assert.Equal("BwOpenChannelDetailsButton_Click", (string?)entry.Attribute("Click"));
-        Assert.Null(entry.Attribute("Command"));
-        var openDetails = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "BwConfigureChannelButton_Click");
-        Assert.Contains("_isAuxiliaryPanelOpen = false;", openDetails, StringComparison.Ordinal);
-        Assert.Contains("SetActiveWorkbenchSection(1);", openDetails, StringComparison.Ordinal);
-        Assert.Contains("BeginIssueTargetFocus(1, ExposureScrollViewer,", openDetails, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.IsWhiteCalibrationChannel ? WhiteLightSourceComboBox : ExposureMicrosecondsTextBox", openDetails, StringComparison.Ordinal);
-        var prototype = ReadAppSource("Views", "ScanDebugPage.PrototypeLayout.cs");
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ChannelCalibrationTaskStack, ExposureTaskStack);", prototype, StringComparison.Ordinal);
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ChannelCalibrationDetailsGrid, ExposureTaskStack);", prototype, StringComparison.Ordinal);
-        Assert.Contains("BwConfigureChannelButton_Click(sender, e)", page, StringComparison.Ordinal);
+        XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
+        var exposure = Named("ExposureTaskSection");
+        foreach (var name in new[]
+        {
+            "WhiteLightSourceComboBox", "ExposureMicrosecondsTextBox",
+            "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationPulseClockTextBox",
+            "CurrentCalibrationIlluminationWorkModeComboBox", "Adc1OffsetTextBox", "Adc1GainTextBox",
+            "Adc2OffsetTextBox", "Adc2GainTextBox"
+        })
+        {
+            var editor = Named(name);
+            Assert.Contains(editor, exposure.Descendants());
+            Assert.Equal(1, CountOccurrences(xaml, $"x:Name=\"{name}\""));
+        }
+        var blackWhite = GetNamedElement(xaml, "ChannelCalibrationSection");
+        Assert.DoesNotContain(blackWhite.Descendants(), element =>
+            (string?)element.Attribute(x + "Name") == "CalibrationChannelStatusListView");
+        foreach (var command in new[] { "AutoCalibrateCommand", "AutoBlackAdjustCommand", "AutoWhiteAdjustCommand" })
+            Assert.Contains($"Command=\"{{x:Bind ViewModel.{command}}}\"", blackWhite.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveColumnSampleAsBlackLevelCommand", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveColumnSampleAsWhiteLevelCommand", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Stage02SourceContract_ManualReferenceCardEditsChannelDraftWithoutReplacingLegacySampleSaves()
+    public void Workbench_ReferenceEditingUsesOneSampleFillAndApplyPath()
     {
-        var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
+        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
+        var document = XDocument.Parse(xaml);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var channel = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "ChannelCalibrationSection");
-        var card = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Name") == "ManualReferenceLevelsCard");
-        Assert.Equal("ManualReferenceLevelsCard", (string?)card.Attribute("AutomationProperties.AutomationId"));
-
-        const string wrappingTemplate = "{StaticResource ScanDebugWrappingButtonContentTemplate}";
-        var wrappedButtons = channel.Descendants().Where(element => element.Name.LocalName == "Button" && (string?)element.Attribute("ContentTemplate") == wrappingTemplate).ToArray();
-        var supplement = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_ManualReferenceSupplementExpander");
-        var manualButtons = card.Descendants().Concat(supplement.Descendants())
-            .Where(element => element.Name.LocalName == "Button" && element.Attribute("Command") is not null).ToArray();
-        var adcReload = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_ReloadAdcRoiInputsButton");
-        Assert.Equal("{x:Bind ViewModel.ReloadAdcRoiInputsCommand}", (string?)adcReload.Attribute("Command"));
-        Assert.Contains(adcReload, wrappedButtons);
-        Assert.Equal(14, wrappedButtons.Except(manualButtons).Except([adcReload]).Count());
-        Assert.Equal(5, manualButtons.Length);
-        Assert.Equal(19, wrappedButtons.Except([adcReload]).Count());
-        Assert.Equal(2, card.Descendants().Count(element => element.Name.LocalName == "Button"));
-        Assert.Equal(3, supplement.Descendants().Count(element => element.Name.LocalName == "Button" && element.Attribute("Command") is not null));
-        Assert.Contains(supplement.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_ReferenceHelpButton"
-            && element.Descendants().Any(child => child.Name.LocalName == "Flyout"));
-        var automatic = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Name") == "AutoCalibrationActions");
-        var missingProfile = Assert.Single(automatic.Descendants(), element => (string?)element.Attribute(x + "Name") == "MissingCalibrationProfileEntry");
-        var configure = Assert.Single(missingProfile.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_BwConfigureChannelButton");
-        Assert.Equal("BwConfigureChannelButton_Click", (string?)configure.Attribute("Click"));
-        Assert.Null(configure.Attribute("Command"));
-        Assert.Equal("{x:Bind ViewModel.MissingCalibrationProfileVisibility, Mode=OneWay}", (string?)missingProfile.Attribute("Visibility"));
-        var inspection = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "WorkbenchInspectionRail");
-        Assert.DoesNotContain(automatic.Descendants(), element => element.Name.LocalName == "TextBlock"
-            && (string?)element.Attribute("Text") == "{x:Bind ViewModel.FilmProfileHardwareUnavailableReasonText, Mode=OneWay}");
-        Assert.Contains(inspection.Descendants(), element => element.Name.LocalName == "TextBlock"
-            && (string?)element.Attribute("Text") == "{x:Bind ViewModel.DeviceEvidenceText, Mode=OneWay}");
-        Assert.Contains(card.Parent!.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "CalibrationGuideTitle"
-            && (string?)element.Attribute("Text") == "{x:Bind ViewModel.CalibrationGuideTitle, Mode=OneWay}");
-        Assert.Equal("False", (string?)supplement.Attribute("IsExpanded"));
-
-        foreach (var (uid, automationId, command) in new[]
+        XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
+        var exposure = Named("ExposureTaskSection");
+        var card = Named("ManualReferenceLevelsCard");
+        Assert.Contains(card, exposure.Descendants());
+        foreach (var command in new[]
         {
-            ("ScanDebug_UseSampleAsManualBlackLevelButton", "UseSampleAsManualBlackLevelButton", "UseColumnSampleAsManualBlackLevelCommand"),
-            ("ScanDebug_UseSampleAsManualWhiteLevelButton", "UseSampleAsManualWhiteLevelButton", "UseColumnSampleAsManualWhiteLevelCommand"),
-            ("ScanDebug_ApplyManualReferenceLevelsButton", "ApplyManualReferenceLevelsButton", "ApplyManualReferenceLevelsCommand"),
-            ("ScanDebug_RevertManualReferenceLevelsButton", "RevertManualReferenceLevelsButton", "RevertManualReferenceLevelsCommand"),
-            ("ScanDebug_ClearManualReferenceLevelsButton", "ClearManualReferenceLevelsButton", "ClearManualReferenceLevelsCommand")
+            "UseColumnSampleAsManualBlackLevelCommand", "UseColumnSampleAsManualWhiteLevelCommand",
+            "ApplyManualReferenceLevelsCommand", "RevertManualReferenceLevelsCommand", "ClearManualReferenceLevelsCommand"
+        })
+            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+        foreach (var (name, input) in new[]
+        {
+            ("ManualBlackLevelTextBox", "ManualBlackLevelInput"),
+            ("ManualWhiteLevelTextBox", "ManualWhiteLevelInput"),
+            ("ReferenceColumnSampleStartTextBox", "ColumnSampleStartInput"),
+            ("ReferenceColumnSampleEndTextBox", "ColumnSampleEndInput")
         })
         {
-            var button = Assert.Single(manualButtons, element => (string?)element.Attribute(x + "Uid") == uid);
-            Assert.Equal(automationId, (string?)button.Attribute("AutomationProperties.AutomationId"));
-            Assert.Equal($"{{x:Bind ViewModel.{command}}}", (string?)button.Attribute("Command"));
-            Assert.Equal(wrappingTemplate, (string?)button.Attribute("ContentTemplate"));
-            Assert.Equal(uid is "ScanDebug_ApplyManualReferenceLevelsButton" or "ScanDebug_RevertManualReferenceLevelsButton",
-                card.Descendants().Contains(button));
+            var editor = Named(name);
+            Assert.Contains(editor, card.Descendants());
+            Assert.Equal($"{{x:Bind ViewModel.{input}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}", (string?)editor.Attribute("Text"));
         }
-
-        Assert.Equal(2, card.Descendants().Count(element => element.Name.LocalName == "TextBox"));
-        Assert.DoesNotContain(supplement.Descendants(), element => element.Name.LocalName == "TextBox");
-        foreach (var (name, uid, input) in new[]
+        var status = Named("ManualReferenceStatusTextBlock");
+        Assert.Equal("{x:Bind ViewModel.ManualReferenceStatusText, Mode=OneWay}", (string?)status.Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.ManualReferenceFeedbackVisibility, Mode=OneWay}", (string?)status.Attribute("Visibility"));
+        Assert.Contains(card.Descendants(), element => (string?)element.Attribute("ToolTipService.ToolTip") == "{x:Bind ViewModel.ManualReferenceSampleDisabledReasonText, Mode=OneWay}");
+        Assert.Contains(card.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.ManualReferenceDisabledReasonText, Mode=OneWay}");
+        Assert.DoesNotContain("SaveColumnSampleAsBlackLevelCommand", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveColumnSampleAsWhiteLevelCommand", xaml, StringComparison.Ordinal);
+        var automatic = Named("AutoCalibrationActions");
+        foreach (var command in new[] { "AutoCalibrateCommand", "AutoBlackAdjustCommand", "AutoWhiteAdjustCommand" })
         {
-            ("ManualBlackLevelTextBox", "ScanDebug_ManualBlackLevelTextBox", "ManualBlackLevelInput"),
-            ("ManualWhiteLevelTextBox", "ScanDebug_ManualWhiteLevelTextBox", "ManualWhiteLevelInput")
-        })
-        {
-            var textBox = Assert.Single(card.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
-            Assert.Equal(uid, (string?)textBox.Attribute(x + "Uid"));
-            Assert.Equal(name, (string?)textBox.Attribute("AutomationProperties.AutomationId"));
-            Assert.Equal($"{{x:Bind ViewModel.{input}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}", (string?)textBox.Attribute("Text"));
+            var action = Assert.Single(automatic.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+            Assert.DoesNotContain(action, card.Descendants());
         }
-
-        foreach (var (automationId, property) in new[]
-        {
-            ("ManualReferenceSampleDisabledReasonText", "ManualReferenceSampleDisabledReasonText"),
-            ("ManualReferenceSourceText", "ManualReferenceSourceText"),
-            ("ManualReferenceStatusText", "ManualReferenceStatusText"),
-            ("ManualReferenceDisabledReasonText", "ManualReferenceDisabledReasonText")
-        })
-        {
-            var status = Assert.Single(card.Descendants().Concat(supplement.Descendants()), element =>
-                (string?)element.Attribute("AutomationProperties.AutomationId") == automationId);
-            Assert.Equal("TextBlock", status.Name.LocalName);
-            Assert.Equal($"{{x:Bind ViewModel.{property}, Mode=OneWay}}", (string?)status.Attribute("Text"));
-        }
-        var selector = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Name") == "CalibrationChannelFallbackComboBox");
-        Assert.Equal("{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}", (string?)selector.Attribute("AutomationProperties.HelpText"));
-        Assert.Single(selector.Parent!.Elements(), element =>
-            element.Name.LocalName == "TextBlock"
-            && (string?)element.Attribute("Text") == "{x:Bind ViewModel.CurrentCalibrationLedName, Mode=OneWay}");
-
-        var autoActions = new[]
-        {
-            ("ScanDebug_AutoBlackButton", "AutoBlackAdjustCommand"),
-            ("ScanDebug_AutoWhiteButton", "AutoWhiteAdjustCommand"),
-            ("ScanDebug_AutoCalibrateButton", "AutoCalibrateCommand")
-        }.Select(action =>
-        {
-            var button = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Uid") == action.Item1);
-            Assert.Equal($"{{x:Bind ViewModel.{action.Item2}}}", (string?)button.Attribute("Command"));
-            Assert.DoesNotContain(button, card.Descendants());
-            Assert.DoesNotContain(button, supplement.Descendants());
-            return button;
-        }).ToArray();
-        var autoActionGrid = Assert.Single(channel.Descendants(), element => (string?)element.Attribute(x + "Name") == "BwAutoActionGrid");
-        Assert.Equal("Grid", autoActionGrid.Name.LocalName);
-        Assert.Equal(2, autoActionGrid.Elements().Single(element => element.Name.LocalName == "Grid.ColumnDefinitions").Elements().Count());
-        Assert.Contains(autoActions[0], autoActionGrid.Elements());
-        Assert.Contains(autoActions[1], autoActionGrid.Elements());
-        Assert.Equal("1", (string?)autoActions[1].Attribute("Grid.Column"));
-        Assert.Same(autoActionGrid.Parent, autoActions[2].Parent);
-        Assert.Same(card.Parent, autoActionGrid.Parent!.Parent);
-        var editingOrder = channel.Descendants().ToList();
-        Assert.True(editingOrder.IndexOf(autoActions[2]) < editingOrder.IndexOf(autoActions[0]));
-        Assert.True(editingOrder.IndexOf(autoActions[1]) < editingOrder.IndexOf(card));
-        Assert.True(editingOrder.IndexOf(card) < editingOrder.IndexOf(supplement));
-
-        foreach (var (uid, command) in new[]
-        {
-            ("ScanDebug_SaveColumnBlackLevelButton", "SaveColumnSampleAsBlackLevelCommand"),
-            ("ScanDebug_SaveColumnWhiteLevelButton", "SaveColumnSampleAsWhiteLevelCommand")
-        })
-        {
-            var legacySave = Assert.Single(channel.Descendants(), element => element.Name.LocalName == "Button" && (string?)element.Attribute(x + "Uid") == uid);
-            Assert.DoesNotContain(legacySave, card.Descendants());
-            Assert.Equal($"{{x:Bind ViewModel.{command}}}", (string?)legacySave.Attribute("Command"));
-        }
+        var selectMode = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
+            ReadAppSource("Views", "ScanDebugPage.xaml.cs"), "CalibrationModeComboBox_SelectionChanged");
+        Assert.DoesNotContain("Command.Execute", selectMode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -4004,37 +3640,16 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void VisualQaCaptureContract_ChannelCalibrationExposesStableScrollCardsGutterAndRejectsHiddenFocusSinks()
+    public void VisualQaCaptureContract_BlackWhiteKeepsRealTargetsAndRejectsHiddenFocusSinks()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-
-        Assert.Contains("x:Name=\"ChannelCalibrationRail\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ChannelCalibrationScrollViewer\"", channel, StringComparison.Ordinal);
+        var channel = GetNamedElement(xaml, "ChannelCalibrationSection").ToString();
+        foreach (var name in new[] { "ChannelCalibrationScrollViewer", "AdcRoiEditorCard", "AutoCalibrationActions", "BlackWhiteExposureContext" })
+            Assert.Contains($"x:Name=\"{name}\"", channel, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.AutomationId=\"ChannelCalibrationScrollViewer\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ChannelCalibrationIssuePanel\"", channel, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_BwIssueList\"", GetOpeningTag(channel, "ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer"), StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"BwRoiSummary\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("MaxHeight=", GetOpeningTag(channel, "ChannelCalibrationCurrentFilmProfileValidationIssueScrollViewer"), StringComparison.Ordinal);
+        Assert.Null(GetNamedElement(xaml, "ChannelCalibrationScrollViewer").Attribute("MaxHeight"));
         Assert.Contains("HorizontalScrollBarVisibility=\"Disabled\"", channel, StringComparison.Ordinal);
-        Assert.Contains("Margin=\"0,0,12,0\"", channel, StringComparison.Ordinal);
-
-        foreach (var automationId in new[]
-        {
-            "ChannelCalibrationStatusCard",
-            "ChannelCalibrationLibraryCard",
-            "ChannelCalibrationParametersCard",
-            "ChannelCalibrationIlluminationCard",
-            "ChannelCalibrationActionsCard",
-            "PendingCalibrationCandidateReviewCard"
-        })
-        {
-            Assert.Equal(1, CountOccurrences(channel, $"AutomationProperties.AutomationId=\"{automationId}\""));
-        }
-
-        Assert.DoesNotContain("x:Name=\"ScreenshotFocusSink\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("AutomationProperties.AutomationId=\"ScreenshotFocusSink\"", channel, StringComparison.Ordinal);
-        Assert.DoesNotContain("AutomationProperties.Name=\"Screenshot neutral focus sink\"", channel, StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(channel, "AutomationProperties.AutomationId=\"PendingCalibrationCandidateReviewCard\""));
         Assert.DoesNotContain("ScreenshotFocusSink", channel, StringComparison.Ordinal);
         Assert.DoesNotContain("Screenshot neutral focus sink", channel, StringComparison.Ordinal);
         Assert.Empty(GetHiddenFocusableArtifactOpeningTags(channel));

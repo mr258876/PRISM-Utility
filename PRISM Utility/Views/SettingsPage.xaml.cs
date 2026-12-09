@@ -90,7 +90,6 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         try
         {
             SettingsCategoryList.SelectedItem = SettingsCategoryList.Items.OfType<ListViewItem>().First(item => Equals(item.Tag, section.ToString()));
-            SectionTitle.Text = ((ListViewItem)SettingsCategoryList.SelectedItem).Content?.ToString() ?? string.Empty;
         }
         finally { _isSynchronizingSection = false; }
         ConnectionSettingsPanel.Visibility = section == SettingsSection.Connection ? Visibility.Visible : Visibility.Collapsed;
@@ -269,6 +268,31 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         if (sender is ComboBox { SelectedValue: ElementTheme theme } && ViewModel.ElementTheme != theme)
             ViewModel.SwitchThemeCommand.Execute(theme);
     }
+
+    private static Visibility TextVisibility(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
+
+#if PRISM_VISUAL_QA
+    internal string VisualQaSection => _section.ToString();
+
+    internal void SelectVisualQaSection(string? section)
+    {
+        if (section is null) return;
+        var requested = section switch
+        {
+            "Connection" => SettingsSection.Connection,
+            "Motors" => SettingsSection.Motors,
+            "Lights" => SettingsSection.Lights,
+            "Geometry" => SettingsSection.Geometry,
+            "Transfer" => SettingsSection.Transfer,
+            "Output" => SettingsSection.Output,
+            "Application" => SettingsSection.Application,
+            "About" => SettingsSection.About,
+            _ => throw new InvalidOperationException($"Unsupported settings visual QA section '{section}'.")
+        };
+        SetSection(requested);
+    }
+#endif
 
     private async void OnUnloaded(object sender, RoutedEventArgs args)
     {

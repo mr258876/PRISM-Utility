@@ -2551,7 +2551,7 @@
     <value>白</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleIr" xml:space="preserve">
-    <value>IR</value>
+    <value>红外</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleUnused" xml:space="preserve">
     <value>未使用</value>
@@ -5455,4 +5455,43 @@
   <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>返回扫描页修正</value></data>
   <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>请先完成当前扫描参数输入，再使用共享方案。尚未完成的输入已保留。</value></data>
   <data name="ScanWorkbench_ChangedDuringPreparation" xml:space="preserve"><value>准备期间方案参数已变化，请确认当前参数后重新开始扫描。</value></data>
+  <data name="Prototype_EditingChannelContext.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>当前编辑通道（默认试采样通道）</value></data>
+  <data name="Prototype_OpticalLedLevel.Header" xml:space="preserve"><value>LED 亮度</value></data>
+  <data name="Prototype_OpticalLedLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>当前通道 LED 亮度</value></data>
+  <data name="Prototype_ApplyExposure.Content" xml:space="preserve"><value>应用曝光与 ADC</value></data>
+  <data name="Prototype_OpticalReferenceDetails.Header" xml:space="preserve"><value>参考值与通道预设</value></data>
+  <data name="Prototype_UseSampleBlack.Content" xml:space="preserve"><value>取采样值</value></data>
+  <data name="Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>将列采样值用作黑值</value></data>
+  <data name="Prototype_UseSampleWhite.Content" xml:space="preserve"><value>取采样值</value></data>
+  <data name="Prototype_UseSampleWhite.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>将列采样值用作白值</value></data>
+  <data name="Prototype_ReferenceScope.Text" xml:space="preserve"><value>黑白参考用于图像归一化；ADC 校准范围在黑白场中设置。</value></data>
+  <data name="Prototype_SaveChannelPreset.Content" xml:space="preserve"><value>保存通道预设</value></data>
+  <data name="Prototype_RoiStartColumn.Text" xml:space="preserve"><value>起始列</value></data>
+  <data name="Prototype_RoiEndColumn.Text" xml:space="preserve"><value>结束列</value></data>
+  <data name="Prototype_RoiPreviewTarget.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>预览中编辑的 ADC 范围</value></data>
+  <data name="Prototype_EditExposure.Content" xml:space="preserve"><value>编辑曝光</value></data>
+  <data name="Prototype_CalibrationMode.Header" xml:space="preserve"><value>校准方式</value></data>
+  <data name="Prototype_CalibrationBoth.Content" xml:space="preserve"><value>黑白场</value></data>
+  <data name="Prototype_CalibrationBlack.Content" xml:space="preserve"><value>仅黑场</value></data>
+  <data name="Prototype_CalibrationWhite.Content" xml:space="preserve"><value>仅白场</value></data>
+  <data name="Prototype_OffsetColumn.Text" xml:space="preserve"><value>偏移</value></data>
+  <data name="Prototype_GainColumn.Text" xml:space="preserve"><value>增益</value></data>
+  <data name="Prototype_Adc1Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 偏移</value></data>
+  <data name="Prototype_Adc1Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 增益</value></data>
+  <data name="Prototype_Adc2Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 偏移</value></data>
+  <data name="Prototype_Adc2Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 增益</value></data>
+  <data name="Prototype_AdcActiveStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 有效区起始列</value></data>
+  <data name="Prototype_AdcActiveEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 有效区结束列</value></data>
+  <data name="Prototype_AdcShieldStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 遮光区起始列</value></data>
+  <data name="Prototype_AdcShieldEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 遮光区结束列</value></data>
+  <data name="Prototype_ExposureSummary" xml:space="preserve"><value>{0} · {1} µs · LED {2}</value></data>
+  <data name="Prototype_AdcSummary" xml:space="preserve"><value>ADC 1：偏移 {0} · 增益 {1}    ADC 2：偏移 {2} · 增益 {3}</value></data>
+  <data name="Prototype_AdcRangesPending" xml:space="preserve"><value>修改后的范围需应用后再校准。</value></data>
+  <data name="Prototype_ApplyAdcRanges.Content" xml:space="preserve"><value>应用范围</value></data>
+  <data name="Prototype_ReloadAdcRanges.Content" xml:space="preserve"><value>还原输入</value></data>
+  <data name="Prototype_ResetAdcRanges.Content" xml:space="preserve"><value>恢复默认范围</value></data>
+  <data name="Prototype_CalibrationNeedsConnection" xml:space="preserve"><value>连接扫描仪后可校准。</value></data>
+  <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>校准前请检查设备时钟。</value></data>
+  <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>请补齐此通道的曝光与 ADC 参数。</value></data>
+  <data name="Prototype_ExposureTicks" xml:space="preserve"><value>曝光时钟周期：{0}</value></data>
 </root>

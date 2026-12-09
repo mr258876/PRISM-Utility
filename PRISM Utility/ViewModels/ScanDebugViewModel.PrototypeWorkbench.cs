@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 
 namespace PRISM_Utility.ViewModels;
 
@@ -11,6 +12,174 @@ public partial class ScanDebugViewModel
 {
     private readonly ScanMotorState?[] _workbenchMotorStates = new ScanMotorState?[3];
     private bool _prototypeWorkbenchInitialized;
+
+    public string WorkbenchExposureSummaryText => "Prototype_ExposureSummary".GetLocalizedFormatOrFallback(
+        "{0} · {1} µs · LED {2}", GetCalibrationChannelDisplayName(SelectedCalibrationChannel),
+        string.IsNullOrWhiteSpace(ExposureMicroseconds) ? "—" : ExposureMicroseconds,
+        string.IsNullOrWhiteSpace(CurrentCalibrationIlluminationLevel) ? "—" : CurrentCalibrationIlluminationLevel);
+
+    private static string WorkbenchValueOrDash(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    public string WorkbenchAdcSummaryText => new[] { Adc1Offset, Adc1Gain, Adc2Offset, Adc2Gain }.All(string.IsNullOrWhiteSpace)
+        ? string.Empty : "Prototype_AdcSummary".GetLocalizedFormatOrFallback(
+            "ADC 1: offset {0} · gain {1}   ADC 2: offset {2} · gain {3}",
+            WorkbenchValueOrDash(Adc1Offset), WorkbenchValueOrDash(Adc1Gain), WorkbenchValueOrDash(Adc2Offset), WorkbenchValueOrDash(Adc2Gain));
+
+    public string WorkbenchExposureHelpText => string.Join(Environment.NewLine,
+        "Prototype_ExposureTicks".GetLocalizedFormatOrFallback("Exposure clock ticks: {0}", WorkbenchValueOrDash(ExposureTicks)),
+        ExposureTimeDisplay, ExposureInputRangeText);
+    public string WorkbenchAdc1OffsetHelpText => $"{Adc1OffsetMvDisplay}{Environment.NewLine}{Adc1OffsetLimitText}";
+    public string WorkbenchAdc1GainHelpText => $"{Adc1GainVvDisplay}{Environment.NewLine}{Adc1GainLimitText}";
+    public string WorkbenchAdc2OffsetHelpText => $"{Adc2OffsetMvDisplay}{Environment.NewLine}{Adc2OffsetLimitText}";
+    public string WorkbenchAdc2GainHelpText => $"{Adc2GainVvDisplay}{Environment.NewLine}{Adc2GainLimitText}";
+
+    public string WorkbenchCalibrationStatusText => CalibrationGuideStep switch
+    {
+        ScanDebugCalibrationGuideStep.ConnectDevice => "Prototype_CalibrationNeedsConnection".GetLocalizedOrFallback("Connect a scanner to calibrate."),
+        ScanDebugCalibrationGuideStep.PrepareDeviceClock => "Prototype_CalibrationNeedsClock".GetLocalizedOrFallback("Check the device clock before calibration."),
+        ScanDebugCalibrationGuideStep.PrepareChannelParameters => "Prototype_CalibrationNeedsExposure".GetLocalizedOrFallback("Complete the exposure and ADC values for this channel."),
+        ScanDebugCalibrationGuideStep.ShowCalibrationActions => CalibrationGuideCalibrationStatus,
+        _ => string.Empty
+    };
+
+    public Visibility WorkbenchCalibrationNextActionVisibility => CalibrationGuideStep is
+        ScanDebugCalibrationGuideStep.PrepareDeviceClock or ScanDebugCalibrationGuideStep.PrepareChannelParameters
+        ? Visibility.Visible : Visibility.Collapsed;
+
+    public string AdcActiveStartInput
+    {
+        get => GetRoiNumericDraft(RoiSelectionBwActive)?.Start ?? string.Empty;
+        set => SetRoiNumericDraft(RoiSelectionBwActive, value, true);
+    }
+    public string AdcActiveEndInput
+    {
+        get => GetRoiNumericDraft(RoiSelectionBwActive)?.End ?? string.Empty;
+        set => SetRoiNumericDraft(RoiSelectionBwActive, value, false);
+    }
+    public string AdcShieldStartInput
+    {
+        get => GetRoiNumericDraft(RoiSelectionBwShield)?.Start ?? string.Empty;
+        set => SetRoiNumericDraft(RoiSelectionBwShield, value, true);
+    }
+    public string AdcShieldEndInput
+    {
+        get => GetRoiNumericDraft(RoiSelectionBwShield)?.End ?? string.Empty;
+        set => SetRoiNumericDraft(RoiSelectionBwShield, value, false);
+    }
+
+    public IReadOnlyList<ScanRoiValidationIssueDisplay> WorkbenchAdcRoiValidationIssueDisplays
+        => BuildRoiValidationIssueDisplays(BuildWorkbenchAdcRoiValidationIssues());
+
+    public string WorkbenchAdcRangeStatusText
+    {
+        get
+        {
+            foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
+                if (GetRoiNumericDraft(selection) is { } draft && draft.AppliedRange != GetRoiRange(_roiSettings, selection))
+                    return "ScanDebug_Runtime_RoiNumericConflict".GetLocalizedFormat(FormatRoiNumericTarget(selection));
+            return HasUnappliedCalibrationGuideRoiInputs()
+                ? "Prototype_AdcRangesPending".GetLocalizedOrFallback("Apply the edited ranges before calibration.") : string.Empty;
+        }
+    }
+
+    private IReadOnlyList<ScanRoiValidationIssue> BuildWorkbenchAdcRoiValidationIssues()
+    {
+        if (!IsRoiNumericChannelReady())
+            return ScanAdcCalibrationRoi.TryCreate(_roiSettings, GetRoiEditingWidth()).Issues;
+        TryBuildWorkbenchAdcRanges(out _, out var issues);
+        return issues;
+    }
+
+    private bool TryBuildWorkbenchAdcRanges(out ScanCalibrationRoiSettings candidate,
+        out IReadOnlyList<ScanRoiValidationIssue> issues)
+    {
+        candidate = _roiSettings;
+        var parseIssues = new List<ScanRoiValidationIssue>();
+        foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
+        {
+            var draft = GetRoiNumericDraft(selection);
+            if (draft is null || !int.TryParse(draft.Start, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)
+                || !int.TryParse(draft.End, NumberStyles.Integer, CultureInfo.InvariantCulture, out var end))
+            {
+                parseIssues.Add(new ScanRoiValidationIssue(ScanRoiOperationOwner.AdcCalibration, ScanRoiValidationCode.Missing,
+                    selection == RoiSelectionBwActive ? "EffectiveRange" : "ShieldRange"));
+                continue;
+            }
+            candidate = selection == RoiSelectionBwActive
+                ? candidate with { EffectiveRange = new ScanColumnRange(start, end) }
+                : candidate with { ShieldRange = new ScanColumnRange(start, end) };
+        }
+        issues = parseIssues.Count > 0 ? parseIssues : ScanAdcCalibrationRoi.TryCreate(candidate, GetRoiEditingWidth()).Issues;
+        return issues.Count == 0;
+    }
+
+    // Both rows are one edit. Never publish the first range while the other one is invalid,
+    // or apply a range captured from a previous channel/projection after a runtime claim.
+    [RelayCommand(CanExecute = nameof(CanEditAdcRoiDraft))]
+    private void ApplyWorkbenchAdcRanges()
+    {
+        if (!CanEditAdcRoiDraft()) return;
+        var role = SelectedCalibrationChannel;
+        var channelLoad = _selectedCalibrationChannelLoad;
+        var original = _roiSettings;
+        var active = GetRoiNumericDraft(RoiSelectionBwActive);
+        var shield = GetRoiNumericDraft(RoiSelectionBwShield);
+        if (active is null || shield is null || active.AppliedRange != original.EffectiveRange
+            || shield.AppliedRange != original.ShieldRange || !TryBuildWorkbenchAdcRanges(out _, out _))
+        {
+            NotifyRoiNumericDraftsChanged();
+            return;
+        }
+        if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ApplySelectedRoiInputs, out var runtimeClaim)) return;
+        using (runtimeClaim)
+        {
+            if (!IsRoiNumericChannelReady() || !string.Equals(role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
+                || !ReferenceEquals(channelLoad, _selectedCalibrationChannelLoad) || original != _roiSettings
+                || active != GetRoiNumericDraft(RoiSelectionBwActive) || shield != GetRoiNumericDraft(RoiSelectionBwShield)
+                || !TryBuildWorkbenchAdcRanges(out var candidate, out _)) return;
+            _roiSettings = candidate;
+            _roiNumericDrafts[(role.ToUpperInvariant(), RoiSelectionBwActive)] = active with { AppliedRange = candidate.EffectiveRange };
+            _roiNumericDrafts[(role.ToUpperInvariant(), RoiSelectionBwShield)] = shield with { AppliedRange = candidate.ShieldRange };
+            RefreshRoiStatus();
+            SynchronizeFilmProfileDraftFromInputs();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEditAdcRoiDraft))]
+    private void ReloadWorkbenchAdcRanges()
+    {
+        if (!CanEditAdcRoiDraft()) return;
+        ReloadRoiNumericDraft(RoiSelectionBwActive);
+        ReloadRoiNumericDraft(RoiSelectionBwShield);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEditAdcRoiDraft))]
+    private void ResetWorkbenchAdcRanges()
+    {
+        if (!CanEditAdcRoiDraft()) return;
+        var role = SelectedCalibrationChannel;
+        var channelLoad = _selectedCalibrationChannelLoad;
+        var original = _roiSettings;
+        var defaults = ScanCalibrationRoiSettings.CreateDefault();
+        var candidate = original with { EffectiveRange = defaults.EffectiveRange, ShieldRange = defaults.ShieldRange };
+        if (!TryValidateRoiOperation(candidate, GetRoiEditingWidth(), ScanRoiOperationOwner.AdcCalibration, out _)
+            || !TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ResetSelectedRoi, out var runtimeClaim)) return;
+        using (runtimeClaim)
+        {
+            if (!IsRoiNumericChannelReady() || !string.Equals(role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
+                || !ReferenceEquals(channelLoad, _selectedCalibrationChannelLoad) || original != _roiSettings
+                || !TryValidateRoiOperation(candidate, GetRoiEditingWidth(), ScanRoiOperationOwner.AdcCalibration, out _)) return;
+            _roiSettings = candidate;
+            foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
+            {
+                var range = GetRoiRange(candidate, selection);
+                _roiNumericDrafts[(role.ToUpperInvariant(), selection)] = new RoiNumericDraft(
+                    range.Start.ToString(CultureInfo.InvariantCulture), range.EndInclusive.ToString(CultureInfo.InvariantCulture), range);
+            }
+            RefreshRoiStatus();
+            SynchronizeFilmProfileDraftFromInputs();
+        }
+    }
 
     public bool HasUnpublishedWorkbenchInput => _hasInvalidFilmProfileInput;
 
@@ -42,6 +211,29 @@ public partial class ScanDebugViewModel
 
     private void OnPrototypeWorkbenchPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(SelectedCalibrationChannel) or nameof(ExposureMicroseconds)
+            or nameof(CurrentCalibrationIlluminationLevel) or nameof(Adc1Offset) or nameof(Adc1Gain)
+            or nameof(Adc2Offset) or nameof(Adc2Gain))
+        {
+            OnPropertyChanged(nameof(WorkbenchExposureSummaryText));
+            OnPropertyChanged(nameof(WorkbenchAdcSummaryText));
+        }
+        if (e.PropertyName is nameof(ExposureTicks) or nameof(ExposureTimeDisplay) or nameof(ExposureInputRangeText))
+            OnPropertyChanged(nameof(WorkbenchExposureHelpText));
+        if (e.PropertyName is nameof(Adc1OffsetMvDisplay) or nameof(Adc2OffsetMvDisplay)
+            or nameof(Adc1GainVvDisplay) or nameof(Adc2GainVvDisplay) or nameof(Adc1OffsetLimitText)
+            or nameof(Adc2OffsetLimitText) or nameof(Adc1GainLimitText) or nameof(Adc2GainLimitText))
+        {
+            OnPropertyChanged(nameof(WorkbenchAdc1OffsetHelpText));
+            OnPropertyChanged(nameof(WorkbenchAdc1GainHelpText));
+            OnPropertyChanged(nameof(WorkbenchAdc2OffsetHelpText));
+            OnPropertyChanged(nameof(WorkbenchAdc2GainHelpText));
+        }
+        if (e.PropertyName == nameof(CalibrationGuideStep))
+        {
+            OnPropertyChanged(nameof(WorkbenchCalibrationNextActionVisibility));
+            OnPropertyChanged(nameof(WorkbenchCalibrationStatusText));
+        }
         if (e.PropertyName is nameof(IsRunning) or nameof(IsConnecting) or nameof(IsConnected)
             or nameof(IsAutoCalibrating) or nameof(IsAutoFocusing) or nameof(IsManualFocusing)
             or nameof(IsApplyingParameters) or nameof(IsApplyingDeviceClock) or nameof(IsApplyingMotion)
