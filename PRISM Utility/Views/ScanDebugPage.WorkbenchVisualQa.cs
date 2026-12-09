@@ -29,7 +29,9 @@ public sealed partial class ScanDebugPage
         if (ViewModel.IsConnected)
             throw new InvalidOperationException("Workbench visual QA requires an offline session.");
 
-        ((Flyout)((Button)FindVisualQaElement(this, "OperationFeedbackButton")!).Flyout).Hide();
+        // The preview toolbar is collapsed in the initial narrow layout. Its
+        // controls still exist in the namescope, but need not have visual peers.
+        WorkbenchFeedbackButton.Flyout.Hide();
         ObservationSelectionFlyout.Hide();
         ObservationCompareFlyout.Hide();
         ((Flyout)PreviewAuxiliaryToolsButton.Flyout).Hide();
@@ -173,7 +175,7 @@ public sealed partial class ScanDebugPage
                     .Invoke(ViewModel, ["Offline visual QA", "Offline visual QA: sample operation failed."]);
                 break;
             case "toolbarFeedback":
-                var feedback = (Button)FindVisualQaElement(this, "OperationFeedbackButton")!;
+                var feedback = WorkbenchFeedbackButton;
                 feedback.Flyout.ShowAt(feedback);
                 break;
             case "toolbarAcknowledge":

@@ -9,50 +9,56 @@ public sealed class ScanDebugSampleActionLabelTests
     private static readonly XNamespace XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     [Theory]
-    [InlineData("en-us", "Fill black value", "Fill white value",
-        "Save black to preset", "Save white to preset", "preset", "save")]
-    [InlineData("zh-CN", "填入黑值", "填入白值",
-        "保存黑值到预设", "保存白值到预设", "预设", "保存")]
-    public void LocalizedButtons_DistinguishInputOnlyFromLibraryPersistence(
-        string culture, string expectedBlackFill, string expectedWhiteFill,
-        string expectedBlackSave, string expectedWhiteSave, string libraryTerm, string saveVerb)
+    [InlineData("en-us", "Use sample", "Use column sample as black reference",
+        "Use column sample as white reference", "Update reference levels", "save")]
+    [InlineData("zh-CN", "取采样值", "将列采样值用作黑值",
+        "将列采样值用作白值", "更新参考值", "保存")]
+    public void LocalizedButtons_DistinguishFillingReferencesFromApplyingEdits(
+        string culture, string expectedFill, string expectedBlackAccessibleName,
+        string expectedWhiteAccessibleName, string expectedApply, string saveVerb)
     {
         var resources = FilmProfileContractSource.ReadResources(culture);
-        var blackFill = resources["ScanDebug_UseSampleAsManualBlackLevelButton.Content"];
-        var whiteFill = resources["ScanDebug_UseSampleAsManualWhiteLevelButton.Content"];
-        var blackSave = resources["ScanDebug_SaveColumnBlackLevelButton.Content"];
-        var whiteSave = resources["ScanDebug_SaveColumnWhiteLevelButton.Content"];
+        var blackFill = resources["Prototype_UseSampleBlack.Content"];
+        var whiteFill = resources["Prototype_UseSampleWhite.Content"];
+        var apply = resources["ScanDebug_ApplyManualReferenceLevelsButton.Content"];
 
-        Assert.Equal(expectedBlackFill, blackFill);
-        Assert.Equal(expectedWhiteFill, whiteFill);
-        Assert.Equal(expectedBlackSave, blackSave);
-        Assert.Equal(expectedWhiteSave, whiteSave);
-        foreach (var saveLabel in new[] { blackSave, whiteSave })
-            Assert.Contains(libraryTerm, saveLabel, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(expectedFill, blackFill);
+        Assert.Equal(expectedFill, whiteFill);
+        Assert.Equal(expectedBlackAccessibleName,
+            resources["Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"]);
+        Assert.Equal(expectedWhiteAccessibleName,
+            resources["Prototype_UseSampleWhite.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"]);
+        Assert.Equal(expectedApply, apply);
         foreach (var fillLabel in new[] { blackFill, whiteFill })
         {
-            Assert.DoesNotContain(libraryTerm, fillLabel, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(saveVerb, fillLabel, StringComparison.OrdinalIgnoreCase);
+            Assert.NotEqual(fillLabel, apply);
         }
-        Assert.NotEqual(blackFill, blackSave);
-        Assert.NotEqual(whiteFill, whiteSave);
     }
 
     [Fact]
-    public void SampleButtons_KeepSeparateFillAndSaveCommands()
+    public void SampleButtons_UseOneFillThenApplyReferencePath()
     {
         var page = XDocument.Parse(FilmProfileContractSource.ReadAppText("Views", "ScanDebugPage.xaml"));
+        var references = Assert.Single(page.Descendants(), element =>
+            (string?)element.Attribute(XamlNamespace + "Name") == "ManualReferenceLevelsCard");
         foreach (var (uid, command) in new[]
         {
-            ("ScanDebug_UseSampleAsManualBlackLevelButton", "UseColumnSampleAsManualBlackLevelCommand"),
-            ("ScanDebug_UseSampleAsManualWhiteLevelButton", "UseColumnSampleAsManualWhiteLevelCommand"),
-            ("ScanDebug_SaveColumnBlackLevelButton", "SaveColumnSampleAsBlackLevelCommand"),
-            ("ScanDebug_SaveColumnWhiteLevelButton", "SaveColumnSampleAsWhiteLevelCommand")
+            ("Prototype_UseSampleBlack", "UseColumnSampleAsManualBlackLevelCommand"),
+            ("Prototype_UseSampleWhite", "UseColumnSampleAsManualWhiteLevelCommand"),
+            ("ScanDebug_ApplyManualReferenceLevelsButton", "ApplyManualReferenceLevelsCommand")
         })
         {
             var button = Assert.Single(page.Descendants(), element => element.Name.LocalName == "Button"
-                && (string?)element.Attribute(XamlNamespace + "Uid") == uid);
-            Assert.Equal($"{{x:Bind ViewModel.{command}}}", (string?)button.Attribute("Command"));
+                && (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+            Assert.Equal(uid, (string?)button.Attribute(XamlNamespace + "Uid"));
+            Assert.Contains(references, button.Ancestors());
         }
+        foreach (var input in new[] { "ManualBlackLevelInput", "ManualWhiteLevelInput" })
+            Assert.Single(references.Descendants(), element => element.Name.LocalName == "TextBox"
+                && (string?)element.Attribute("Text") == $"{{x:Bind ViewModel.{input}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}");
+        foreach (var retiredCommand in new[] { "SaveColumnSampleAsBlackLevelCommand", "SaveColumnSampleAsWhiteLevelCommand" })
+            Assert.DoesNotContain(page.Descendants(), element =>
+                (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{retiredCommand}}}");
     }
 }

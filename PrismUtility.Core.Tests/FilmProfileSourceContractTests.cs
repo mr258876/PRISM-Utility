@@ -595,10 +595,10 @@ public sealed class FilmProfileSourceContractTests
             "ScanDebug_StartButton",
             "ScanDebug_StopButton",
             "ScanDebug_PreviewToggleSwitch",
-            "ScanDebug_SaveChannelButton",
+            "Prototype_SaveChannelPreset",
             "ScanDebug_ClearChannelButton",
             "ScanDebug_ApplyDeviceClockButton",
-            "ScanDebug_ApplyParamsButton",
+            "Prototype_ApplyExposure",
             "ScanDebug_AutoBlackButton",
             "ScanDebug_AutoWhiteButton",
             "ScanDebug_AutoCalibrateButton",
@@ -1344,7 +1344,9 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, RawSignalModeSelector)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, PreviewToolbar)", handoff, StringComparison.Ordinal);
-        Assert.Contains("layout.IsBackToEditorButtonVisible ? BackToEditorButton : InspectionToggleButton", handoff, StringComparison.Ordinal);
+        Assert.Contains("layout.IsInspectionVisible ? InspectionCloseButton", handoff, StringComparison.Ordinal);
+        Assert.Contains("layout.IsBackToEditorButtonVisible ? BackToEditorButton : PreviewToggleButton", handoff, StringComparison.Ordinal);
+        Assert.Contains("layout.IsPreviewVisible ? InspectionToggleButton : PreviewToggleButton", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent)", handoff, StringComparison.Ordinal);
         Assert.Contains("layout.IsInspectionOverlay && IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent)", handoff, StringComparison.Ordinal);
         Assert.Contains("return InspectionCloseButton;", handoff, StringComparison.Ordinal);
@@ -1514,8 +1516,12 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("ViewModel.SelectedCalibrationChannel = nextChannel", select, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", select, StringComparison.Ordinal);
 
-        Assert.Contains("request.EditorTarget is ScanFilmProfileIssueEditorTarget.ChannelStatus", navigate, StringComparison.Ordinal);
-        Assert.Contains("request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelRoiSettings", navigate, StringComparison.Ordinal);
+        var resolve = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "TryResolveCurrentFilmProfileNavigationTarget");
+        Assert.Contains("TryResolveCurrentFilmProfileNavigationTarget(request, allowDeferredRealization: false", navigate, StringComparison.Ordinal);
+        Assert.Contains("or ScanFilmProfileIssueEditorTarget.ChannelStatus or ScanFilmProfileIssueEditorTarget.ChannelParameters", resolve, StringComparison.Ordinal);
+        Assert.Contains("scroller = ExposureScrollViewer;", resolve, StringComparison.Ordinal);
+        Assert.Contains("ScanFilmProfileIssueNavigationSection.ChannelCalibration => ChannelCalibrationScrollViewer", resolve, StringComparison.Ordinal);
+        Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelRoiSettings => AdcRoiStartTextBox", resolve, StringComparison.Ordinal);
         Assert.Contains("BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole", navigate, StringComparison.Ordinal);
         Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelStatus => ExposureMicrosecondsTextBox", code, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", navigate, StringComparison.Ordinal);
@@ -2037,18 +2043,9 @@ public sealed class FilmProfileSourceContractTests
             var openingTag = GetOpeningTag(xaml, root);
             Assert.Contains($"x:Name=\"{root}\"", openingTag, StringComparison.Ordinal);
             Assert.Contains($"AutomationProperties.AutomationId=\"{root}\"", openingTag, StringComparison.Ordinal);
+            Assert.Contains("Visibility=\"Collapsed\"", openingTag, StringComparison.Ordinal);
         }
 
-        Assert.True(xaml.IndexOf("x:Name=\"BasicInfoSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"BasicInfoSection\"", StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"BasicInfoSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"BasicInfoSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("x:Name=\"AcquisitionPlanSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"AcquisitionPlanSection\"", StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"AcquisitionPlanSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"AcquisitionPlanSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("x:Name=\"ChannelCalibrationSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"ChannelCalibrationSection\"", StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"ChannelCalibrationSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"ChannelCalibrationSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("x:Name=\"LiveCalibrationSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"LiveCalibrationSection\"", StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"LiveCalibrationSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"LiveCalibrationSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("AutomationProperties.AutomationId=\"DeviceSettingsSection\"", StringComparison.Ordinal));
-        Assert.True(xaml.IndexOf("AutomationProperties.AutomationId=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("Visibility=\"Collapsed\"", xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal), StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"AcquisitionPlanSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Uid=\"ScanDebug_AcquisitionOrderLabel\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"DeviceSettingsSection\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"FocusMappingContent\"", StringComparison.Ordinal));
         Assert.True(xaml.IndexOf("x:Name=\"FocusMappingContent\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"EngineeringToolsSection\"", StringComparison.Ordinal));
@@ -3692,7 +3689,7 @@ public sealed class FilmProfileSourceContractTests
     public void VisualQaCaptureContract_ChannelLibraryActionsUseSharedVisibleKeyboardFocusStyle()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
+        var channel = GetNamedElement(xaml, "OpticalReferenceDetails").ToString();
 
         Assert.Contains("x:Key=\"ScanDebugChannelLibraryActionButtonStyle\"", xaml, StringComparison.Ordinal);
         Assert.Contains("BasedOn=\"{StaticResource DefaultButtonStyle}\"", xaml, StringComparison.Ordinal);
@@ -3719,7 +3716,6 @@ public sealed class FilmProfileSourceContractTests
             "AutomationProperties.AccessibilityView=\"Control\"",
             "Visibility=\"{x:Bind ViewModel.PendingCalibrationCandidateReviewVisibility, Mode=OneWay}\"",
             "x:Uid=\"ScanDebug_PendingCalibrationCandidateReviewTitle\"",
-            "x:Uid=\"ScanDebug_PendingCalibrationCandidateReviewHelperText\"",
             "Text=\"{x:Bind ViewModel.PendingCalibrationSelectedChannelText, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.PendingCalibrationAdcDifferenceText, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.PendingCalibrationBlackDeviationText, Mode=OneWay}\"",
@@ -3822,7 +3818,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("x:Name=\"LiveFocusCard\"\r\n                                      x:Load=\"False\"", live, StringComparison.Ordinal);
         foreach (var uid in new[]
         {
-            "ScanDebug_AutofocusTitle",
             "ScanDebug_RunAutofocusButton",
             "ScanDebug_ManualFocusNegativeButton",
             "ScanDebug_ManualFocusPositiveButton",

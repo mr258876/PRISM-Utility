@@ -1185,9 +1185,11 @@
                                                 <controls:WrapPanel HorizontalSpacing="8"
                                                     VerticalSpacing="6">
                                                     <Button x:Uid="Prototype_SaveChannelPreset"
+                                                        Style="{StaticResource ScanDebugChannelLibraryActionButtonStyle}"
                                                         Command="{x:Bind ViewModel.SaveChannelProfileCommand}"
                                                         AutomationProperties.AutomationId="SaveChannelLibraryActionButton"/>
                                                     <Button x:Uid="ScanDebug_ClearChannelButton"
+                                                        Style="{StaticResource ScanDebugChannelLibraryActionButtonStyle}"
                                                         Command="{x:Bind ViewModel.ClearChannelProfileCommand}"
                                                         AutomationProperties.AutomationId="ClearChannelLibraryActionButton"/>
                                                 </controls:WrapPanel>

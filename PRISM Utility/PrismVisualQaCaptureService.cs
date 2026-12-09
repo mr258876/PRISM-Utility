@@ -146,6 +146,7 @@ internal static class PrismVisualQaCaptureService
             }
             catch (Exception ex)
             {
+                RecordDiagnostic("capture-request-failed", ex);
                 await WriteResultAsync(resultPath, CaptureResult.Failed(Path.GetFileNameWithoutExtension(requestPath), ex.Message));
             }
         }

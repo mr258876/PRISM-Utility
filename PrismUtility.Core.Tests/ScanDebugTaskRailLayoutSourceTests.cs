@@ -25,7 +25,10 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.DoesNotContain(task.Descendants(), element => element.Name.LocalName == "Expander");
         foreach (var obsolete in new[] { "ChannelCalibrationDetailsGrid", "ChannelCalibrationCompactScrollViewer",
             "ChannelCalibrationIssuePanel", "BwViewIssuesButton", "BwReturnToParametersButton", "CalibrationGuideOverviewFlyout" })
-            Assert.DoesNotContain(obsolete, xaml.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(xaml.Descendants(), element =>
+                (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == obsolete);
+        Assert.Equal("CandidateReturnToParametersButton_Click",
+            (string?)Named(xaml, "CandidateReturnToParametersButton").Attribute("Click"));
         var editExposure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "BwConfigureChannelButton_Click");
         Assert.Contains("SetActiveWorkbenchSection(1);", editExposure, StringComparison.Ordinal);
         Assert.Contains("ExposureScrollViewer", editExposure, StringComparison.Ordinal);

@@ -721,14 +721,23 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding Issue}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"{Binding AutomationId}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Message}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding TechnicalPath}\"", xaml, StringComparison.Ordinal);
+        var template = Assert.Single(XDocument.Parse(xaml).Descendants(), element =>
+            (string?)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) == "PrototypeRoiIssueTemplate");
+        var issueButton = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Button");
+        Assert.Equal("{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}", (string?)issueButton.Attribute("Command"));
+        Assert.Equal("{Binding Issue}", (string?)issueButton.Attribute("CommandParameter"));
+        Assert.Equal("{Binding AutomationId}", (string?)issueButton.Attribute("AutomationProperties.AutomationId"));
+        Assert.Equal("{Binding AutomationName}", (string?)issueButton.Attribute("AutomationProperties.Name"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("AutomationProperties.HelpText"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("{Binding Message}", (string?)Assert.Single(template.Descendants(), element => element.Name.LocalName == "TextBlock").Attribute("Text"));
+        Assert.Contains("=> BuildRoiValidationIssueDisplays(BuildWorkbenchAdcRoiValidationIssues());",
+            ReadAppText("ViewModels", "ScanDebugViewModel.PrototypeWorkbench.cs"), StringComparison.Ordinal);
         Assert.Contains("AutomationId = FormatRoiIssueAutomationId(issue)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("if (!TryResolveRoiEditorTarget(issue, out var target, out var selection))", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
