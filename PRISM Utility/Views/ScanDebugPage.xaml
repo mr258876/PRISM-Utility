@@ -178,23 +178,32 @@
             PassiveTemplate="{StaticResource FilmProfilePassiveValidationIssueTemplate}"/>
         <DataTemplate x:Key="FilmProfileBwNavigableValidationIssueTemplate">
             <Button Click="BwIssueButton_Click"
-                    AutomationProperties.AutomationId="{Binding AutomationId}"
-                    AutomationProperties.Name="{Binding AutomationName}"
-                    AutomationProperties.HelpText="{Binding SourceSeverityText}"
-                    ToolTipService.ToolTip="{Binding FieldPath}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                AutomationProperties.AutomationId="{Binding AutomationId}"
+                AutomationProperties.Name="{Binding AutomationName}"
+                AutomationProperties.HelpText="{Binding SourceSeverityText}"
+                ToolTipService.ToolTip="{Binding FieldPath}"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch">
                 <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
-                    <FontIcon Grid.Column="1" Glyph="&#xE72A;" FontSize="14" VerticalAlignment="Center"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Message}"
+                        TextWrapping="Wrap"/>
+                    <FontIcon Grid.Column="1"
+                        Glyph="&#xE72A;"
+                        FontSize="14"
+                        VerticalAlignment="Center"/>
                 </Grid>
             </Button>
         </DataTemplate>
         <DataTemplate x:Key="FilmProfileBwPassiveValidationIssueTemplate">
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
-                       ToolTipService.ToolTip="{Binding SourceSeverityText}"
-                       AutomationProperties.Name="{Binding AutomationName}"
-                       AutomationProperties.HelpText="{Binding FieldPath}"/>
+            <TextBlock Text="{Binding Message}"
+                TextWrapping="Wrap"
+                ToolTipService.ToolTip="{Binding SourceSeverityText}"
+                AutomationProperties.Name="{Binding AutomationName}"
+                AutomationProperties.HelpText="{Binding FieldPath}"/>
         </DataTemplate>
         <views:FilmProfileValidationIssueTemplateSelector
             x:Key="FilmProfileBwIssueTemplateSelector"
@@ -245,12 +254,23 @@
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
                     Value="Disabled"/>
         </Style>
-<DataTemplate x:Key="PrototypeRoiIssueTemplate">
-    <Button Command="{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}" CommandParameter="{Binding Issue}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding AutomationName}"
-                    AutomationProperties.HelpText="{Binding TechnicalPath}" ToolTipService.ToolTip="{Binding TechnicalPath}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="0,4">
-      <TextBlock Text="{Binding Message}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"/>
-    </Button>
-</DataTemplate>
+        <DataTemplate x:Key="PrototypeRoiIssueTemplate">
+            <Button Command="{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}"
+                CommandParameter="{Binding Issue}"
+                AutomationProperties.AutomationId="{Binding AutomationId}"
+                AutomationProperties.Name="{Binding AutomationName}"
+                AutomationProperties.HelpText="{Binding TechnicalPath}"
+                ToolTipService.ToolTip="{Binding TechnicalPath}"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0,4">
+                <TextBlock Text="{Binding Message}"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    TextWrapping="Wrap"/>
+            </Button>
+        </DataTemplate>
     </Page.Resources>
     <Grid
         x:Name="ScanDebugRootGrid"
@@ -594,25 +614,36 @@
                   </Button>
 </controls:WrapPanel>
 
-              <Border x:Name="PrototypeChannelHeaderHost" Grid.Row="0" Grid.Column="2"
-                    AutomationProperties.AutomationId="PrototypeChannelHeaderHost"
-                    x:Uid="Prototype_EditingChannelContext" Padding="4,0" CornerRadius="6"
-                    Background="{ThemeResource WorkbenchRaisedBrush}" VerticalAlignment="Center">
-                  <Grid><SelectorBar x:Name="CalibrationChannelSelectorBar"
-                                    x:Uid="ScanDebug_CalibrationChannelSelectorBar"
-                                    AutomationProperties.AutomationId="CalibrationChannelSelectorBar"
-                                    AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
-                                    SelectionChanged="CalibrationChannelSelectorBar_SelectionChanged" HorizontalAlignment="Right"/><ComboBox x:Name="CalibrationChannelFallbackComboBox"
-
-                                    x:Uid="ScanDebug_CalibrationChannelCompactComboBox"
-                                    AutomationProperties.AutomationId="CalibrationChannelFallbackComboBox"
-                                    AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
-                                    ItemsSource="{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}"
-                                    ItemTemplate="{StaticResource ScanCalibrationChannelOptionTemplate}"
-                                    SelectedItem="{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}"
-                                    SelectionChanged="CalibrationChannelFallbackComboBox_SelectionChanged"
-                                    Visibility="Collapsed" MinWidth="96" MaxWidth="130" HorizontalAlignment="Right"/></Grid>
-              </Border>
+            <Border x:Name="PrototypeChannelHeaderHost"
+                Grid.Row="0"
+                Grid.Column="2"
+                AutomationProperties.AutomationId="PrototypeChannelHeaderHost"
+                x:Uid="Prototype_EditingChannelContext"
+                Padding="4,0"
+                CornerRadius="6"
+                Background="{ThemeResource WorkbenchRaisedBrush}"
+                VerticalAlignment="Center">
+                <Grid>
+                    <SelectorBar x:Name="CalibrationChannelSelectorBar"
+                        x:Uid="ScanDebug_CalibrationChannelSelectorBar"
+                        AutomationProperties.AutomationId="CalibrationChannelSelectorBar"
+                        AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
+                        SelectionChanged="CalibrationChannelSelectorBar_SelectionChanged"
+                        HorizontalAlignment="Right"/>
+                    <ComboBox x:Name="CalibrationChannelFallbackComboBox"
+                        x:Uid="ScanDebug_CalibrationChannelCompactComboBox"
+                        AutomationProperties.AutomationId="CalibrationChannelFallbackComboBox"
+                        AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}"
+                        ItemTemplate="{StaticResource ScanCalibrationChannelOptionTemplate}"
+                        SelectedItem="{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}"
+                        SelectionChanged="CalibrationChannelFallbackComboBox_SelectionChanged"
+                        Visibility="Collapsed"
+                        MinWidth="96"
+                        MaxWidth="130"
+                        HorizontalAlignment="Right"/>
+                </Grid>
+            </Border>
 </Grid>
 
          <Border x:Name="WorkbenchRunBar" Visibility="Collapsed"
@@ -804,187 +835,389 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
-                    <Grid x:Name="ExposureTaskSection" Grid.Row="1"
-                          AutomationProperties.AutomationId="ExposureTaskSection">
-                        <ScrollViewer x:Name="ExposureScrollViewer" VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-                            <StackPanel x:Name="ExposureTaskStack" Spacing="14">
-    <StackPanel x:Name="WhiteSourceEditor" Spacing="4"
-                                            Visibility="{x:Bind ViewModel.WhiteChannelVisibility, Mode=OneWay}">
+                    <Grid x:Name="ExposureTaskSection"
+                        Grid.Row="1"
+                        AutomationProperties.AutomationId="ExposureTaskSection">
+                        <ScrollViewer x:Name="ExposureScrollViewer"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            HorizontalContentAlignment="Stretch">
+                            <StackPanel x:Name="ExposureTaskStack"
+                                Spacing="14">
+                                <StackPanel x:Name="WhiteSourceEditor"
+                                    Spacing="4"
+                                    Visibility="{x:Bind ViewModel.WhiteChannelVisibility, Mode=OneWay}">
                                     <Grid ColumnSpacing="16">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock x:Uid="ScanDebug_WhiteSourceLabel" VerticalAlignment="Center"/>
-                                        <ComboBox Grid.Column="1" x:Name="WhiteLightSourceComboBox" MinWidth="180"
-                                                  AutomationProperties.AutomationId="WhiteLightSourceComboBox"
-                                                  x:Uid="ScanDebug_WhiteSourceComboBox"
-                                                  ItemsSource="{x:Bind ViewModel.WhiteLightSourceOptions, Mode=OneWay}"
-                                                  DisplayMemberPath="DisplayName"
-                                                  SelectedItem="{x:Bind ViewModel.SelectedWhiteLightSourceOption, Mode=OneWay}"
-                                                  IsEnabled="{x:Bind ViewModel.CanEditWhiteSource, Mode=OneWay}"
-                                                  Visibility="{x:Bind ViewModel.WhiteSourceSelectorVisibility, Mode=OneWay}"
-                                                  SelectionChanged="WhiteLightSourceComboBox_SelectionChanged"/>
-                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.WhiteSourceSummary, Mode=OneWay}"
-                                                   VerticalAlignment="Center" Visibility="{x:Bind ViewModel.WhiteSourceTextVisibility, Mode=OneWay}"/>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Uid="ScanDebug_WhiteSourceLabel"
+                                            VerticalAlignment="Center"/>
+                                        <ComboBox Grid.Column="1"
+                                            x:Name="WhiteLightSourceComboBox"
+                                            MinWidth="180"
+                                            AutomationProperties.AutomationId="WhiteLightSourceComboBox"
+                                            x:Uid="ScanDebug_WhiteSourceComboBox"
+                                            ItemsSource="{x:Bind ViewModel.WhiteLightSourceOptions, Mode=OneWay}"
+                                            DisplayMemberPath="DisplayName"
+                                            SelectedItem="{x:Bind ViewModel.SelectedWhiteLightSourceOption, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.CanEditWhiteSource, Mode=OneWay}"
+                                            Visibility="{x:Bind ViewModel.WhiteSourceSelectorVisibility, Mode=OneWay}"
+                                            SelectionChanged="WhiteLightSourceComboBox_SelectionChanged"/>
+                                        <TextBlock Grid.Column="1"
+                                            Text="{x:Bind ViewModel.WhiteSourceSummary, Mode=OneWay}"
+                                            VerticalAlignment="Center"
+                                            Visibility="{x:Bind ViewModel.WhiteSourceTextVisibility, Mode=OneWay}"/>
                                     </Grid>
                                     <TextBlock Text="{x:Bind ViewModel.WhiteSourceAvailabilityText, Mode=OneWay}"
-                                               TextWrapping="Wrap" Style="{StaticResource ScanDebugQuietTextBlockStyle}"
-                                               Visibility="{x:Bind ViewModel.WhiteSourceAvailabilityVisibility, Mode=OneWay}"/>
+                                        TextWrapping="Wrap"
+                                        Style="{StaticResource ScanDebugQuietTextBlockStyle}"
+                                        Visibility="{x:Bind ViewModel.WhiteSourceAvailabilityVisibility, Mode=OneWay}"/>
                                 </StackPanel>
-    <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <TextBox x:Name="ExposureMicrosecondsTextBox"
-                                                  x:Uid="ScanDebug_ExposureMicrosecondsTextBox"
-                                                  AutomationProperties.AutomationId="ExposureMicrosecondsTextBox"
-
-
-
-                                                  Text="{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" HorizontalAlignment="Stretch" ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}"/><TextBox x:Name="CurrentCalibrationIlluminationLevelTextBox" x:Uid="Prototype_OpticalLedLevel" Visibility="{x:Bind ViewModel.SingleChannelLightingVisibility, Mode=OneWay}" AutomationProperties.AutomationId="CurrentCalibrationIlluminationLevelTextBox" TextChanged="CurrentCalibrationIlluminationLevelTextBox_TextChanged" VerticalAlignment="Stretch" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"/>
-    </Grid>
-    <TextBlock Text="{x:Bind ViewModel.ExposureTimeDisplay, Mode=OneWay}" Visibility="{x:Bind ViewModel.ExposureTimeDisplayVisibility, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-    <TextBlock Text="{x:Bind ViewModel.ExposureInputRangeText, Mode=OneWay}" Visibility="{x:Bind ViewModel.ExposureInputRangeVisibility, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-    <TextBlock Text="{x:Bind ViewModel.ChannelInputFeedbackText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.ChannelInputFeedbackText), Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" AutomationProperties.AutomationId="ChannelParameterValidationMessage"/>
-    <Grid x:Name="CurrentCalibrationIlluminationEditorGrid" ColumnSpacing="10" Visibility="{x:Bind ViewModel.SingleChannelLightingVisibility, Mode=OneWay}">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><ComboBox x:Name="CurrentCalibrationIlluminationWorkModeComboBox" x:Uid="ScanDebug_CurrentIlluminationWorkModeComboBox" AutomationProperties.AutomationId="CurrentCalibrationIlluminationWorkModeComboBox" SelectionChanged="CurrentCalibrationIlluminationWorkModeComboBox_SelectionChanged" MinWidth="0" HorizontalAlignment="Stretch"/><TextBox x:Name="CurrentCalibrationIlluminationPulseClockTextBox" x:Uid="ScanDebug_CurrentIlluminationPulseClockTextBox" AutomationProperties.AutomationId="CurrentCalibrationIlluminationPulseClockTextBox" TextChanged="CurrentCalibrationIlluminationPulseClockTextBox_TextChanged" VerticalAlignment="Stretch" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"/>
-        </Grid>
-    <Grid x:Name="OpticalAdcGrid" ColumnSpacing="8" RowSpacing="8">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock Grid.Column="1" x:Uid="Prototype_OffsetColumn" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-        <TextBlock Grid.Column="2" x:Uid="Prototype_GainColumn" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-        <TextBlock Grid.Row="1" Text="ADC 1" VerticalAlignment="Center"/><TextBlock Grid.Row="2" Text="ADC 2" VerticalAlignment="Center"/>
-        <TextBox x:Name="Adc1OffsetTextBox"
-
-
-                                                              Text="{x:Bind ViewModel.Adc1Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Row="1" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch" x:Uid="Prototype_Adc1Offset" ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc1OffsetHelpText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc1OffsetHelpText, Mode=OneWay}"/><TextBox x:Name="Adc1GainTextBox"
-
-
-                                                              Text="{x:Bind ViewModel.Adc1Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Row="1" Grid.Column="2" MinWidth="0" HorizontalAlignment="Stretch" x:Uid="Prototype_Adc1Gain" ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc1GainHelpText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc1GainHelpText, Mode=OneWay}"/><TextBox x:Name="Adc2OffsetTextBox"
-
-
-                                                              Text="{x:Bind ViewModel.Adc2Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Row="2" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch" x:Uid="Prototype_Adc2Offset" ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc2OffsetHelpText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc2OffsetHelpText, Mode=OneWay}"/><TextBox x:Name="Adc2GainTextBox"
-
-
-                                                              Text="{x:Bind ViewModel.Adc2Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Row="2" Grid.Column="2" MinWidth="0" HorizontalAlignment="Stretch" x:Uid="Prototype_Adc2Gain" ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc2GainHelpText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc2GainHelpText, Mode=OneWay}"/>
-    </Grid>
-    <StackPanel MinWidth="0" Spacing="8"
-                                                    Visibility="{x:Bind ViewModel.WhiteChannelVisibility, Mode=OneWay}">
-                                            <Grid MinWidth="0" ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="0.9*"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="1.4*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock x:Uid="ScanDebug_WhiteLightingChannelColumn" MinWidth="0"
-                                                           Style="{StaticResource ScanDebugBodyStyle}" TextWrapping="Wrap"/>
-                                                <TextBlock x:Uid="ScanDebug_WhiteLightingLevelColumn" Grid.Column="1" MinWidth="0"
-                                                           Style="{StaticResource ScanDebugBodyStyle}" TextWrapping="Wrap"/>
-                                                <TextBlock x:Uid="ScanDebug_WhiteLightingPulseColumn" Grid.Column="2" MinWidth="0"
-                                                           Style="{StaticResource ScanDebugBodyStyle}" TextWrapping="Wrap"/>
-                                                <TextBlock x:Uid="ScanDebug_WhiteLightingModeColumn" Grid.Column="3" MinWidth="0"
-                                                           Style="{StaticResource ScanDebugBodyStyle}" TextWrapping="Wrap"/>
-                                            </Grid>
-                                            <ItemsControl x:Name="WhiteLightComponentsEditor" MinWidth="0"
-                                                          AutomationProperties.AutomationId="WhiteLightComponentsEditor"
-                                                          IsEnabled="{x:Bind ViewModel.CanEditWhiteSource, Mode=OneWay}"
-                                                          ItemsSource="{x:Bind ViewModel.WhiteLightComponents, Mode=OneWay}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Grid MinWidth="0" MinHeight="32" ColumnSpacing="8" Margin="0,0,0,8">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="0.9*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="1.4*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="{Binding DisplayName}" MinWidth="0" VerticalAlignment="Center"
-                                                                       FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                            <TextBox Grid.Column="1" MinWidth="0" Height="32" HorizontalAlignment="Stretch"
-                                                                     Text="{Binding Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                     AutomationProperties.Name="{Binding LevelLabel}" AutomationProperties.HelpText="{Binding DisplayName}"/>
-                                                            <TextBox Grid.Column="2" MinWidth="0" Height="32" HorizontalAlignment="Stretch"
-                                                                     Text="{Binding PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                     AutomationProperties.Name="{Binding PulseLabel}" AutomationProperties.HelpText="{Binding DisplayName}"/>
-                                                            <ComboBox Grid.Column="3" MinWidth="0" Height="32" HorizontalAlignment="Stretch"
-                                                                      ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode, Mode=TwoWay}"
-                                                                      AutomationProperties.Name="{Binding ModeLabel}" AutomationProperties.HelpText="{Binding DisplayName}"/>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-    <TextBlock Text="{x:Bind ViewModel.WhiteLightingValidation, Mode=OneWay}" Visibility="{x:Bind ViewModel.WhiteLightingValidationVisibility, Mode=OneWay}" TextWrapping="Wrap"/>
-    <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-        <Button x:Uid="Prototype_ApplyExposure" Command="{x:Bind ViewModel.ApplyParametersCommand}"/>
-        <Button x:Uid="ScanDebug_DeviceClockEntry" Click="OpenDevicePropertiesButton_Click" Visibility="{x:Bind ViewModel.ExposureClockEntryVisibility, Mode=OneWay}"/>
-    </controls:WrapPanel>
-    <Expander x:Name="OpticalReferenceDetails" x:Uid="Prototype_OpticalReferenceDetails" Style="{StaticResource ScanDebugExpanderStyle}" HorizontalAlignment="Stretch">
-      <StackPanel Spacing="12">
-
-        <Border x:Name="ManualReferenceLevelsCard">
-          <StackPanel Spacing="8">
-            <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBox x:Name="ManualBlackLevelTextBox" x:Uid="ScanDebug_ManualBlackLevelTextBox"
-
-                                                       AutomationProperties.AutomationId="ManualBlackLevelTextBox"
-                                                       Text="{x:Bind ViewModel.ManualBlackLevelInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" HorizontalAlignment="Stretch"/><TextBox x:Name="ManualWhiteLevelTextBox" x:Uid="ScanDebug_ManualWhiteLevelTextBox"
-
-                                                       AutomationProperties.AutomationId="ManualWhiteLevelTextBox"
-                                                       Text="{x:Bind ViewModel.ManualWhiteLevelInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"/></Grid>
-            <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Button x:Name="UseSampleAsManualBlackLevelButton" x:Uid="Prototype_UseSampleBlack" Command="{x:Bind ViewModel.UseColumnSampleAsManualBlackLevelCommand}" AutomationProperties.AutomationId="UseSampleAsManualBlackLevelButton" ToolTipService.ToolTip="{x:Bind ViewModel.ManualReferenceSampleDisabledReasonText, Mode=OneWay}"/>
-              <Button Grid.Column="1" x:Uid="Prototype_UseSampleWhite" Command="{x:Bind ViewModel.UseColumnSampleAsManualWhiteLevelCommand}" AutomationProperties.AutomationId="UseSampleAsManualWhiteLevelButton" ToolTipService.ToolTip="{x:Bind ViewModel.ManualReferenceSampleDisabledReasonText, Mode=OneWay}"/>
-            </Grid>
-            <Grid x:Name="ImageReferenceRoiEditorCard" ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBox x:Name="ReferenceColumnSampleStartTextBox"
-
-
-                                                             x:Uid="ScanDebug_ReferenceColumnSampleStartTextBox"
-                                                             AutomationProperties.AutomationId="ReferenceColumnSampleStartTextBox"
-                                                             Text="{x:Bind ViewModel.ColumnSampleStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" HorizontalAlignment="Stretch"/><TextBox x:Name="ReferenceColumnSampleEndTextBox"
-
-
-                                                             x:Uid="ScanDebug_ReferenceColumnSampleEndTextBox"
-                                                             AutomationProperties.AutomationId="ReferenceColumnSampleEndTextBox"
-                                                             Text="{x:Bind ViewModel.ColumnSampleEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"/></Grid>
-            <ToggleSwitch x:Uid="ScanDebug_ColumnSampleEditToggleSwitch" IsOn="{x:Bind ViewModel.IsColumnSampleEditModeEnabled, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditColumnSampleSelection, Mode=OneWay}"/>
-            <TextBlock Text="{x:Bind ViewModel.ColumnSampleStatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <ItemsControl ItemsSource="{x:Bind ViewModel.ImageReferenceRoiValidationIssueDisplays, Mode=OneWay}" ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
-            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-              <Button x:Uid="ScanDebug_ApplyManualReferenceLevelsButton" Command="{x:Bind ViewModel.ApplyManualReferenceLevelsCommand}"/>
-              <Button x:Uid="ScanDebug_RevertManualReferenceLevelsButton" Command="{x:Bind ViewModel.RevertManualReferenceLevelsCommand}"/>
-              <Button x:Name="ClearManualReferenceLevelsButton" x:Uid="ScanDebug_ClearManualReferenceLevelsButton" Command="{x:Bind ViewModel.ClearManualReferenceLevelsCommand}"/>
-            </controls:WrapPanel>
-            <TextBlock x:Name="ManualReferenceStatusTextBlock" Text="{x:Bind ViewModel.ManualReferenceStatusText, Mode=OneWay}" Visibility="{x:Bind ViewModel.ManualReferenceFeedbackVisibility, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <TextBlock Text="{x:Bind ViewModel.ManualReferenceDisabledReasonText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.ManualReferenceDisabledReasonText), Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <TextBlock x:Uid="ScanDebug_BwLocalInputStatus" Visibility="{x:Bind ViewModel.ManualReferenceLocalEditVisibility, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <TextBlock x:Uid="Prototype_ReferenceScope" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-          </StackPanel>
-        </Border>
-      <Border x:Name="ChannelCalibrationLibraryCard" BorderBrush="{ThemeResource WorkbenchBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
-      <StackPanel Spacing="8">
-        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-          <Button x:Uid="Prototype_SaveChannelPreset" Command="{x:Bind ViewModel.SaveChannelProfileCommand}" AutomationProperties.AutomationId="SaveChannelLibraryActionButton"/>
-          <Button x:Uid="ScanDebug_ClearChannelButton" Command="{x:Bind ViewModel.ClearChannelProfileCommand}" AutomationProperties.AutomationId="ClearChannelLibraryActionButton"/>
-        </controls:WrapPanel>
-        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6"><ComboBox
-                                                      x:Name="CalibrationCopySourceComboBox"
-                                                      x:Uid="ScanDebug_CalibrationCopySourceComboBox"
-                                                      AutomationProperties.AutomationId="CalibrationCopySourceComboBox"
-                                                      ItemsSource="{x:Bind ViewModel.CalibrationCopySourceChannelOptions, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource ScanCalibrationChannelOptionTemplate}"
-                                                      SelectedItem="{x:Bind ViewModel.SelectedCalibrationCopySourceChannel, Mode=TwoWay}" MinWidth="104" MaxWidth="160"/><Button
-                                                    x:Name="CopyCalibrationProfileButton"
-                                                    x:Uid="ScanDebug_CopyCalibrationProfileButton"
-                                                    AutomationProperties.AutomationId="CopyCalibrationProfileButton"
-
-                                                    ContentTemplate="{StaticResource ScanDebugWrappingButtonContentTemplate}"
-                                                    Command="{x:Bind ViewModel.CopyCalibrationProfileFromChannelCommand}" VerticalAlignment="Bottom"/></controls:WrapPanel>
-        <ToggleSwitch x:Uid="ScanDebug_CurrentChannelReverseToggleSwitch" IsOn="{x:Bind ViewModel.CurrentCalibrationChannelReversed, Mode=TwoWay}"/>
-        <TextBlock Text="{x:Bind ViewModel.CalibrationChannelStatusText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.CalibrationChannelStatusText), Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-      </StackPanel>
-    </Border>
-      </StackPanel>
-    </Expander>
-
-</StackPanel>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ExposureMicrosecondsTextBox"
+                                        x:Uid="ScanDebug_ExposureMicrosecondsTextBox"
+                                        AutomationProperties.AutomationId="ExposureMicrosecondsTextBox"
+                                        Text="{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"
+                                        ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}"
+                                        AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}"/>
+                                    <TextBox x:Name="CurrentCalibrationIlluminationLevelTextBox"
+                                        x:Uid="Prototype_OpticalLedLevel"
+                                        Visibility="{x:Bind ViewModel.SingleChannelLightingVisibility, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="CurrentCalibrationIlluminationLevelTextBox"
+                                        TextChanged="CurrentCalibrationIlluminationLevelTextBox_TextChanged"
+                                        VerticalAlignment="Stretch"
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.ExposureTimeDisplay, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.ExposureTimeDisplayVisibility, Mode=OneWay}"
+                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                <TextBlock Text="{x:Bind ViewModel.ExposureInputRangeText, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.ExposureInputRangeVisibility, Mode=OneWay}"
+                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                <TextBlock Text="{x:Bind ViewModel.ChannelInputFeedbackText, Mode=OneWay}"
+                                    Visibility="{x:Bind RunContextVisibility(ViewModel.ChannelInputFeedbackText), Mode=OneWay}"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    TextWrapping="Wrap"
+                                    AutomationProperties.AutomationId="ChannelParameterValidationMessage"/>
+                                <Grid x:Name="CurrentCalibrationIlluminationEditorGrid"
+                                    ColumnSpacing="10"
+                                    Visibility="{x:Bind ViewModel.SingleChannelLightingVisibility, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CurrentCalibrationIlluminationWorkModeComboBox"
+                                        x:Uid="ScanDebug_CurrentIlluminationWorkModeComboBox"
+                                        AutomationProperties.AutomationId="CurrentCalibrationIlluminationWorkModeComboBox"
+                                        SelectionChanged="CurrentCalibrationIlluminationWorkModeComboBox_SelectionChanged"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"/>
+                                    <TextBox x:Name="CurrentCalibrationIlluminationPulseClockTextBox"
+                                        x:Uid="ScanDebug_CurrentIlluminationPulseClockTextBox"
+                                        AutomationProperties.AutomationId="CurrentCalibrationIlluminationPulseClockTextBox"
+                                        TextChanged="CurrentCalibrationIlluminationPulseClockTextBox_TextChanged"
+                                        VerticalAlignment="Stretch"
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <Grid x:Name="OpticalAdcGrid"
+                                    ColumnSpacing="8"
+                                    RowSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Column="1"
+                                        x:Uid="Prototype_OffsetColumn"
+                                        Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="2"
+                                        x:Uid="Prototype_GainColumn"
+                                        Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Row="1"
+                                        Text="ADC 1"
+                                        VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="2"
+                                        Text="ADC 2"
+                                        VerticalAlignment="Center"/>
+                                    <TextBox x:Name="Adc1OffsetTextBox"
+                                        Text="{x:Bind ViewModel.Adc1Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"
+                                        x:Uid="Prototype_Adc1Offset"
+                                        ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc1OffsetHelpText, Mode=OneWay}"
+                                        AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc1OffsetHelpText, Mode=OneWay}"/>
+                                    <TextBox x:Name="Adc1GainTextBox"
+                                        Text="{x:Bind ViewModel.Adc1Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"
+                                        x:Uid="Prototype_Adc1Gain"
+                                        ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc1GainHelpText, Mode=OneWay}"
+                                        AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc1GainHelpText, Mode=OneWay}"/>
+                                    <TextBox x:Name="Adc2OffsetTextBox"
+                                        Text="{x:Bind ViewModel.Adc2Offset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"
+                                        x:Uid="Prototype_Adc2Offset"
+                                        ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc2OffsetHelpText, Mode=OneWay}"
+                                        AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc2OffsetHelpText, Mode=OneWay}"/>
+                                    <TextBox x:Name="Adc2GainTextBox"
+                                        Text="{x:Bind ViewModel.Adc2Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Grid.Row="2"
+                                        Grid.Column="2"
+                                        MinWidth="0"
+                                        HorizontalAlignment="Stretch"
+                                        x:Uid="Prototype_Adc2Gain"
+                                        ToolTipService.ToolTip="{x:Bind ViewModel.WorkbenchAdc2GainHelpText, Mode=OneWay}"
+                                        AutomationProperties.HelpText="{x:Bind ViewModel.WorkbenchAdc2GainHelpText, Mode=OneWay}"/>
+                                </Grid>
+                                <StackPanel MinWidth="0"
+                                    Spacing="8"
+                                    Visibility="{x:Bind ViewModel.WhiteChannelVisibility, Mode=OneWay}">
+                                    <Grid MinWidth="0"
+                                        ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="0.9*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="1.4*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Uid="ScanDebug_WhiteLightingChannelColumn"
+                                            MinWidth="0"
+                                            Style="{StaticResource ScanDebugBodyStyle}"
+                                            TextWrapping="Wrap"/>
+                                        <TextBlock x:Uid="ScanDebug_WhiteLightingLevelColumn"
+                                            Grid.Column="1"
+                                            MinWidth="0"
+                                            Style="{StaticResource ScanDebugBodyStyle}"
+                                            TextWrapping="Wrap"/>
+                                        <TextBlock x:Uid="ScanDebug_WhiteLightingPulseColumn"
+                                            Grid.Column="2"
+                                            MinWidth="0"
+                                            Style="{StaticResource ScanDebugBodyStyle}"
+                                            TextWrapping="Wrap"/>
+                                        <TextBlock x:Uid="ScanDebug_WhiteLightingModeColumn"
+                                            Grid.Column="3"
+                                            MinWidth="0"
+                                            Style="{StaticResource ScanDebugBodyStyle}"
+                                            TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <ItemsControl x:Name="WhiteLightComponentsEditor"
+                                        MinWidth="0"
+                                        AutomationProperties.AutomationId="WhiteLightComponentsEditor"
+                                        IsEnabled="{x:Bind ViewModel.CanEditWhiteSource, Mode=OneWay}"
+                                        ItemsSource="{x:Bind ViewModel.WhiteLightComponents, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid MinWidth="0"
+                                                    MinHeight="32"
+                                                    ColumnSpacing="8"
+                                                    Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="0.9*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="1.4*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                        MinWidth="0"
+                                                        VerticalAlignment="Center"
+                                                        FontWeight="SemiBold"
+                                                        TextWrapping="Wrap"/>
+                                                    <TextBox Grid.Column="1"
+                                                        MinWidth="0"
+                                                        Height="32"
+                                                        HorizontalAlignment="Stretch"
+                                                        Text="{Binding Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        AutomationProperties.Name="{Binding LevelLabel}"
+                                                        AutomationProperties.HelpText="{Binding DisplayName}"/>
+                                                    <TextBox Grid.Column="2"
+                                                        MinWidth="0"
+                                                        Height="32"
+                                                        HorizontalAlignment="Stretch"
+                                                        Text="{Binding PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        AutomationProperties.Name="{Binding PulseLabel}"
+                                                        AutomationProperties.HelpText="{Binding DisplayName}"/>
+                                                    <ComboBox Grid.Column="3"
+                                                        MinWidth="0"
+                                                        Height="32"
+                                                        HorizontalAlignment="Stretch"
+                                                        ItemsSource="{Binding ModeOptions}"
+                                                        SelectedItem="{Binding Mode, Mode=TwoWay}"
+                                                        AutomationProperties.Name="{Binding ModeLabel}"
+                                                        AutomationProperties.HelpText="{Binding DisplayName}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <TextBlock Text="{x:Bind ViewModel.WhiteLightingValidation, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.WhiteLightingValidationVisibility, Mode=OneWay}"
+                                    TextWrapping="Wrap"/>
+                                <controls:WrapPanel HorizontalSpacing="8"
+                                    VerticalSpacing="6">
+                                    <Button x:Uid="Prototype_ApplyExposure"
+                                        Command="{x:Bind ViewModel.ApplyParametersCommand}"/>
+                                    <Button x:Uid="ScanDebug_DeviceClockEntry"
+                                        Click="OpenDevicePropertiesButton_Click"
+                                        Visibility="{x:Bind ViewModel.ExposureClockEntryVisibility, Mode=OneWay}"/>
+                                </controls:WrapPanel>
+                                <Expander x:Name="OpticalReferenceDetails"
+                                    x:Uid="Prototype_OpticalReferenceDetails"
+                                    Style="{StaticResource ScanDebugExpanderStyle}"
+                                    HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="12">
+                                        <Border x:Name="ManualReferenceLevelsCard">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="ManualBlackLevelTextBox"
+                                                        x:Uid="ScanDebug_ManualBlackLevelTextBox"
+                                                        AutomationProperties.AutomationId="ManualBlackLevelTextBox"
+                                                        Text="{x:Bind ViewModel.ManualBlackLevelInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        HorizontalAlignment="Stretch"/>
+                                                    <TextBox x:Name="ManualWhiteLevelTextBox"
+                                                        x:Uid="ScanDebug_ManualWhiteLevelTextBox"
+                                                        AutomationProperties.AutomationId="ManualWhiteLevelTextBox"
+                                                        Text="{x:Bind ViewModel.ManualWhiteLevelInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        Grid.Column="1"
+                                                        MinWidth="0"
+                                                        HorizontalAlignment="Stretch"/>
+                                                </Grid>
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button x:Name="UseSampleAsManualBlackLevelButton"
+                                                        x:Uid="Prototype_UseSampleBlack"
+                                                        Command="{x:Bind ViewModel.UseColumnSampleAsManualBlackLevelCommand}"
+                                                        AutomationProperties.AutomationId="UseSampleAsManualBlackLevelButton"
+                                                        ToolTipService.ToolTip="{x:Bind ViewModel.ManualReferenceSampleDisabledReasonText, Mode=OneWay}"/>
+                                                    <Button Grid.Column="1"
+                                                        x:Uid="Prototype_UseSampleWhite"
+                                                        Command="{x:Bind ViewModel.UseColumnSampleAsManualWhiteLevelCommand}"
+                                                        AutomationProperties.AutomationId="UseSampleAsManualWhiteLevelButton"
+                                                        ToolTipService.ToolTip="{x:Bind ViewModel.ManualReferenceSampleDisabledReasonText, Mode=OneWay}"/>
+                                                </Grid>
+                                                <Grid x:Name="ImageReferenceRoiEditorCard"
+                                                    ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="ReferenceColumnSampleStartTextBox"
+                                                        x:Uid="ScanDebug_ReferenceColumnSampleStartTextBox"
+                                                        AutomationProperties.AutomationId="ReferenceColumnSampleStartTextBox"
+                                                        Text="{x:Bind ViewModel.ColumnSampleStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        HorizontalAlignment="Stretch"/>
+                                                    <TextBox x:Name="ReferenceColumnSampleEndTextBox"
+                                                        x:Uid="ScanDebug_ReferenceColumnSampleEndTextBox"
+                                                        AutomationProperties.AutomationId="ReferenceColumnSampleEndTextBox"
+                                                        Text="{x:Bind ViewModel.ColumnSampleEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        Grid.Column="1"
+                                                        MinWidth="0"
+                                                        HorizontalAlignment="Stretch"/>
+                                                </Grid>
+                                                <ToggleSwitch x:Uid="ScanDebug_ColumnSampleEditToggleSwitch"
+                                                    IsOn="{x:Bind ViewModel.IsColumnSampleEditModeEnabled, Mode=TwoWay}"
+                                                    IsEnabled="{x:Bind ViewModel.CanEditColumnSampleSelection, Mode=OneWay}"/>
+                                                <TextBlock Text="{x:Bind ViewModel.ColumnSampleStatusText, Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                <ItemsControl ItemsSource="{x:Bind ViewModel.ImageReferenceRoiValidationIssueDisplays, Mode=OneWay}"
+                                                    ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
+                                                <controls:WrapPanel HorizontalSpacing="8"
+                                                    VerticalSpacing="6">
+                                                    <Button x:Uid="ScanDebug_ApplyManualReferenceLevelsButton"
+                                                        Command="{x:Bind ViewModel.ApplyManualReferenceLevelsCommand}"/>
+                                                    <Button x:Uid="ScanDebug_RevertManualReferenceLevelsButton"
+                                                        Command="{x:Bind ViewModel.RevertManualReferenceLevelsCommand}"/>
+                                                    <Button x:Name="ClearManualReferenceLevelsButton"
+                                                        x:Uid="ScanDebug_ClearManualReferenceLevelsButton"
+                                                        Command="{x:Bind ViewModel.ClearManualReferenceLevelsCommand}"/>
+                                                </controls:WrapPanel>
+                                                <TextBlock x:Name="ManualReferenceStatusTextBlock"
+                                                    Text="{x:Bind ViewModel.ManualReferenceStatusText, Mode=OneWay}"
+                                                    Visibility="{x:Bind ViewModel.ManualReferenceFeedbackVisibility, Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                <TextBlock Text="{x:Bind ViewModel.ManualReferenceDisabledReasonText, Mode=OneWay}"
+                                                    Visibility="{x:Bind RunContextVisibility(ViewModel.ManualReferenceDisabledReasonText), Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                <TextBlock x:Uid="ScanDebug_BwLocalInputStatus"
+                                                    Visibility="{x:Bind ViewModel.ManualReferenceLocalEditVisibility, Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                <TextBlock x:Uid="Prototype_ReferenceScope"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ChannelCalibrationLibraryCard"
+                                            BorderBrush="{ThemeResource WorkbenchBorderBrush}"
+                                            BorderThickness="0,1,0,0"
+                                            Padding="0,12,0,0">
+                                            <StackPanel Spacing="8">
+                                                <controls:WrapPanel HorizontalSpacing="8"
+                                                    VerticalSpacing="6">
+                                                    <Button x:Uid="Prototype_SaveChannelPreset"
+                                                        Command="{x:Bind ViewModel.SaveChannelProfileCommand}"
+                                                        AutomationProperties.AutomationId="SaveChannelLibraryActionButton"/>
+                                                    <Button x:Uid="ScanDebug_ClearChannelButton"
+                                                        Command="{x:Bind ViewModel.ClearChannelProfileCommand}"
+                                                        AutomationProperties.AutomationId="ClearChannelLibraryActionButton"/>
+                                                </controls:WrapPanel>
+                                                <controls:WrapPanel HorizontalSpacing="8"
+                                                    VerticalSpacing="6">
+                                                    <ComboBox x:Name="CalibrationCopySourceComboBox"
+                                                        x:Uid="ScanDebug_CalibrationCopySourceComboBox"
+                                                        AutomationProperties.AutomationId="CalibrationCopySourceComboBox"
+                                                        ItemsSource="{x:Bind ViewModel.CalibrationCopySourceChannelOptions, Mode=OneWay}"
+                                                        ItemTemplate="{StaticResource ScanCalibrationChannelOptionTemplate}"
+                                                        SelectedItem="{x:Bind ViewModel.SelectedCalibrationCopySourceChannel, Mode=TwoWay}"
+                                                        MinWidth="104"
+                                                        MaxWidth="160"/>
+                                                    <Button x:Name="CopyCalibrationProfileButton"
+                                                        x:Uid="ScanDebug_CopyCalibrationProfileButton"
+                                                        AutomationProperties.AutomationId="CopyCalibrationProfileButton"
+                                                        ContentTemplate="{StaticResource ScanDebugWrappingButtonContentTemplate}"
+                                                        Command="{x:Bind ViewModel.CopyCalibrationProfileFromChannelCommand}"
+                                                        VerticalAlignment="Bottom"/>
+                                                </controls:WrapPanel>
+                                                <ToggleSwitch x:Uid="ScanDebug_CurrentChannelReverseToggleSwitch"
+                                                    IsOn="{x:Bind ViewModel.CurrentCalibrationChannelReversed, Mode=TwoWay}"/>
+                                                <TextBlock Text="{x:Bind ViewModel.CalibrationChannelStatusText, Mode=OneWay}"
+                                                    Visibility="{x:Bind RunContextVisibility(ViewModel.CalibrationChannelStatusText), Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
                         </ScrollViewer>
                     </Grid>
 
@@ -1333,63 +1566,181 @@
                         </ScrollViewer>
                     </Grid>
                     <Grid x:Name="ChannelCalibrationSection" Grid.Row="1" Visibility="Collapsed" AutomationProperties.AutomationId="ChannelCalibrationSection">
-  <Grid x:Name="ChannelCalibrationRail">
-    <ScrollViewer x:Name="ChannelCalibrationScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="ChannelCalibrationScrollViewer">
-      <Grid x:Name="ChannelCalibrationContentWidthHost" SizeChanged="ChannelCalibrationContentWidthHost_SizeChanged">
-        <StackPanel x:Name="ChannelCalibrationTaskStack" Spacing="16">
-          <Grid x:Name="BlackWhiteExposureContext" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBlock Text="{x:Bind ViewModel.WorkbenchExposureSummaryText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <Button Grid.Column="1" x:Uid="Prototype_EditExposure" Click="BwConfigureChannelButton_Click"/>
-          </Grid>
-          <ComboBox x:Name="CalibrationModeComboBox" x:Uid="Prototype_CalibrationMode" SelectedIndex="0" SelectionChanged="CalibrationModeComboBox_SelectionChanged" HorizontalAlignment="Stretch" IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}">
-              <ComboBoxItem x:Uid="Prototype_CalibrationBoth"/><ComboBoxItem x:Uid="Prototype_CalibrationBlack"/><ComboBoxItem x:Uid="Prototype_CalibrationWhite"/>
-            </ComboBox>
-          <Border x:Name="AdcRoiEditorCard" AutomationProperties.AutomationId="AdcRoiEditorCard">
-  <StackPanel Spacing="10">
-    <Grid ColumnSpacing="8" RowSpacing="8">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock Grid.Column="1" x:Uid="Prototype_RoiStartColumn" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-      <TextBlock Grid.Column="2" x:Uid="Prototype_RoiEndColumn" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-      <TextBlock Grid.Row="1" x:Uid="ScanDebug_BwActiveRoiLabel" VerticalAlignment="Center"/>
-      <TextBox x:Name="AdcRoiStartTextBox" Grid.Row="1" Grid.Column="1" Tag="BW Active" GotFocus="AdcRangeInput_GotFocus" Text="{x:Bind ViewModel.AdcActiveStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" x:Uid="Prototype_AdcActiveStart"/>
-      <TextBox x:Name="AdcRoiEndTextBox" Grid.Row="1" Grid.Column="2" Tag="BW Active" GotFocus="AdcRangeInput_GotFocus" Text="{x:Bind ViewModel.AdcActiveEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" x:Uid="Prototype_AdcActiveEnd"/>
-      <TextBlock Grid.Row="2" x:Uid="ScanDebug_BwShieldRoiLabel" VerticalAlignment="Center"/>
-      <TextBox x:Name="AdcShieldRoiStartTextBox" Grid.Row="2" Grid.Column="1" Tag="BW Shield" GotFocus="AdcRangeInput_GotFocus" Text="{x:Bind ViewModel.AdcShieldStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" x:Uid="Prototype_AdcShieldStart"/>
-      <TextBox x:Name="AdcShieldRoiEndTextBox" Grid.Row="2" Grid.Column="2" Tag="BW Shield" GotFocus="AdcRangeInput_GotFocus" Text="{x:Bind ViewModel.AdcShieldEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" x:Uid="Prototype_AdcShieldEnd"/>
-    </Grid>
-    <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-      <ComboBox x:Name="AdcRoiTargetComboBox" ItemsSource="{x:Bind ViewModel.AdcRoiSelectionOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedAdcRoiSelection, Mode=TwoWay}" ItemTemplate="{StaticResource ScanRoiSelectionOptionTemplate}" MinWidth="120" x:Uid="Prototype_RoiPreviewTarget"/>
-      <ToggleSwitch x:Uid="ScanDebug_RoiEditToggleSwitch" IsEnabled="{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}"/>
-    </controls:WrapPanel>
-    <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-      <Button x:Uid="Prototype_ApplyAdcRanges" Command="{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}"/>
-      <Button x:Uid="Prototype_ReloadAdcRanges" Command="{x:Bind ViewModel.ReloadWorkbenchAdcRangesCommand}"/>
-      <Button x:Uid="Prototype_ResetAdcRanges" Command="{x:Bind ViewModel.ResetWorkbenchAdcRangesCommand}"/>
-    </controls:WrapPanel>
-    <TextBlock Text="{x:Bind ViewModel.WorkbenchAdcRangeStatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcRangeStatusText), Mode=OneWay}" TextWrapping="Wrap"/>
-    <ItemsControl ItemsSource="{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}" ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
-  </StackPanel>
-</Border>
-          <TextBlock Text="{x:Bind ViewModel.WorkbenchAdcSummaryText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcSummaryText), Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-          <ItemsControl x:Name="ChannelCalibrationIssueItemsControl" ItemsSource="{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}" ItemTemplateSelector="{StaticResource FilmProfileBwIssueTemplateSelector}"/>
-          <StackPanel x:Name="ChannelCalibrationPrimaryActions" Spacing="8">
-            <TextBlock Text="{x:Bind ViewModel.WorkbenchCalibrationPreparationText, Mode=OneWay}" Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchCalibrationPreparationText), Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-            <Button x:Name="CalibrationGuideNextButton" Content="{x:Bind ViewModel.CalibrationGuideActionText, Mode=OneWay}" Visibility="{x:Bind ViewModel.WorkbenchCalibrationNextActionVisibility, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CalibrationGuideActionEnabled, Mode=OneWay}" Click="CalibrationGuideNextButton_Click" HorizontalAlignment="Left"/>
-          </StackPanel>
-          <StackPanel x:Name="AutoCalibrationActions" Spacing="10" AutomationProperties.AutomationId="AutoCalibrationActions">
-
-            <Grid x:Name="BwAutoActionGrid">
-              <Button x:Name="AutoCalibrateButton" x:Uid="ScanDebug_AutoCalibrateButton" Command="{x:Bind ViewModel.AutoCalibrateCommand}" Style="{ThemeResource WorkbenchAccentButtonStyle}" HorizontalAlignment="Stretch"/>
-              <Button x:Name="BwAutoBlackButton" x:Uid="ScanDebug_AutoBlackButton" Command="{x:Bind ViewModel.AutoBlackAdjustCommand}" Style="{ThemeResource WorkbenchAccentButtonStyle}" Visibility="Collapsed" HorizontalAlignment="Stretch"/>
-              <Button x:Name="BwAutoWhiteButton" x:Uid="ScanDebug_AutoWhiteButton" Command="{x:Bind ViewModel.AutoWhiteAdjustCommand}" Style="{ThemeResource WorkbenchAccentButtonStyle}" Visibility="Collapsed" HorizontalAlignment="Stretch"/>
-            </Grid>
-          </StackPanel>
-          <Button x:Name="PendingCalibrationCandidateReviewEntry" x:Uid="ScanDebug_ReviewCalibrationCandidateButton" Visibility="{x:Bind ViewModel.PendingCalibrationCandidateReviewVisibility, Mode=OneWay}" Click="BwReviewCandidateButton_Click" HorizontalAlignment="Stretch"/>
-        </StackPanel>
-      </Grid>
-    </ScrollViewer>
-  </Grid>
+                        <Grid x:Name="ChannelCalibrationRail">
+                            <ScrollViewer x:Name="ChannelCalibrationScrollViewer"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="ChannelCalibrationScrollViewer">
+                                <Grid x:Name="ChannelCalibrationContentWidthHost"
+                                    SizeChanged="ChannelCalibrationContentWidthHost_SizeChanged">
+                                    <StackPanel x:Name="ChannelCalibrationTaskStack"
+                                        Spacing="16">
+                                        <Grid x:Name="BlackWhiteExposureContext"
+                                            ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{x:Bind ViewModel.WorkbenchExposureSummaryText, Mode=OneWay}"
+                                                TextWrapping="Wrap"
+                                                VerticalAlignment="Center"
+                                                Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                            <Button Grid.Column="1"
+                                                x:Uid="Prototype_EditExposure"
+                                                Click="BwConfigureChannelButton_Click"/>
+                                        </Grid>
+                                        <ComboBox x:Name="CalibrationModeComboBox"
+                                            x:Uid="Prototype_CalibrationMode"
+                                            SelectedIndex="0"
+                                            SelectionChanged="CalibrationModeComboBox_SelectionChanged"
+                                            HorizontalAlignment="Stretch"
+                                            IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}">
+                                            <ComboBoxItem x:Uid="Prototype_CalibrationBoth"/>
+                                            <ComboBoxItem x:Uid="Prototype_CalibrationBlack"/>
+                                            <ComboBoxItem x:Uid="Prototype_CalibrationWhite"/>
+                                        </ComboBox>
+                                        <Border x:Name="AdcRoiEditorCard"
+                                            AutomationProperties.AutomationId="AdcRoiEditorCard">
+                                            <StackPanel Spacing="10">
+                                                <Grid ColumnSpacing="8"
+                                                    RowSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="78"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Grid.Column="1"
+                                                        x:Uid="Prototype_RoiStartColumn"
+                                                        Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                    <TextBlock Grid.Column="2"
+                                                        x:Uid="Prototype_RoiEndColumn"
+                                                        Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                                    <TextBlock Grid.Row="1"
+                                                        x:Uid="ScanDebug_BwActiveRoiLabel"
+                                                        VerticalAlignment="Center"/>
+                                                    <TextBox x:Name="AdcRoiStartTextBox"
+                                                        Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        Tag="BW Active"
+                                                        GotFocus="AdcRangeInput_GotFocus"
+                                                        Text="{x:Bind ViewModel.AdcActiveStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        x:Uid="Prototype_AdcActiveStart"/>
+                                                    <TextBox x:Name="AdcRoiEndTextBox"
+                                                        Grid.Row="1"
+                                                        Grid.Column="2"
+                                                        Tag="BW Active"
+                                                        GotFocus="AdcRangeInput_GotFocus"
+                                                        Text="{x:Bind ViewModel.AdcActiveEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        x:Uid="Prototype_AdcActiveEnd"/>
+                                                    <TextBlock Grid.Row="2"
+                                                        x:Uid="ScanDebug_BwShieldRoiLabel"
+                                                        VerticalAlignment="Center"/>
+                                                    <TextBox x:Name="AdcShieldRoiStartTextBox"
+                                                        Grid.Row="2"
+                                                        Grid.Column="1"
+                                                        Tag="BW Shield"
+                                                        GotFocus="AdcRangeInput_GotFocus"
+                                                        Text="{x:Bind ViewModel.AdcShieldStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        x:Uid="Prototype_AdcShieldStart"/>
+                                                    <TextBox x:Name="AdcShieldRoiEndTextBox"
+                                                        Grid.Row="2"
+                                                        Grid.Column="2"
+                                                        Tag="BW Shield"
+                                                        GotFocus="AdcRangeInput_GotFocus"
+                                                        Text="{x:Bind ViewModel.AdcShieldEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        MinWidth="0"
+                                                        x:Uid="Prototype_AdcShieldEnd"/>
+                                                </Grid>
+                                                <controls:WrapPanel HorizontalSpacing="8"
+                                                    VerticalSpacing="6">
+                                                    <ComboBox x:Name="AdcRoiTargetComboBox"
+                                                        ItemsSource="{x:Bind ViewModel.AdcRoiSelectionOptions, Mode=OneWay}"
+                                                        SelectedItem="{x:Bind ViewModel.SelectedAdcRoiSelection, Mode=TwoWay}"
+                                                        ItemTemplate="{StaticResource ScanRoiSelectionOptionTemplate}"
+                                                        MinWidth="120"
+                                                        x:Uid="Prototype_RoiPreviewTarget"/>
+                                                    <ToggleSwitch x:Uid="ScanDebug_RoiEditToggleSwitch"
+                                                        IsEnabled="{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}"
+                                                        IsOn="{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}"/>
+                                                </controls:WrapPanel>
+                                                <controls:WrapPanel HorizontalSpacing="8"
+                                                    VerticalSpacing="6">
+                                                    <Button x:Uid="Prototype_ApplyAdcRanges"
+                                                        Command="{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}"/>
+                                                    <Button x:Uid="Prototype_ReloadAdcRanges"
+                                                        Command="{x:Bind ViewModel.ReloadWorkbenchAdcRangesCommand}"/>
+                                                    <Button x:Uid="Prototype_ResetAdcRanges"
+                                                        Command="{x:Bind ViewModel.ResetWorkbenchAdcRangesCommand}"/>
+                                                </controls:WrapPanel>
+                                                <TextBlock Text="{x:Bind ViewModel.WorkbenchAdcRangeStatusText, Mode=OneWay}"
+                                                    Style="{ThemeResource WorkbenchMetadataTextStyle}"
+                                                    Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcRangeStatusText), Mode=OneWay}"
+                                                    TextWrapping="Wrap"/>
+                                                <ItemsControl ItemsSource="{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}"
+                                                    ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="{x:Bind ViewModel.WorkbenchAdcSummaryText, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcSummaryText), Mode=OneWay}"
+                                            Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                        <ItemsControl x:Name="ChannelCalibrationIssueItemsControl"
+                                            ItemsSource="{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}"
+                                            ItemTemplateSelector="{StaticResource FilmProfileBwIssueTemplateSelector}"/>
+                                        <StackPanel x:Name="ChannelCalibrationPrimaryActions"
+                                            Spacing="8">
+                                            <TextBlock Text="{x:Bind ViewModel.WorkbenchCalibrationPreparationText, Mode=OneWay}"
+                                                Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchCalibrationPreparationText), Mode=OneWay}"
+                                                TextWrapping="Wrap"
+                                                Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                            <Button x:Name="CalibrationGuideNextButton"
+                                                Content="{x:Bind ViewModel.CalibrationGuideActionText, Mode=OneWay}"
+                                                Visibility="{x:Bind ViewModel.WorkbenchCalibrationNextActionVisibility, Mode=OneWay}"
+                                                IsEnabled="{x:Bind ViewModel.CalibrationGuideActionEnabled, Mode=OneWay}"
+                                                Click="CalibrationGuideNextButton_Click"
+                                                HorizontalAlignment="Left"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="AutoCalibrationActions"
+                                            Spacing="10"
+                                            AutomationProperties.AutomationId="AutoCalibrationActions">
+                                            <Grid x:Name="BwAutoActionGrid">
+                                                <Button x:Name="AutoCalibrateButton"
+                                                    x:Uid="ScanDebug_AutoCalibrateButton"
+                                                    Command="{x:Bind ViewModel.AutoCalibrateCommand}"
+                                                    Style="{ThemeResource WorkbenchAccentButtonStyle}"
+                                                    HorizontalAlignment="Stretch"/>
+                                                <Button x:Name="BwAutoBlackButton"
+                                                    x:Uid="ScanDebug_AutoBlackButton"
+                                                    Command="{x:Bind ViewModel.AutoBlackAdjustCommand}"
+                                                    Style="{ThemeResource WorkbenchAccentButtonStyle}"
+                                                    Visibility="Collapsed"
+                                                    HorizontalAlignment="Stretch"/>
+                                                <Button x:Name="BwAutoWhiteButton"
+                                                    x:Uid="ScanDebug_AutoWhiteButton"
+                                                    Command="{x:Bind ViewModel.AutoWhiteAdjustCommand}"
+                                                    Style="{ThemeResource WorkbenchAccentButtonStyle}"
+                                                    Visibility="Collapsed"
+                                                    HorizontalAlignment="Stretch"/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <Button x:Name="PendingCalibrationCandidateReviewEntry"
+                                            x:Uid="ScanDebug_ReviewCalibrationCandidateButton"
+                                            Visibility="{x:Bind ViewModel.PendingCalibrationCandidateReviewVisibility, Mode=OneWay}"
+                                            Click="BwReviewCandidateButton_Click"
+                                            HorizontalAlignment="Stretch"/>
+                                    </StackPanel>
+                                </Grid>
+                            </ScrollViewer>
+                        </Grid>
   <Grid x:Name="CalibrationCandidateReviewPanel"
                             AutomationProperties.AutomationId="CalibrationCandidateReviewPanel"
                             Visibility="Collapsed"
@@ -1626,37 +1977,53 @@
                                                            Style="{StaticResource ScanDebugBodyStyle}"
                                                           TextWrapping="WrapWholeWords"/>
                                            </Border>
-                                    <StackPanel x:Name="FocusRoiEditorCard" Spacing="10"
-                                                AutomationProperties.AutomationId="FocusRoiEditorCard">
-                                        <ComboBox x:Name="FocusRoiTargetComboBox" x:Uid="ScanDebug_FocusRoiTargetComboBox"
-                                                  AutomationProperties.AutomationId="FocusRoiTargetComboBox"
-                                                  ItemsSource="{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}"
-                                                  ItemTemplate="{StaticResource ScanRoiSelectionOptionTemplate}"
-                                                  SelectedItem="{x:Bind ViewModel.SelectedFocusRoiSelection, Mode=TwoWay}"
-                                                  HorizontalAlignment="Stretch"/>
+                                    <StackPanel x:Name="FocusRoiEditorCard"
+                                        Spacing="10"
+                                        AutomationProperties.AutomationId="FocusRoiEditorCard">
+                                        <ComboBox x:Name="FocusRoiTargetComboBox"
+                                            x:Uid="ScanDebug_FocusRoiTargetComboBox"
+                                            AutomationProperties.AutomationId="FocusRoiTargetComboBox"
+                                            ItemsSource="{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}"
+                                            ItemTemplate="{StaticResource ScanRoiSelectionOptionTemplate}"
+                                            SelectedItem="{x:Bind ViewModel.SelectedFocusRoiSelection, Mode=TwoWay}"
+                                            HorizontalAlignment="Stretch"/>
                                         <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBox x:Name="FocusRoiStartTextBox" x:Uid="ScanDebug_RoiStartTextBox"
-                                                     AutomationProperties.AutomationId="FocusRoiStartTextBox" MinWidth="0"
-                                                     Text="{x:Bind ViewModel.FocusRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                            <TextBox x:Name="FocusRoiEndTextBox" Grid.Column="1" x:Uid="ScanDebug_RoiEndTextBox"
-                                                     AutomationProperties.AutomationId="FocusRoiEndTextBox" MinWidth="0"
-                                                     Text="{x:Bind ViewModel.FocusRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="FocusRoiStartTextBox"
+                                                x:Uid="ScanDebug_RoiStartTextBox"
+                                                AutomationProperties.AutomationId="FocusRoiStartTextBox"
+                                                MinWidth="0"
+                                                Text="{x:Bind ViewModel.FocusRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox x:Name="FocusRoiEndTextBox"
+                                                Grid.Column="1"
+                                                x:Uid="ScanDebug_RoiEndTextBox"
+                                                AutomationProperties.AutomationId="FocusRoiEndTextBox"
+                                                MinWidth="0"
+                                                Text="{x:Bind ViewModel.FocusRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                         </Grid>
                                         <ToggleSwitch x:Uid="ScanDebug_RoiEditToggleSwitch"
-                                                      AutomationProperties.AutomationId="FocusRoiEditToggleSwitch"
-                                                      IsEnabled="{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}"
-                                                      IsOn="{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}"/>
-                                        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-                                            <Button x:Uid="ScanDebug_ApplyFocusRoiButton" Command="{x:Bind ViewModel.ApplyFocusRoiInputsCommand}"/>
-                                            <Button x:Uid="ScanDebug_ReloadFocusRoiInputsButton" Command="{x:Bind ViewModel.ReloadFocusRoiInputsCommand}"/>
-                                            <Button x:Uid="ScanDebug_ResetFocusRoiButton" Command="{x:Bind ViewModel.ResetFocusRoiCommand}"/>
-                                            <Button x:Uid="ScanDebug_ResetAllRoisButton" Command="{x:Bind ViewModel.ResetAllRoisCommand}"/>
+                                            AutomationProperties.AutomationId="FocusRoiEditToggleSwitch"
+                                            IsEnabled="{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}"
+                                            IsOn="{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}"/>
+                                        <controls:WrapPanel HorizontalSpacing="8"
+                                            VerticalSpacing="6">
+                                            <Button x:Uid="ScanDebug_ApplyFocusRoiButton"
+                                                Command="{x:Bind ViewModel.ApplyFocusRoiInputsCommand}"/>
+                                            <Button x:Uid="ScanDebug_ReloadFocusRoiInputsButton"
+                                                Command="{x:Bind ViewModel.ReloadFocusRoiInputsCommand}"/>
+                                            <Button x:Uid="ScanDebug_ResetFocusRoiButton"
+                                                Command="{x:Bind ViewModel.ResetFocusRoiCommand}"/>
+                                            <Button x:Uid="ScanDebug_ResetAllRoisButton"
+                                                Command="{x:Bind ViewModel.ResetAllRoisCommand}"/>
                                         </controls:WrapPanel>
                                         <TextBlock Text="{x:Bind ViewModel.FocusRoiInputStatusText, Mode=OneWay}"
-                                                   Style="{ThemeResource WorkbenchMetadataTextStyle}" TextWrapping="Wrap"/>
+                                            Style="{ThemeResource WorkbenchMetadataTextStyle}"
+                                            TextWrapping="Wrap"/>
                                         <ItemsControl ItemsSource="{x:Bind ViewModel.FocusRoiValidationIssueDisplays, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
+                                            ItemTemplate="{StaticResource PrototypeRoiIssueTemplate}"/>
                                     </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -2962,11 +3329,12 @@
                              VerticalAlignment="Center"
                              Orientation="Horizontal"
                              HorizontalSpacing="{StaticResource ScanDebugInlineSpacing}"
-                             VerticalSpacing="{StaticResource ScanDebugInlineSpacing}"><Button x:Name="InspectionToggleButton"
-                          x:Uid="ScanDebug_WorkbenchInspectionButton"
-                          AutomationProperties.AutomationId="WorkbenchInspectionButton"
-                          Click="InspectionToggleButton_Click"
-                          Visibility="Collapsed"/>
+                             VerticalSpacing="{StaticResource ScanDebugInlineSpacing}">
+                            <Button x:Name="InspectionToggleButton"
+                                x:Uid="ScanDebug_WorkbenchInspectionButton"
+                                AutomationProperties.AutomationId="WorkbenchInspectionButton"
+                                Click="InspectionToggleButton_Click"
+                                Visibility="Collapsed"/>
                             <Button x:Name="BackToEditorButton"
                                     x:Uid="ScanDebug_BackToEditorButton"
                                     AutomationProperties.AutomationId="BackToEditorButton"
