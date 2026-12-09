@@ -153,6 +153,23 @@ internal static class PrismVisualQaCaptureService
 
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
+        if (pageRoot is ResultsPage or SettingsPage)
+        {
+            RequireOfflineIsolatedPage();
+            if (string.Equals(request.Kind, "state", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse<ElementTheme>(request.Theme, true, out var theme)
+                    && App.MainWindow.Content is FrameworkElement shell)
+                    shell.RequestedTheme = theme;
+                pageRoot.UpdateLayout();
+                await Task.Delay(250);
+                return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot), DateTimeOffset.UtcNow);
+            }
+            if (!string.Equals(request.Kind, "capture", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Unsupported {pageRoot.GetType().Name} visual QA request '{request.Kind}'.");
+            return await CaptureAsync(pageRoot, request);
+        }
+
         if (pageRoot is ScanPage scanPage)
         {
             if (string.Equals(request.Kind, "scan", StringComparison.OrdinalIgnoreCase))
@@ -212,6 +229,34 @@ internal static class PrismVisualQaCaptureService
         }
 
         return await CaptureAsync(page, request);
+    }
+
+    private static void RequireOfflineIsolatedPage()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_REQUEST_DIRECTORY"))
+            || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LocalSettingsOptions__ApplicationDataFolder")))
+            throw new InvalidOperationException("Page visual QA requires isolated requests and application settings.");
+        if (App.GetService<Core.Contracts.Services.IScannerDeviceSessionManager>().TryGetConnectedSession() is not null)
+            throw new InvalidOperationException("Page visual QA requires a disconnected scanner session.");
+    }
+
+    private static object BuildOfflinePageState(Page page)
+    {
+        var shell = App.MainWindow.Content as FrameworkElement;
+        return new
+        {
+            page = page.GetType().Name,
+            isLoaded = page.IsLoaded,
+            rootWidth = page.ActualWidth,
+            rootHeight = page.ActualHeight,
+            windowRootWidth = shell?.ActualWidth ?? 0,
+            windowRootHeight = shell?.ActualHeight ?? 0,
+            theme = page.ActualTheme.ToString(),
+            actualSessionConnected = App.GetService<Core.Contracts.Services.IScannerDeviceSessionManager>().TryGetConnectedSession() is not null,
+            capturedResultCount = page is ResultsPage results ? results.ViewModel.CapturedResults.Count : (int?)null,
+            isDeviceSettingsLoaded = page is SettingsPage settings ? settings.ViewModel.IsDeviceSettingsLoaded : (bool?)null,
+            hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null
+        };
     }
 
     private static void OpenFlyout(ScanDebugPage page, string? targetAutomationId)

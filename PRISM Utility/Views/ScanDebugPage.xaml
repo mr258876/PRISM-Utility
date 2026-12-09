@@ -1200,7 +1200,7 @@
                                     VerticalAlignment="Center"
                                     Text="{x:Bind ViewModel.CurrentCalibrationLedName, Mode=OneWay}"
                                     Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="4"
+                                <StackPanel x:Name="WhiteSourceEditor" Grid.Row="2" Grid.ColumnSpan="2" Spacing="4"
                                             Visibility="{x:Bind ViewModel.WhiteChannelVisibility, Mode=OneWay}">
                                     <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

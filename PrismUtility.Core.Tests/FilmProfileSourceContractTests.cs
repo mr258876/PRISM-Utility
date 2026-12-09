@@ -185,6 +185,7 @@ public sealed class FilmProfileSourceContractTests
         "CurrentIlluminationDraftLabel",
         "WhiteLightComponentsEditor",
         "WhiteLightSourceComboBox",
+        "WhiteSourceEditor",
         "ChannelCalibrationIssueItemsControl",
         "ManualBlackLevelTextBox",
         "ManualWhiteLevelTextBox",
@@ -1199,7 +1200,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("PreviewToolbar.Children.Add(SampleOutputButton);", prototypeCompose, StringComparison.Ordinal);
         Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;", prototypeCompose, StringComparison.Ordinal);
         Assert.Contains("SampleOutputButton.Click += OpenPrototypeOutput_Click;", prototypeCompose, StringComparison.Ordinal);
-        Assert.Contains("MovePrototypeElement(WorkbenchFeedbackButton, WorkspacePreviewToolbar);", prototypeCompose, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, WorkspacePreviewToolbar);", prototypeCompose, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetRow(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumnSpan(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - spacing * 2);", layout, StringComparison.Ordinal);
@@ -3833,8 +3834,8 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("BeginIssueTargetFocus(1, ExposureScrollViewer,", openDetails, StringComparison.Ordinal);
         Assert.Contains("ViewModel.IsWhiteCalibrationChannel ? WhiteLightSourceComboBox : ExposureMicrosecondsTextBox", openDetails, StringComparison.Ordinal);
         var prototype = ReadAppSource("Views", "ScanDebugPage.PrototypeLayout.cs");
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ExposureTaskStack);", prototype, StringComparison.Ordinal);
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ExposureTaskStack);", prototype, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ChannelCalibrationTaskStack, ExposureTaskStack);", prototype, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ChannelCalibrationDetailsGrid, ExposureTaskStack);", prototype, StringComparison.Ordinal);
         Assert.Contains("BwConfigureChannelButton_Click(sender, e)", page, StringComparison.Ordinal);
     }
 

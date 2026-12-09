@@ -56,12 +56,17 @@ dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build 
 
 `.github/workflows/winui-workbench.yml` 在 Windows 上执行这组 XAML/绑定编译和 managed 回归检查，保存构建与测试日志。页面类型测试夹具使用同样的 UI 编译配置；正式应用的 `RequireNativeDngSdkBuild` 默认要求保持不变。
 
-界面构造与渲染还通过现有 `PRISM_VISUAL_QA` 条件编译入口单独检查。该构建使用隔离的本地设置和离线空状态，运行曝光、运动和窄窗口场景，通过原生 `RenderTargetBitmap` 保存页面与整个主窗口。验证入口不进入普通发行构建，不连接扫描仪，也不保存方案。
+界面构造与渲染还通过现有 `PRISM_VISUAL_QA` 条件编译入口单独检查。每次运行使用独立进程、隔离的本地设置和离线空状态：调校检查曝光、运动和窄窗口；扫描检查未连接状态；结果检查没有采集记录的空状态；设置等待默认设备设置加载完成。通过原生 `RenderTargetBitmap` 保存界面与整个主窗口，检查进程存活、页面已加载和非零渲染尺寸。每个进程只启动指定工作区，结束时只清理它启动的进程。验证入口不进入普通发行构建，不填入模拟结果、不连接扫描仪，也不保存方案。
 
 ```powershell
 msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true
-python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --output-directory .artifacts/native-ui
+python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page ScanDebug --output-directory .artifacts/native-ui
+python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Scan --output-directory .artifacts/native-ui-scan
+python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Results --output-directory .artifacts/native-ui-results
+python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Settings --output-directory .artifacts/native-ui-settings
 ```
+
+每次启动和每个请求的默认超时为 45 秒。CI 分别保留四个工作区的截图、请求/状态 JSON、异常诊断和独立设置；某个工作区失败后仍会检查其余工作区。截图检查覆盖真实 XAML 构造和资源加载，不能替代硬件验收。
 
 离线界面检查与 managed 测试无法验证扫描仪运动、拔插恢复或最终 DNG 文件。设备验收应覆盖以下实际流程：
 

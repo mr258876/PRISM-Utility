@@ -143,6 +143,9 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         }
         UpdateDeviceEditingState();
         QueueClockInputFocus();
+#if PRISM_VISUAL_QA
+        PrismVisualQaCaptureService.Start(this);
+#endif
     }
 
     private void QueueClockInputFocus()
@@ -275,6 +278,9 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         Workbench.PropertyChanged -= OnSettingsStateChanged;
         Scan.PropertyChanged -= OnSettingsStateChanged;
         ViewModel.ConfirmDeviceSettingsLeaveAsync = null;
+#if PRISM_VISUAL_QA
+        await PrismVisualQaCaptureService.StopAsync(this);
+#endif
         try { await ViewModel.TeardownSettingsPersistenceAsync(); }
         catch (OperationCanceledException) { Debug.WriteLine("Settings persistence unload flush timed out."); }
     }

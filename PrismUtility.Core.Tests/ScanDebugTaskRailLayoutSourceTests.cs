@@ -565,14 +565,47 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
         Assert.Equal("0", (string?)Named(xaml, "WorkbenchPreviewColumnContent").Attribute("Grid.Column"));
         Assert.Equal("2", (string?)Named(xaml, "WorkbenchEditorColumnContent").Attribute("Grid.Column"));
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ExposureTaskStack)", composition, StringComparison.Ordinal);
-        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ExposureTaskStack)", composition, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ChannelCalibrationTaskStack, ExposureTaskStack)", composition, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ChannelCalibrationDetailsGrid, ExposureTaskStack)", composition, StringComparison.Ordinal);
         Assert.Contains(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "MotionContent").Descendants());
         Assert.DoesNotContain(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
         Assert.Contains("ViewModel.StopAllMotorsCommand", Named(xaml, "MotorActionGrid").ToString(), StringComparison.Ordinal);
         Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer", composition, StringComparison.Ordinal);
         Assert.Contains("SampleOutputButton.Flyout = null", composition, StringComparison.Ordinal);
         Assert.Equal("5", (string?)Named(xaml, "PrototypeSampleOutputPane").Attribute("Grid.Column"));
+    }
+
+    [Fact]
+    public void PrototypeComposition_DetachesDeclaredOwnersBeforeAddingControlsToAnotherPanel()
+    {
+        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
+        foreach (var (elementName, ownerName) in new[]
+        {
+            ("CalibrationChannelSelectorBar", "ChannelCalibrationIdentityHeader"),
+            ("CalibrationChannelFallbackComboBox", "ChannelCalibrationIdentityHeader"),
+            ("WhiteSourceEditor", "ChannelCalibrationIdentityHeader"),
+            ("ChannelCalibrationIlluminationCard", "ChannelCalibrationTaskStack"),
+            ("ChannelCalibrationParametersCard", "ChannelCalibrationDetailsGrid"),
+            ("WorkbenchFeedbackButton", "RunRecoveryActionsPanel")
+        })
+        {
+            Assert.Same(Named(xaml, ownerName), Named(xaml, elementName).Parent);
+            Assert.Contains($"MovePrototypeElement({elementName}, {ownerName},", composition, StringComparison.Ordinal);
+        }
+
+        Assert.Contains(Named(xaml, "WhiteLightSourceComboBox"), Named(xaml, "WhiteSourceEditor").Descendants());
+        Assert.DoesNotContain("element.Parent", composition, StringComparison.Ordinal);
+        Assert.DoesNotContain("WhiteLightSourceComboBox.Parent", composition, StringComparison.Ordinal);
+        Assert.DoesNotContain("PrototypeSamplingBar.Parent", composition, StringComparison.Ordinal);
+        var detach = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(composition, "DetachPrototypeElement");
+        Assert.Contains("owner.Children.Remove(element);", detach, StringComparison.Ordinal);
+        var move = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(composition, "MovePrototypeElement");
+        Assert.True(move.IndexOf("DetachPrototypeElement(element, owner);", StringComparison.Ordinal)
+            < move.IndexOf("target.Children.Add(element);", StringComparison.Ordinal));
+        Assert.Contains("DetachPrototypeElement(stops[index], MotorActionGrid);", composition, StringComparison.Ordinal);
+        Assert.Contains("DetachPrototypeElement(MotorActionGrid, MotionTaskSection);", composition, StringComparison.Ordinal);
+        Assert.Contains("_prototypePreviewSamplingHost.Children.Contains(PrototypeSamplingBar)", composition, StringComparison.Ordinal);
     }
 
     [Theory]

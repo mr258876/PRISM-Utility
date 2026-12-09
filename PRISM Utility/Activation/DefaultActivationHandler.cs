@@ -22,10 +22,11 @@ public class DefaultActivationHandler : ActivationHandler<LaunchActivatedEventAr
 
     protected async override Task HandleInternalAsync(LaunchActivatedEventArgs args)
     {
-        _navigationService.NavigateTo(AppRoute.ScanDebug, args.Arguments);
-
 #if PRISM_VISUAL_QA
+        // A QA process constructs only its requested page; the capture pump belongs to that page.
         PrismVisualQaPendingCalibrationHook.Activate(_navigationService);
+#else
+        _navigationService.NavigateTo(AppRoute.ScanDebug, args.Arguments);
 #endif
 
         await Task.CompletedTask;

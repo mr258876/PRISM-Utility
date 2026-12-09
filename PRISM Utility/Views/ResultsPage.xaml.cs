@@ -42,7 +42,19 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
         PreviewScrollViewer.AddHandler(PointerCanceledEvent, new PointerEventHandler(PreviewScrollViewer_PointerReleased), true);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+#if PRISM_VISUAL_QA
+        Loaded += OnVisualQaLoaded;
+        Unloaded += OnVisualQaUnloaded;
+#endif
     }
+
+#if PRISM_VISUAL_QA
+    private void OnVisualQaLoaded(object sender, RoutedEventArgs e)
+        => PrismVisualQaCaptureService.Start(this);
+
+    private async void OnVisualQaUnloaded(object sender, RoutedEventArgs e)
+        => await PrismVisualQaCaptureService.StopAsync(this);
+#endif
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

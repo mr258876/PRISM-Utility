@@ -227,6 +227,9 @@ public partial class App : Application
 
         await App.GetService<ILanguageSelectorService>().InitializeAsync();
         await App.GetService<ILanguageSelectorService>().ApplyLanguageAsync();
+#if PRISM_VISUAL_QA
+        PrismVisualQaPendingCalibrationHook.ApplyLanguageOverride();
+#endif
         await App.GetService<IDebugOutputSettingsService>().InitializeAsync();
 
         MainWindow.AppWindow.Closing -= MainWindow_Closing;

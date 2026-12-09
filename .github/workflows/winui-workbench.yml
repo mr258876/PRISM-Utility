@@ -53,12 +53,33 @@ jobs:
         run: |
           msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true /bl:.artifacts/visual-build.binlog /verbosity:minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Render native workspaces without a scanner
+      - name: Render the native tuning workspace without a scanner
         if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
         timeout-minutes: 4
         shell: pwsh
         run: |
-          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --output-directory .artifacts/native-ui
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page ScanDebug --output-directory .artifacts/native-ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native scan workspace without a scanner
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Scan --output-directory .artifacts/native-ui-scan
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native empty results workspace
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Results --output-directory .artifacts/native-ui-results
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native default settings workspace
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Settings --output-directory .artifacts/native-ui-settings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain validation logs
         if: always()

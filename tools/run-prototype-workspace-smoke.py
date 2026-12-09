@@ -1,8 +1,9 @@
 """Launch an isolated PRISM_VISUAL_QA build and capture the native prototype UI.
 
-Uses only the existing offline fluentSampling/fluentMotion requests and native
-RenderTargetBitmap captures. It never connects, starts a scan, exports a scheme,
-or reuses the user's settings. Python's standard library is sufficient.
+Uses offline page construction and native RenderTargetBitmap captures. Each
+process opens one workspace; it never connects, starts a scan, seeds results,
+exports a scheme, or reuses the user's settings. Python's standard library is
+sufficient.
 """
 
 import argparse
@@ -50,10 +51,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True, help="Native executable built with -p:PrismVisualQa=true")
     parser.add_argument("--output-directory", required=True, help="Directory for PNGs, request results, and isolated settings")
+    parser.add_argument("--page", choices=["ScanDebug", "Scan", "Results", "Settings"], default="ScanDebug",
+                        help="Workspace to construct in this isolated process (default ScanDebug)")
     parser.add_argument("--language", choices=["zh-CN", "en-US"], default="zh-CN")
     parser.add_argument("--theme", choices=["Dark", "Light"], default="Dark")
-    parser.add_argument("--wide-size", type=size_argument, default=(977, 640), help="Wide page viewport, default 977x640 DIP")
-    parser.add_argument("--narrow-size", type=size_argument, default=(800, 640), help="Narrow page viewport, default 800x640 DIP (within the native window minimum)")
+    parser.add_argument("--wide-size", type=size_argument, default=(977, 640), help="Tune wide viewport, default 977x640 DIP")
+    parser.add_argument("--narrow-size", type=size_argument, default=(800, 640), help="Tune narrow viewport, default 800x640 DIP (within the native window minimum)")
     parser.add_argument("--timeout-seconds", type=float, default=45, help="Startup and per-request timeout")
     args = parser.parse_args()
     if os.name != "nt":
@@ -76,11 +79,11 @@ def main():
         "PRISM_VISUAL_QA_REQUEST_DIRECTORY": str(requests),
         "PRISM_VISUAL_QA_LANGUAGE": args.language,
         "PRISM_VISUAL_QA_EMPTY_STATE": "1",
-        "PRISM_VISUAL_QA_PAGE": "ScanDebug",
+        "PRISM_VISUAL_QA_PAGE": args.page,
         "LocalSettingsOptions__ApplicationDataFolder": str(settings),
     })
     report = {"status": "RUNNING", "runId": run_id, "executable": str(executable),
-              "language": args.language, "theme": args.theme, "requestDirectory": str(requests),
+              "page": args.page, "language": args.language, "theme": args.theme, "requestDirectory": str(requests),
               "settingsDirectory": str(settings), "states": [], "captures": [],
               "scope": "Offline native construction and rendering; no hardware or scheme-save commands."}
     process = None
@@ -106,7 +109,7 @@ def main():
         identifier = uuid.uuid4().hex
         path = requests / f"{identifier}.request.json"
         temporary = path.with_suffix(".tmp")
-        payload = {"id": identifier, "targetAutomationId": "ScanDebugRootGrid", "outputPath": "", **data}
+        payload = {"id": identifier, "targetAutomationId": "ApplicationShell", "outputPath": "", **data}
         temporary.write_text(json.dumps(payload), encoding="utf-8")
         temporary.replace(path)
         response = wait_for_json(path.with_suffix(".result.json"))
@@ -114,24 +117,58 @@ def main():
             raise RuntimeError(json.dumps({"request": payload, "response": response}, ensure_ascii=False))
         return response
 
-    def scenario(name, viewport=None):
-        dimensions = {} if viewport is None else {"rootWidth": viewport[0], "rootHeight": viewport[1]}
-        state = request(kind="workbench", scenario=name, theme=args.theme, **dimensions)["state"]
-        for dimension in ["rootWidth", "rootHeight", "windowRootWidth", "windowRootHeight"]:
+    def check_dimensions(state, include_shell=True):
+        dimensions = ["rootWidth", "rootHeight"]
+        if include_shell:
+            dimensions.extend(["windowRootWidth", "windowRootHeight"])
+        for dimension in dimensions:
             if not isinstance(state.get(dimension), (float, int)) or state[dimension] <= 0:
                 raise RuntimeError(f"Native {dimension} is empty: {state.get(dimension)}")
-        if state.get("isConnected") is not False or state.get("canStartSampling") is not False:
+
+    def scenario(name, viewport=None):
+        dimensions = {} if viewport is None else {"rootWidth": viewport[0], "rootHeight": viewport[1]}
+        kind = "workbench" if args.page == "ScanDebug" else "scan"
+        state = request(kind=kind, scenario=name, theme=args.theme, **dimensions)["state"]
+        check_dimensions(state, include_shell=args.page == "ScanDebug")
+        can_start_key = "canStartSampling" if args.page == "ScanDebug" else "canStart"
+        if state.get("isConnected") is not False or state.get(can_start_key) is not False:
             raise RuntimeError("This native smoke test requires an offline, non-runnable scanner session.")
+        if args.page == "Scan" and (state.get("actualSessionConnected") is not False or state.get("isRunning") is not False):
+            raise RuntimeError("The Scan workspace must remain disconnected and idle.")
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
         return state
 
+    def offline_page_state():
+        deadline = time.monotonic() + args.timeout_seconds
+        while True:
+            state = request(kind="state", theme=args.theme)["state"]
+            if args.page != "Settings" or state.get("isDeviceSettingsLoaded") is True:
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("The isolated default device settings did not finish loading.")
+            time.sleep(0.1)
+        check_dimensions(state)
+        if state.get("page") != f"{args.page}Page" or state.get("isLoaded") is not True:
+            raise RuntimeError(f"The requested native page is not loaded: {state}")
+        if state.get("actualSessionConnected") is not False:
+            raise RuntimeError("The native page must remain disconnected.")
+        if args.page == "Results" and state.get("capturedResultCount") != 0:
+            raise RuntimeError("The Results capture must use the real empty state, without seeded captures.")
+        if args.page == "Settings" and state.get("hasDeviceSettingsChanges") is not False:
+            raise RuntimeError("The Settings capture must use untouched default settings.")
+        report["states"].append({"scenario": "initial", "state": state})
+
+    def capture(label, target):
+        path = output / f"{label}.png"
+        response = request(kind="capture", targetAutomationId=target, outputPath=str(path))
+        image = inspect_png(path, response["pixelWidth"], response["pixelHeight"])
+        report["captures"].append({"name": label, "target": target, **image})
+        print(f"Captured {label}: {image['pixelWidth']}x{image['pixelHeight']}", flush=True)
+
     def capture_pair(label):
-        for suffix, target in [("page", "ScanDebugRootGrid"), ("shell", "ApplicationShell")]:
-            path = output / f"{label}-{suffix}.png"
-            response = request(kind="capture", targetAutomationId=target, outputPath=str(path))
-            image = inspect_png(path, response["pixelWidth"], response["pixelHeight"])
-            report["captures"].append({"name": f"{label}-{suffix}", "target": target, **image})
-            print(f"Captured {label}-{suffix}: {image['pixelWidth']}x{image['pixelHeight']}", flush=True)
+        page_target = "ScanDebugRootGrid" if args.page == "ScanDebug" else "ContentArea"
+        for suffix, target in [("page", page_target), ("shell", "ApplicationShell")]:
+            capture(f"{label}-{suffix}", target)
 
     try:
         with (output / "native-stdout.log").open("wb") as stdout, (output / "native-stderr.log").open("wb") as stderr:
@@ -141,23 +178,30 @@ def main():
             print(f"Started isolated native PRISM process {process.pid}", flush=True)
             ready = wait_for_json(requests / "ready.json")
             report["ready"] = ready
-            if (ready.get("ready") is not True or ready.get("page") != "ScanDebugPage"
+            if (ready.get("ready") is not True or ready.get("page") != f"{args.page}Page"
                     or ready.get("marker") != "PRISM_VISUAL_QA_PENDING_CALIBRATION_HOOK"):
                 raise RuntimeError(f"The executable did not expose the expected QA-only page: {ready}")
 
             # First capture is the actual empty startup page, without a seeded scan or scheme.
-            initial = scenario("fluentSampling")
-            capture_pair("initial-exposure")
-            scenario("fluentSampling", args.wide_size)
-            capture_pair("wide-exposure")
-            motion = scenario("fluentMotion")
-            if motion.get("activeSection") == initial.get("activeSection"):
-                raise RuntimeError("The motion request did not switch the active workbench section.")
-            capture_pair("wide-motion")
-            scenario("fluentSampling", args.narrow_size)
-            capture_pair("narrow-exposure")
-            scenario("fluentMotion")
-            capture_pair("narrow-motion")
+            if args.page == "ScanDebug":
+                initial = scenario("fluentSampling")
+                capture_pair("initial-exposure")
+                scenario("fluentSampling", args.wide_size)
+                capture_pair("wide-exposure")
+                motion = scenario("fluentMotion")
+                if motion.get("activeSection") == initial.get("activeSection"):
+                    raise RuntimeError("The motion request did not switch the active workbench section.")
+                capture_pair("wide-motion")
+                scenario("fluentSampling", args.narrow_size)
+                capture_pair("narrow-exposure")
+                scenario("fluentMotion")
+                capture_pair("narrow-motion")
+            elif args.page == "Scan":
+                scenario("offline")
+                capture_pair("initial-scan")
+            else:
+                offline_page_state()
+                capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")
             ensure_alive()
             success = True
             report["status"] = "PASS_OFFLINE_NATIVE_SMOKE"

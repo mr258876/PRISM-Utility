@@ -24,27 +24,26 @@ public sealed partial class ScanDebugPage
 
     private void ComposePrototypeWorkbench()
     {
-        _prototypePreviewSamplingHost = PrototypeSamplingBar.Parent as Panel;
+        _prototypePreviewSamplingHost = (Panel)WorkbenchPreviewColumnContent.Child;
         // Reuse the established hardware editors and validation targets. Their
         // bindings remain attached while the visual parent follows the task.
-        MovePrototypeElement(CalibrationChannelSelectorBar, PrototypeChannelHeaderHost);
-        MovePrototypeElement(CalibrationChannelFallbackComboBox, PrototypeChannelHeaderHost);
+        // Before Loaded, FrameworkElement.Parent can be null even though the
+        // XAML owner still holds the element. Remove through its actual collection.
+        MovePrototypeElement(CalibrationChannelSelectorBar, ChannelCalibrationIdentityHeader, PrototypeChannelHeaderHost);
+        MovePrototypeElement(CalibrationChannelFallbackComboBox, ChannelCalibrationIdentityHeader, PrototypeChannelHeaderHost);
         Grid.SetRow(CalibrationChannelSelectorBar, 0);
         Grid.SetColumnSpan(CalibrationChannelSelectorBar, 1);
         Grid.SetRow(CalibrationChannelFallbackComboBox, 0);
 
-        var whiteSource = WhiteLightSourceComboBox.Parent is FrameworkElement sourceGrid
-            ? sourceGrid.Parent as FrameworkElement : null;
-        if (whiteSource is not null)
-            MovePrototypeElement(whiteSource, ExposureTaskStack);
-        MovePrototypeElement(ChannelCalibrationIlluminationCard, ExposureTaskStack);
-        MovePrototypeElement(ChannelCalibrationParametersCard, ExposureTaskStack);
+        MovePrototypeElement(WhiteSourceEditor, ChannelCalibrationIdentityHeader, ExposureTaskStack);
+        MovePrototypeElement(ChannelCalibrationIlluminationCard, ChannelCalibrationTaskStack, ExposureTaskStack);
+        MovePrototypeElement(ChannelCalibrationParametersCard, ChannelCalibrationDetailsGrid, ExposureTaskStack);
         AdvancedAdcAdjustmentExpander.IsExpanded = true;
         ChannelCalibrationTaskStack.HorizontalAlignment = HorizontalAlignment.Stretch;
 
         if (AcquisitionPlanScrollViewer.Content is StackPanel acquisitionPlan)
         {
-            DetachPrototypeElement(RunCaptureModePanel);
+            DetachPrototypeElement(RunCaptureModePanel, WorkbenchRunContentGrid);
             acquisitionPlan.Children.Insert(0, RunCaptureModePanel);
         }
 
@@ -55,27 +54,24 @@ public sealed partial class ScanDebugPage
         WorkbenchDataExportScrollViewer.Width = double.NaN;
         WorkbenchDataExportScrollViewer.MaxHeight = double.PositiveInfinity;
         PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;
-        DetachPrototypeElement(SampleOutputButton);
+        DetachPrototypeElement(SampleOutputButton, (Panel)((Flyout)PreviewAuxiliaryToolsButton.Flyout).Content);
         PreviewToolbar.Children.Add(SampleOutputButton);
         SampleOutputButton.Click += OpenPrototypeOutput_Click;
-        MovePrototypeElement(WorkbenchFeedbackButton, WorkspacePreviewToolbar);
+        MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, WorkspacePreviewToolbar);
         FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;
         WorkbenchRunBar.Visibility = Visibility.Collapsed;
     }
 
-    private static void DetachPrototypeElement(FrameworkElement element)
+    private static void DetachPrototypeElement(FrameworkElement element, Panel owner)
     {
-        switch (element.Parent)
-        {
-            case Panel panel: panel.Children.Remove(element); break;
-            case ContentControl content: content.Content = null; break;
-            case Border border: border.Child = null; break;
-        }
+        if (!owner.Children.Contains(element))
+            throw new InvalidOperationException($"Cannot move {element.Name}: {owner.Name} does not own it.");
+        owner.Children.Remove(element);
     }
 
-    private static void MovePrototypeElement(FrameworkElement element, Panel target)
+    private static void MovePrototypeElement(FrameworkElement element, Panel owner, Panel target)
     {
-        DetachPrototypeElement(element);
+        DetachPrototypeElement(element, owner);
         target.Children.Add(element);
     }
 
@@ -83,11 +79,13 @@ public sealed partial class ScanDebugPage
     {
         if (_prototypePreviewSamplingHost is null) return;
         var target = previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid;
-        if (!ReferenceEquals(PrototypeSamplingBar.Parent, target))
+        var owner = _prototypePreviewSamplingHost.Children.Contains(PrototypeSamplingBar)
+            ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid;
+        if (!ReferenceEquals(owner, target))
         {
             var focused = XamlRoot is { } root ? Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as Control : null;
             var restoreFocus = focused is not null && IsFocusedWithin(focused, PrototypeSamplingBar);
-            MovePrototypeElement(PrototypeSamplingBar, target);
+            MovePrototypeElement(PrototypeSamplingBar, owner, target);
             if (restoreFocus && !isPropertiesPanelOpen && !reviewFullWidth)
                 EnqueueForCurrentActivation(() => focused!.Focus(FocusState.Programmatic));
         }
@@ -104,12 +102,12 @@ public sealed partial class ScanDebugPage
         var hosts = new[] { PrototypeMotor1StopHost, PrototypeMotor2StopHost, PrototypeMotor3StopHost };
         for (var index = 0; index < stops.Length; index++)
         {
-            DetachPrototypeElement(stops[index]);
+            DetachPrototypeElement(stops[index], MotorActionGrid);
             Grid.SetRow(stops[index], 0);
             Grid.SetColumn(stops[index], 0);
             hosts[index].Content = stops[index];
         }
-        DetachPrototypeElement(MotorActionGrid);
+        DetachPrototypeElement(MotorActionGrid, MotionTaskSection);
         MotionContent.Children.Insert(MotionContent.Children.IndexOf(PrototypeAxisStatusPanel), MotorActionGrid);
         Grid.SetRow(MotorActionGrid, 0);
         SynchronizePrototypeMotorSelection();
