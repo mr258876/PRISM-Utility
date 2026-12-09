@@ -203,6 +203,7 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
             ("Closed calibration review focus", "EnqueueForCurrentActivation(() => { if (ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible) CloseCandidateReview(returnFocus: true); });", 1),
             ("Acquisition transport visibility", "EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", 1),
             ("Acquisition row editor synchronization", "EnqueueForCurrentActivation(SynchronizeAcquisitionRowsEditor);", 1),
+            ("Trial sampling row editor synchronization", "EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);", 1),
             ("Import and validation review entry", "EnqueueForCurrentActivation(UpdateWorkbenchReviewEntry);", 1),
             ("Inverted observation redraw", "EnqueueForCurrentActivation(() => PreviewCanvasControl.Invalidate());", 1),
             ("Line selection and ROI overlay redraw", "EnqueueForCurrentActivation(DrawRoiOverlays);", 3),
@@ -221,6 +222,7 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         foreach (var role in new[] { "Motor1RoleText", "Motor2RoleText", "Motor3RoleText" })
             AssertBefore(propertyChanged, $"nameof(ScanDebugViewModel.{role})", "EnqueueForCurrentActivation(UpdateMotorAxisLabels);");
         AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.FilmProfileImportResultReviewVisibility)", "EnqueueForCurrentActivation(UpdateWorkbenchReviewEntry);");
+        AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.TrialRows)", "EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);");
         Assert.Contains("CloseCandidateReview(returnFocus: true);", propertyChanged, StringComparison.Ordinal);
         Assert.Equal(2, Count(propertyChanged, "ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible"));
         Assert.Contains("nameof(ScanDebugViewModel.IsScanMotorTransportEnabled)", propertyChanged, StringComparison.Ordinal);
