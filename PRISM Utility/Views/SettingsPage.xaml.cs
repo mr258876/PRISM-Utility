@@ -1,10 +1,8 @@
-﻿using System.Diagnostics;
-
+using System.ComponentModel;
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
-
 using PRISM_Utility.Contracts.ViewModels;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Contracts.Services;
@@ -15,31 +13,28 @@ namespace PRISM_Utility.Views;
 
 public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsViewModel>
 {
-    private enum SettingsSection
-    {
-        Overview,
-        ScanDefaults,
-        Device,
-        Advanced
-    }
-
+    private enum SettingsSection { Connection, Motors, Lights, Geometry, Transfer, Output, Application, About }
     private SettingsSection _section;
-    private double _overviewVerticalOffset;
-    private Button? _overviewFocusTarget;
+    private readonly Dictionary<SettingsSection, double> _sectionOffsets = [];
+    private bool _isSynchronizingSection;
     private bool _isLeaveDialogOpen;
     private bool _allowNavigationAfterSave;
+    private bool _isActive;
+    private bool _isNarrow;
 
-    public SettingsViewModel ViewModel
-    {
-        get;
-    }
+    public SettingsViewModel ViewModel { get; }
+    public ScanDebugViewModel Workbench { get; }
+    public ScanViewModel Scan { get; }
+    private bool IsHardwareOperationRunning => Workbench.HasActiveWorkbenchOperation || Scan.IsRunning || Scan.IsOutputOperationRunning;
 
     public SettingsPage()
     {
         ViewModel = App.GetService<SettingsViewModel>();
+        Workbench = App.GetService<ScanDebugViewModel>();
+        Scan = App.GetService<ScanViewModel>();
         ViewModel.ConfirmDeviceSettingsLeaveAsync = ConfirmDeviceSettingsLeaveAsync;
         InitializeComponent();
-        UpdateBreadcrumb();
+        SetSection(SettingsSection.Connection);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -52,53 +47,128 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
     internal bool TryNavigateWithinSettings(object? parameter)
     {
-        var targetSection = parameter is string value && value == SettingsViewModel.DeviceChannelsNavigationParameter
-            ? SettingsSection.Device
-            : SettingsSection.Overview;
-        if (_section == targetSection)
-            return false;
-
-        if (targetSection == SettingsSection.Device)
-            ShowDetail(SettingsSection.Device);
-        else
-            TryReturnToOverview();
+        var target = parameter as string;
+        var section = target switch
+        {
+            SettingsViewModel.DeviceChannelsNavigationParameter or "lights" => SettingsSection.Lights,
+            "motors" or "motion" => SettingsSection.Motors,
+            "geometry" => SettingsSection.Geometry,
+            "usb" or "transfer" or "advanced" => SettingsSection.Transfer,
+            "application" or "app" => SettingsSection.Application,
+            "about" => SettingsSection.About,
+            "output" => SettingsSection.Output,
+            "connection" => SettingsSection.Connection,
+            _ => _section
+        };
+        if (section == _section) return false;
+        SetSection(section);
         return true;
+    }
+
+    // Settings is a single page; selecting categories does not add navigation history.
+    internal bool TryReturnToOverview() => false;
+
+    private void SettingsCategoryList_SelectionChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (_isSynchronizingSection || SettingsCategoryList.SelectedItem is not ListViewItem { Tag: string tag }) return;
+        if (Enum.TryParse<SettingsSection>(tag, out var section)) SetSection(section);
+    }
+
+    private void SetSection(SettingsSection section)
+    {
+        if (SettingsScrollViewer is null) return;
+        _sectionOffsets[_section] = SettingsScrollViewer.VerticalOffset;
+        _section = section;
+        _isSynchronizingSection = true;
+        try
+        {
+            SettingsCategoryList.SelectedItem = SettingsCategoryList.Items.OfType<ListViewItem>().First(item => Equals(item.Tag, section.ToString()));
+            SectionTitle.Text = ((ListViewItem)SettingsCategoryList.SelectedItem).Content?.ToString() ?? string.Empty;
+        }
+        finally { _isSynchronizingSection = false; }
+        ConnectionSettingsPanel.Visibility = section == SettingsSection.Connection ? Visibility.Visible : Visibility.Collapsed;
+        MotorSettingsPanel.Visibility = section == SettingsSection.Motors ? Visibility.Visible : Visibility.Collapsed;
+        LightSettingsPanel.Visibility = section == SettingsSection.Lights ? Visibility.Visible : Visibility.Collapsed;
+        GeometrySettingsPanel.Visibility = section == SettingsSection.Geometry ? Visibility.Visible : Visibility.Collapsed;
+        TransferSettingsPanel.Visibility = section == SettingsSection.Transfer ? Visibility.Visible : Visibility.Collapsed;
+        OutputSettingsPanel.Visibility = section == SettingsSection.Output ? Visibility.Visible : Visibility.Collapsed;
+        ApplicationSettingsPanel.Visibility = section == SettingsSection.Application ? Visibility.Visible : Visibility.Collapsed;
+        AboutSettingsPanel.Visibility = section == SettingsSection.About ? Visibility.Visible : Visibility.Collapsed;
+        UpdateDeviceEditingState();
+        if (IsLoaded)
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!IsLoaded || _section != section) return;
+                UpdateLayout();
+                SettingsScrollViewer.ChangeView(null, _sectionOffsets.GetValueOrDefault(section), null, true);
+            });
+    }
+
+    private void SettingsRoot_SizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        var narrow = args.NewSize.Width < 760;
+        if (_isNarrow == narrow) return;
+        _isNarrow = narrow;
+        SettingsCategoryColumn.Width = narrow ? new GridLength(0) : new GridLength(180);
+        Grid.SetColumnSpan(SettingsCategoryList, narrow ? 2 : 1);
+        Grid.SetRowSpan(SettingsCategoryList, narrow ? 1 : 2);
+        Grid.SetColumn(SettingsScrollViewer, narrow ? 0 : 1);
+        Grid.SetColumnSpan(SettingsScrollViewer, narrow ? 2 : 1);
+        Grid.SetRow(SettingsScrollViewer, narrow ? 1 : 0);
+        Grid.SetRowSpan(SettingsScrollViewer, narrow ? 1 : 2);
+        SettingsCategoryList.ItemsPanel = (ItemsPanelTemplate)Resources[narrow ? "SettingsCategoryHorizontalPanel" : "SettingsCategoryVerticalPanel"];
+        SettingsCategoryList.MaxHeight = narrow ? 64 : double.PositiveInfinity;
+        ScrollViewer.SetHorizontalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        if (_isActive) return;
+        _isActive = true;
+        ViewModel.PropertyChanged += OnSettingsStateChanged;
+        Workbench.PropertyChanged += OnSettingsStateChanged;
+        Scan.PropertyChanged += OnSettingsStateChanged;
+        if (App.MainWindow.Content is ShellPage shell)
+        {
+            SettingsConnectButton.Command = shell.ViewModel.ConnectScannerCommand;
+            SettingsDisconnectButton.Command = shell.ViewModel.DisconnectScannerCommand;
+        }
+        UpdateDeviceEditingState();
+    }
+
+    private void OnSettingsStateChanged(object? sender, PropertyChangedEventArgs args) => UpdateDeviceEditingState();
+
+    private void UpdateDeviceEditingState()
+    {
+        var editable = ViewModel.IsDeviceSettingsLoaded && !IsHardwareOperationRunning;
+        MotorSettingsPanel.IsEnabled = LightSettingsPanel.IsEnabled = GeometrySettingsPanel.IsEnabled = editable;
+        ConnectionClockPanel.IsEnabled = !IsHardwareOperationRunning;
+        TransferSettingsPanel.IsEnabled = !IsHardwareOperationRunning;
+        DeviceSaveBar.IsEnabled = editable;
+        DeviceSaveBar.Visibility = _section is SettingsSection.Motors or SettingsSection.Lights or SettingsSection.Geometry
+            || ViewModel.HasDeviceSettingsChanges ? Visibility.Visible : Visibility.Collapsed;
+        SettingsBusyInfo.IsOpen = IsHardwareOperationRunning && (_section is SettingsSection.Connection or SettingsSection.Motors
+            or SettingsSection.Lights or SettingsSection.Geometry or SettingsSection.Transfer);
     }
 
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
-        if (_allowNavigationAfterSave)
-            return;
-
-        if (e.NavigationMode == NavigationMode.Back && TryReturnToOverview())
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        if (!ViewModel.HasDeviceSettingsChanges)
-            return;
-
+        if (_allowNavigationAfterSave || !ViewModel.HasDeviceSettingsChanges) return;
         e.Cancel = true;
-        if (_isLeaveDialogOpen)
-            return;
-
-        var navigationMode = e.NavigationMode;
+        if (_isLeaveDialogOpen) return;
+        var mode = e.NavigationMode;
         var destinationType = e.SourcePageType;
         var parameter = e.Parameter;
         var clearNavigation = Frame.Tag is true;
         try
         {
-            if (!await ConfirmDeviceSettingsLeaveAsync())
-                return;
-
+            if (!await ConfirmDeviceSettingsLeaveAsync()) return;
             _allowNavigationAfterSave = true;
             var navigation = App.GetService<INavigationService>();
-            if (navigationMode == NavigationMode.Back)
-                navigation.GoBack();
-            else if (navigationMode == NavigationMode.Forward)
-                Frame.GoForward();
+            if (mode == NavigationMode.Back) navigation.GoBack();
+            else if (mode == NavigationMode.Forward) Frame.GoForward();
             else
             {
                 var pages = App.GetService<IPageService>();
@@ -106,186 +176,79 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
                 navigation.NavigateTo(route, parameter, clearNavigation);
             }
         }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Unable to leave device settings: {ex}");
-        }
-        finally
-        {
-            _allowNavigationAfterSave = false;
-        }
+        catch (Exception error) { Debug.WriteLine($"Unable to leave device settings: {error}"); }
+        finally { _allowNavigationAfterSave = false; }
     }
 
     private async Task<bool> ConfirmDeviceSettingsLeaveAsync()
     {
-        if (!ViewModel.HasDeviceSettingsChanges)
-            return true;
-        if (_isLeaveDialogOpen)
+        if (!ViewModel.HasDeviceSettingsChanges) return true;
+        if (_isLeaveDialogOpen) return false;
+        if (IsHardwareOperationRunning)
+        {
+            SettingsBusyInfo.IsOpen = true;
             return false;
-
+        }
         _isLeaveDialogOpen = true;
         try
         {
             var dialog = new ContentDialog
             {
-                XamlRoot = XamlRoot,
-                RequestedTheme = ActualTheme,
-                Title = "Settings_DeviceLeaveTitle".GetLocalized(),
-                Content = "Settings_DeviceLeaveMessage".GetLocalized(),
-                PrimaryButtonText = "Settings_DeviceSaveAndLeave".GetLocalized(),
-                SecondaryButtonText = "Settings_DeviceDiscardAndLeave".GetLocalized(),
-                CloseButtonText = "Settings_DeviceKeepEditing".GetLocalized(),
-                DefaultButton = ContentDialogButton.Primary
+                XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
+                Title = "Settings_DeviceLeaveTitle".GetLocalized(), Content = "Settings_DeviceLeaveMessage".GetLocalized(),
+                PrimaryButtonText = "Settings_DeviceSaveAndLeave".GetLocalized(), SecondaryButtonText = "Settings_DeviceDiscardAndLeave".GetLocalized(),
+                CloseButtonText = "Settings_DeviceKeepEditing".GetLocalized(), DefaultButton = ContentDialogButton.Primary
             };
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.None)
-                return false;
-
-            if (ViewModel.SaveDeviceSettingsCommand.ExecutionTask is { } saving)
-                await saving;
+            var result = App.MainWindow.Content is ShellPage shell ? await shell.ShowDecisionAsync(dialog) : await dialog.ShowAsync();
+            if (result == ContentDialogResult.None) return false;
+            if (ViewModel.SaveDeviceSettingsCommand.ExecutionTask is { } saving) await saving;
             if (result == ContentDialogResult.Primary)
             {
                 await ViewModel.SaveDeviceSettingsCommand.ExecuteAsync(null);
-                if (ViewModel.HasDeviceSettingsChanges)
-                    ShowDetail(SettingsSection.Device);
+                if (ViewModel.HasDeviceSettingsChanges) SetSection(SettingsSection.Motors);
             }
-            else
-            {
-                ViewModel.RevertDeviceSettingsCommand.Execute(null);
-            }
+            else ViewModel.RevertDeviceSettingsCommand.Execute(null);
             return !ViewModel.HasDeviceSettingsChanges;
         }
-        finally
-        {
-            _isLeaveDialogOpen = false;
-        }
+        finally { _isLeaveDialogOpen = false; }
     }
 
-    private void SettingRow_SizeChanged(object sender, SizeChangedEventArgs e)
+    internal async Task SaveCurrentSettingsAsync()
     {
-        if (sender is not Grid row || row.Children.Count < 2
-            || row.Children[1] is not FrameworkElement control)
-            return;
+        if (!IsHardwareOperationRunning && ViewModel.CanSaveDeviceSettings)
+            await ViewModel.SaveDeviceSettingsCommand.ExecuteAsync(null);
+    }
 
-        var stacked = e.NewSize.Width < 560;
-        Grid.SetColumn(control, stacked ? 0 : 1);
-        Grid.SetRow(control, stacked ? 1 : 0);
+    private void ReturnToWorkspace_Click(object sender, RoutedEventArgs args)
+    {
+        var navigation = App.GetService<INavigationService>();
+        if (!navigation.CanGoBack) navigation.NavigateTo(AppRoute.ScanDebug);
+        else navigation.GoBack();
+    }
+
+    private void SettingRow_SizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (sender is not Grid row || row.Children.Count < 2 || row.Children[1] is not FrameworkElement control) return;
+        var stacked = args.NewSize.Width < 560;
+        Grid.SetColumn(control, stacked ? 0 : 1); Grid.SetRow(control, stacked ? 1 : 0);
         control.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        row.ColumnSpacing = stacked ? 0 : 24;
-        row.RowSpacing = stacked ? 12 : 0;
+        row.ColumnSpacing = stacked ? 0 : 24; row.RowSpacing = stacked ? 12 : 0;
     }
 
-    private void ThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ThemeSelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (sender is ComboBox { SelectedValue: ElementTheme theme }
-            && ViewModel.ElementTheme != theme)
+        if (sender is ComboBox { SelectedValue: ElementTheme theme } && ViewModel.ElementTheme != theme)
             ViewModel.SwitchThemeCommand.Execute(theme);
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnUnloaded(object sender, RoutedEventArgs args)
     {
-        if (_section != SettingsSection.Overview)
-            RestoreSectionViewport();
-    }
-
-    private void ScanDefaultsButton_Click(object sender, RoutedEventArgs e)
-        => ShowDetail(SettingsSection.ScanDefaults);
-
-    private void DeviceSettingsButton_Click(object sender, RoutedEventArgs e)
-        => ShowDetail(SettingsSection.Device);
-
-    private void AdvancedSettingsButton_Click(object sender, RoutedEventArgs e)
-        => ShowDetail(SettingsSection.Advanced);
-
-    private void SettingsBreadcrumb_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
-    {
-        if (args.Index == 0)
-            TryReturnToOverview();
-    }
-
-    private void ShowDetail(SettingsSection section)
-    {
-        if (_section == SettingsSection.Overview)
-            _overviewVerticalOffset = SettingsScrollViewer.VerticalOffset;
-
-        _overviewFocusTarget = section switch
-        {
-            SettingsSection.ScanDefaults => ScanDefaultsButton,
-            SettingsSection.Device => DeviceSettingsButton,
-            SettingsSection.Advanced => AdvancedSettingsButton,
-            _ => null
-        };
-        SetSection(section);
-    }
-
-    internal bool TryReturnToOverview()
-    {
-        if (_section == SettingsSection.Overview)
-            return false;
-
-        SetSection(SettingsSection.Overview);
-        return true;
-    }
-
-    private void SetSection(SettingsSection section)
-    {
-        _section = section;
-        UpdateBreadcrumb();
-        SettingsOverviewPanel.Visibility = section == SettingsSection.Overview ? Visibility.Visible : Visibility.Collapsed;
-        ScanDefaultsPanel.Visibility = section == SettingsSection.ScanDefaults ? Visibility.Visible : Visibility.Collapsed;
-        DeviceSettingsPanel.Visibility = section == SettingsSection.Device ? Visibility.Visible : Visibility.Collapsed;
-        DeviceSaveBar.Visibility = DeviceSettingsPanel.Visibility;
-        AdvancedSettingsPanel.Visibility = section == SettingsSection.Advanced ? Visibility.Visible : Visibility.Collapsed;
-
-        if (IsLoaded)
-            RestoreSectionViewport();
-    }
-
-    private void UpdateBreadcrumb()
-    {
-        var rootTitle = "Settings_BreadcrumbRoot".GetLocalized();
-        var detailTitle = _section switch
-        {
-            SettingsSection.ScanDefaults => ScanDefaultsEntryTitle.Text,
-            SettingsSection.Device => DeviceSettingsEntryTitle.Text,
-            SettingsSection.Advanced => AdvancedSettingsEntryTitle.Text,
-            _ => null
-        };
-        SettingsBreadcrumb.ItemsSource = detailTitle is null
-            ? new[] { rootTitle }
-            : new[] { rootTitle, detailTitle };
-    }
-
-    private void RestoreSectionViewport()
-    {
-        var expectedSection = _section;
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!IsLoaded || _section != expectedSection)
-                return;
-
-            // Recalculate the scroll range after switching the visible settings view.
-            UpdateLayout();
-            var isOverview = _section == SettingsSection.Overview;
-            if (isOverview)
-                _overviewFocusTarget?.Focus(FocusState.Programmatic);
-            else
-                (FocusManager.FindFirstFocusableElement(SettingsBreadcrumb) as Control)?.Focus(FocusState.Programmatic);
-            SettingsScrollViewer.ChangeView(null, isOverview ? _overviewVerticalOffset : 0, null, true);
-        });
-    }
-
-    private async void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        Unloaded -= OnUnloaded;
+        _isActive = false;
+        ViewModel.PropertyChanged -= OnSettingsStateChanged;
+        Workbench.PropertyChanged -= OnSettingsStateChanged;
+        Scan.PropertyChanged -= OnSettingsStateChanged;
         ViewModel.ConfirmDeviceSettingsLeaveAsync = null;
-        try
-        {
-            await ViewModel.TeardownSettingsPersistenceAsync();
-        }
-        catch (OperationCanceledException)
-        {
-            Debug.WriteLine("Settings persistence unload flush timed out.");
-        }
+        try { await ViewModel.TeardownSettingsPersistenceAsync(); }
+        catch (OperationCanceledException) { Debug.WriteLine("Settings persistence unload flush timed out."); }
     }
 }

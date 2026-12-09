@@ -103,6 +103,7 @@ public partial class ScanViewModel
         OnPropertyChanged(nameof(OutputFeedbackText));
         OnPropertyChanged(nameof(OutputFeedbackSeverity));
         OnPropertyChanged(nameof(HasOutputFeedback));
+        PersistOutputPresentation();
     }
 
     private void RecordOutputSuccess(string path, bool isFile, string message)
@@ -112,6 +113,7 @@ public partial class ScanViewModel
         _lastOutputSuccessText = message;
         SetOutputFeedback(message, InfoBarSeverity.Success);
         NotifyOutputLocationChanged();
+        PersistOutputPresentation();
     }
 
     private void ResetScanPresentationForNewRun()
@@ -121,10 +123,13 @@ public partial class ScanViewModel
         CurrentDirectionText = string.Empty;
         _scanPresentationVersion++;
         _runtimeFeedbackText = string.Empty;
-        _lastOutputPath = string.Empty;
-        _lastOutputSuccessText = string.Empty;
-        _lastOutputIsFile = false;
-        SetOutputFeedback(string.Empty, InfoBarSeverity.Informational);
+        if (SelectedCaptureResult is null)
+        {
+            _lastOutputPath = string.Empty;
+            _lastOutputSuccessText = string.Empty;
+            _lastOutputIsFile = false;
+            SetOutputFeedback(string.Empty, InfoBarSeverity.Informational);
+        }
         NotifyRuntimeFeedbackChanged();
         NotifyOutputLocationChanged();
     }
@@ -280,7 +285,9 @@ public partial class ScanViewModel
         OnPropertyChanged(nameof(ExecutionChannelsSummaryText));
         OnPropertyChanged(nameof(ExecutionMotionSummaryText));
         OnPropertyChanged(nameof(ExecutionPreviewSummaryText));
+        OnPropertyChanged(nameof(ScanPassPlan));
         RestoreLoadedSettingsCommand.NotifyCanExecuteChanged();
+        PublishScanSettingsToWorkspace();
     }
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -293,6 +300,7 @@ public partial class ScanViewModel
             or nameof(IsPreviewEnabled) or nameof(SelectedPreviewMode) or nameof(SelectedAlignmentMode) or nameof(SelectedDngExportMode)
             or nameof(IsColorManagementEnabled) or nameof(RedWavelengthNm) or nameof(GreenWavelengthNm) or nameof(BlueWavelengthNm)
             or nameof(OutputGamma) or nameof(SelectedTargetWhitePointMode) or nameof(ManualWhitePointColorTemperatureK)
+            or nameof(IsChannel1Reversed) or nameof(IsChannel2Reversed) or nameof(IsChannel3Reversed) or nameof(IsChannel4Reversed)
             or nameof(ChannelMappingSummaryText) or nameof(IsConfigProfileLoaded) or nameof(IsSetupEditingEnabled))
             NotifySessionSettingsChanged();
         if (e.PropertyName is nameof(IsRunning) or nameof(IsConnecting) or nameof(IsConnected) or nameof(IsOutputOperationRunning))
@@ -301,6 +309,16 @@ public partial class ScanViewModel
             OnPropertyChanged(nameof(IsOfflineGuidanceVisible));
             RestoreLoadedSettingsCommand.NotifyCanExecuteChanged();
             OpenLastOutputFolderCommand.NotifyCanExecuteChanged();
+            NotifyResultInteractionState();
+            OnPropertyChanged(nameof(ScanPassPlan));
+            FinishDeferredDeactivation();
+        }
+        if (e.PropertyName == nameof(ScanPassPlan))
+        {
+            var plan = ScanPassPlan;
+            if (!plan.Any(pass => pass.Role == SelectedPlanRole))
+                SelectedPlanRole = plan.FirstOrDefault()?.Role ?? string.Empty;
+            OnPropertyChanged(nameof(SelectedPlanPass));
         }
         if (e.PropertyName is nameof(IsTopRiskBannerVisible) or nameof(TopRiskBannerText))
         {

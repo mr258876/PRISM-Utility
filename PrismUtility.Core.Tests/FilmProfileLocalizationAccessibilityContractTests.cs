@@ -289,8 +289,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Equal("Film Profile and Calibration", english["Shell_ScanDebug.Content"]);
-        Assert.Equal("胶片配置与校准", chinese["Shell_ScanDebug.Content"]);
+        Assert.Equal("Tune", english["Shell_ScanDebug.Content"]);
+        Assert.Equal("调校", chinese["Shell_ScanDebug.Content"]);
         Assert.Equal("Film Profile and Calibration", english["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("胶片配置与校准", chinese["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("Open Film Profile and Calibration", english["Main_OpenScanDebugButton.Content"]);

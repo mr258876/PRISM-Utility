@@ -273,7 +273,7 @@
         </Grid.RowDefinitions>
 
         <Border
-             x:Name="FilmProfileLifecycleHeader"
+             x:Name="FilmProfileLifecycleHeader" Visibility="Collapsed"
             x:Uid="ScanDebug_FilmProfileLifecycleHeader"
              Grid.Row="0"
              AutomationProperties.AutomationId="FilmProfileLifecycleHeader"
@@ -510,6 +510,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
          <Grid x:Name="WorkbenchWorkspaceHeader"
@@ -556,7 +557,7 @@
                           AutomationProperties.AutomationId="WorkbenchTaskSelectorBar"
                           HorizontalAlignment="Left"
                           SelectionChanged="WorkbenchTaskSelectorBar_SelectionChanged">
-                 <SelectorBarItem x:Name="SamplingTaskButton" Tapped="WorkbenchTaskButton_Tapped" x:Uid="ScanDebug_WorkbenchSamplingTaskButton" AutomationProperties.AutomationId="WorkbenchSamplingTaskButton" IsSelected="True"/>
+                 <SelectorBarItem x:Name="SamplingTaskButton" Tapped="WorkbenchTaskButton_Tapped" x:Uid="Prototype_ExposureTask" AutomationProperties.AutomationId="WorkbenchSamplingTaskButton" IsSelected="True"/>
                  <SelectorBarItem x:Name="BlackWhiteTaskButton" Tapped="WorkbenchTaskButton_Tapped" x:Uid="ScanDebug_WorkbenchBlackWhiteTaskButton" AutomationProperties.AutomationId="WorkbenchBlackWhiteTaskButton"/>
                  <SelectorBarItem x:Name="FocusTaskButton" Tapped="WorkbenchTaskButton_Tapped" x:Uid="ScanDebug_WorkbenchFocusTaskButton" AutomationProperties.AutomationId="WorkbenchFocusTaskButton"/>
                  <SelectorBarItem x:Name="MotionTaskButton" Tapped="WorkbenchTaskButton_Tapped" x:Uid="ScanDebug_WorkbenchMotionTaskButton" AutomationProperties.AutomationId="WorkbenchMotionTaskButton"/>
@@ -569,7 +570,7 @@
                        SelectedIndex="0"
                        SelectionChanged="WorkbenchTaskComboBox_SelectionChanged"
                        Visibility="Collapsed" VerticalAlignment="Center">
-                 <ComboBoxItem x:Uid="ScanDebug_WorkbenchSamplingTaskComboBoxItem"/>
+                 <ComboBoxItem x:Uid="Prototype_ExposureTaskCombo"/>
                  <ComboBoxItem x:Uid="ScanDebug_WorkbenchBlackWhiteTaskComboBoxItem"/>
                  <ComboBoxItem x:Uid="ScanDebug_WorkbenchFocusTaskComboBoxItem"/>
                   <ComboBoxItem x:Uid="ScanDebug_WorkbenchMotionTaskComboBoxItem"/>
@@ -591,10 +592,23 @@
                           AutomationProperties.AutomationId="PreviewToggleButton"
                           Click="PreviewToggleButton_Click"
                           VerticalAlignment="Center"/>
-              </controls:WrapPanel>
-         </Grid>
 
-         <Border x:Name="WorkbenchRunBar"
+                  <Button x:Uid="Prototype_ParametersMenu" Style="{ThemeResource WorkbenchToolbarButtonStyle}">
+                      <Button.Flyout><MenuFlyout>
+                          <MenuFlyoutItem x:Uid="Prototype_ScanPlanMenu" Click="OpenPrototypeScanPlan_Click"/>
+                          <MenuFlyoutItem x:Uid="Prototype_RecipeMenu" Click="OpenConfigurationButton_Click"/>
+                          <MenuFlyoutItem x:Uid="Prototype_DeviceParametersMenu" Click="OpenDevicePropertiesButton_Click"/>
+                          <MenuFlyoutItem x:Uid="Prototype_EngineeringMenu" Click="OpenAdvancedButton_Click"/>
+                      </MenuFlyout></Button.Flyout>
+                  </Button>
+</controls:WrapPanel>
+
+              <Grid x:Name="PrototypeChannelHeaderHost" Grid.Row="1" Grid.ColumnSpan="3"
+                    AutomationProperties.AutomationId="PrototypeChannelHeaderHost"
+                    Padding="0,0,0,4"/>
+</Grid>
+
+         <Border x:Name="WorkbenchRunBar" Visibility="Collapsed"
                  AutomationProperties.AutomationId="WorkbenchRunBar"
                  AutomationProperties.AccessibilityView="Control"
                   Grid.Row="1"
@@ -701,7 +715,7 @@
                                     AutomationProperties.AutomationId="RunScannerConnectionButton"
                                     ContentTemplate="{StaticResource ScanDebugWrappingButtonContentTemplate}"
                                     Click="RunScannerConnectionButton_Click"/>
-                           <Button x:Uid="ScanDebug_OperationFeedbackEntry"
+                           <Button x:Name="WorkbenchFeedbackButton" x:Uid="ScanDebug_OperationFeedbackEntry"
                                    Content="{x:Bind ViewModel.OperationFeedbackActionText, Mode=OneWay}"
                                    AutomationProperties.AutomationId="OperationFeedbackButton"
                                    Background="Transparent"
@@ -767,23 +781,29 @@
                                Height="*"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="WorkbenchEditorColumn"
-                                   Width="5*"/>
+                <ColumnDefinition x:Name="WorkbenchPreviewColumn" Width="7*"/>
                 <ColumnDefinition x:Name="WorkbenchPreviewSeparatorColumn"
                                   Width="12"/>
-                <ColumnDefinition x:Name="WorkbenchPreviewColumn"
-                                    Width="7*"/>
+                <ColumnDefinition x:Name="WorkbenchEditorColumn" Width="5*"/>
                 <ColumnDefinition x:Name="WorkbenchInspectionSeparatorColumn" Width="0"/>
                 <ColumnDefinition x:Name="WorkbenchInspectionColumn" Width="0"/>
                 <ColumnDefinition x:Name="WorkbenchValidationReviewColumn" Width="0"/>
             </Grid.ColumnDefinitions>
 
-            <Grid x:Name="WorkbenchEditorColumnContent" Grid.Row="0" Grid.Column="0">
+            <Grid x:Name="WorkbenchEditorColumnContent" Grid.Row="0" Grid.Column="2">
                 <Grid.RowDefinitions><RowDefinition Height="*"/></Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Style="{StaticResource ScanDebugSectionCardStyle}" AutomationProperties.AutomationId="WorkbenchParameterSurface">
+                <Border Grid.Row="0" Style="{ThemeResource WorkbenchSurfaceStyle}" AutomationProperties.AutomationId="WorkbenchParameterSurface">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+
+                    <Grid x:Name="ExposureTaskSection" Grid.Row="1"
+                          AutomationProperties.AutomationId="ExposureTaskSection">
+                        <ScrollViewer x:Name="ExposureScrollViewer" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel x:Name="ExposureTaskStack" Spacing="16"/>
+                        </ScrollViewer>
+                    </Grid>
 
                     <Grid x:Name="BasicInfoSection"
                           x:Uid="ScanDebug_BasicInfoSection"
@@ -1691,7 +1711,7 @@
                                   <Border x:Name="ChannelCalibrationParametersCard" Grid.Row="0"
                                          AutomationProperties.AutomationId="ChannelCalibrationParametersCard">
                                     <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                         <TextBlock x:Uid="ScanDebug_ParamsTitle"
+                                         <TextBlock x:Uid="ScanDebug_ParamsTitle" Visibility="Collapsed"
                                                     Style="{StaticResource ScanDebugGroupTitleStyle}"
                                                    TextWrapping="WrapWholeWords"/>
                                          <TextBlock AutomationProperties.AutomationId="ChannelParameterValidationMessage"
@@ -3372,7 +3392,7 @@
                            <StackPanel x:Name="MotionContent"
                                        x:Load="False"
                                        Spacing="{StaticResource ScanDebugInlineSpacing}">
-                               <TextBlock x:Uid="ScanDebug_MotionTitle"
+                               <TextBlock x:Uid="ScanDebug_MotionTitle" Visibility="Collapsed"
                                           Style="{StaticResource ScanDebugPanelTitleStyle}"/>
                               <Grid ColumnSpacing="{StaticResource ScanDebugInlineSpacing}">
                                   <Grid.ColumnDefinitions>
@@ -3672,7 +3692,66 @@
                                      Command="{x:Bind ViewModel.RefreshMotionCommand}"/>
                              <TextBlock Text="{x:Bind ViewModel.MotionSummaryText, Mode=OneWay}"
                                         Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                        </StackPanel>
+
+                               <Border x:Name="PrototypeAxisStatusPanel" Style="{ThemeResource WorkbenchSurfaceStyle}"
+                                       AutomationProperties.AutomationId="PrototypeAxisStatusPanel" Margin="0,8,0,0">
+                                   <StackPanel Spacing="8">
+                                       <TextBlock x:Uid="Prototype_ThreeAxisStatus" FontWeight="SemiBold"/>
+
+                                       <Grid x:Name="PrototypeMotor1Row" ColumnSpacing="8" MinHeight="58">
+                                           <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                           <ToggleButton x:Name="PrototypeMotor1Select" Content="M1" Tag="1" Click="PrototypeMotorSelect_Click"
+                                                         Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="True"/>
+                                           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor1RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
+                                           <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor1StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor1RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                           </StackPanel>
+                                           <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
+                                               <CheckBox x:Uid="Prototype_MotorEnabled" IsChecked="{x:Bind ViewModel.WorkbenchMotor1Enabled, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.ToggleWorkbenchMotorCommand}" CommandParameter="1"/>
+                                               <ContentControl x:Name="PrototypeMotor1StopHost" IsTabStop="False" HorizontalContentAlignment="Stretch"/>
+                                           </StackPanel>
+                                       </Grid>
+
+                                       <Grid x:Name="PrototypeMotor2Row" ColumnSpacing="8" MinHeight="58">
+                                           <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                           <ToggleButton x:Name="PrototypeMotor2Select" Content="M2" Tag="2" Click="PrototypeMotorSelect_Click"
+                                                         Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="False"/>
+                                           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor2RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
+                                           <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor2StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor2RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                           </StackPanel>
+                                           <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
+                                               <CheckBox x:Uid="Prototype_MotorEnabled" IsChecked="{x:Bind ViewModel.WorkbenchMotor2Enabled, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.ToggleWorkbenchMotorCommand}" CommandParameter="2"/>
+                                               <ContentControl x:Name="PrototypeMotor2StopHost" IsTabStop="False" HorizontalContentAlignment="Stretch"/>
+                                           </StackPanel>
+                                       </Grid>
+
+                                       <Grid x:Name="PrototypeMotor3Row" ColumnSpacing="8" MinHeight="58">
+                                           <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                           <ToggleButton x:Name="PrototypeMotor3Select" Content="M3" Tag="3" Click="PrototypeMotorSelect_Click"
+                                                         Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="False"/>
+                                           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor3RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
+                                           <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor3StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor3RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                           </StackPanel>
+                                           <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
+                                               <CheckBox x:Uid="Prototype_MotorEnabled" IsChecked="{x:Bind ViewModel.WorkbenchMotor3Enabled, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.ToggleWorkbenchMotorCommand}" CommandParameter="3"/>
+                                               <ContentControl x:Name="PrototypeMotor3StopHost" IsTabStop="False" HorizontalContentAlignment="Stretch"/>
+                                           </StackPanel>
+                                       </Grid>
+
+                                   </StackPanel>
+                               </Border>
+</StackPanel>
                     </Grid>
                              </Grid>
                          </ScrollViewer>
@@ -3723,6 +3802,11 @@
                                            AutomationProperties.AutomationId="Motor3StopButton"
                                            HorizontalAlignment="Stretch"
                                            Command="{x:Bind ViewModel.StopMotorCommand}" CommandParameter="3"/>
+                               <Button Grid.Column="1" x:Uid="ScanDebug_StopAllMotorsButton"
+                                          AutomationProperties.AutomationId="MotionStopAllMotorsButton"
+                                          Command="{x:Bind ViewModel.StopAllMotorsCommand}"
+                                          Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                          HorizontalAlignment="Stretch" ContentTemplate="{StaticResource ScanDebugWrappingButtonContentTemplate}"/>
                                </Grid>
 </Grid>
                  </Grid>
@@ -3745,12 +3829,13 @@
             <Border
                 x:Name="WorkbenchPreviewColumnContent"
                 Grid.Row="0"
-                Grid.Column="2"
+                Grid.Column="0"
                 AutomationProperties.AutomationId="WorkbenchPreviewColumnContent"
                 AutomationProperties.AccessibilityView="Control"
                 Padding="{StaticResource ScanDebugCompactCardPadding}"
-                Style="{StaticResource ScanDebugSectionCardStyle}">
-                <ContentControl x:Name="WorkbenchPreviewInteractionHost"
+                Style="{ThemeResource WorkbenchSurfaceStyle}">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<ContentControl x:Name="WorkbenchPreviewInteractionHost"
                     IsTabStop="False"
                     HorizontalContentAlignment="Stretch"
                     VerticalContentAlignment="Stretch">
@@ -4023,7 +4108,7 @@
                                                     </Flyout>
                                                 </Button.Flyout>
                                             </Button>
-                                            <Button x:Uid="ScanDebug_WorkbenchDataExportButton"
+                                            <Button x:Name="SampleOutputButton" x:Uid="ScanDebug_WorkbenchDataExportButton"
                                                 AutomationProperties.AutomationId="WorkbenchDataExportButton">
                                                 <Button.Flyout>
                                                     <Flyout x:Name="WorkbenchDataExportFlyout"
@@ -4183,13 +4268,13 @@
                                              Margin="0,8,0,0"
                                              Visibility="{x:Bind ViewModel.WorkbenchOfflineGuidanceVisibility, Mode=OneWay}"
                                              Click="RunScannerConnectionButton_Click"/>
-                                     <Button x:Uid="ScanDebug_PreviewStartSamplingAction"
+                                     <Button Content="{x:Bind ViewModel.TrialSampleActionText, Mode=OneWay}"
                                              AutomationProperties.AutomationId="PreviewStartSamplingAction"
                                              HorizontalAlignment="Center"
                                              Margin="0,8,0,0"
                                              Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
                                              ToolTipService.ToolTip="{x:Bind ViewModel.StartDisabledReasonText, Mode=OneWay}"
-                                             Command="{x:Bind ViewModel.StartScanCommand}"/>
+                                             Command="{x:Bind ViewModel.StartTrialSampleCommand}"/>
                                 </StackPanel>
                             </Grid>
                              <ScrollViewer x:Name="RawSignalProfileScrollViewer"
@@ -4309,6 +4394,57 @@
 
                 </Grid>
                 </ContentControl>
+                    <Border x:Name="PrototypeSamplingBar" Grid.Row="1" Margin="0,12,0,0"
+                            Padding="12" BorderThickness="0,1,0,0"
+                            BorderBrush="{ThemeResource WorkbenchBorderBrush}"
+                            AutomationProperties.AutomationId="PrototypeSamplingBar">
+                        <StackPanel Spacing="8">
+                            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                                <ComboBox x:Name="TrialTargetComboBox" x:Uid="Prototype_TrialTarget"
+                                          MinWidth="144" SelectedIndex="{x:Bind ViewModel.TrialTargetModeIndex, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}">
+                                    <ComboBoxItem x:Uid="Prototype_TrialCurrent"/>
+                                    <ComboBoxItem x:Uid="Prototype_TrialChannels"/>
+                                </ComboBox>
+                                <ComboBox x:Name="TrialRowsComboBox" x:Uid="Prototype_TrialRows"
+                                          MinWidth="88" MaxWidth="124" IsEditable="True"
+                                          Text="{x:Bind ViewModel.TrialRows, Mode=TwoWay}"
+                                          ItemsSource="{x:Bind ViewModel.RowOptions, Mode=OneWay}"
+                                          IsEnabled="{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}"
+                                          TextSubmitted="TrialRowsComboBox_TextSubmitted"
+                                          SelectionChanged="TrialRowsComboBox_SelectionChanged"/>
+                                <ComboBox x:Uid="Prototype_TrialMode" MinWidth="120" MaxWidth="180"
+                                          ItemsSource="{x:Bind ViewModel.TrialCaptureModeOptions, Mode=OneWay}"
+                                          ItemTemplate="{StaticResource ScanCaptureModeOptionTemplate}"
+                                          SelectedItem="{x:Bind ViewModel.TrialCaptureMode, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}"/>
+                            </controls:WrapPanel>
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.TrialChannels, Mode=OneWay}"
+                                          Visibility="{x:Bind ViewModel.TrialChannelSelectionVisibility, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:WrapPanel HorizontalSpacing="12" VerticalSpacing="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsEnabled}"/>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                                <Button x:Name="StartTrialSampleButton" AutomationProperties.AutomationId="StartTrialSampleButton"
+                                        Content="{x:Bind ViewModel.TrialSampleActionText, Mode=OneWay}"
+                                        Style="{ThemeResource WorkbenchAccentButtonStyle}"
+                                        Command="{x:Bind ViewModel.StartTrialSampleCommand}"/>
+                                <Button x:Uid="Prototype_StopTrial" Style="{ThemeResource WorkbenchToolbarButtonStyle}"
+                                        Command="{x:Bind ViewModel.StopActiveWorkbenchOperationCommand}"/>
+                                <TextBlock Text="{x:Bind ViewModel.TrialCurrentChannelText, Mode=OneWay}"
+                                           Style="{ThemeResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                            </controls:WrapPanel>
+                            <TextBlock Text="{x:Bind ViewModel.TrialSamplingValidationText, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.TrialSamplingValidationVisibility, Mode=OneWay}"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="WrapWholeWords"/>
+                            <TextBlock Text="{x:Bind ViewModel.TrialSamplingScopeText, Mode=OneWay}"
+                                       Style="{ThemeResource WorkbenchMetadataTextStyle}" TextWrapping="WrapWholeWords"/>
+                        </StackPanel>
+                    </Border>
+
+</Grid>
             </Border>
             <Border x:Name="WorkbenchInspectionRail"
                 Grid.Row="0"
@@ -4529,7 +4665,20 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-        </Grid>
+
+             <Border x:Name="PrototypeSampleOutputPane" Grid.Row="0" Grid.Column="5"
+                     Visibility="Collapsed" Style="{ThemeResource WorkbenchSurfaceStyle}"
+                     AutomationProperties.AutomationId="PrototypeSampleOutputPane">
+                 <Grid RowSpacing="12">
+                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                         <TextBlock x:Uid="Prototype_SampleOutputTitle" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                         <Button Grid.Column="1" x:Uid="Prototype_CloseOutput" Click="ClosePrototypeOutput_Click"/>
+                     </Grid>
+                     <ContentControl x:Name="PrototypeSampleOutputContentHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False"/>
+                 </Grid>
+             </Border>
+</Grid>
 
                 <InfoBar
                     x:Name="FilmProfileOperationInfoBar"

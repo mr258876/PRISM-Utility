@@ -79,7 +79,9 @@ public partial class App : Application
             {
                 case ScanViewModel scanViewModel:
                     _createdScanViewModels.RemoveAll(reference => !reference.TryGetTarget(out _));
-                    _createdScanViewModels.Add(new WeakReference<ScanViewModel>(scanViewModel));
+                    if (!_createdScanViewModels.Any(reference => reference.TryGetTarget(out var existing)
+                        && ReferenceEquals(existing, scanViewModel)))
+                        _createdScanViewModels.Add(new WeakReference<ScanViewModel>(scanViewModel));
                     break;
                 case ScanDebugViewModel scanDebugViewModel:
                     _createdScanDebugViewModel = scanDebugViewModel;
@@ -163,9 +165,20 @@ public partial class App : Application
             services.AddTransient<SettingsPage>();
             services.AddTransient<LogViewModel>();
             services.AddTransient<LogPage>();
-            services.AddTransient<ScanViewModel>();
+            services.AddSingleton<ScanViewModel>(provider =>
+            {
+                var viewModel = ActivatorUtilities.CreateInstance<ScanViewModel>(provider);
+                TrackResolvedViewModel(viewModel);
+                return viewModel;
+            });
             services.AddTransient<ScanPage>();
-            services.AddSingleton<ScanDebugViewModel>();
+            services.AddTransient<ResultsPage>();
+            services.AddSingleton<ScanDebugViewModel>(provider =>
+            {
+                var viewModel = ActivatorUtilities.CreateInstance<ScanDebugViewModel>(provider);
+                TrackResolvedViewModel(viewModel);
+                return viewModel;
+            });
             services.AddTransient<ScanDebugPage>();
             services.AddTransient<MainViewModel>();
             services.AddTransient<MainPage>();

@@ -43,6 +43,8 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         var totalStopwatch = Stopwatch.StartNew();
         var stepStopwatch = Stopwatch.StartNew();
         ViewModel = App.GetService<ScanViewModel>();
+        ViewModel.TryPublishWorkspaceDraft = () => !App.TryGetCreatedScanDebugViewModel(out var editor)
+            || editor is null || editor.TryPublishWorkbenchDraftForScan();
         NavigationTimingLogger.Write($"ScanPage.ctor GetService<ScanViewModel>={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
         stepStopwatch.Restart();
@@ -100,13 +102,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     {
         base.OnNavigatedTo(e);
         RefreshFilmProfileEditorSession();
-        if (e.NavigationMode == NavigationMode.New
-            && e.Parameter is string parameter
-            && string.Equals(parameter, ScanViewModel.UseSavedFilmProfileNavigationParameter, StringComparison.Ordinal))
-        {
-            ViewModel.Activate();
-            await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null);
-        }
+        await ViewModel.SynchronizeWorkspaceDraftAsync();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -150,7 +146,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
             shellPage.ShowScannerConnectionFlyout(sender as FrameworkElement);
     }
 
-    private async void PreparationStep_Click(object sender, RoutedEventArgs e)
+    private void PreparationStep_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ScanPreparationStep step } || !step.IsEnabled)
             return;
@@ -161,13 +157,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 OpenScannerConnection_Click(sender, e);
                 break;
             case ScanPreparationAction.UseSavedConfiguration:
-                if (ViewModel.UseSavedFilmProfileCommand.CanExecute(null))
-                    await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null);
-                break;
             case ScanPreparationAction.LoadConfiguration:
             case ScanPreparationAction.ReplaceConfiguration:
-                if (ViewModel.LoadConfigProfileCommand.CanExecute(null))
-                    await ViewModel.LoadConfigProfileCommand.ExecuteAsync(null);
+                ChooseProfile_Click(sender, e);
                 break;
             case ScanPreparationAction.ReviewColorSettings:
                 ColorManagementExpander.IsExpanded = true;
@@ -184,7 +176,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 OpenDeviceMappings_Click(sender, e);
                 break;
             case ScanPreparationAction.ShowOutputStatus:
-                OutputPreparationCard.StartBringIntoView();
+                ViewResults_Click(sender, e);
                 break;
         }
     }
@@ -192,7 +184,32 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     private void EditFilmProfile_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.IsSetupEditingEnabled)
-            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, ViewModel.LoadedFilmProfileEditRequest);
+            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug);
+    }
+
+    private void ChooseProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.IsSetupEditingEnabled && App.MainWindow.Content is ShellPage shell)
+            shell.ShowProfilePicker(sender as FrameworkElement);
+    }
+
+    private async void EditSelectedChannel_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.IsSetupEditingEnabled) return;
+        var role = ViewModel.SelectedPlanPass?.Role;
+        if (!string.IsNullOrEmpty(role) && App.TryGetCreatedScanDebugViewModel(out var editor) && editor is not null)
+        {
+            if (!await editor.TrySelectCalibrationChannelAsync(role)) return;
+            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, "Exposure");
+            return;
+        }
+        EditFilmProfile_Click(sender, e);
+    }
+
+    private void ViewResults_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SelectLatestResult();
+        App.GetService<INavigationService>().NavigateTo(AppRoute.Results);
     }
 
     private void RefreshFilmProfileEditorSession()
@@ -221,7 +238,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (e.PropertyName is nameof(ScanViewModel.IsOutputAvailable)
             or nameof(ScanViewModel.IsOutputOperationRunning) or nameof(ScanViewModel.IsOutputCardBlocked)
             or nameof(ScanViewModel.IsDeviceCardBlocked) or nameof(ScanViewModel.NeedsDeviceConnection)
-            or nameof(ScanViewModel.HasOutputFeedback))
+            or nameof(ScanViewModel.HasOutputFeedback) or nameof(ScanViewModel.HasCapturedResults))
             UpdateReadinessPresentation();
 
         if (e.PropertyName == nameof(ScanViewModel.IsRunning))
@@ -237,8 +254,8 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
 
         // Export actions become relevant once a result or an output operation exists.
         // Keep output failures visible even if the result itself is unavailable.
-        OutputPreparationCard.Visibility = ViewModel.IsOutputAvailable
-            || ViewModel.IsOutputOperationRunning || ViewModel.IsOutputCardBlocked || ViewModel.HasOutputFeedback
+        OutputPreparationCard.Visibility = ViewModel.HasCapturedResults
+            || ViewModel.IsOutputOperationRunning || ViewModel.IsOutputCardBlocked
             ? Visibility.Visible
             : Visibility.Collapsed;
         UpdateWorkspaceLayout();
@@ -256,21 +273,15 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (PreviewCard is null || PreviewViewportBorder is null || ScanResultScrollViewer is null || OutputPreparationCard is null)
             return;
 
-        // Keep the image viewport bounded inside the result scroller. When long
-        // output messages need more room, users can still reach every action.
-        var previewChromeHeight = Math.Max(0, PreviewCard.ActualHeight - PreviewViewportBorder.ActualHeight);
-        var outputHeight = OutputPreparationCard.Visibility == Visibility.Visible
-            ? OutputPreparationCard.ActualHeight + 12 : 0;
-        var previewHeight = Math.Max(180, ScanResultScrollViewer.ActualHeight - previewChromeHeight - outputHeight);
+        var stacked = ContentArea.ActualWidth < 1000;
+        ScanPreparationColumn.Width = new GridLength(1, GridUnitType.Star);
+        ScanInspectorColumn.Width = new GridLength(stacked ? 0 : 300);
+        Grid.SetColumn(ScanResultScrollViewer, stacked ? 0 : 1);
+        Grid.SetRow(ScanResultScrollViewer, stacked ? 1 : 0);
+        ScanResultScrollViewer.MaxHeight = stacked ? Math.Clamp(ContentArea.ActualHeight * 0.35, 150, 280) : double.PositiveInfinity;
+        var previewHeight = Math.Clamp(WorkflowScrollViewer.ActualHeight * 0.55, 180, 500);
         if (double.IsNaN(PreviewViewportBorder.Height) || Math.Abs(PreviewViewportBorder.Height - previewHeight) > 0.5)
             PreviewViewportBorder.Height = previewHeight;
-
-        if (ContentArea.ActualWidth > 0)
-        {
-            // Preserve the same columns before, during, and after capture.
-            var width = Math.Clamp(ContentArea.ActualWidth * 0.40, 320, 480);
-            ScanPreparationColumn.Width = new GridLength(width);
-        }
     }
 
     private void UpdatePreviewViewport()
@@ -560,8 +571,6 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (target is null)
             return;
 
-        var position = target.TransformToVisual(WorkflowScrollViewer).TransformPoint(new Windows.Foundation.Point());
-        WorkflowScrollViewer.ChangeView(null, Math.Max(0, WorkflowScrollViewer.VerticalOffset + position.Y - 24), null);
         target.StartBringIntoView();
     }
 }

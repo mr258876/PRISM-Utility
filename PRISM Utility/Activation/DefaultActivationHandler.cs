@@ -22,7 +22,7 @@ public class DefaultActivationHandler : ActivationHandler<LaunchActivatedEventAr
 
     protected async override Task HandleInternalAsync(LaunchActivatedEventArgs args)
     {
-        _navigationService.NavigateTo(AppRoute.Main, args.Arguments);
+        _navigationService.NavigateTo(AppRoute.ScanDebug, args.Arguments);
 
 #if PRISM_VISUAL_QA
         PrismVisualQaPendingCalibrationHook.Activate(_navigationService);

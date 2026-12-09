@@ -83,7 +83,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private readonly string _inspectionActionLabel;
     private readonly string _openPreviewActionLabel;
     private readonly string _hidePreviewActionLabel;
-    private double _workbenchPreviewEditorRatio = double.NaN;
+    private double _workbenchPreviewEditorRatio = 0.38;
     private double _auxiliaryPanelEditorRatio = 0.60;
     private int _workbenchFocusHandoffVersion;
     private int _bwFocusRequestVersion;
@@ -136,6 +136,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         InitializeCalibrationChannelSelector();
         ComposeWorkspaceHeader();
         ArrangeBlackWhiteTaskControls();
+        ComposePrototypeWorkbench();
         SetActiveWorkbenchSection(_activeWorkbenchSectionIndex);
         UpdateRawSignalMode();
         InitializeCurrentCalibrationIlluminationEditor();
@@ -152,6 +153,11 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     {
         base.OnNavigatedTo(e);
         _pendingScanProfileEdit = e.Parameter as ScanFilmProfileEditRequest;
+        if (e.Parameter is "Exposure")
+        {
+            _isAuxiliaryPanelOpen = false;
+            SetActiveWorkbenchSection(1);
+        }
     }
 
     private void DeferredExpander_Expanding(Expander sender, ExpanderExpandingEventArgs args)
@@ -292,6 +298,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         Motor1MoveButton.Visibility = Motor1DetailsExpander.Visibility;
         Motor2MoveButton.Visibility = Motor2DetailsExpander.Visibility;
         Motor3MoveButton.Visibility = Motor3DetailsExpander.Visibility;
+        SynchronizePrototypeMotorSelection();
+        if (_isPrototypeMotionComposed) return;
         var stopButtons = new[] { Motor1StopButton, Motor2StopButton, Motor3StopButton };
         var nextOtherStopColumn = 0;
         for (var index = 0; index < stopButtons.Length; index++)
@@ -643,6 +651,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void ShowFilmProfileReview()
     {
+        _isSampleOutputOpen = false;
+        PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
         _inspectionOpenOverride = false;
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Visible;
         FilmProfileLifecycleDetailsScrollViewer.ChangeView(null, 0, null);
@@ -835,8 +845,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             case ScanDebugCalibrationGuideStep.SaveConfiguration:
                 if (SaveConfigurationFileButton.IsEnabled)
                 {
-                    ConfigurationFileFlyout.ShowAt(ConfigurationFileMenuButton);
-                    EnqueueForCurrentActivation(() => SaveConfigurationFileButton.Focus(FocusState.Programmatic));
+                    if (App.MainWindow.Content is ShellPage shellPage)
+                        shellPage.FocusWorkbenchSaveAction();
                     break;
                 }
                 goto case ScanDebugCalibrationGuideStep.ReviewConfiguration;
@@ -880,16 +890,10 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     {
         ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();
         ExitBwIssueView(returnFocus: false);
-        _isAuxiliaryPanelOpen = true;
-        SetActiveWorkbenchSection(2);
-        ChannelCalibrationDetailsExpander.IsExpanded = true;
-        _ = ReturnToWorkbenchTaskButton.Focus(FocusState.Programmatic);
-        if (ViewModel.IsWhiteCalibrationChannel)
-        {
-            ChannelCalibrationScrollViewer.ChangeView(null, 0, null, true);
-            return;
-        }
-        BeginIssueTargetFocus(2, ChannelCalibrationScrollViewer, ExposureMicrosecondsTextBox,
+        _isAuxiliaryPanelOpen = false;
+        SetActiveWorkbenchSection(1);
+        BeginIssueTargetFocus(1, ExposureScrollViewer,
+            ViewModel.IsWhiteCalibrationChannel ? WhiteLightSourceComboBox : ExposureMicrosecondsTextBox,
             ViewModel.SelectedCalibrationChannel);
     }
 
@@ -1112,64 +1116,24 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         ScanDebugRootGrid.RowSpacing = (double)Resources["ScanDebugInlineSpacing"];
         var spacing = (double)Resources["ScanDebugInlineSpacing"];
         UpdateConfigurationHandoffPresentation();
-        var isPropertiesPanelOpen = _isAuxiliaryPanelOpen && _activeWorkbenchSectionIndex is 0 or 4 or 5;
+        var isPropertiesPanelOpen = _isAuxiliaryPanelOpen && _activeWorkbenchSectionIndex is 0 or 1 or 4 or 5;
         WorkbenchWorkspaceHeader.Visibility = Visibility.Visible;
-        // Property editing does not need capture controls. Keep the fixed stop
-        // controls available whenever a device or an operation is active.
-        WorkbenchRunBar.Visibility = ToVisibility(!isPropertiesPanelOpen || ViewModel.IsConnected
-            || ViewModel.IsConnecting || !string.IsNullOrEmpty(ViewModel.RunActivityText)
-            || !string.IsNullOrEmpty(ViewModel.RunContextText));
-        RunCaptureModePanel.Visibility = ToVisibility(!isPropertiesPanelOpen);
-        StartScanActionButton.Visibility = ToVisibility(!isPropertiesPanelOpen);
-        StopScanActionButton.Visibility = ToVisibility(!isPropertiesPanelOpen || ViewModel.IsRunning);
-        // Keep device state visible when offline. Share the command row only
-        // when every group fits at its natural width; otherwise move the whole
-        // status group below it with the same spacing as the other controls.
-        RunStatusTextPanel.Visibility = Visibility.Visible;
-        var modeWidth = RunCaptureModePanel.Visibility == Visibility.Visible ? MeasureNaturalWidth(RunCaptureModePanel) : 0;
-        var stopWidth = MeasureNaturalWidth(RunActionPanel);
-        var statusWidth = RunStatusTextPanel.Visibility == Visibility.Visible ? MeasureNaturalWidth(RunStatusTextPanel) : 0;
-        var recoveryWidth = MeasureNaturalWidth(RunRecoveryActionsPanel);
+        FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;
+        WorkbenchRunBar.Visibility = Visibility.Collapsed;
         UpdatePreviewActionVisibility();
-        var wrapIdentity = availableWidth < MeasureNaturalWidth(WorkbenchTitleTextBlock)
-            + MeasureNaturalWidth(FilmProfileLifecycleActionsPanel) + spacing;
-        var wrapRunActions = availableWidth < modeWidth + stopWidth + spacing;
-        var wrapRunStatus = wrapRunActions || availableWidth < modeWidth + statusWidth + recoveryWidth + stopWidth + spacing * 3;
-        Grid.SetRow(RunActionPanel, wrapRunActions ? 1 : 0);
-        Grid.SetColumn(RunActionPanel, wrapRunActions ? 0 : 2);
-        Grid.SetColumnSpan(RunActionPanel, wrapRunActions ? 3 : 1);
-        RunActionPanel.Margin = new Thickness(0, wrapRunActions ? spacing : 0, 0, 0);
-        Grid.SetRow(RunStatusPanel, wrapRunActions ? 2 : wrapRunStatus ? 1 : 0);
-        Grid.SetColumn(RunStatusPanel, wrapRunStatus ? 0 : 1);
-        Grid.SetColumnSpan(RunStatusPanel, wrapRunStatus ? 3 : 1);
-        RunStatusPanel.Margin = new Thickness(0, wrapRunStatus ? spacing : 0, 0, 0);
-        Grid.SetRow(RunProgressBar, wrapRunActions ? 3 : wrapRunStatus ? 2 : 1);
-        var statusAvailableWidth = availableWidth - (wrapRunStatus ? 0 : modeWidth + stopWidth + spacing * 2);
-        var stackRunStatusActions = statusAvailableWidth < statusWidth + recoveryWidth + spacing;
-        RunStatusPanel.RowSpacing = stackRunStatusActions ? spacing : 0;
-        RunStatusPanel.ColumnDefinitions[0].MaxWidth = Math.Max(0,
-            statusAvailableWidth - (stackRunStatusActions ? 0 : recoveryWidth + spacing));
-        Grid.SetRow(RunRecoveryActionsPanel, stackRunStatusActions ? 1 : 0);
-        Grid.SetColumn(RunRecoveryActionsPanel, stackRunStatusActions ? 0 : 1);
-        Grid.SetColumnSpan(RunRecoveryActionsPanel, stackRunStatusActions ? 2 : 1);
-        RunRecoveryActionsPanel.HorizontalAlignment = stackRunStatusActions ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        FilmProfileLifecycleActionsPanel.HorizontalAlignment = wrapIdentity ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        Grid.SetRow(FilmProfileLifecycleActionsPanel, wrapIdentity ? 1 : 0);
-        Grid.SetColumn(FilmProfileLifecycleActionsPanel, wrapIdentity ? 0 : 1);
-        Grid.SetColumnSpan(FilmProfileLifecycleActionsPanel, wrapIdentity ? 2 : 1);
-        Grid.SetRow(WorkbenchProfileSummaryGrid, wrapIdentity ? 2 : 1);
-        WorkbenchIdentityGrid.MaxWidth = wrapIdentity ? availableWidth
-            : Math.Max(0, availableWidth - MeasureNaturalWidth(FilmProfileLifecycleActionsPanel) - spacing);
 
         var inspectionOpen = _inspectionOpenOverride ?? false;
         var hasImage = HasValidPreviewFrame();
-        var reviewVisible = FilmProfileLifecycleDetailsScrollViewer.Visibility == Visibility.Visible;
+        var reviewVisible = _isSampleOutputOpen || FilmProfileLifecycleDetailsScrollViewer.Visibility == Visibility.Visible;
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
             availableWidth, hasImage, _isNarrowPreviewOpen,
             _isAuxiliaryPanelOpen ? _auxiliaryPanelEditorRatio : _workbenchPreviewEditorRatio,
             inspectionOpen, IsConfigurationOpen: isPropertiesPanelOpen,
             IsPreviewCollapsed: _previewCollapsedOverride ?? false, IsReviewOpen: reviewVisible));
+        UpdatePrototypeSamplingPlacement(layout.IsPreviewVisible, isPropertiesPanelOpen, layout.IsReviewFullWidth);
         WorkbenchValidationReviewColumn.Width = new GridLength(layout.ReviewWidth + layout.ReviewGapWidth);
+        PrototypeSampleOutputPane.Width = layout.ReviewWidth;
+        PrototypeSampleOutputPane.Margin = new Thickness(layout.ReviewGapWidth, 0, 0, 0);
         FilmProfileLifecycleDetailsScrollViewer.Width = layout.ReviewWidth;
         FilmProfileLifecycleDetailsScrollViewer.Margin = new Thickness(layout.ReviewGapWidth, 0, 0, 0);
         var feedbackRightInset = reviewVisible && !layout.IsReviewFullWidth
@@ -1223,12 +1187,14 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         WorkbenchAuxiliaryHeader.Visibility = ToVisibility(_isAuxiliaryPanelOpen);
         WorkbenchAuxiliaryTitle.Text = (_activeWorkbenchSectionIndex == 5
             ? "ScanDebug_EngineeringWorkspaceTitle" : _activeWorkbenchSectionIndex == 2
-                ? "ScanDebug_ChannelDetailsPanelTitle" : "ScanDebug_ConfigurationWorkspaceTitle").GetLocalized();
+                ? "ScanDebug_ChannelDetailsPanelTitle" : _activeWorkbenchSectionIndex == 1
+                    ? "Prototype_ScanPlanTitle" : "ScanDebug_ConfigurationWorkspaceTitle").GetLocalized();
         WorkbenchTaskComboBox.PlaceholderText = WorkbenchAuxiliaryTitle.Text;
         var taskIndex = Array.IndexOf(WorkbenchTaskSectionIndices, _lastWorkbenchTaskSectionIndex);
         ReturnToWorkbenchTaskButton.Content = "ScanDebug_ReturnToTaskFormat".GetLocalizedFormatOrFallback(
             "← Back to {0}", WorkbenchTaskSelectorBar.Items[taskIndex].Text);
-        var channelTabsFit = layout.EditorWidth >= MeasureNaturalWidth(CalibrationChannelSelectorBar) + 24;
+        var channelTabsFit = availableWidth >= MeasureNaturalWidth(CalibrationChannelSelectorBar) + 24;
+        PrototypeChannelHeaderHost.Visibility = ToVisibility(!_isAuxiliaryPanelOpen);
         CalibrationChannelSelectorBar.Visibility = ToVisibility(channelTabsFit);
         CalibrationChannelFallbackComboBox.Visibility = ToVisibility(!channelTabsFit);
         WorkbenchEditorColumn.Width = new GridLength(layout.EditorWidth);
@@ -1242,8 +1208,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         WorkbenchInspectionRail.Visibility = ToVisibility(layout.IsInspectionVisible);
         // In a medium window, inspect the signal without replacing the active
         // parameter form or changing its width and scroll position.
-        Grid.SetColumn(WorkbenchInspectionRail, layout.IsInspectionOverlay ? 2 : 4);
-        Grid.SetColumnSpan(WorkbenchInspectionRail, layout.IsInspectionOverlay ? 3 : 1);
+        Grid.SetColumn(WorkbenchInspectionRail, layout.IsInspectionOverlay ? 0 : 4);
+        Grid.SetColumnSpan(WorkbenchInspectionRail, 1);
         WorkbenchInspectionRail.Width = layout.IsInspectionOverlay ? Math.Min(360, layout.PreviewWidth) : double.NaN;
         WorkbenchInspectionRail.HorizontalAlignment = layout.IsInspectionOverlay
             ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
@@ -1429,7 +1395,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     }
 
     private void PreviewSplitter_DragDelta(object sender, DragDeltaEventArgs e)
-        => ResizeWidePreviewSplit(e.HorizontalChange);
+        => ResizeWidePreviewSplit(-e.HorizontalChange);
 
     private void PreviewSplitter_KeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -1439,7 +1405,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var delta = e.Key == Windows.System.VirtualKey.Left
             ? -ScanWorkbenchPreviewLayout.KeyboardResizeDelta
             : ScanWorkbenchPreviewLayout.KeyboardResizeDelta;
-        ResizeWidePreviewSplit(delta);
+        ResizeWidePreviewSplit(-delta);
         e.Handled = true;
     }
 
@@ -1549,7 +1515,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         try
         {
             BasicInfoSection.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-            AcquisitionPlanSection.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+            AcquisitionPlanSection.Visibility = ToVisibility(index == 1 && _isAuxiliaryPanelOpen);
+            ExposureTaskSection.Visibility = ToVisibility(index == 1 && !_isAuxiliaryPanelOpen);
             ChannelCalibrationSection.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
             UpdateAcquisitionTransportVisibility();
             LiveCalibrationSection.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
@@ -1572,6 +1539,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 {
                     FindName("MotionContent");
                 }
+                ComposePrototypeMotionStatus();
                 UpdateMotorAxisLabels();
                 EnqueueForCurrentActivation(AlignMotionUnitHeaders);
             }
@@ -1724,6 +1692,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         SubscribeViewModelEvents();
+        _workbenchNavigationReady.TrySetResult(null);
         UpdateWorkbenchReviewEntry();
         NavigationTimingLogger.Write($"ScanDebugPage.Loaded SubscribeViewModelEvents={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
@@ -1775,6 +1744,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         _isPageActive = false;
+        RetireWorkbenchNavigationReady();
         CloseCandidateReview(returnFocus: false);
         var unloadEpoch = ++_activationEpoch;
         _bwCompactEditorScrollOffset = null;
@@ -1853,10 +1823,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;
-        ViewModel.FilmProfileDiscardConfirmationRequested += OnFilmProfileDiscardConfirmationRequested;
-        ViewModel.FilmProfileValidationReviewRequested += OnFilmProfileValidationReviewRequested;
-        ViewModel.NoticeRequested += OnNoticeRequested;
         ViewModel.RoiIssueNavigationRequested += OnRoiIssueNavigationRequested;
         ViewModel.CurrentFilmProfileIssueNavigationRequested += OnCurrentFilmProfileIssueNavigationRequested;
         _areViewModelEventsSubscribed = true;
@@ -1868,10 +1834,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;
-        ViewModel.FilmProfileDiscardConfirmationRequested -= OnFilmProfileDiscardConfirmationRequested;
-        ViewModel.FilmProfileValidationReviewRequested -= OnFilmProfileValidationReviewRequested;
-        ViewModel.NoticeRequested -= OnNoticeRequested;
         ViewModel.RoiIssueNavigationRequested -= OnRoiIssueNavigationRequested;
         ViewModel.CurrentFilmProfileIssueNavigationRequested -= OnCurrentFilmProfileIssueNavigationRequested;
         _areViewModelEventsSubscribed = false;
@@ -1893,10 +1855,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isAcquisitionTransportIssueOpen = sectionIndex == 1 && request.EditorTarget is
             ScanFilmProfileIssueEditorTarget.ScanMotor or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine
                 or ScanFilmProfileIssueEditorTarget.TransportStrategy;
-        _isAuxiliaryPanelOpen = sectionIndex is 0 or 4;
-        if (sectionIndex == 2 && request.EditorTarget is
-            ScanFilmProfileIssueEditorTarget.ChannelStatus or ScanFilmProfileIssueEditorTarget.ChannelParameters)
-            _isAuxiliaryPanelOpen = true;
+        _isAuxiliaryPanelOpen = sectionIndex is 0 or 4
+            || request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan;
         SetActiveWorkbenchSection(sectionIndex);
         if (sectionIndex == 1 && (request.EditorTarget is ScanFilmProfileIssueEditorTarget.ScanMotor
             or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine))
@@ -2061,6 +2021,12 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ScanFilmProfileIssueNavigationSection.ChannelCalibration => ChannelCalibrationScrollViewer,
             _ => null!
         };
+        if (request.EditorTarget is ScanFilmProfileIssueEditorTarget.Illumination
+            or ScanFilmProfileIssueEditorTarget.ChannelStatus or ScanFilmProfileIssueEditorTarget.ChannelParameters)
+        {
+            sectionIndex = 1;
+            scroller = ExposureScrollViewer;
+        }
         Control? targetCandidate = request.EditorTarget switch
         {
             ScanFilmProfileIssueEditorTarget.ProfileName => ProfileAlignmentModeComboBox,

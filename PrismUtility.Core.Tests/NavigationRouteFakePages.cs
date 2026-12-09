@@ -24,6 +24,11 @@ namespace PRISM_Utility.Views
         public ScanDebugViewModel ViewModel => throw new NotSupportedException();
     }
 
+    public sealed class ResultsPage : Page, IPageViewModelHost<ScanViewModel>
+    {
+        public ScanViewModel ViewModel => throw new NotSupportedException();
+    }
+
     public sealed class SettingsPage : Page, IPageViewModelHost<SettingsViewModel>
     {
         public SettingsViewModel ViewModel => throw new NotSupportedException();

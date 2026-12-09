@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 
 using Microsoft.UI.Dispatching;
@@ -17,7 +17,6 @@ using Windows.System;
 
 namespace PRISM_Utility.Views;
 
-// TODO: Update NavigationViewItem titles and icons in ShellPage.xaml.
 public sealed partial class ShellPage : Page
 {
     private const string ScannerStatusRunningGlyph = "\uE768";
@@ -50,6 +49,7 @@ public sealed partial class ShellPage : Page
         NavigationViewControl.ItemInvoked += NavigationViewControl_ItemInvoked;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         RefreshScannerStatusBadgeIcon();
+        InitializeWorkbenchHost();
 
         // TODO: Set the title bar icon by updating /Assets/WindowIcon.ico.
         // A custom title bar is required for full window theme and Mica support.
@@ -74,44 +74,18 @@ public sealed partial class ShellPage : Page
         App.AppTitlebar = AppTitleBarText as UIElement;
     }
 
-    private void NavigationViewControl_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-    {
-        AppTitleBar.Margin = new Thickness()
-        {
-            Left = sender.CompactPaneLength * (sender.DisplayMode == NavigationViewDisplayMode.Minimal ? 2 : 1),
-            Top = AppTitleBar.Margin.Top,
-            Right = AppTitleBar.Margin.Right,
-            Bottom = AppTitleBar.Margin.Bottom
-        };
-    }
-
     private void NavigationViewControl_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (args.IsSettingsInvoked && NavigationFrame.Content is SettingsPage settingsPage)
             settingsPage.TryReturnToOverview();
     }
 
-    private void ScannerConnectionItem_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-        ShowScannerConnectionFlyout();
-        e.Handled = true;
-    }
-
-    private void ScannerConnectionItem_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key is VirtualKey.Enter or VirtualKey.Space)
-        {
-            ShowScannerConnectionFlyout();
-            e.Handled = true;
-        }
-    }
-
     internal void ShowScannerConnectionFlyout(FrameworkElement? anchor = null)
-        => ScannerConnectionFlyout.ShowAt(anchor ?? ScannerConnectionItem);
+        => ScannerConnectionFlyout.ShowAt(anchor ?? ScannerConnectionButton);
 
     private void DeviceConfigurationButton_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel.NavigateToDeviceConfigurationCommand.Execute(null);
+        ViewModel.NavigationService.NavigateTo(PRISM_Utility.Contracts.Navigation.AppRoute.Settings, "connection");
         ScannerConnectionFlyout.Hide();
     }
 
@@ -187,6 +161,7 @@ public sealed partial class ShellPage : Page
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         StopScannerStatusBadgeAnimation();
+        UnregisterWorkbenchHost();
         App.MainWindow.Activated -= MainWindow_Activated;
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         NavigationViewControl.ItemInvoked -= NavigationViewControl_ItemInvoked;

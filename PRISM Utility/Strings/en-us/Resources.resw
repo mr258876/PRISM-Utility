@@ -491,7 +491,7 @@
     <value>PRISM device</value>
   </data>
   <data name="Shell_ScanDebug.Content" xml:space="preserve">
-    <value>Film Profile and Calibration</value>
+    <value>Tune</value>
   </data>
   <data name="Scan_StartButton.Content" xml:space="preserve">
     <value>Start Scan</value>
@@ -5295,4 +5295,156 @@
   <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
   <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>Source and device details</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Focus range</value></data>
+  <data name="Shell_Results.Content" xml:space="preserve"><value>Results</value></data>
+  <data name="PrototypeShell_Logs.Content" xml:space="preserve"><value>Logs</value></data>
+  <data name="PrototypeShell_OpenConnectionSettings.Content" xml:space="preserve"><value>Connection and clock settings</value></data>
+  <data name="PrototypeShell_TaskScan" xml:space="preserve"><value>Scanning</value></data>
+  <data name="PrototypeShell_TaskOutput" xml:space="preserve"><value>Output</value></data>
+  <data name="PrototypeShell_ChangesCount" xml:space="preserve"><value>{0} changed fields</value></data>
+  <data name="PrototypeShell_PendingInput" xml:space="preserve"><value>Some parameter edits are incomplete. Check the affected fields.</value></data>
+  <data name="PrototypeShell_NoChanges" xml:space="preserve"><value>The current configuration matches the saved values.</value></data>
+  <data name="PrototypeShell_OpenProfile.Content" xml:space="preserve"><value>Open configuration…</value></data>
+  <data name="PrototypeShell_NewProfile.Content" xml:space="preserve"><value>New configuration</value></data>
+  <data name="PrototypeShell_OpenDraft.Content" xml:space="preserve"><value>Open editing draft…</value></data>
+  <data name="PrototypeShell_SaveDraft.Content" xml:space="preserve"><value>Save editing draft…</value></data>
+  <data name="PrototypeShell_SaveProfile.Content" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="PrototypeShell_SaveAsProfile.Content" xml:space="preserve"><value>Save as…</value></data>
+  <data name="PrototypeShell_StopTask.Content" xml:space="preserve"><value>Stop task</value></data>
+  <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close side panel</value></data>
+  <data name="PrototypeShell_Revert.Content" xml:space="preserve"><value>Restore saved values</value></data>
+  <data name="PrototypeShell_DiscardImport.Content" xml:space="preserve"><value>Discard import</value></data>
+  <data name="PrototypeShell_ApplyImport.Content" xml:space="preserve"><value>Use this configuration</value></data>
+  <data name="PrototypeShell_LogTitle.Text" xml:space="preserve"><value>Logs</value></data>
+  <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close logs</value></data>
+  <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>Current changes</value></data>
+  <data name="PrototypeShell_ImportTitle" xml:space="preserve"><value>Review import</value></data>
+  <data name="PrototypeShell_IssuesTitle" xml:space="preserve"><value>Configuration issues</value></data>
+  <data name="PrototypeShell_ProfileName" xml:space="preserve"><value>Configuration name</value></data>
+  <data name="PrototypeShell_SaveAsTitle" xml:space="preserve"><value>Save configuration as</value></data>
+  <data name="PrototypeShell_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="PrototypeShell_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="PrototypeShell_LogSearch.PlaceholderText" xml:space="preserve"><value>Search logs</value></data>
+  <data name="PrototypeShell_LogSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search logs</value></data>
+  <data name="PrototypeShell_LogLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log level</value></data>
+  <data name="PrototypeShell_LogFollow.Content" xml:space="preserve"><value>Follow</value></data>
+  <data name="PrototypeSettings_Title.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="PrototypeSettings_Return.Content" xml:space="preserve"><value>Return to workspace</value></data>
+  <data name="PrototypeSettings_Connection.Content" xml:space="preserve"><value>Connection and clock</value></data>
+  <data name="PrototypeSettings_Motors.Content" xml:space="preserve"><value>Motors and directions</value></data>
+  <data name="PrototypeSettings_Lights.Content" xml:space="preserve"><value>LED mapping</value></data>
+  <data name="PrototypeSettings_Geometry.Content" xml:space="preserve"><value>Sensor geometry</value></data>
+  <data name="PrototypeSettings_Transfer.Content" xml:space="preserve"><value>USB transfer</value></data>
+  <data name="PrototypeSettings_Output.Content" xml:space="preserve"><value>Output defaults</value></data>
+  <data name="PrototypeSettings_Application.Content" xml:space="preserve"><value>Application</value></data>
+  <data name="PrototypeSettings_About.Content" xml:space="preserve"><value>About</value></data>
+  <data name="PrototypeSettings_Busy.Message" xml:space="preserve"><value>A task is running. Device parameters are read-only until the task finishes or is stopped from the task bar.</value></data>
+  <data name="PrototypeSettings_ClockInput.Header" xml:space="preserve"><value>System clock / MHz</value></data>
+  <data name="PrototypeSettings_ClockInput.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>System clock, MHz</value></data>
+  <data name="PrototypeSettings_ApplyClock.Content" xml:space="preserve"><value>Apply clock</value></data>
+  <data name="PrototypeShell_Enabled" xml:space="preserve"><value>On</value></data>
+  <data name="PrototypeShell_Disabled" xml:space="preserve"><value>Off</value></data>
+  <data name="PrototypeShell_Unused" xml:space="preserve"><value>Unused</value></data>
+  <data name="PrototypeShell_DedicatedWhite" xml:space="preserve"><value>Dedicated white LED</value></data>
+  <data name="PrototypeShell_RgbWhite" xml:space="preserve"><value>RGB composite</value></data>
+  <data name="PrototypeShell_ReturnToStart" xml:space="preserve"><value>Return to start</value></data>
+  <data name="PrototypeShell_AlternateDirection" xml:space="preserve"><value>Alternate directions</value></data>
+  <data name="PrototypeShell_Steady" xml:space="preserve"><value>Steady</value></data>
+  <data name="PrototypeShell_Synchronized" xml:space="preserve"><value>Synchronized</value></data>
+  <data name="PrototypeShell_FieldLevel" xml:space="preserve"><value>LED brightness</value></data>
+  <data name="PrototypeShell_FieldPulseClock" xml:space="preserve"><value>Pulse duration / clocks</value></data>
+  <data name="PrototypeShell_FieldRole" xml:space="preserve"><value>Channel role</value></data>
+  <data name="PrototypeShell_FieldChannel" xml:space="preserve"><value>Channel {0}</value></data>
+  <data name="PrototypeShell_FieldReversed" xml:space="preserve"><value>Reversed readout</value></data>
+  <data name="PrototypeShell_FieldExposureTicks" xml:space="preserve"><value>Exposure / clocks</value></data>
+  <data name="PrototypeShell_FieldClockKhz" xml:space="preserve"><value>System clock / kHz</value></data>
+  <data name="PrototypeShell_FieldEffectiveRange" xml:space="preserve"><value>Effective pixels</value></data>
+  <data name="PrototypeShell_FieldShieldRange" xml:space="preserve"><value>Shielded pixels</value></data>
+  <data name="PrototypeShell_FieldFocusLeft" xml:space="preserve"><value>Left focus ROI</value></data>
+  <data name="PrototypeShell_FieldFocusRight" xml:space="preserve"><value>Right focus ROI</value></data>
+  <data name="PrototypeShell_FieldFocusOverall" xml:space="preserve"><value>Overall focus ROI</value></data>
+  <data name="PrototypeShell_FieldBlackLevel" xml:space="preserve"><value>Black reference</value></data>
+  <data name="PrototypeShell_FieldWhiteLevel" xml:space="preserve"><value>White reference</value></data>
+  <data name="PrototypeShell_FieldLightMode" xml:space="preserve"><value>LED drive mode</value></data>
+  <data name="PrototypeShell_FieldWhiteSource" xml:space="preserve"><value>White light source</value></data>
+  <data name="PrototypeShell_FieldSteadyMask" xml:space="preserve"><value>Steady LED mask</value></data>
+  <data name="PrototypeShell_FieldSyncMask" xml:space="preserve"><value>Synchronized LED mask</value></data>
+  <data name="PrototypeShell_FieldStartPositive" xml:space="preserve"><value>Start in positive direction</value></data>
+  <data name="PrototypeShell_FieldWarmup" xml:space="preserve"><value>Warm-up</value></data>
+  <data name="PrototypeShell_FieldMotorInterval" xml:space="preserve"><value>Motor interval / ns</value></data>
+  <data name="Prototype_ExposureTask.Text" xml:space="preserve"><value>Exposure</value></data>
+  <data name="Prototype_ExposureTaskCombo.Content" xml:space="preserve"><value>Exposure</value></data>
+  <data name="Prototype_ParametersMenu.Content" xml:space="preserve"><value>More</value></data>
+  <data name="Prototype_ScanPlanMenu.Text" xml:space="preserve"><value>Scan settings</value></data>
+  <data name="Prototype_RecipeMenu.Text" xml:space="preserve"><value>Color and output</value></data>
+  <data name="Prototype_DeviceParametersMenu.Text" xml:space="preserve"><value>Device parameters</value></data>
+  <data name="Prototype_EngineeringMenu.Text" xml:space="preserve"><value>Engineering tools</value></data>
+  <data name="Prototype_ScanPlanTitle" xml:space="preserve"><value>Scan settings</value></data>
+  <data name="Prototype_TrialTarget.Header" xml:space="preserve"><value>Sample channels</value></data>
+  <data name="Prototype_TrialCurrent.Content" xml:space="preserve"><value>Current channel</value></data>
+  <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>Selected channels</value></data>
+  <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>Sample rows</value></data>
+  <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>Sample mode</value></data>
+  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>Stop</value></data>
+  <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>Sample output</value></data>
+  <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>Close</value></data>
+  <data name="Prototype_ThreeAxisStatus.Text" xml:space="preserve"><value>Three-axis status</value></data>
+  <data name="Prototype_MotorEnabled.Content" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Prototype_MotionRunning" xml:space="preserve"><value>Motor motion</value></data>
+  <data name="Prototype_RevertedSavedConfiguration" xml:space="preserve"><value>Restored the saved configuration.</value></data>
+  <data name="Prototype_DeviceOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Prototype_MotionReadRequired" xml:space="preserve"><value>Read required</value></data>
+  <data name="Prototype_MotorRunning" xml:space="preserve"><value>Moving</value></data>
+  <data name="Prototype_MotorIdle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Prototype_MotorRemaining" xml:space="preserve"><value>{0} steps remaining</value></data>
+  <data name="Prototype_CurrentTrialChannel" xml:space="preserve"><value>Current channel {0}</value></data>
+  <data name="Prototype_SelectedTrialChannels" xml:space="preserve"><value>Selected {0}</value></data>
+  <data name="Prototype_StartTrialSample" xml:space="preserve"><value>Apply and sample {0}</value></data>
+  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>Trial rows and channel selection apply only to tuning.</value></data>
+  <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>Enter a positive sample row count.</value></data>
+  <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>Select at least one channel.</value></data>
+  <data name="Prototype_TrialMappingRequired" xml:space="preserve"><value>Configure an LED mapping for every trial channel.</value></data>
+  <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close side panel</value></data>
+  <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close logs</value></data>
+  <data name="Results_Title.Text" xml:space="preserve"><value>Results</value></data>
+  <data name="Results_CaptureSelector.Header" xml:space="preserve"><value>Capture</value></data>
+  <data name="Results_CaptureList.AutomationProperties.Name" xml:space="preserve"><value>Captured scans</value></data>
+  <data name="Results_ChannelSelector.Header" xml:space="preserve"><value>Preview channel</value></data>
+  <data name="Results_ContinueButton.Content" xml:space="preserve"><value>Continue scanning</value></data>
+  <data name="Results_OutputTitle.Text" xml:space="preserve"><value>Processing and output</value></data>
+  <data name="Results_ColorProcessingExpander.Header" xml:space="preserve"><value>RGB color processing</value></data>
+  <data name="Results_CancelOutputButton.Content" xml:space="preserve"><value>Cancel output</value></data>
+  <data name="Results_EmptyTitle.Text" xml:space="preserve"><value>No captured scans yet</value></data>
+  <data name="Results_EmptyDescriptionText.Text" xml:space="preserve"><value>Complete a scan to inspect its channels, adjust processing, and export files.</value></data>
+  <data name="Results_StartButton.Content" xml:space="preserve"><value>Go to Scan</value></data>
+  <data name="Results_Count" xml:space="preserve"><value>{0} captures</value></data>
+  <data name="Results_CaptureName" xml:space="preserve"><value>Scan {0:000}</value></data>
+  <data name="Results_CaptureCaption" xml:space="preserve"><value>{0} · {1:N0} rows</value></data>
+  <data name="Results_Provenance" xml:space="preserve"><value>{0} · {1} · submitted acquisition parameters</value></data>
+  <data name="Results_OutputPlan" xml:space="preserve"><value>{0} DNG file(s) · {1}</value></data>
+  <data name="Results_PassAcquiring" xml:space="preserve"><value>Acquiring</value></data>
+  <data name="Results_PassAcquired" xml:space="preserve"><value>Captured</value></data>
+  <data name="Results_PassReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="Results_LedRole" xml:space="preserve"><value>{0} light</value></data>
+  <data name="Results_HistoryReleased" xml:space="preserve"><value>Older in-memory results were released. Exported files are unchanged.</value></data>
+  <data name="Results_InvalidProcessing" xml:space="preserve"><value>Check wavelengths (380–780 nm), gamma (at least 0.1), and manual white point (1,667–25,000 K).</value></data>
+  <data name="Results_EmptyDescription" xml:space="preserve"><value>Complete a scan to inspect channels and export files.</value></data>
+  <data name="Results_PreviewRgb" xml:space="preserve"><value>RGB composite · captured calibration references</value></data>
+  <data name="Results_PreviewRaw" xml:space="preserve"><value>{0} · raw channel</value></data>
+  <data name="Results_OutputCancelRequested" xml:space="preserve"><value>Cancellation requested. Waiting for the current output step to finish.</value></data>
+  <data name="Results_ChoosePngLocation" xml:space="preserve"><value>Choose where to save the RGB image.</value></data>
+  <data name="Results_ChooseDngLocation" xml:space="preserve"><value>Choose a folder for the DNG files.</value></data>
+  <data name="ScanWorkbench_Channel.Text" xml:space="preserve"><value>Channel</value></data>
+  <data name="ScanWorkbench_Light.Text" xml:space="preserve"><value>Illumination</value></data>
+  <data name="ScanWorkbench_Exposure.Text" xml:space="preserve"><value>Exposure</value></data>
+  <data name="ScanWorkbench_Direction.Text" xml:space="preserve"><value>Direction</value></data>
+  <data name="ScanWorkbench_State.Text" xml:space="preserve"><value>State</value></data>
+  <data name="ScanWorkbench_LightLevel.Text" xml:space="preserve"><value>LED level</value></data>
+  <data name="ScanWorkbench_ReferenceLevels.Text" xml:space="preserve"><value>Black / white</value></data>
+  <data name="ScanWorkbench_Offset.Text" xml:space="preserve"><value>Offset</value></data>
+  <data name="ScanWorkbench_Gain.Text" xml:space="preserve"><value>Gain</value></data>
+  <data name="ScanWorkbench_Processing.Text" xml:space="preserve"><value>Processing and output</value></data>
+  <data name="ScanWorkbench_ViewResults.Content" xml:space="preserve"><value>View results</value></data>
+  <data name="ScanWorkbench_ChooseProfile.Content" xml:space="preserve"><value>Choose configuration</value></data>
+  <data name="ScanWorkbench_ChooseOrCreate" xml:space="preserve"><value>Choose a configuration, or create one in Tuning.</value></data>
+  <data name="ScanWorkbench_UnpublishedTuningInput" xml:space="preserve"><value>Complete the highlighted inputs in Tuning before scanning this configuration.</value></data>
 </root>

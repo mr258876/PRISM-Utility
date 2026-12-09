@@ -51,4 +51,5 @@ jobs:
         with:
           name: winui-workbench-validation
           path: .artifacts/
+          include-hidden-files: true
           retention-days: 7

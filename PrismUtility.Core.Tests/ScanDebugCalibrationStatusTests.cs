@@ -5017,6 +5017,186 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
+    public async Task PrototypeTrialSampling_DefaultFollowsGreenEditorWithoutChangingFormalPlan()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 100_000));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        await harness.SelectChannelAsync("Green");
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        var vm = harness.ViewModel;
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var formalRows = vm.SelectedRows;
+        var formalMode = vm.SelectedCaptureMode;
+        var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
+
+        vm.TrialRows = "64";
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        Assert.Equal(0, vm.TrialTargetModeIndex);
+        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.NotNull(request);
+        Assert.Equal(64, request.Rows);
+        Assert.Equal(["Unused", "Green", "Unused", "Unused"], request.PassChannelRoles);
+        Assert.False(request.EnableMotorTransport);
+        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.Equal(formalRows, vm.SelectedRows);
+        Assert.Equal(formalMode, vm.SelectedCaptureMode);
+        Assert.Equal(formalChannels, vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
+        Assert.True(vm.CanEditTrialSampling);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_ExplicitRedBlueRemainsSelectedAfterEditorChangesToGreen()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 100_000));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        await harness.SelectChannelAsync("Green");
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        vm.TrialRows = "32";
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.NotNull(request);
+        Assert.Equal(["Red", "Unused", "Blue", "Unused"], request.PassChannelRoles);
+        Assert.Equal("Green", vm.SelectedCalibrationChannel);
+        Assert.Equal(["Red", "Blue"], vm.TrialChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
+        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_StopClearsTemporaryContextAndCanStartAgain()
+    {
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var workflow = new StatusWorkflow(async (request, _, cancellationToken) =>
+        {
+            if (++calls == 1)
+            {
+                entered.TrySetResult(null);
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            return new ScanWorkflowResult(request.Rows, [], 0, 0, 1_000, 100_000);
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(vm.IsRunning);
+        Assert.False(vm.CanEditTrialSampling);
+        Assert.True(vm.StopActiveWorkbenchOperationCommand.CanExecute(null));
+
+        await vm.StopActiveWorkbenchOperationCommand.ExecuteAsync(null);
+        await sampling.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.FlushAsync();
+
+        Assert.False(vm.IsRunning);
+        Assert.True(vm.CanEditTrialSampling);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_NavigatingAwayPreservesCaptureAndWorkspaceHost()
+    {
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken captureToken = default;
+        var workflow = new StatusWorkflow(async (request, _, cancellationToken) =>
+        {
+            captureToken = cancellationToken;
+            entered.TrySetResult(null);
+            await release.Task.WaitAsync(cancellationToken);
+            return new ScanWorkflowResult(request.Rows, [], 0, 0, 1_000, 100_000);
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        var owner = vm.ReservePageActivation();
+        Assert.True(vm.AttachRuntimeBindingsForPage(owner));
+        var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        vm.InvalidatePageActivation(owner);
+        await vm.DeactivateForPageAsync(owner);
+
+        Assert.True(vm.IsRunning);
+        Assert.False(captureToken.IsCancellationRequested);
+        Assert.True(ReadPrivateField<bool>(vm, "_areRuntimeBindingsAttached"));
+        Assert.True(ReadPrivateField<bool>(vm, "_isFilmProfileWorkspaceSubscribed"));
+        release.TrySetResult(null);
+        await sampling.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        await vm.CleanupAsync();
+        Assert.False(ReadPrivateField<bool>(vm, "_areRuntimeBindingsAttached"));
+        Assert.False(ReadPrivateField<bool>(vm, "_isFilmProfileWorkspaceSubscribed"));
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_ContinuousWithMultipleChannelsAndOverflowRowsRejectBeforeIo()
+    {
+        var workflow = new StatusWorkflow();
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        vm.TrialRows = "2147483648";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialRows = int.MaxValue.ToString(CultureInfo.InvariantCulture);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(0, workflow.ExecuteCount);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        Assert.True(vm.CanEditTrialSampling);
+    }
+
+    private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow)
+    {
+        var profiles = CreateKnownRoleProfiles();
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, connected: true, workflow: workflow);
+        await ConfigureDeviceChannelRolesAsync(harness, "Red", "Green", "Blue", "IR");
+        await SetValidParameterInputsAsync(harness, "48");
+        foreach (var channel in harness.ViewModel.AcquisitionChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        harness.ViewModel.SelectedRows = "512";
+        SetCaptureModeByName(harness.ViewModel, "Single");
+        InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        await harness.FlushAsync();
+        return harness;
+    }
+
+    [Fact]
     public async Task CaptureMode_GivenSingleWithMultipleChannels_WhenStarted_ThenWorkflowRunsWithoutMotorTransport()
     {
         ScanWorkflowRequest? capturedRequest = null;

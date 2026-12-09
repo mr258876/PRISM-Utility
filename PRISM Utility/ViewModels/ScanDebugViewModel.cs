@@ -704,7 +704,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [NotifyCanExecuteChangedFor(nameof(StartScanCommand))]
     public partial ScanDebugCaptureMode SelectedCaptureMode { get; set; }
 
-    public bool IsContinuousScanEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Continuous;
+    public bool IsContinuousScanEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Continuous;
 
     [ObservableProperty]
     public partial bool IsMultiChannelScanEnabled { get; set; }
@@ -712,7 +712,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [ObservableProperty]
     public partial bool IsAlternateMotorDirectionEnabled { get; set; }
 
-    public bool IsScanMotorTransportEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Transport;
+    public bool IsScanMotorTransportEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Transport;
 
     [ObservableProperty]
     public partial string SelectedStartingDirection { get; set; }
@@ -2931,6 +2931,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _isSynchronizingFilmProfileWorkspace = false;
         RefreshFilmProfileWorkspaceProjection();
         LoadManualReferenceFromCurrentTarget();
+        InitializePrototypeWorkbench();
         _ = InitializeTransferSettingsAsync();
         _ = InitializeDeviceSettingsProjectionAsync();
         NavigationTimingLogger.Write($"ScanDebugViewModel.ctor runtimeRefresh={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
@@ -3968,7 +3969,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     internal Task DeactivateForPageAsync(object owner)
-        => ReferenceEquals(_attachedPageOwner, owner) ? DeactivateAsync() : Task.CompletedTask;
+    {
+        // Page navigation retires only the visual host. The workbench owns capture,
+        // observation copies and workspace projection until application cleanup.
+        if (ReferenceEquals(_attachedPageOwner, owner)) _attachedPageOwner = null;
+        return Task.CompletedTask;
+    }
 
     private void DetachRuntimeBindings()
     {
@@ -4211,11 +4217,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
             activeOperations);
     }
 
-    private bool CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind command)
+    private bool CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind command, IEnumerable<string>? captureRoles = null)
         => !_isCleanedUp
             && (!IsMotionProducingCommand(command) || !_motionRuntimeState.RequiresRead)
             && (!IsSelectedChannelParameterApplyCommand(command) || HasDeviceKnownTimingForSelectedChannelParameterApply())
-            && !(IsTimingHazardousDeviceCommand(command) && HasUnsafeDeviceTimingForActiveRoles(GetActiveRoles(BuildDebugChannelAssignment())))
+            && !(IsTimingHazardousDeviceCommand(command) && HasUnsafeDeviceTimingForActiveRoles(captureRoles ?? GetActiveRoles(BuildDebugChannelAssignment())))
             && GetRuntimeOperationGateResult(command).CanExecute;
 
     private static bool IsSelectedChannelParameterApplyCommand(ScanDebugRuntimeCommandKind command)
@@ -6337,9 +6343,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool IsCurrentManualFocusOrigin((object? Owner, int PageEpoch, int SessionGeneration) origin)
         => !_isCleanedUp && origin.PageEpoch == _rawPageEpoch
-            && origin.SessionGeneration == Volatile.Read(ref _calibrationDeviceSessionGeneration)
-            && ReferenceEquals(origin.Owner, _attachedPageOwner ?? _reservedPageOwner)
-            && (origin.Owner is null || IsCurrentPageOwner(origin.Owner));
+            && origin.SessionGeneration == Volatile.Read(ref _calibrationDeviceSessionGeneration);
 
     [RelayCommand(CanExecute = nameof(CanStartScan))]
     private async Task StartScan()
@@ -6395,7 +6399,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             }
 
             var shouldUseWorkflowScan = ShouldUseDebugWorkflowScan();
-            if (shouldUseWorkflowScan && IsContinuousScanEnabled)
+            if (shouldUseWorkflowScan && IsContinuousScanEnabled && _trialCaptureContext is null)
             {
                 StatusText = "ScanDebug_Runtime_ErrorWorkflowContinuousUnsupported".GetLocalized();
                 ReportOperationFailure("Scan", StatusText);
@@ -6439,7 +6443,15 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
             try
             {
-                if (workflowRequest is not null)
+                if (workflowRequest is not null && IsContinuousScanEnabled && _trialCaptureContext is not null)
+                {
+                    while (!_scanCts.IsCancellationRequested && IsConnected)
+                    {
+                        if (!await RunWorkflowScanAsync(workflowRequest, _scanCts.Token))
+                            break;
+                    }
+                }
+                else if (workflowRequest is not null)
                     await RunWorkflowScanAsync(workflowRequest, _scanCts.Token);
                 else if (IsContinuousScanEnabled)
                     await RunContinuousScanLoopAsync(rows, _scanCts.Token);
@@ -6502,7 +6514,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool TryParseRows(out int rows)
     {
-        if (!int.TryParse(SelectedRows, out rows))
+        if (!int.TryParse(EffectiveCaptureRows, out rows))
             return false;
 
         if (CanRunExtendedScan())
@@ -6513,7 +6525,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool TryParseRequestedRows(out int rows)
     {
-        if (!int.TryParse(SelectedRows, out rows))
+        if (!int.TryParse(EffectiveCaptureRows, out rows))
             return false;
 
         return rows > 0;
@@ -6784,7 +6796,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
     }
 
-    private async Task RunWorkflowScanAsync(ScanWorkflowRequest request, CancellationToken ct)
+    private async Task<bool> RunWorkflowScanAsync(ScanWorkflowRequest request, CancellationToken ct)
     {
         var capturedProfiles = CaptureWorkflowCalibrationProfiles(request);
         var firstPassIndex = Array.FindIndex(request.PassChannelRoles, ScanChannelRoleHelper.IsActiveRole);
@@ -6799,7 +6811,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _pendingCaptureEvidence = capture;
         BeginRawCapture();
         var previewSessionVersion = BeginStreamingScanPreview(request.Rows);
-        var pageOwner = _attachedPageOwner;
         var pageEpoch = _rawPageEpoch;
         var requestAssignment = BuildResultChannelAssignment(request.PassChannelRoles);
         bool IsCurrentWorkflowPublication()
@@ -6807,9 +6818,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             lock (_streamingPreviewLock)
                 return !_isCleanedUp && _isStreamingPreviewActive
                     && _streamingPreviewSessionVersion == previewSessionVersion
-                    && pageEpoch == _rawPageEpoch && IsRawPageCaptureCurrent()
-                    && ReferenceEquals(pageOwner, _attachedPageOwner)
-                    && (pageOwner is null || IsCurrentPageOwner(pageOwner));
+                    && pageEpoch == _rawPageEpoch && IsRawPageCaptureCurrent();
         }
         try
         {
@@ -6845,7 +6854,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 waitForAvailability: false);
 
             if (!IsRawPageCaptureCurrent())
-                return;
+                return false;
 
             var singleActiveIndex = GetSingleActiveRoleIndex(requestAssignment);
             var previewPass = result.Passes.FirstOrDefault();
@@ -6857,7 +6866,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 _streamingWorkflowPreviewCompletedRowsByPassIndex = null;
                 StatusText = "ScanDebug_Runtime_StatusMultiChannelNoPassData".GetLocalized();
                 ReportOperationFailure("WorkflowScan", StatusText);
-                return;
+                return false;
             }
 
             EndStreamingScanPreview(previewSessionVersion);
@@ -6896,6 +6905,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 previewPass.Rows,
                 "ScanDebug_Runtime_StatusMultiChannelScanCompleted".GetLocalizedFormat(result.Passes.Count, previewPass.PassIndex),
                 _displayedCaptureEvidence.Id);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -6918,6 +6928,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         {
             EndStreamingScanPreview(previewSessionVersion);
         }
+        return false;
     }
 
     private bool TryBuildDebugWorkflowRequest(int rows, out ScanWorkflowRequest request, out string error)
@@ -6965,7 +6976,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!TryParseSelectedScanMotor(out var scanMotorId, out error))
             return false;
 
-        if (!TryBuildIlluminationRequest(out var illuminationRequest, out error))
+        if (!TryBuildIlluminationRequest(out var illuminationRequest, out error, clearUnusedInputs: _trialCaptureContext is null))
             return false;
 
         var acquisitionSettings = new ScanFilmAcquisitionSettings(
@@ -6997,7 +7008,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 continue;
             }
 
-            if (!TryGetSavedCalibrationProfile(channelRole, out var profile))
+            if (!TryGetCaptureProfile(channelRole, out var profile))
             {
                 error = "ScanDebug_Runtime_CalibrationChannel_NoSavedProfile".GetLocalizedFormat(GetCalibrationChannelDisplayName(channelRole));
                 return false;
@@ -7079,11 +7090,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
         return true;
     }
 
-    private ScanChannelAssignment BuildDebugChannelAssignment()
+    private ScanChannelAssignment BuildDebugChannelAssignment(bool useTrialCapture = true)
     {
         var roles = GetEffectiveDeviceChannelRoles();
-        var selectedLedIndexes = AcquisitionChannels
-            .Where(channel => channel.IsSelected)
+        var selectedLedIndexes = CaptureChannels(useTrialCapture)
             .Select(channel => channel.LedIndex)
             .ToHashSet();
 
@@ -8112,7 +8122,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     {
         settings = ScanFilmAcquisitionSettings.CreateDefault();
 
-        if (HasMissingAcquisitionChannelMapping())
+        if (HasMissingAcquisitionChannelMapping(useTrialCapture: false))
         {
             issue = CreateFilmProfileValidationIssue(ScanFilmProfileValidationCode.InvalidAcquisitionInput,
                 "AcquisitionSettings.ChannelAssignment", "FilmProfile.Validation.AcquisitionInputInvalid");
@@ -8125,7 +8135,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return false;
         }
 
-        if (!TryParseRequestedRows(out var rows))
+        if (!TryParseConfigurationRows(out var rows))
         {
             issue = CreateFilmProfileValidationIssue(ScanFilmProfileValidationCode.InvalidAcquisitionInput, "AcquisitionSettings.Rows", "FilmProfile.Validation.AcquisitionInputInvalid");
             return false;
@@ -8190,7 +8200,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             StartingDirectionPositive: string.Equals(SelectedStartingDirection, ForwardDirection, StringComparison.OrdinalIgnoreCase),
             WarmUpEnabled: IsWarmUpEnabled,
             TransportStrategy: IsAlternateMotorDirectionEnabled ? ScanFilmTransportStrategy.AlternateDirection : ScanFilmTransportStrategy.ReturnToStart,
-            AcquisitionChannelAssignment: BuildDebugChannelAssignment(),
+            AcquisitionChannelAssignment: BuildDebugChannelAssignment(useTrialCapture: false),
             WhiteChannelSettings: _whiteChannelSettings).Normalize();
         issue = null;
         return true;
@@ -8231,7 +8241,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!hasAcquisition && acquisitionIssue is not null)
             issues.Add(acquisitionIssue);
 
-        if (!HasSelectedAcquisitionChannels())
+        if (!HasSelectedAcquisitionChannels(useTrialCapture: false))
             issues.Add(CreateFilmProfileValidationIssue(ScanFilmProfileValidationCode.InvalidAcquisitionInput, "AcquisitionSettings.ChannelAssignment", "FilmProfile.Validation.AcquisitionInputInvalid"));
 
         if (!string.IsNullOrEmpty(_whiteLightingValidation))
@@ -8364,6 +8374,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (_isSynchronizingFilmProfileWorkspace)
             return;
 
+        OnPropertyChanged(nameof(HasUnpublishedWorkbenchInput));
         HasUnsavedProfileChanges = _isNewFilmProfilePendingExport
             || ScanFilmProfileDirtyState.IsDirty(_filmProfileWorkspace.Snapshot.IsDirty, HasFilmProfileEditorInputChanges());
         RefreshCalibrationChannelItems();
@@ -8773,7 +8784,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (handler is null)
             return false;
 
-        var request = new ScanCalibrationPromptRequest(prompt) { HostCancellationToken = _terminalCleanupCts.Token };
+        using var promptLifetime = CancellationTokenSource.CreateLinkedTokenSource(
+            _terminalCleanupCts.Token, _autoCalibrationCts?.Token ?? CancellationToken.None);
+        var request = new ScanCalibrationPromptRequest(prompt) { HostCancellationToken = promptLifetime.Token };
         using var registration = request.HostCancellationToken.Register(() => request.CompletionSource.TrySetResult(false));
         if (request.HostCancellationToken.IsCancellationRequested)
             return false;
@@ -11125,6 +11138,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 indexedStates[state.MotorId] = state;
         }
 
+        ProjectWorkbenchMotorStates(states);
         Motor1StatusText = BuildMotorStatusText(indexedStates[0]);
         Motor2StatusText = BuildMotorStatusText(indexedStates[1]);
         Motor3StatusText = BuildMotorStatusText(indexedStates[2]);
@@ -11133,6 +11147,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void ResetMotionInputs()
     {
+        Array.Clear(_workbenchMotorStates);
         Motor1StatusText = "ScanDebug_Runtime_MotorStatusIdle".GetLocalized();
         Motor2StatusText = "ScanDebug_Runtime_MotorStatusIdle".GetLocalized();
         Motor3StatusText = "ScanDebug_Runtime_MotorStatusIdle".GetLocalized();
@@ -12212,18 +12227,16 @@ public partial class ScanDebugViewModel : ObservableRecipient
         CalibrationSectionRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool HasSelectedAcquisitionChannels()
-        => AcquisitionChannels.Any(channel => channel.IsSelected);
+    private bool HasSelectedAcquisitionChannels(bool useTrialCapture = true)
+        => CaptureChannels(useTrialCapture).Any();
 
-    private bool HasMissingAcquisitionChannelMapping()
-        => AcquisitionChannels.Any(channel => channel.IsSelected
-            && (channel.LedIndex >= 5 || string.Equals(channel.Role, "White", StringComparison.OrdinalIgnoreCase)
+    private bool HasMissingAcquisitionChannelMapping(bool useTrialCapture = true)
+        => CaptureChannels(useTrialCapture).Any(channel => (channel.LedIndex >= 5 || string.Equals(channel.Role, "White", StringComparison.OrdinalIgnoreCase)
                 && !IsWhiteSourceAvailable(SelectedWhiteLightSource)));
 
     private string GetMissingAcquisitionChannelMappingText()
     {
-        var channel = AcquisitionChannels.FirstOrDefault(channel => channel.IsSelected
-            && (channel.LedIndex >= 5 || string.Equals(channel.Role, "White", StringComparison.OrdinalIgnoreCase)
+        var channel = CaptureChannels().FirstOrDefault(channel => (channel.LedIndex >= 5 || string.Equals(channel.Role, "White", StringComparison.OrdinalIgnoreCase)
                 && !IsWhiteSourceAvailable(SelectedWhiteLightSource)));
         if (channel is null) return string.Empty;
         if (string.Equals(channel.Role, "White", StringComparison.OrdinalIgnoreCase))
@@ -12233,16 +12246,16 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     private int GetSelectedAcquisitionChannelCount()
-        => AcquisitionChannels.Count(channel => channel.IsSelected);
+        => CaptureChannels().Count();
 
     private bool ShouldUseDebugWorkflowScan()
-        => IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;
+        => _trialCaptureContext is not null || IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;
 
     private bool IsCaptureModeCompatibleWithSelection()
-        => SelectedCaptureMode != ScanDebugCaptureMode.Continuous || GetSelectedAcquisitionChannelCount() == 1;
+        => EffectiveCaptureMode != ScanDebugCaptureMode.Continuous || GetSelectedAcquisitionChannelCount() == 1;
 
     private string BuildCaptureModeUnavailableReason()
-        => SelectedCaptureMode == ScanDebugCaptureMode.Continuous && GetSelectedAcquisitionChannelCount() != 1
+        => EffectiveCaptureMode == ScanDebugCaptureMode.Continuous && GetSelectedAcquisitionChannelCount() != 1
             ? "ScanDebug_Runtime_ErrorContinuousRequiresSingleChannel".GetLocalized()
             : string.Empty;
 
@@ -12254,7 +12267,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private string? GetSingleSelectedAcquisitionChannelRole()
     {
-        var selected = AcquisitionChannels.Where(channel => channel.IsSelected).Take(2).ToArray();
+        var selected = CaptureChannels().Take(2).ToArray();
         return selected.Length == 1 ? selected[0].Role : null;
     }
 
@@ -13319,6 +13332,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
 
         _isCleanedUp = true;
+        PropertyChanged -= OnPrototypeWorkbenchPropertyChanged;
         _terminalCleanupCts.Cancel();
         _sessionCoordinator.SnapshotChanged -= OnSessionCoordinatorSnapshotChanged;
         _motionRuntimeState.AdvanceSession();

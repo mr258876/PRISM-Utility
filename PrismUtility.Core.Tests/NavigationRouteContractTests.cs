@@ -9,9 +9,10 @@ public sealed class NavigationRouteContractTests
 {
     private static readonly (AppRoute Route, string Page, string ViewModel, string? ShellUid)[] ExpectedRoutes =
     [
-        (AppRoute.Main, "MainPage", "MainViewModel", "Shell_Main"),
-        (AppRoute.Log, "LogPage", "LogViewModel", "Shell_Log"),
+        (AppRoute.Main, "MainPage", "MainViewModel", null),
+        (AppRoute.Log, "LogPage", "LogViewModel", null),
         (AppRoute.Scan, "ScanPage", "ScanViewModel", "Shell_Scan"),
+        (AppRoute.Results, "ResultsPage", "ScanViewModel", "Shell_Results"),
         (AppRoute.ScanDebug, "ScanDebugPage", "ScanDebugViewModel", "Shell_ScanDebug"),
         (AppRoute.Settings, "SettingsPage", "SettingsViewModel", null),
         (AppRoute.DeviceConfiguration, "SettingsPage", "SettingsViewModel", null)

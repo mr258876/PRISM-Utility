@@ -569,22 +569,25 @@ public sealed class FilmProfileSourceContractTests
     ];
 
     [Fact]
-    public void ShellNavigation_HasExistingMainAndScanDebugItems()
+    public void ShellNavigation_HasTuningScanResultsAndGlobalWorkbenchTools()
     {
         var shell = ReadAppSource("Views", "ShellPage.xaml");
-        var code = ReadAppSource("Views", "ShellPage.xaml.cs");
+        var document = XDocument.Parse(shell);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XNamespace helpers = "using:PRISM_Utility.Helpers";
+        var menu = document.Descendants().Single(element => element.Name.LocalName == "NavigationView.MenuItems");
 
-        Assert.Contains("x:Uid=\"Shell_Main\" helpers:NavigationHelper.NavigateTo=\"Main\"", shell, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"Shell_ScanDebug\" helpers:NavigationHelper.NavigateTo=\"ScanDebug\"", shell, StringComparison.Ordinal);
-        Assert.Contains("<NavigationView.MenuItems>", shell, StringComparison.Ordinal);
-        Assert.Contains("Header=\"{x:Bind ViewModel.HeaderText, Mode=OneWay}\"", shell, StringComparison.Ordinal);
+        Assert.Equal(new[] { "ScanDebug", "Scan", "Results" }, menu.Elements()
+            .Select(element => (string?)element.Attribute(helpers + "NavigationHelper.NavigateTo")).ToArray());
+        Assert.Equal(new[] { "Shell_ScanDebug", "Shell_Scan", "Shell_Results" }, menu.Elements()
+            .Select(element => (string?)element.Attribute(x + "Uid")).ToArray());
+        Assert.NotNull(GetNamedElement(shell, "ProfilePicker"));
+        Assert.Contains("Command=\"{x:Bind ViewModel.StopActiveTaskCommand}\"", shell, StringComparison.Ordinal);
+        Assert.NotNull(GetNamedElement(shell, "SidePanel"));
+        Assert.NotNull(GetNamedElement(shell, "LogDock"));
+        Assert.Equal("False", (string?)GetNamedElement(shell, "LogDockItem").Attribute("SelectsOnInvoked"));
+        Assert.Equal("True", (string?)GetNamedElement(shell, "NavigationViewControl").Attribute("IsSettingsVisible"));
         Assert.DoesNotContain("FilmProfileEditor", shell, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"PageContentHost\" Margin=\"{StaticResource NavigationViewPageContentMargin}\"", shell, StringComparison.Ordinal);
-        Assert.DoesNotContain("ScanDebugShellContentMargin", shell, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdatePageContentMargin", code, StringComparison.Ordinal);
-        var page = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
-        Assert.Null(page.Descendants().Single(element => (string?)element.Attribute("AutomationProperties.AutomationId") == "ScanDebugRootGrid").Attribute("Background"));
-        Assert.Contains("NavigationCacheMode=\"Enabled\"", ReadAppSource("Views", "ScanDebugPage.xaml"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -981,20 +984,23 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("NavigateTo(", connectionPath, StringComparison.Ordinal);
 
         var shell = XDocument.Parse(ReadAppSource("Views", "ShellPage.xaml"));
-        var shellItem = Assert.Single(shell.Descendants(), element => (string?)element.Attribute(x + "Name") == "ScannerConnectionItem");
-        Assert.Equal("ScannerConnectionItem_Tapped", (string?)shellItem.Attribute("Tapped"));
-        Assert.Equal("ScannerConnectionItem_KeyDown", (string?)shellItem.Attribute("KeyDown"));
+        var shellItem = Assert.Single(shell.Descendants(), element => (string?)element.Attribute(x + "Name") == "ScannerConnectionButton");
+        Assert.Equal("Button", shellItem.Name.LocalName);
+        Assert.NotNull(shellItem.Attribute("AutomationProperties.Name"));
         var flyout = Assert.Single(shellItem.Descendants(), element =>
             element.Name.LocalName == "Flyout" && (string?)element.Attribute(x + "Name") == "ScannerConnectionFlyout");
-        Assert.Equal("FlyoutBase.AttachedFlyout", flyout.Parent?.Name.LocalName);
+        Assert.Equal("Button.Flyout", flyout.Parent?.Name.LocalName);
         Assert.Contains(flyout.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ConnectScannerCommand}");
+        Assert.Contains(flyout.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.DisconnectScannerCommand}");
 
         var shellCode = ReadAppSource("Views", "ShellPage.xaml.cs");
-        Assert.Contains("ShowScannerConnectionFlyout();", ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(shellCode, "ScannerConnectionItem_Tapped"), StringComparison.Ordinal);
-        var keyDown = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(shellCode, "ScannerConnectionItem_KeyDown");
-        Assert.Contains("e.Key is VirtualKey.Enter or VirtualKey.Space", keyDown, StringComparison.Ordinal);
-        Assert.Contains("ShowScannerConnectionFlyout();", keyDown, StringComparison.Ordinal);
-        Assert.Matches(@"internal void ShowScannerConnectionFlyout\(FrameworkElement\? anchor = null\)\s*=>\s*ScannerConnectionFlyout\.ShowAt\(anchor \?\? ScannerConnectionItem\);", shellCode);
+        Assert.Matches(@"internal void ShowScannerConnectionFlyout\(FrameworkElement\? anchor = null\)\s*=>\s*ScannerConnectionFlyout\.ShowAt\(anchor \?\? ScannerConnectionButton\);", shellCode);
+        var shellViewModel = ReadAppSource("ViewModels", "ShellViewModel.cs");
+        Assert.Contains("ScannerCommandViewModel", shellViewModel, StringComparison.Ordinal);
+        Assert.Contains("ScannerAccessMode.ScanWorkflow => Scan", shellViewModel, StringComparison.Ordinal);
+        Assert.Contains("ScannerAccessMode.ScanDebug => Tuning", shellViewModel, StringComparison.Ordinal);
+        Assert.Contains("_scannerAccessCoordinator.CanActivate(activeMode)", shellViewModel, StringComparison.Ordinal);
+        Assert.Contains("_scannerAccessCoordinator.CanDeactivate(activeMode)", shellViewModel, StringComparison.Ordinal);
     }
 
     [Fact]
