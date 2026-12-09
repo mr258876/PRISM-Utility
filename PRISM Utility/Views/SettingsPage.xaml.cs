@@ -269,7 +269,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
             ViewModel.SwitchThemeCommand.Execute(theme);
     }
 
-    private static Visibility TextVisibility(string? text) =>
+    private Visibility TextVisibility(string? text) =>
         string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
 
 #if PRISM_VISUAL_QA
