@@ -8,6 +8,7 @@ public partial class ScanViewModel
 {
     private readonly SemaphoreSlim _workspaceProjectionGate = new(1, 1);
     private ScanFilmProfileDraft? _projectedWorkspaceDraft;
+    private LoadedScanSettings? _publishedScanSettings;
     private bool _isWorkspaceLinked;
     private bool _isProjectingWorkspace;
     private bool _isWritingWorkspace;
@@ -39,6 +40,12 @@ public partial class ScanViewModel
             if (IsRunning || IsOutputOperationRunning)
                 return;
             _isProjectingWorkspace = true;
+            if (HasUnpublishedScanInput)
+            {
+                SetWorkspaceReadiness("ScanWorkbench_UnpublishedScanInput".GetLocalizedOrFallback(
+                    "Complete the current scan inputs before using the shared configuration. Your input is preserved."));
+                return;
+            }
             if (TryPublishWorkspaceDraft?.Invoke() == false)
             {
                 SetWorkspaceUnavailable("ScanWorkbench_UnpublishedTuningInput".GetLocalizedOrFallback(
@@ -70,6 +77,7 @@ public partial class ScanViewModel
             EnsureCurrentConfigurationActivation(activationEpoch, ct);
             _loadedConfigProfileDraft = draft;
             _projectedWorkspaceDraft = draft;
+            _publishedScanSettings = CaptureCurrentScanSettings();
             SetWorkspaceReadiness(string.Empty);
             OnPropertyChanged(nameof(ScanPassPlan));
             UpdateReadinessSummaries();
@@ -113,12 +121,14 @@ public partial class ScanViewModel
     private void PublishScanSettingsToWorkspace()
     {
         if (!_isWorkspaceLinked || _isProjectingWorkspace || _isWritingWorkspace || _isDisposed
-            || _isConfigProfileLoading || _isRestoringLoadedSettings || !_isConfigProfileLoaded
+            || _isConfigProfileLoading || _isRestoringLoadedSettings || _isApplyingDerivedMotorDistance || !_isConfigProfileLoaded
             || IsRunning || IsOutputOperationRunning)
             return;
         var current = _filmProfileWorkspace.Snapshot.CurrentDraft;
-        if (_projectedWorkspaceDraft is null || !_projectedWorkspaceDraft.HasSameContentAs(current))
-            return; // A newer shared document must be projected before accepting local edits.
+        if (_publishedScanSettings is not { } published)
+            return;
+        var externalChange = _projectedWorkspaceDraft?.HasSameContentAs(current) != true;
+        var local = CaptureCurrentScanSettings();
         if (!int.TryParse(SelectedRows, out var rows) || rows <= 0
             || !ScanMotorIntervalText.TryParseMicroseconds(MotorIntervalUs, out var intervalNs)
             || intervalNs < ScanDebugConstants.MotionMinIntervalNs
@@ -145,31 +155,67 @@ public partial class ScanViewModel
         var assignment = new ScanChannelAssignment(roles[0], roles[1], roles[2], roles[3],
             IsChannel1Reversed, IsChannel2Reversed, IsChannel3Reversed, IsChannel4Reversed,
             roles.Length > 4 ? roles[4] : "Unused", _loadedChannel5Reversed);
-        var acquisition = (current.AcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault()) with
+        var sourceAcquisition = current.AcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault();
+        var pitchChanged = local.LineDistance != published.LineDistance || local.LineDistanceUnit != published.LineDistanceUnit
+            || local.MotorInterval != published.MotorInterval || local.DistanceDerivedFromInterval != published.DistanceDerivedFromInterval;
+        var acquisition = sourceAcquisition with
         {
-            Rows = rows,
-            StartingDirectionPositive = SelectedStartingDirection == ForwardDirection,
-            WarmUpEnabled = IsWarmUpEnabled,
-            TransportStrategy = IsAlternateMotorDirectionEnabled ? ScanFilmTransportStrategy.AlternateDirection : ScanFilmTransportStrategy.ReturnToStart,
-            MotorIntervalNs = intervalNs,
-            TargetLinePitchMicrometers = linePitch,
-            AcquisitionChannelAssignment = assignment
+            Rows = !externalChange || local.Rows != published.Rows ? rows : sourceAcquisition.Rows,
+            StartingDirectionPositive = !externalChange || local.StartingDirection != published.StartingDirection
+                ? SelectedStartingDirection == ForwardDirection : sourceAcquisition.StartingDirectionPositive,
+            WarmUpEnabled = !externalChange || local.WarmUp != published.WarmUp ? IsWarmUpEnabled : sourceAcquisition.WarmUpEnabled,
+            TransportStrategy = !externalChange || local.AlternateDirection != published.AlternateDirection
+                ? IsAlternateMotorDirectionEnabled ? ScanFilmTransportStrategy.AlternateDirection : ScanFilmTransportStrategy.ReturnToStart
+                : sourceAcquisition.TransportStrategy,
+            MotorIntervalNs = !externalChange || pitchChanged ? intervalNs : sourceAcquisition.MotorIntervalNs,
+            TargetLinePitchMicrometers = !externalChange || pitchChanged ? linePitch : sourceAcquisition.TargetLinePitchMicrometers,
+            AcquisitionChannelAssignment = externalChange ? sourceAcquisition.AcquisitionChannelAssignment : assignment
         };
-        var recipe = new ScanFilmScanRecipeSettings(assignment, color, SelectedAlignmentMode, SelectedDngExportMode);
+        var sourceRecipe = current.ScanRecipeSettings ?? new ScanFilmScanRecipeSettings();
+        var sharedColor = sourceRecipe.ColorManagement ?? color;
+        if (externalChange)
+        {
+            // Merge only the fields edited on the scan page. A tuning change made
+            // while a number was incomplete must retain its new channel data.
+            color = sharedColor with
+            {
+                IsEnabled = local.ColorManagement != published.ColorManagement ? color.IsEnabled : sharedColor.IsEnabled,
+                RedWavelengthNm = local.Red != published.Red ? color.RedWavelengthNm : sharedColor.RedWavelengthNm,
+                GreenWavelengthNm = local.Green != published.Green ? color.GreenWavelengthNm : sharedColor.GreenWavelengthNm,
+                BlueWavelengthNm = local.Blue != published.Blue ? color.BlueWavelengthNm : sharedColor.BlueWavelengthNm,
+                OutputGamma = local.Gamma != published.Gamma ? color.OutputGamma : sharedColor.OutputGamma,
+                TargetWhitePointMode = local.WhitePointMode != published.WhitePointMode ? color.TargetWhitePointMode : sharedColor.TargetWhitePointMode,
+                ManualWhitePointColorTemperatureK = local.WhitePointTemperature != published.WhitePointTemperature
+                    ? color.ManualWhitePointColorTemperatureK : sharedColor.ManualWhitePointColorTemperatureK
+            };
+        }
+        var recipe = sourceRecipe with
+        {
+            ChannelAssignment = externalChange ? sourceRecipe.ChannelAssignment : assignment,
+            ColorManagement = color,
+            AlignmentMode = !externalChange || local.AlignmentMode != published.AlignmentMode ? SelectedAlignmentMode : sourceRecipe.AlignmentMode,
+            DngExportMode = !externalChange || local.DngMode != published.DngMode ? SelectedDngExportMode : sourceRecipe.DngExportMode
+        };
         var updated = new ScanFilmProfileDraft(current.ProfileName, current.SavedAtUtc, current.ChannelProfiles,
             current.SelectedCalibrationChannel, acquisition, recipe);
         SetUnpublishedScanInput(false);
+        SetWorkspaceReadiness(string.Empty);
+        _publishedScanSettings = local;
         if (updated.HasSameContentAs(current))
+        {
+            if (externalChange) _ = SynchronizeWorkspaceDraftAsync();
             return;
+        }
         _isWritingWorkspace = true;
         try
         {
-            _projectedWorkspaceDraft = updated;
+            _projectedWorkspaceDraft = externalChange ? null : updated;
             _loadedConfigProfileDraft = updated;
             _selectedConfigAcquisitionSettings = acquisition;
             _filmProfileWorkspace.SetCurrentDraft(updated);
         }
         finally { _isWritingWorkspace = false; }
+        if (externalChange) _ = SynchronizeWorkspaceDraftAsync();
     }
 
     private void SetUnpublishedScanInput(bool value)
@@ -177,5 +223,6 @@ public partial class ScanViewModel
         if (HasUnpublishedScanInput == value) return;
         HasUnpublishedScanInput = value;
         OnPropertyChanged(nameof(HasUnpublishedScanInput));
+        StartScanCommand.NotifyCanExecuteChanged();
     }
 }

@@ -30,13 +30,13 @@ public sealed class ScanPresentationSourceContractTests
     [Fact]
     public void OutputFeedbackAndItsFolderActionRemainInsideTheScrollableResultRegion()
     {
-        var page = XDocument.Parse(ReadAppSource("Views", "ScanPage.xaml"));
-        var output = Named(page, "OutputPreparationCard");
-        var feedback = Named(page, "ScanOutputFeedbackBar");
-        var openFolder = Named(page, "ScanOpenOutputFolderButton");
+        var page = XDocument.Parse(ReadAppSource("Views", "ResultsPage.xaml"));
+        var output = Named(page, "OutputScroller");
+        var feedback = Named(page, "ResultsOutputFeedbackBar");
+        var openFolder = Named(page, "ResultsOpenOutputFolderButton");
         Assert.Contains(output, feedback.Ancestors());
-        Assert.Contains(Named(page, "ScanResultScrollViewer"), output.Ancestors());
-        Assert.Contains(feedback, openFolder.Ancestors());
+        Assert.Contains(Named(page, "OutputPanel"), output.Ancestors());
+        Assert.Contains(output, openFolder.Ancestors());
         Assert.Contains("ViewModel.HasOutputFeedback", (string?)feedback.Attribute("Visibility"));
         Assert.Contains("ViewModel.OutputFeedbackText", (string?)feedback.Attribute("Message"));
         Assert.Equal("{x:Bind ViewModel.OpenLastOutputFolderCommand}", (string?)openFolder.Attribute("Command"));
@@ -57,12 +57,12 @@ public sealed class ScanPresentationSourceContractTests
         var handler = ExtractMethod(ReadAppSource("Views", "ScanPage.xaml.cs"), "PreparationStep_Click");
         Assert.Contains("!step.IsEnabled", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.UseSavedConfiguration", handler, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.UseSavedFilmProfileCommand.CanExecute(null)", handler, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null)", handler, StringComparison.Ordinal);
+        Assert.Contains("ChooseProfile_Click(sender, e)", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.LoadConfiguration", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.ReplaceConfiguration", handler, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.LoadConfigProfileCommand.CanExecute(null)", handler, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.LoadConfigProfileCommand.ExecuteAsync(null)", handler, StringComparison.Ordinal);
+        var picker = ExtractMethod(ReadAppSource("Views", "ScanPage.xaml.cs"), "ChooseProfile_Click");
+        Assert.Contains("ViewModel.IsSetupEditingEnabled", picker, StringComparison.Ordinal);
+        Assert.Contains("shell.ShowProfilePicker", picker, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.ReviewDeviceMappings", handler, StringComparison.Ordinal);
         Assert.Contains("OpenDeviceMappings_Click(sender, e)", handler, StringComparison.Ordinal);
     }
@@ -85,7 +85,7 @@ public sealed class ScanPresentationSourceContractTests
                     > rgb.IndexOf("await _channelImages.SaveRgbImageAsync", StringComparison.Ordinal));
         var dng = ExtractMethod(source, "ExportDngChannels");
         Assert.True(dng.IndexOf("RecordOutputSuccess", StringComparison.Ordinal)
-                    > dng.IndexOf("await ExportCapturedDngChannelsAsync", StringComparison.Ordinal));
+                    > dng.IndexOf("await _channelImages.ExportDngChannelsAsync", StringComparison.Ordinal));
     }
 
     private static XElement Named(XDocument page, string name)

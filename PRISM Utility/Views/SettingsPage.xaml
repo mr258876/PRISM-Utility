@@ -68,14 +68,17 @@
 <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8"><Button x:Name="SettingsConnectButton" x:Uid="Shell_ScannerConnectButton"/><Button x:Name="SettingsDisconnectButton" x:Uid="Shell_ScannerDisconnectButton"/></controls:WrapPanel>
 <TextBlock Text="{x:Bind Workbench.DeviceClockDisplay, Mode=OneWay}" TextWrapping="Wrap"/>
 </StackPanel></Border>
-<Border x:Name="ConnectionClockPanel" Style="{StaticResource SettingCardStyle}" Padding="16"><StackPanel Spacing="12">
+<ContentControl x:Name="ConnectionClockPanel" HorizontalContentAlignment="Stretch">
+<Border Style="{StaticResource SettingCardStyle}" Padding="16"><StackPanel Spacing="12">
 <TextBox x:Uid="PrototypeSettings_ClockInput" Text="{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="280" HorizontalAlignment="Left"/>
 <TextBlock Text="{x:Bind Workbench.ClockInputErrorText, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
 <Button x:Uid="PrototypeSettings_ApplyClock" HorizontalAlignment="Left" Command="{x:Bind Workbench.ApplyDeviceClockCommand}"/>
 <TextBlock Text="{x:Bind Workbench.ClockDraftStatusText, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource SettingDescriptionStyle}"/>
 </StackPanel></Border>
+</ContentControl>
 </StackPanel>
-<StackPanel x:Name="MotorSettingsPanel" Spacing="20" Visibility="Collapsed"><StackPanel Spacing="8">
+<ContentControl x:Name="MotorSettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+<StackPanel Spacing="20" ><StackPanel Spacing="8">
                             <TextBlock x:Uid="Settings_DeviceMotorAssignments" Style="{StaticResource SettingLabelStyle}"/>
                             <Border Style="{StaticResource SettingCardStyle}">
                                 <StackPanel>
@@ -201,7 +204,9 @@
                             </Border>
                         </StackPanel>
                         </StackPanel>
-<StackPanel x:Name="LightSettingsPanel" Spacing="16" Visibility="Collapsed"><StackPanel Spacing="8">
+</ContentControl>
+<ContentControl x:Name="LightSettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+<StackPanel Spacing="16" ><StackPanel Spacing="8">
                             <Border Style="{StaticResource SettingCardStyle}">
                                 <controls:WrapPanel Margin="16" HorizontalSpacing="16" VerticalSpacing="16">
                                     <ComboBox Header="LED1" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel1Role, Mode=TwoWay}"/>
@@ -212,7 +217,9 @@
                             </Border>
                         </StackPanel>
                         </StackPanel>
-<StackPanel x:Name="GeometrySettingsPanel" Spacing="16" Visibility="Collapsed"><StackPanel Spacing="16">
+</ContentControl>
+<ContentControl x:Name="GeometrySettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+<StackPanel Spacing="16" ><StackPanel Spacing="16">
                                 <TextBlock x:Uid="DeviceConfiguration_DngGeometryScopeText" Style="{StaticResource SettingDescriptionStyle}"/>
                                 <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="12">
                                     <TextBox x:Uid="DeviceConfiguration_DngActiveStartTextBox" Width="180" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngActiveStart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -222,7 +229,9 @@
                                 <Button x:Uid="DeviceConfiguration_RestoreDngGeometryDefaultsButton" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreDngGeometryDefaultsCommand}"/>
                             </StackPanel>
                         </StackPanel>
-<StackPanel x:Name="TransferSettingsPanel" Spacing="16" Visibility="Collapsed"><StackPanel Spacing="8">
+</ContentControl>
+<ContentControl x:Name="TransferSettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+<StackPanel Spacing="16" ><StackPanel Spacing="8">
                         <TextBlock x:Uid="Settings_Transfer" Style="{StaticResource SettingLabelStyle}"/>
                         <Border Style="{StaticResource SettingCardStyle}">
                             <StackPanel>
@@ -268,6 +277,7 @@
                     </StackPanel>
                     <Button x:Uid="Settings_RestoreScanTransferDefaultsButton" HorizontalAlignment="Right" Command="{x:Bind ViewModel.RestoreScanTransferDefaultsCommand}"/>
                 </StackPanel>
+</ContentControl>
 <StackPanel x:Name="OutputSettingsPanel" Spacing="16" Visibility="Collapsed"><TextBlock x:Uid="Settings_ColorManagementScopeText" Style="{StaticResource SettingDescriptionStyle}"/>
                     <StackPanel Spacing="8">
                         <TextBlock x:Uid="Settings_ColorManagement" Style="{StaticResource SettingLabelStyle}"/>

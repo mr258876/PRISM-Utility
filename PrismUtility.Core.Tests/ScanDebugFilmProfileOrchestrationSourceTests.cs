@@ -50,7 +50,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
     public void Load_InvalidCoordinatorResult_ReturnsBeforeStageImport()
     {
         var load = ExtractMethod(ReadViewModelSource(), "LoadFilmProfileJson");
-        var importIndex = load.IndexOf("_filmProfileFiles.ImportAsync(CancellationToken.None)", StringComparison.Ordinal);
+        var importIndex = load.IndexOf("_filmProfileFiles.ImportAsync(_terminalCleanupCts.Token)", StringComparison.Ordinal);
         var invalidIndex = load.IndexOf("if (imported.Profile is null)", StringComparison.Ordinal);
         var returnIndex = load.IndexOf("return;", invalidIndex, StringComparison.Ordinal);
         var stageIndex = load.IndexOf("_filmProfileWorkspace.StageImport", StringComparison.Ordinal);

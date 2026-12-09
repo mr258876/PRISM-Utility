@@ -5450,4 +5450,8 @@
   <data name="ScanWorkbench_ChooseProfile.Content" xml:space="preserve"><value>选择方案</value></data>
   <data name="ScanWorkbench_ChooseOrCreate" xml:space="preserve"><value>选择一个方案，或前往调校创建方案。</value></data>
   <data name="ScanWorkbench_UnpublishedTuningInput" xml:space="preserve"><value>请先在调校中完成相关参数输入，再使用当前方案扫描。</value></data>
+  <data name="PrototypeShell_PendingScanState" xml:space="preserve"><value>扫描参数待完善</value></data>
+  <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>扫描页还有未完成的参数输入，请先返回扫描页修正，再保存或替换方案。</value></data>
+  <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>返回扫描页修正</value></data>
+  <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>请先完成当前扫描参数输入，再使用共享方案。尚未完成的输入已保留。</value></data>
 </root>

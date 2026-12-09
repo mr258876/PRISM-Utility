@@ -5447,4 +5447,8 @@
   <data name="ScanWorkbench_ChooseProfile.Content" xml:space="preserve"><value>Choose configuration</value></data>
   <data name="ScanWorkbench_ChooseOrCreate" xml:space="preserve"><value>Choose a configuration, or create one in Tuning.</value></data>
   <data name="ScanWorkbench_UnpublishedTuningInput" xml:space="preserve"><value>Complete the highlighted inputs in Tuning before scanning this configuration.</value></data>
+  <data name="PrototypeShell_PendingScanState" xml:space="preserve"><value>Incomplete scan inputs</value></data>
+  <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>Some inputs in Scan are incomplete. Return to Scan to finish them before saving or replacing this configuration.</value></data>
+  <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>Review scan inputs</value></data>
+  <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>Complete the current scan inputs before using the shared configuration. Your input is preserved.</value></data>
 </root>

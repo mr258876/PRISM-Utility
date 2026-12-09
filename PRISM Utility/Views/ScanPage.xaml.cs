@@ -107,7 +107,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
-        ViewModel.Deactivate();
+        // The shell owns the shared scanner session across all workspaces.
         base.OnNavigatedFrom(e);
     }
 
@@ -123,7 +123,6 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         var stopwatch = Stopwatch.StartNew();
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _isLoaded = false;
-        ViewModel.Deactivate();
         _previewPanPointerId = null;
         PreviewScrollViewer.ReleasePointerCaptures();
 #if PRISM_VISUAL_QA
@@ -137,7 +136,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         }
 #endif
         stopwatch.Stop();
-        NavigationTimingLogger.Write($"ScanPage.Unloaded Deactivate={stopwatch.Elapsed.TotalMilliseconds:0.0} ms");
+        NavigationTimingLogger.Write($"ScanPage.Unloaded DetachView={stopwatch.Elapsed.TotalMilliseconds:0.0} ms");
     }
 
     private void OpenScannerConnection_Click(object sender, RoutedEventArgs e)

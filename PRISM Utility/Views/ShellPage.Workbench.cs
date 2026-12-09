@@ -103,7 +103,10 @@ public sealed partial class ShellPage
     }
 
     internal void ShowProfilePicker(FrameworkElement? anchor = null)
-        => ProfilePickerFlyout.ShowAt(anchor ?? ProfilePicker);
+    {
+        if (ShowPendingScanInput()) return;
+        if (ViewModel.CanEditProfile) ProfilePickerFlyout.ShowAt(anchor ?? ProfilePicker);
+    }
 
     internal void FocusWorkbenchSaveAction()
     {
@@ -123,6 +126,7 @@ public sealed partial class ShellPage
 
     private void ValidateProfile_Click(object sender, RoutedEventArgs args)
     {
+        if (ShowPendingScanInput()) return;
         if (ViewModel.Tuning.ValidateFilmProfileCommand.CanExecute(null))
             ViewModel.Tuning.ValidateFilmProfileCommand.Execute(null);
         OpenSidePanel("issues");
@@ -156,29 +160,34 @@ public sealed partial class ShellPage
     private async void OpenProfile_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
+        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.LoadFilmProfileJsonCommand.ExecuteAsync(null);
     }
 
     private async void NewProfile_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
+        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.NewFilmProfileCommand.ExecuteAsync(null);
     }
 
     private async void OpenDraft_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
+        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.LoadEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
     }
 
     private async void SaveDraft_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
+        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
     }
 
     private async void SaveAsProfile_Click(object sender, RoutedEventArgs args)
     {
+        if (ShowPendingScanInput()) return;
         var input = new TextBox
         {
             Header = "PrototypeShell_ProfileName".GetLocalized(),
@@ -195,8 +204,16 @@ public sealed partial class ShellPage
         };
         dialog.PrimaryButtonClick += (_, eventArgs) => eventArgs.Cancel = string.IsNullOrWhiteSpace(input.Text);
         if (await ShowDecisionAsync(dialog) != ContentDialogResult.Primary) return;
-        ViewModel.Tuning.FilmProfileName = input.Text.Trim();
+        if (ShowPendingScanInput() || !ViewModel.CanSaveProfile) return;
+        var previousName = ViewModel.Tuning.FilmProfileName;
+        var exportVersion = ViewModel.Tuning.FilmProfileExportVersion;
+        var requestedName = input.Text.Trim();
+        ViewModel.Tuning.FilmProfileName = requestedName;
         await ViewModel.Tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        // Canceling the native picker must not rename the active configuration.
+        if (ViewModel.Tuning.FilmProfileExportVersion == exportVersion
+            && string.Equals(ViewModel.Tuning.FilmProfileName, requestedName, StringComparison.Ordinal))
+            ViewModel.Tuning.FilmProfileName = previousName;
     }
 
     internal async Task<ContentDialogResult> ShowDecisionAsync(ContentDialog dialog, CancellationToken cancellationToken = default)
@@ -321,8 +338,21 @@ public sealed partial class ShellPage
         if (_isDecisionOpen) return;
         args.Handled = true;
         if (NavigationFrame.Content is SettingsPage settings) await settings.SaveCurrentSettingsAsync();
-        else if (ViewModel.Tuning.SaveFilmProfileJsonCommand.CanExecute(null))
+        else if (!ShowPendingScanInput() && ViewModel.CanSaveProfile)
             await ViewModel.Tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+    }
+
+    private bool ShowPendingScanInput()
+    {
+        if (!ViewModel.Scan.HasUnpublishedScanInput) return false;
+        OpenSidePanel("changes");
+        return true;
+    }
+
+    private void ReviewScanInput_Click(object sender, RoutedEventArgs args)
+    {
+        if (ViewModel.NavigationService.NavigateTo(AppRoute.Scan) || NavigationFrame.Content is ScanPage)
+            CloseSidePanel();
     }
 
     private void OnWorkbenchKeyDown(object sender, KeyRoutedEventArgs args)

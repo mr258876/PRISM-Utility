@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using PRISM_Utility.Core.Contracts.Services;
+using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
 
@@ -37,12 +39,19 @@ public partial class ShellViewModel
     public double TaskProgressMaximum => Scan.IsRunning ? Math.Max(1, Scan.ScanProgressMaximum) : 100;
     public bool IsTaskProgressIndeterminate => Scan.IsRunning ? Scan.IsScanProgressIndeterminate
         : Scan.IsOutputOperationRunning || Tuning.IsWorkbenchProgressIndeterminate;
-    public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning;
-    public string ChangesSummary => ProfileChanges.Count > 0
+    public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning && !Scan.HasUnpublishedScanInput;
+    public bool CanSaveProfile => !Scan.HasUnpublishedScanInput && Tuning.SaveFilmProfileJsonCommand.CanExecute(null);
+    public string ProfileStateText => Scan.HasUnpublishedScanInput
+        ? "PrototypeShell_PendingScanState".GetLocalizedOrFallback("Incomplete scan inputs") : Tuning.ProfileSaveStateText;
+    public Visibility PendingScanInputVisibility => Scan.HasUnpublishedScanInput ? Visibility.Visible : Visibility.Collapsed;
+    public string PendingScanInputMessage => "PrototypeShell_PendingScanInput".GetLocalizedOrFallback(
+        "Some inputs in Scan are incomplete. Return to Scan to finish them before saving or replacing this configuration.");
+    public string ChangesSummary => Scan.HasUnpublishedScanInput ? PendingScanInputMessage : ProfileChanges.Count > 0
         ? "PrototypeShell_ChangesCount".GetLocalizedFormatOrFallback("{0} changed fields", ProfileChanges.Count)
         : Tuning.HasUnsavedProfileChanges
             ? "PrototypeShell_PendingInput".GetLocalizedOrFallback("The current input has changes that are not yet a valid configuration. Check the highlighted fields.")
-            : "PrototypeShell_NoChanges".GetLocalizedOrFallback("The current configuration matches the saved values.");
+            : _profileWorkspace.LastSavedDocument is null ? Tuning.ProfileSaveStateText
+                : "PrototypeShell_NoChanges".GetLocalizedOrFallback("The current configuration matches the saved values.");
 
     private void InitializeWorkbench(ScanDebugViewModel tuning, ScanViewModel scan, IScanFilmProfileWorkspace workspace)
     {
@@ -53,6 +62,7 @@ public partial class ShellViewModel
         Tuning.PropertyChanged += OnWorkbenchPropertyChanged;
         Scan.PropertyChanged += OnWorkbenchPropertyChanged;
         Tuning.StopActiveWorkbenchOperationCommand.CanExecuteChanged += OnStopCommandStateChanged;
+        Tuning.SaveFilmProfileJsonCommand.CanExecuteChanged += OnSaveCommandStateChanged;
         Scan.StopScanCommand.CanExecuteChanged += OnStopCommandStateChanged;
         Scan.SaveRgbImageCancelCommand.CanExecuteChanged += OnStopCommandStateChanged;
         Scan.ExportDngChannelsCancelCommand.CanExecuteChanged += OnStopCommandStateChanged;
@@ -65,6 +75,7 @@ public partial class ShellViewModel
         Tuning.PropertyChanged -= OnWorkbenchPropertyChanged;
         Scan.PropertyChanged -= OnWorkbenchPropertyChanged;
         Tuning.StopActiveWorkbenchOperationCommand.CanExecuteChanged -= OnStopCommandStateChanged;
+        Tuning.SaveFilmProfileJsonCommand.CanExecuteChanged -= OnSaveCommandStateChanged;
         Scan.StopScanCommand.CanExecuteChanged -= OnStopCommandStateChanged;
         Scan.SaveRgbImageCancelCommand.CanExecuteChanged -= OnStopCommandStateChanged;
         Scan.ExportDngChannelsCancelCommand.CanExecuteChanged -= OnStopCommandStateChanged;
@@ -74,10 +85,14 @@ public partial class ShellViewModel
     private void OnStopCommandStateChanged(object? sender, EventArgs args)
         => StopActiveTaskCommand.NotifyCanExecuteChanged();
 
+    private void OnSaveCommandStateChanged(object? sender, EventArgs args)
+        => OnPropertyChanged(nameof(CanSaveProfile));
+
     private void OnWorkbenchPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
         RefreshTaskPresentation();
-        if (ReferenceEquals(sender, Tuning) && args.PropertyName is nameof(ScanDebugViewModel.HasUnsavedProfileChanges))
+        if ((ReferenceEquals(sender, Tuning) && (args.PropertyName is nameof(ScanDebugViewModel.HasUnsavedProfileChanges) or nameof(ScanDebugViewModel.ProfileSaveStateText)))
+            || (ReferenceEquals(sender, Scan) && args.PropertyName == nameof(ScanViewModel.HasUnpublishedScanInput)))
             OnPropertyChanged(nameof(ChangesSummary));
         NotifyScannerConnectionCommandStates();
     }
@@ -85,7 +100,8 @@ public partial class ShellViewModel
     private void RefreshTaskPresentation()
     {
         foreach (var name in new[] { nameof(HasActiveTask), nameof(TaskBarVisibility), nameof(TaskTitle), nameof(TaskDetail),
-            nameof(TaskProgress), nameof(TaskProgressMaximum), nameof(IsTaskProgressIndeterminate), nameof(CanEditProfile) })
+            nameof(TaskProgress), nameof(TaskProgressMaximum), nameof(IsTaskProgressIndeterminate), nameof(CanEditProfile),
+            nameof(CanSaveProfile), nameof(ProfileStateText), nameof(PendingScanInputVisibility) })
             OnPropertyChanged(name);
         StopActiveTaskCommand.NotifyCanExecuteChanged();
     }
@@ -126,7 +142,19 @@ public partial class ShellViewModel
                     }
                     foreach (var property in value.EnumerateObject())
                     {
-                        if (property.Name is "savedAtUtc" or "updatedAtUtc" or "activeSettings") continue;
+                        if (property.Name is "savedAtUtc" or "updatedAtUtc" or "activeSettings" or "roles" or "reversedFlags") continue;
+                        if (property.Name == "exposureTicks" && value.TryGetProperty("sysClockKhz", out var clock)
+                            && clock.TryGetUInt32(out var clockKhz) && clockKhz > 0 && property.Value.TryGetUInt16(out var ticks))
+                        {
+                            result[path + ".exposureMicroseconds"] = ScanTimingMath.ExposureTicksToMicroseconds(ticks, clockKhz)
+                                .ToString("0.###", CultureInfo.CurrentCulture) + " μs";
+                            continue;
+                        }
+                        if (property.Name == "sysClockKhz" && property.Value.TryGetUInt32(out var khz))
+                        {
+                            result[path + ".sysClockMhz"] = (khz / 1000.0).ToString("0.###", CultureInfo.CurrentCulture) + " MHz";
+                            continue;
+                        }
                         Visit(property.Value, string.IsNullOrEmpty(path) ? property.Name : path + "." + property.Name);
                     }
                 }
@@ -199,6 +227,7 @@ public partial class ShellViewModel
         }
         else if (channel.Success)
         {
+            prefix.Add((parts[0] == "acquisitionSettings" ? "FilmProfile_Field_Acquisition" : "FilmProfile_Field_ChannelAssignment").GetLocalized());
             prefix.Add("PrototypeShell_FieldChannel".GetLocalizedFormatOrFallback("Channel {0}", channel.Groups[1].Value));
             label = (channel.Groups[2].Value == "Role" ? "PrototypeShell_FieldRole" : "PrototypeShell_FieldReversed").GetLocalized();
         }

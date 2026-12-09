@@ -96,20 +96,20 @@
                                     </Grid>
                                 </DataTemplate></ListView.ItemTemplate>
                             </ListView>
-                            <Grid ColumnSpacing="10" RowSpacing="12" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}">
+                            <Grid ColumnSpacing="10" RowSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ScanRowsComboBox" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
+                                <ComboBox x:Name="ScanRowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
                                           ItemsSource="{x:Bind ViewModel.RowOptions}" Text="{x:Bind ViewModel.SelectedRows, Mode=TwoWay}"/>
-                                <TextBox Grid.Column="1" x:Name="ScanLineDistanceTextBox" x:Uid="Scan_MotorIntervalTextBox" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                <ComboBox Grid.Column="2" x:Name="ScanLineDistanceUnitComboBox" x:Uid="Scan_MotorIntervalUnitComboBox" HorizontalAlignment="Stretch"
+                                <TextBox Grid.Column="1" x:Name="ScanLineDistanceTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalTextBox" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ComboBox Grid.Column="2" x:Name="ScanLineDistanceUnitComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalUnitComboBox" HorizontalAlignment="Stretch"
                                           ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions}" SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}"/>
-                                <ComboBox Grid.Column="3" x:Name="ScanDirectionComboBox" x:Uid="Scan_StartingDirectionComboBox" HorizontalAlignment="Stretch"
+                                <ComboBox Grid.Column="3" x:Name="ScanDirectionComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_StartingDirectionComboBox" HorizontalAlignment="Stretch"
                                           ItemsSource="{x:Bind ViewModel.DirectionOptions}" ItemTemplate="{StaticResource ScanDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}"/>
                             </Grid>
-                            <controls:WrapPanel HorizontalSpacing="20" VerticalSpacing="8" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}">
-                                <ToggleSwitch x:Name="ScanAlternateDirectionToggle" x:Uid="Scan_AlternateDirectionToggleSwitch" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
-                                <ToggleSwitch x:Name="ScanWarmUpToggle" x:Uid="Scan_WarmUpToggleSwitch" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
-                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
+                            <controls:WrapPanel HorizontalSpacing="20" VerticalSpacing="8">
+                                <ToggleSwitch x:Name="ScanAlternateDirectionToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_AlternateDirectionToggleSwitch" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Name="ScanWarmUpToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_WarmUpToggleSwitch" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
                             </controls:WrapPanel>
                             <TextBlock Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
                             <InfoBar x:Uid="Scan_ExecutionBlockerInfoBar" IsOpen="True" IsClosable="False" Severity="Warning"

@@ -88,13 +88,14 @@
                                 </Flyout>
                             </DropDownButton.Flyout>
                         </DropDownButton>
-                        <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.Tuning.ProfileSaveStateText, Mode=OneWay}"
+                        <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.ProfileStateText, Mode=OneWay}"
                                 Click="ProfileChanges_Click" Background="Transparent" BorderThickness="0"/>
                         <TextBlock Text="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
                                    MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                    Style="{StaticResource WorkbenchMetadataTextStyle}"/>
                         <Button Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"/>
-                        <Button x:Name="SaveProfileButton" x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"/>
+                        <Button x:Name="SaveProfileButton" x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
+                                IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"/>
                         <Button x:Uid="PrototypeShell_SaveAsProfile" Click="SaveAsProfile_Click" IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}"/>
                     </controls:WrapPanel>
                 </Border>
@@ -138,6 +139,8 @@
                                 <StackPanel Spacing="12">
                                     <StackPanel x:Name="ChangesContent" Spacing="12" Visibility="Collapsed">
                                         <TextBlock Text="{x:Bind ViewModel.ChangesSummary, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <HyperlinkButton x:Uid="PrototypeShell_ReviewScanInput" Click="ReviewScanInput_Click"
+                                                         Visibility="{x:Bind ViewModel.PendingScanInputVisibility, Mode=OneWay}"/>
                                         <ItemsControl ItemsSource="{x:Bind ViewModel.ProfileChanges}">
                                             <ItemsControl.ItemTemplate><DataTemplate>
                                                 <Border BorderBrush="{ThemeResource WorkbenchBorderBrush}" BorderThickness="0,0,0,1" Padding="0,12">
@@ -170,14 +173,20 @@
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
-                            <controls:WrapPanel x:Name="ChangesActions" Grid.Row="2" Margin="16" HorizontalSpacing="8" VerticalSpacing="8" Visibility="Collapsed">
-                                <Button x:Uid="PrototypeShell_Revert" Command="{x:Bind ViewModel.Tuning.RevertFilmProfileChangesCommand}"/>
-                                <Button x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"/>
-                            </controls:WrapPanel>
-                            <controls:WrapPanel x:Name="ImportActions" Grid.Row="2" Margin="16" HorizontalSpacing="8" VerticalSpacing="8" Visibility="Collapsed">
-                                <Button x:Uid="PrototypeShell_DiscardImport" Command="{x:Bind ViewModel.Tuning.DiscardStagedFilmProfileImportCommand}"/>
-                                <Button x:Uid="PrototypeShell_ApplyImport" Command="{x:Bind ViewModel.Tuning.ApplyStagedFilmProfileImportCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}"/>
-                            </controls:WrapPanel>
+                            <ContentControl x:Name="ChangesActions" Grid.Row="2" Visibility="Collapsed" HorizontalContentAlignment="Stretch"
+                                            IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}">
+                                <controls:WrapPanel Margin="16" HorizontalSpacing="8" VerticalSpacing="8">
+                                    <Button x:Uid="PrototypeShell_Revert" Command="{x:Bind ViewModel.Tuning.RevertFilmProfileChangesCommand}"/>
+                                    <Button x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"/>
+                                </controls:WrapPanel>
+                            </ContentControl>
+                            <ContentControl x:Name="ImportActions" Grid.Row="2" Visibility="Collapsed" HorizontalContentAlignment="Stretch"
+                                            IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}">
+                                <controls:WrapPanel Margin="16" HorizontalSpacing="8" VerticalSpacing="8">
+                                    <Button x:Uid="PrototypeShell_DiscardImport" Command="{x:Bind ViewModel.Tuning.DiscardStagedFilmProfileImportCommand}"/>
+                                    <Button x:Uid="PrototypeShell_ApplyImport" Command="{x:Bind ViewModel.Tuning.ApplyStagedFilmProfileImportCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}"/>
+                                </controls:WrapPanel>
+                            </ContentControl>
                         </Grid>
                     </Border>
                 </Grid>

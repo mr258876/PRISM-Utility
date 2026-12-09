@@ -891,7 +891,7 @@ public partial class ScanViewModel : ObservableRecipient
     {
         IsDevicesPresent = _sessionManager.Targets.IsDevicesPresent;
 
-        if (!IsConnected && !IsConnecting)
+        if (!IsConnected && !IsConnecting && !IsRunning && !IsOutputOperationRunning)
         {
             StatusText = IsDevicesPresent
                 ? "Scan_Runtime_StatusDevicesDetected".GetLocalized()
@@ -901,7 +901,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     private bool CanConnectDevices() => IsDevicesPresent && !IsConnected && !IsConnecting && !IsRunning;
     private bool CanDisconnectDevices() => IsConnected && !IsConnecting && !IsRunning && !IsOutputOperationRunning;
-    private bool CanStartScan() => !IsConnecting && !IsRunning && !IsOutputOperationRunning && !_isConfigProfileLoading
+    private bool CanStartScan() => !IsConnecting && !IsRunning && !IsOutputOperationRunning && !_isConfigProfileLoading && !HasUnpublishedScanInput
         && GetPreparationBlockers().Count == 0;
     private bool CanStopScan() => IsRunning;
     private bool HasLoadedScannerParameters() => _loadedSnapshot is not null && _loadedSysClockKhz >= ScanDebugConstants.MinSysClockKhz;
@@ -1184,6 +1184,10 @@ public partial class ScanViewModel : ObservableRecipient
 
         if (!_isConfigProfileLoaded)
             blockers.Add(new(ScanWorkflowBlockerIds.Configuration, "Scan_Runtime_ReadinessConfigRequired".GetLocalizedOrFallback("Load a scan configuration before starting.")));
+
+        if (HasUnpublishedScanInput)
+            blockers.Add(new(ScanWorkflowBlockerIds.Execution, "ScanWorkbench_UnpublishedScanInput".GetLocalizedOrFallback(
+                "Complete the current scan inputs before using the shared configuration. Your input is preserved.")));
 
         if (!HasLoadedScannerParameters())
             blockers.Add(new(ScanWorkflowBlockerIds.Device, "Scan_Runtime_ReadinessParametersMissing".GetLocalizedOrFallback("Scanner parameters are still missing. Reconnect before starting.")));

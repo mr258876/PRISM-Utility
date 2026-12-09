@@ -22,7 +22,7 @@ public sealed class ScanPageLifecycleVm001CharacterizationTests
         Assert.Contains("ViewModel.PropertyChanged += OnViewModelPropertyChanged;", loaded, StringComparison.Ordinal);
         Assert.Contains("ViewModel.Activate();", loaded, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged;", unloaded, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.Deactivate();", unloaded, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.Deactivate();", unloaded, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.CleanupAsync()", scanPage, StringComparison.Ordinal);
     }
 
@@ -37,7 +37,7 @@ public sealed class ScanPageLifecycleVm001CharacterizationTests
         Assert.Single(Regex.Matches(unloaded, "PropertyChanged -= OnViewModelPropertyChanged", RegexOptions.CultureInvariant));
         Assert.Contains("private bool _isLoaded;", scanPage, StringComparison.Ordinal);
         Assert.Matches(@"\A\{\s*if \(_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged \+= OnViewModelPropertyChanged;\s*_isLoaded = true;\s*ViewModel.Activate\(\);", loaded);
-        Assert.Matches(@"\A\{\s*if \(!_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged -= OnViewModelPropertyChanged;\s*_isLoaded = false;\s*ViewModel.Deactivate\(\);", unloaded);
+        Assert.Matches(@"\A\{\s*if \(!_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged -= OnViewModelPropertyChanged;\s*_isLoaded = false;", unloaded);
         Assert.DoesNotContain("Loaded -= OnLoaded", scanPage, StringComparison.Ordinal);
     }
 
@@ -124,9 +124,26 @@ public sealed class ScanPageLifecycleVm001CharacterizationTests
         var deactivate = ExtractMemberBodyAtDeclaration(scanViewModel, "public void Deactivate()");
 
         Assert.Contains("_isDisposed = true;", cleanup, StringComparison.Ordinal);
-        Assert.Matches(@"\A\{\s*var preparedRequest = await ValidateStartScanAsync\(\);\s*if \(_isDisposed \|\| preparedRequest is null\)\s*return;\s*var request = preparedRequest.Request;\s*ClearStartValidationState\(\);[\s\S]*?_scanCts = new CancellationTokenSource\(\);", startScan);
+        Assert.Contains("await SynchronizeWorkspaceDraftAsync();", startScan, StringComparison.Ordinal);
+        Assert.Matches(@"var preparedRequest = await ValidateStartScanAsync\(\);\s*if \(_isDisposed \|\| preparedRequest is null\)\s*return;[\s\S]*?_scanCts = new CancellationTokenSource\(\);", startScan);
+        Assert.Contains("if (!_isDisposed && (IsRunning || IsOutputOperationRunning))", deactivate, StringComparison.Ordinal);
+        Assert.Contains("_deactivateAfterTask = true;", deactivate, StringComparison.Ordinal);
         Assert.DoesNotContain("_isDisposed = true;", deactivate, StringComparison.Ordinal);
         Assert.DoesNotContain("_scanCts", deactivate, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SharedWorkspaces_NavigationDetachesOnlyViewsAndLeavesTheShellOwnedSessionActive()
+    {
+        var scan = ReadAppSource("Views", "ScanPage.xaml.cs");
+        var results = ReadAppSource("Views", "ResultsPage.xaml.cs");
+        Assert.DoesNotContain("ViewModel.Deactivate()", scan, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.Deactivate()", results, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CleanupAsync()", results, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.SetResultsWorkspaceActive(false)", results, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged", results, StringComparison.Ordinal);
+        Assert.Contains("App.GetService<ScanViewModel>()", results, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanViewModel>()", ReadAppSource("App.xaml.cs"), StringComparison.Ordinal);
     }
 
     private static string ReadAppSource(params string[] relativePath)

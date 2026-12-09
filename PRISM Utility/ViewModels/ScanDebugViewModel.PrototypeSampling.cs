@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 
 namespace PRISM_Utility.ViewModels;
 

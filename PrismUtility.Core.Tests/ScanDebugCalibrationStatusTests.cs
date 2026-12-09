@@ -1233,6 +1233,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.True(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
 
         await viewModel.DeactivateForPageAsync(newOwner);
+        Assert.Same(frame, viewModel.PreviewFrame);
+        Assert.True(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
+        await viewModel.CleanupAsync();
         Assert.Null(viewModel.PreviewFrame);
         Assert.False(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
     }
@@ -3842,7 +3845,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task FilmProfileLifecycle_PageReentryCannotApplyLatePickerOrConfirmation(bool load, bool yesBeforeReentry)
+    public async Task FilmProfileLifecycle_PageReentryKeepsGlobalPickerAndConfirmationValid(bool load, bool yesBeforeReentry)
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, attachRuntimeBindings: false);
         var oldOwner = harness.ViewModel.ReservePageActivation();
@@ -3889,8 +3892,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         }
         await operation.WaitAsync(TimeSpan.FromSeconds(3));
 
-        Assert.Same(before, harness.Workspace.Snapshot);
-        Assert.NotEqual(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
+        Assert.NotSame(before, harness.Workspace.Snapshot);
+        if (load)
+        {
+            Assert.Equal("Replacement profile", harness.Workspace.Snapshot.StagedImport!.Draft.ProfileName);
+            Assert.Same(before.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
+        }
+        else
+            Assert.NotEqual("Unsaved draft", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
+        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
         Assert.False(harness.ViewModel.IsFilmProfileOperationRunning);
     }
 
@@ -3931,7 +3941,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task FilmProfileImport_PageReentryDuringImportCannotStageResult()
+    public async Task FilmProfileImport_PageReentryDuringImportKeepsGlobalReviewResult()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
         var oldOwner = harness.ViewModel.ReservePageActivation();
@@ -3947,8 +3957,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         import.TrySetResult(new ScanFilmProfileFileImportResult(false, CreateFilmProfileDocument("Late profile"), null));
         await operation.WaitAsync(TimeSpan.FromSeconds(3));
 
-        Assert.Same(before, harness.Workspace.Snapshot);
-        Assert.NotEqual(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
+        Assert.Same(before.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.Equal("Late profile", harness.Workspace.Snapshot.StagedImport!.Draft.ProfileName);
+        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
         Assert.False(harness.ViewModel.IsFilmProfileOperationRunning);
     }
 
@@ -5178,6 +5189,30 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, workflow.ExecuteCount);
         Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
         Assert.True(vm.CanEditTrialSampling);
+    }
+
+    [Fact]
+    public async Task PrototypeWorkbench_RevertSavedConfigurationRestoresInvalidEditorText()
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
+            deviceSettings: CreateFullV6DeviceSettings());
+        harness.FilmProfileFiles.ExportSucceeds = true;
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        var savedRows = harness.ViewModel.SelectedRows;
+        var savedProfile = Assert.IsType<ScanFilmParameterProfileSet>(harness.Workspace.LastSavedDocument);
+        harness.ViewModel.SelectedRows = "unfinished row input";
+        Assert.True(harness.ViewModel.HasUnsavedProfileChanges);
+        Assert.True(harness.ViewModel.HasUnpublishedWorkbenchInput);
+        Assert.True(harness.ViewModel.RevertFilmProfileChangesCommand.CanExecute(null));
+
+        await harness.ViewModel.RevertFilmProfileChangesCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.Equal(savedRows, harness.ViewModel.SelectedRows);
+        Assert.False(harness.ViewModel.HasUnpublishedWorkbenchInput);
+        Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
+        Assert.True(ScanFilmProfileDraft.FromDocument(savedProfile).Draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
     }
 
     private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow)

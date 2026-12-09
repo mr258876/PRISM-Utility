@@ -5485,8 +5485,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         ScanMotorId = _deviceSettings.Settings.Normalize().DefaultScanMotorId!.Value
                     }
                 };
-            var exported = await _filmProfileFiles.ExportAsync(exportDocument, CancellationToken.None);
+            var exported = await _filmProfileFiles.ExportAsync(exportDocument, _terminalCleanupCts.Token);
 
+            if (_isCleanedUp) return;
             if (exported.WasCanceled)
             {
                 RefreshFilmProfileWorkspaceProjection();
@@ -5501,7 +5502,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             RefreshFilmProfileWorkspaceProjection();
             PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileExported".GetLocalizedFormat(CurrentProfileNameText), InfoBarSeverity.Success);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (_terminalCleanupCts.IsCancellationRequested) { }
+        catch (Exception ex) when (!_isCleanedUp)
         {
             RefreshFilmProfileWorkspaceProjection();
             PublishFilmProfileOperation("ScanDebug_Runtime_StatusSaveFilmProfileFailed".GetLocalizedFormat(ex.Message), InfoBarSeverity.Error);
@@ -5520,15 +5522,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         IsFilmProfileOperationRunning = true;
         var workspaceSnapshot = _filmProfileWorkspace.Snapshot;
-        var pageOwner = _attachedPageOwner;
         try
         {
-            if (_isCleanedUp || (pageOwner is not null && !IsCurrentPageOwner(pageOwner))
+            if (_isCleanedUp
                 || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
                 return;
 
-            var imported = await _filmProfileFiles.ImportAsync(CancellationToken.None);
-            if (_isCleanedUp || (pageOwner is not null && !IsCurrentPageOwner(pageOwner))
+            var imported = await _filmProfileFiles.ImportAsync(_terminalCleanupCts.Token);
+            if (_isCleanedUp
                 || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
                 return;
             if (imported.WasCanceled)
@@ -5558,12 +5559,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
-            if (!_isCleanedUp && (pageOwner is null || IsCurrentPageOwner(pageOwner)))
+            if (!_isCleanedUp)
                 PublishFilmProfileOperation("ScanDebug_Runtime_StatusLoadFilmProfileFailed".GetLocalizedFormat(ex.Message), InfoBarSeverity.Error);
         }
         finally
         {
-            if (!_isCleanedUp && (pageOwner is null || IsCurrentPageOwner(pageOwner)))
+            if (!_isCleanedUp)
                 RefreshFilmProfileWorkspaceProjection();
             runtimeClaim?.Dispose();
             IsFilmProfileOperationRunning = false;
@@ -5579,7 +5580,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
         IsFilmProfileOperationRunning = true;
         try
         {
-            var result = await _filmProfileWorkspace.ApplyStagedImportAsync(CancellationToken.None);
+            var result = await _filmProfileWorkspace.ApplyStagedImportAsync(_terminalCleanupCts.Token);
+            if (_isCleanedUp) return;
             if (result.Status != ScanFilmProfileApplyStatus.Applied)
             {
                 RefreshFilmProfileWorkspaceProjection();
@@ -5602,7 +5604,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             SetFilmProfileImportNone();
             PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileApplied".GetLocalizedFormat(CurrentProfileNameText), InfoBarSeverity.Success);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (_terminalCleanupCts.IsCancellationRequested) { }
+        catch (Exception ex) when (!_isCleanedUp)
         {
             RefreshFilmProfileWorkspaceProjection();
             PublishFilmProfileOperation("ScanDebug_Runtime_StatusLoadFilmProfileFailed".GetLocalizedFormat(ex.Message), InfoBarSeverity.Error);
@@ -5638,14 +5641,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         IsFilmProfileOperationRunning = true;
         var workspaceSnapshot = _filmProfileWorkspace.Snapshot;
-        var pageOwner = _attachedPageOwner;
         try
         {
             if (HasPendingFilmProfileImportResult && !await RequestFilmProfileImportDiscardConfirmationAsync())
             {
                 return;
             }
-            if (_isCleanedUp || (pageOwner is not null && !IsCurrentPageOwner(pageOwner))
+            if (_isCleanedUp
                 || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
                 return;
 
@@ -5653,7 +5655,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             {
                 return;
             }
-            if (_isCleanedUp || (pageOwner is not null && !IsCurrentPageOwner(pageOwner))
+            if (_isCleanedUp
                 || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
                 return;
 
@@ -5669,7 +5671,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
-            if (!_isCleanedUp && (pageOwner is null || IsCurrentPageOwner(pageOwner)))
+            if (!_isCleanedUp)
                 PublishFilmProfileOperation("ScanDebug_FilmProfileWorkbenchOperationFailed".GetLocalizedFormat(ex.Message), InfoBarSeverity.Error);
         }
         finally
@@ -13287,10 +13289,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public async Task RefreshDeviceSettingsBindingsAsync()
     {
-        var pageOwner = _attachedPageOwner;
-        await _deviceSettingsInitializationTask;
-        await _filmProfileWorkspace.InitializeAsync(CancellationToken.None);
-        if (_isCleanedUp || pageOwner is not null && !ReferenceEquals(pageOwner, _attachedPageOwner))
+        try
+        {
+            await _deviceSettingsInitializationTask;
+            await _filmProfileWorkspace.InitializeAsync(_terminalCleanupCts.Token);
+        }
+        catch (OperationCanceledException) when (_terminalCleanupCts.IsCancellationRequested) { return; }
+        if (_isCleanedUp)
             return;
 
         var hadEditorChanges = HasFilmProfileEditorInputChanges();

@@ -119,8 +119,9 @@
                 <ScrollViewer x:Name="OutputScroller" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Padding="16" Spacing="14">
                         <TextBlock x:Uid="Results_OutputTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <StackPanel DataContext="{x:Bind ViewModel.SelectedCaptureResult, Mode=OneWay}" Spacing="12"
-                                    IsEnabled="{x:Bind ViewModel.IsResultProcessingEnabled, Mode=OneWay}">
+                        <ContentControl DataContext="{x:Bind ViewModel.SelectedCaptureResult, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.IsResultProcessingEnabled, Mode=OneWay}">
+                        <StackPanel Spacing="12">
                             <ComboBox x:Uid="Scan_DngExportModeComboBox" HorizontalAlignment="Stretch"
                                       ItemsSource="{x:Bind ViewModel.ResultDngModeOptions, Mode=OneWay}"
                                       SelectedItem="{Binding Processing.DngMode, Mode=TwoWay}"
@@ -144,6 +145,7 @@
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
+                        </ContentControl>
                         <TextBlock Text="{x:Bind ViewModel.ResultOutputSummary, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
                         <Button x:Uid="Scan_ExportDngChannelsButton" Command="{x:Bind ViewModel.ExportDngChannelsCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchAccentButtonStyle}" />
                         <Button x:Uid="Scan_SaveRgbImageButton" Command="{x:Bind ViewModel.SaveRgbImageCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchToolbarButtonStyle}" />
@@ -152,13 +154,13 @@
                             <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsResultsExportRunning, Mode=OneWay}" />
                             <Button x:Uid="Results_CancelOutputButton" Click="CancelOutput_Click" />
                         </StackPanel>
-                        <InfoBar IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
+                        <InfoBar x:Name="ResultsOutputFeedbackBar" IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
                                  Severity="{x:Bind ViewModel.OutputFeedbackSeverity, Mode=OneWay}"
                                  Visibility="{x:Bind ViewModel.HasOutputFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <InfoBar IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.TopRiskBannerText, Mode=OneWay}"
                                  Severity="{x:Bind ViewModel.TopRiskBannerSeverity, Mode=OneWay}"
                                  Visibility="{x:Bind ViewModel.IsTopRiskBannerVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <Button x:Uid="Scan_OpenOutputFolderButton" Command="{x:Bind ViewModel.OpenLastOutputFolderCommand}" HorizontalAlignment="Stretch"
+                        <Button x:Name="ResultsOpenOutputFolderButton" x:Uid="Scan_OpenOutputFolderButton" Command="{x:Bind ViewModel.OpenLastOutputFolderCommand}" HorizontalAlignment="Stretch"
                                 Visibility="{x:Bind ViewModel.HasOutputLocation, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <TextBlock Text="{x:Bind ViewModel.LastOutputPath, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" IsTextSelectionEnabled="True" />
                     </StackPanel>

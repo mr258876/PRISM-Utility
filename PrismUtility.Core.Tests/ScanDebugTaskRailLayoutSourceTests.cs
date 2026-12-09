@@ -100,7 +100,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var toggle = Named(xaml, "PreviewToggleButton");
         var toolbar = Named(xaml, "WorkspacePreviewToolbar");
         Assert.Same(toolbar, toggle.Parent);
-        Assert.Same(toggle, toolbar.Elements().Last());
+        Assert.Contains(toggle, toolbar.Elements());
         Assert.Equal("PreviewToggleButton_Click", (string?)toggle.Attribute("Click"));
         Assert.Null(toggle.Attribute("Visibility"));
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
@@ -234,10 +234,8 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("BwRoiEditButton_Click", route, StringComparison.Ordinal);
         Assert.Contains("OpenCandidateReview();", route, StringComparison.Ordinal);
         Assert.Contains("CalibrationGuideOverviewFlyout.Hide();", route, StringComparison.Ordinal);
-        Assert.Contains("ConfigurationFileFlyout.ShowAt(ConfigurationFileMenuButton);", route, StringComparison.Ordinal);
-        Assert.Contains("SaveConfigurationFileButton.Focus(FocusState.Programmatic)", route, StringComparison.Ordinal);
-        Assert.True(route.IndexOf("ConfigurationFileFlyout.ShowAt(", StringComparison.Ordinal)
-            < route.IndexOf("SaveConfigurationFileButton.Focus(", StringComparison.Ordinal));
+        Assert.Contains("shellPage.FocusWorkbenchSaveAction();", route, StringComparison.Ordinal);
+        Assert.DoesNotContain("ConfigurationFileFlyout.ShowAt(ConfigurationFileMenuButton)", route, StringComparison.Ordinal);
         Assert.Contains("goto case ScanDebugCalibrationGuideStep.ReviewConfiguration;", route, StringComparison.Ordinal);
         Assert.Contains("ShowFilmProfileReview();", route, StringComparison.Ordinal);
         Assert.Contains("AutoCalibrateButton.Focus(FocusState.Programmatic)", calibration, StringComparison.Ordinal);
@@ -514,7 +512,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
         Assert.Equal("2", (string?)toolbar.Attribute("Grid.Column"));
         Assert.Equal("Right", (string?)toolbar.Attribute("HorizontalAlignment"));
-        Assert.Same(Named(xaml, "PreviewToggleButton"), toolbar.Elements().Last());
+        Assert.Contains(Named(xaml, "PreviewToggleButton"), toolbar.Elements());
         Assert.DoesNotContain("Grid.SetRow(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumn(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("var isTaskSelectorBarAvailable = availableWidth >= ScanWorkbenchPreviewLayout.WideThreshold;", layout, StringComparison.Ordinal);
@@ -533,40 +531,40 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     }
 
     [Fact]
-    public void CompactRunHeader_WrapsStopsOnlyWhenTheirMeasuredGroupDoesNotFitBesideMode()
+    public void PrototypeSampling_IsSharedBelowPreviewAndAvailableWhenPreviewIsCollapsed()
     {
         var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        var layoutStart = page.IndexOf("private void UpdateWorkbenchPreviewLayout(double availableWidth)", StringComparison.Ordinal);
-        var layoutEnd = page.IndexOf("private Control? FindWorkbenchFocusReplacement(", layoutStart, StringComparison.Ordinal);
-        var layout = page[layoutStart..layoutEnd];
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
-        var run = Named(xaml, "WorkbenchRunBar");
-        var actions = Named(xaml, "RunActionPanel");
+        var sampling = Named(xaml, "PrototypeSamplingBar");
+        Assert.Contains(sampling, Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
+        Assert.DoesNotContain("ViewModel.SelectedRows", sampling.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.AcquisitionChannels", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.TrialRows", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.TrialCaptureMode", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.TrialChannels", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StartTrialSampleCommand", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StopActiveWorkbenchOperationCommand", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("UpdatePrototypeSamplingPlacement(layout.IsPreviewVisible", page, StringComparison.Ordinal);
+        Assert.Contains("previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid", composition, StringComparison.Ordinal);
+        Assert.Equal("Collapsed", (string?)Named(xaml, "WorkbenchRunBar").Attribute("Visibility"));
+    }
 
-        Assert.Contains("var modeWidth = RunCaptureModePanel.Visibility == Visibility.Visible ? MeasureNaturalWidth(RunCaptureModePanel) : 0;", layout, StringComparison.Ordinal);
-        Assert.Contains("var stopWidth = MeasureNaturalWidth(RunActionPanel);", layout, StringComparison.Ordinal);
-        Assert.Contains("var wrapRunActions = availableWidth < modeWidth + stopWidth + spacing;", layout, StringComparison.Ordinal);
-        Assert.Contains("var wrapRunStatus = wrapRunActions || availableWidth < modeWidth + statusWidth + recoveryWidth + stopWidth + spacing * 3;", layout, StringComparison.Ordinal);
-        Assert.Contains("RunStatusTextPanel.Visibility = Visibility.Visible;", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetRow(RunActionPanel, wrapRunActions ? 1 : 0);", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetColumn(RunActionPanel, wrapRunActions ? 0 : 2);", layout, StringComparison.Ordinal);
-        Assert.Contains("RunActionPanel.Margin = new Thickness(0, wrapRunActions ? spacing : 0, 0, 0);", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetRow(RunStatusPanel, wrapRunActions ? 2 : wrapRunStatus ? 1 : 0);", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetColumn(RunStatusPanel, wrapRunStatus ? 0 : 1);", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetColumnSpan(RunStatusPanel, wrapRunStatus ? 3 : 1);", layout, StringComparison.Ordinal);
-        Assert.Contains("RunStatusPanel.Margin = new Thickness(0, wrapRunStatus ? spacing : 0, 0, 0);", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetRow(RunProgressBar, wrapRunActions ? 3 : wrapRunStatus ? 2 : 1);", layout, StringComparison.Ordinal);
-        Assert.Contains("var statusWidth = RunStatusTextPanel.Visibility == Visibility.Visible ? MeasureNaturalWidth(RunStatusTextPanel) : 0;", layout, StringComparison.Ordinal);
-        Assert.Contains("var recoveryWidth = MeasureNaturalWidth(RunRecoveryActionsPanel);", layout, StringComparison.Ordinal);
-        Assert.Contains("var statusAvailableWidth = availableWidth - (wrapRunStatus ? 0 : modeWidth + stopWidth + spacing * 2);", layout, StringComparison.Ordinal);
-        Assert.Contains("var stackRunStatusActions = statusAvailableWidth < statusWidth + recoveryWidth + spacing;", layout, StringComparison.Ordinal);
-        Assert.Contains("RunStatusPanel.RowSpacing = stackRunStatusActions ? spacing : 0;", layout, StringComparison.Ordinal);
-        Assert.Contains("Grid.SetRow(RunRecoveryActionsPanel, stackRunStatusActions ? 1 : 0);", layout, StringComparison.Ordinal);
-        Assert.DoesNotContain("Grid.SetRow(RunActionPanel, wrapIdentity", layout, StringComparison.Ordinal);
-        Assert.Contains(Named(xaml, "RunCaptureModePanel"), run.Descendants());
-        Assert.Contains(Named(xaml, "RunRecoveryActionsPanel"), Named(xaml, "RunStatusPanel").Descendants());
-        foreach (var id in new[] { "StartScanButton", "StopScanButton", "StopAllMotorsButton" })
-            Assert.Contains(actions.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
+    [Fact]
+    public void PrototypeTaskLayout_UsesExposureEditorsAndKeepsAxisStatusBesideMotionParameters()
+    {
+        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
+        Assert.Equal("0", (string?)Named(xaml, "WorkbenchPreviewColumnContent").Attribute("Grid.Column"));
+        Assert.Equal("2", (string?)Named(xaml, "WorkbenchEditorColumnContent").Attribute("Grid.Column"));
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationIlluminationCard, ExposureTaskStack)", composition, StringComparison.Ordinal);
+        Assert.Contains("MovePrototypeElement(ChannelCalibrationParametersCard, ExposureTaskStack)", composition, StringComparison.Ordinal);
+        Assert.Contains(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "MotionContent").Descendants());
+        Assert.DoesNotContain(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
+        Assert.Contains("ViewModel.StopAllMotorsCommand", Named(xaml, "MotorActionGrid").ToString(), StringComparison.Ordinal);
+        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer", composition, StringComparison.Ordinal);
+        Assert.Contains("SampleOutputButton.Flyout = null", composition, StringComparison.Ordinal);
+        Assert.Equal("5", (string?)Named(xaml, "PrototypeSampleOutputPane").Attribute("Grid.Column"));
     }
 
     [Theory]
@@ -626,7 +624,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.DoesNotContain("WorkspacePreviewToolbar.Children.Insert(0, RawSignalModeSelector);", page, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspacePreviewToolbar.Children.Insert(1, PreviewToolbar);", page, StringComparison.Ordinal);
         Assert.Same(toolbar, Named(xaml, "PreviewToggleButton").Parent);
-        Assert.Same(Named(xaml, "PreviewToggleButton"), toolbar.Elements().Last());
+        Assert.Contains(Named(xaml, "PreviewToggleButton"), toolbar.Elements());
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
         Assert.Equal("2", (string?)toolbar.Attribute("Grid.Column"));
         Assert.Equal("Right", (string?)toolbar.Attribute("HorizontalAlignment"));

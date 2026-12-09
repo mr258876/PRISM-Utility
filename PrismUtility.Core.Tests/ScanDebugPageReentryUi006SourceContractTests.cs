@@ -87,7 +87,12 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         Assert.Contains("internal bool IsCurrentPageOwner(object owner)\n        => !_isCleanedUp && ReferenceEquals(_reservedPageOwner, owner);", source.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         AssertBefore(attach, "!IsCurrentPageOwner(owner)", "AttachRuntimeBindings();");
         AssertBefore(attach, "AttachRuntimeBindings();", "_attachedPageOwner = owner;");
-        Assert.Contains("internal Task DeactivateForPageAsync(object owner)\n        => ReferenceEquals(_attachedPageOwner, owner) ? DeactivateAsync() : Task.CompletedTask;", source.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        var retireView = ExtractBody(source, "internal Task DeactivateForPageAsync(object owner)");
+        Assert.Contains("ReferenceEquals(_attachedPageOwner, owner)", retireView, StringComparison.Ordinal);
+        Assert.Contains("_attachedPageOwner = null", retireView, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeactivateAsync", retireView, StringComparison.Ordinal);
+        Assert.DoesNotContain("ClearPreview", retireView, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cancel", retireView, StringComparison.Ordinal);
         Assert.Contains("_attachedPageOwner = null;", publicDeactivate, StringComparison.Ordinal);
     }
 

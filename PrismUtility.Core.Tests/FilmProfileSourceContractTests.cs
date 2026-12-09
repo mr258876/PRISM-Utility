@@ -2671,7 +2671,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Scan_Runtime_ProfileDngExportModeLinearRaw4", converter, StringComparison.Ordinal);
         Assert.Contains("Scan_Runtime_ProfileDngExportModeLinearRgbIrw", converter, StringComparison.Ordinal);
         // A selected W capture can add an auxiliary file. The mode names describe
-        // the layout; the scan page reports the actual file count from its plan.
+        // the layout; the result page reports the actual file count for the selected capture.
         Assert.Equal("Raw channel DNG", english["Scan_Runtime_ProfileDngExportModeLinearRaw4"]);
         Assert.Equal("RGB composite and auxiliary DNG", english["Scan_Runtime_ProfileDngExportModeLinearRgbIrw"]);
         Assert.Equal("原始通道 DNG", chinese["Scan_Runtime_ProfileDngExportModeLinearRaw4"]);
@@ -2683,12 +2683,14 @@ public sealed class FilmProfileSourceContractTests
             Assert.Contains("{0}", resources["Scan_Runtime_DngOutputPlan"], StringComparison.Ordinal);
             Assert.Contains("{1}", resources["Scan_Runtime_DngOutputPlan"], StringComparison.Ordinal);
         }
-        Assert.Contains("ViewModel.OutputFormatDescriptionText", ReadAppSource("Views", "ScanPage.xaml"), StringComparison.Ordinal);
-        var scanSource = ReadAppSource("ViewModels", "ScanViewModel.cs");
-        var outputDescription = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
-            scanSource[scanSource.IndexOf("private string BuildOutputFormatDescription()", StringComparison.Ordinal)..], "BuildOutputFormatDescription");
+        Assert.Contains("ViewModel.ResultOutputSummary", ReadAppSource("Views", "ResultsPage.xaml"), StringComparison.Ordinal);
+        var resultSource = ReadAppSource("ViewModels", "ScanViewModel.Results.cs");
+        var outputDescription = resultSource[resultSource.IndexOf("public string ResultOutputSummary", StringComparison.Ordinal)
+            ..resultSource.IndexOf("public string SelectedPlanRole", StringComparison.Ordinal)];
         Assert.Contains("ScanDngOutputPlan.Build", outputDescription, StringComparison.Ordinal);
         Assert.Contains("plan.Count", outputDescription, StringComparison.Ordinal);
+        Assert.Contains("SelectedCaptureResult", outputDescription, StringComparison.Ordinal);
+        Assert.Contains("capture.Result.Passes", outputDescription, StringComparison.Ordinal);
     }
 
     [Fact]

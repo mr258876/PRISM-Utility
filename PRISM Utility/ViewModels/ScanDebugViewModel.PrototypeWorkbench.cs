@@ -108,8 +108,7 @@ public partial class ScanDebugViewModel
         var snapshot = _filmProfileWorkspace.Snapshot;
         var saved = _filmProfileWorkspace.LastSavedDocument;
         if (saved is null || !await RequestFilmProfileDiscardConfirmationAsync()) return;
-        if (!CanRevertFilmProfileChanges() || !ReferenceEquals(snapshot, _filmProfileWorkspace.Snapshot)
-            || !ReferenceEquals(saved, _filmProfileWorkspace.LastSavedDocument)) return;
+        if (!CanRevertFilmProfileChanges() || !ReferenceEquals(snapshot, _filmProfileWorkspace.Snapshot)) return;
         var draft = ScanFilmProfileDraft.FromDocument(saved).Draft;
         _copiedUnverifiedCalibrationProfiles.Clear();
         PendingCalibrationResult = null;

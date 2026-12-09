@@ -59,7 +59,6 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
         _isLoaded = false;
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         ViewModel.SetResultsWorkspaceActive(false);
-        ViewModel.Deactivate();
         _previewPanPointerId = null;
         PreviewScrollViewer.ReleasePointerCaptures();
     }
