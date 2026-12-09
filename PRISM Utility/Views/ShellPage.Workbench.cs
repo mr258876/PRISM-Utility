@@ -330,13 +330,17 @@ public sealed partial class ShellPage
             {
                 ShellNotice.Title = request.Title;
                 ShellNotice.Message = request.Content;
+                ShellNotice.Visibility = Visibility.Visible;
                 ShellNotice.IsOpen = true;
             }
             request.CompletionSource.TrySetResult();
         })) request.CompletionSource.TrySetResult();
     }
 
-    private void ShellNotice_Closed(InfoBar sender, InfoBarClosedEventArgs args) { }
+    private void ShellNotice_Closed(InfoBar sender, InfoBarClosedEventArgs args)
+    {
+        if (!sender.IsOpen) sender.Visibility = Visibility.Collapsed;
+    }
     private void LogDockItem_Tapped(object sender, TappedRoutedEventArgs args) { ToggleLogDock(); args.Handled = true; }
     private void LogDockItem_KeyDown(object sender, KeyRoutedEventArgs args)
     {

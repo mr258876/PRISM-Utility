@@ -462,7 +462,8 @@ public sealed partial class ScanDebugPage
             "FilmProfileWorkflowTitle", "FilmProfileWorkflowNextButton", "WorkbenchCalibrationStatusButton",
             "SaveFilmProfileDraftButton", "LoadFilmProfileDraftButton", "PreviewConnectionAction",
             "PreviewStartSamplingAction", "RunActionPanel", "CurrentFilmProfileValidationInspector",
-            "CloseValidationReviewButton", "PreviewEmptyStateGrid"];
+            "CloseValidationReviewButton", "PreviewEmptyStateGrid", "PrototypeSamplingBar", "TrialRowsComboBox",
+            "ExposureTaskSection", "ExposureScrollViewer"];
         var elements = names.Concat(alignmentNames).Concat(improvementNames).Concat(alignmentNames.Select(name => "FieldHeader_" + name)).Distinct().Select(name =>
         {
             var target = FindName(name) as FrameworkElement ?? FindVisualQaElement(this, name)
@@ -549,6 +550,15 @@ public sealed partial class ScanDebugPage
             selectedRows = ViewModel.SelectedRows,
             rowsEditorText = AcquisitionRowsComboBox.Text,
             rowsEditorSelection = AcquisitionRowsComboBox.SelectedItem,
+            trialRows = ViewModel.TrialRows,
+            trialRowsEditorText = TrialRowsComboBox.Text,
+            trialRowsEditorSelection = TrialRowsComboBox.SelectedItem,
+            trialRowsEditorMatches = !string.IsNullOrWhiteSpace(TrialRowsComboBox.Text)
+                && string.Equals(ViewModel.TrialRows, TrialRowsComboBox.Text, StringComparison.Ordinal),
+            exposureViewportHeight = ExposureScrollViewer.ViewportHeight,
+            exposureExtentHeight = ExposureScrollViewer.ExtentHeight,
+            exposureScrollableHeight = ExposureScrollViewer.ScrollableHeight,
+            exposureScrollOffset = ExposureScrollViewer.VerticalOffset,
             issueFocusPending = _issueTargetFocusControl?.Name,
             issueBringRequested = _issueTargetBringIntoViewRequested,
             transportExpanded = AcquisitionTransportDetailsExpander.IsExpanded,

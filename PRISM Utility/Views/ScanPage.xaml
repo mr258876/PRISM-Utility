@@ -58,14 +58,20 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid x:Name="ScanExecutionSummaryPanel" ColumnSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel Spacing="3">
+            <StackPanel Spacing="3"
+                        Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock x:Name="ScanExecutionPrimaryText" Text="{x:Bind ViewModel.ExecutionPrimarySummaryText, Mode=OneWay}" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <TextBlock x:Name="ScanExecutionSecondaryText" Text="{x:Bind ViewModel.ExecutionSecondarySummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
             </StackPanel>
-            <ProgressRing x:Name="ScanHeaderProgressRing" Grid.Column="1" Width="24" Height="24"
-                          IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.IsScanProgressIndeterminate, Mode=OneWay}"
-                          Value="{x:Bind ViewModel.ScanProgressValue, Mode=OneWay}" Maximum="{x:Bind ViewModel.ScanProgressMaximum, Mode=OneWay}"
-                          Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ProgressRing x:Name="ScanHeaderProgressRing" Width="24" Height="24"
+                              IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.IsScanProgressIndeterminate, Mode=OneWay}"
+                              Value="{x:Bind ViewModel.ScanProgressValue, Mode=OneWay}" Maximum="{x:Bind ViewModel.ScanProgressMaximum, Mode=OneWay}"
+                              Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <Button x:Name="ScanStartButton" x:Uid="Scan_StartButton" Command="{x:Bind ViewModel.StartScanCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}" ToolTipService.ToolTip="{x:Bind ViewModel.ReadinessReasonText, Mode=OneWay}"/>
+                <Button x:Name="ScanStopButton" x:Uid="Scan_StopButton" Command="{x:Bind ViewModel.StopScanCommand}"
+                        Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+            </StackPanel>
         </Grid>
         <Grid x:Name="ScanWorkspaceGrid" Grid.Row="1" ColumnSpacing="12" RowSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition x:Name="ScanPreparationColumn" Width="*"/><ColumnDefinition x:Name="ScanInspectorColumn" Width="300"/></Grid.ColumnDefinitions>
@@ -74,28 +80,31 @@
                 <StackPanel Spacing="12">
                     <Border x:Name="ExecutionPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" BorderBrush="{x:Bind ViewModel.ExecutionCardBorderBrush, Mode=OneWay}">
                         <StackPanel Spacing="16">
-                            <Grid ColumnSpacing="10" Padding="10,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="55"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
-                                <TextBlock x:Uid="ScanWorkbench_Channel" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                <TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                <TextBlock Grid.Column="3" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                <TextBlock Grid.Column="4" x:Uid="ScanWorkbench_State" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                            </Grid>
-                            <ListView x:Name="ScanPassList" ItemsSource="{x:Bind ViewModel.ScanPassPlan, Mode=OneWay}" SelectionMode="Single"
-                                      SelectedValuePath="Role" SelectedValue="{x:Bind ViewModel.SelectedPlanRole, Mode=TwoWay}" MaxHeight="320">
-                                <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,10"/></Style></ListView.ItemContainerStyle>
-                                <ListView.ItemTemplate><DataTemplate>
-                                    <Grid ColumnSpacing="10">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="55"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" Foreground="{ThemeResource WorkbenchAccentBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Exposure}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding Direction}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding State}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate></ListView.ItemTemplate>
-                            </ListView>
+                            <StackPanel Spacing="16"
+                                        Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid ColumnSpacing="10" Padding="10,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="55"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                    <TextBlock x:Uid="ScanWorkbench_Channel" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="3" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="4" x:Uid="ScanWorkbench_State" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                </Grid>
+                                <ListView x:Name="ScanPassList" ItemsSource="{x:Bind ViewModel.ScanPassPlan, Mode=OneWay}" SelectionMode="Single"
+                                          SelectedValuePath="Role" SelectedValue="{x:Bind ViewModel.SelectedPlanRole, Mode=TwoWay}" MaxHeight="320">
+                                    <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,10"/></Style></ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate><DataTemplate>
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="55"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Channel}" FontWeight="SemiBold" Foreground="{ThemeResource WorkbenchAccentBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Exposure}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Direction}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding State}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate></ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
                             <Grid ColumnSpacing="10" RowSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ComboBox x:Name="ScanRowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
@@ -197,15 +206,6 @@
                     Visibility="{x:Bind ViewModel.IsStartValidationPromptVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                             </StackPanel>
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind ViewModel.SelectedConfigProfileName, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="ScanStartButton" x:Uid="Scan_StartButton" Command="{x:Bind ViewModel.StartScanCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}" ToolTipService.ToolTip="{x:Bind ViewModel.ReadinessReasonText, Mode=OneWay}"/>
-                                    <Button x:Name="ScanStopButton" x:Uid="Scan_StopButton" Command="{x:Bind ViewModel.StopScanCommand}"
-                                            Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                </StackPanel>
-                            </Grid>
                         </StackPanel>
                     </Border>
                             <Expander x:Name="ColorManagementExpander" HorizontalAlignment="Stretch" IsExpanded="False"

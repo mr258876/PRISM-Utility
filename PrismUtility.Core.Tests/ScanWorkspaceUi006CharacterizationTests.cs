@@ -31,7 +31,6 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
             "ViewModel.StartValidationPromptText",
             "ViewModel.PreparationTitle",
             "ViewModel.PreparationSteps",
-            "ViewModel.SelectedConfigProfileName",
             "ViewModel.ScanPassPlan",
             "ViewModel.SelectedPlanPass",
             "ViewModel.LatestCaptureSummary",

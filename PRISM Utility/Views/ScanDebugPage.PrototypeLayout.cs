@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using PRISM_Utility.Helpers;
 
 namespace PRISM_Utility.Views;
@@ -11,6 +12,8 @@ public sealed partial class ScanDebugPage
     private Panel? _prototypePreviewSamplingHost;
     private bool _isPrototypeMotionComposed;
     private bool _isSampleOutputOpen;
+    private bool _isSynchronizingTrialRows;
+    private bool _isCancelingTrialRowsEdit;
 
     internal Task WaitForWorkbenchNavigationReadyAsync(CancellationToken cancellationToken)
         => _workbenchNavigationReady.Task.WaitAsync(cancellationToken);
@@ -151,16 +154,50 @@ public sealed partial class ScanDebugPage
         SampleOutputButton.Focus(FocusState.Programmatic);
     }
 
+    private void TrialRowsComboBox_Loaded(object sender, RoutedEventArgs e)
+        => SynchronizeTrialRowsEditor();
+
+    private void SynchronizeTrialRowsEditor()
+    {
+        _isSynchronizingTrialRows = true;
+        try
+        {
+            TrialRowsComboBox.SelectedItem = ViewModel.TrialRows;
+            TrialRowsComboBox.Text = ViewModel.TrialRows;
+        }
+        finally
+        {
+            _isSynchronizingTrialRows = false;
+        }
+    }
+
     private void TrialRowsComboBox_TextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
     {
         args.Handled = true;
-        ViewModel.TrialRows = args.Text.Trim();
-        TrialRowsComboBox.Text = ViewModel.TrialRows;
+        if (!_isCancelingTrialRowsEdit)
+            ViewModel.TrialRows = args.Text.Trim();
+        SynchronizeTrialRowsEditor();
     }
 
     private void TrialRowsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.AddedItems.FirstOrDefault() is string rows)
+        if (!_isSynchronizingTrialRows && !_isCancelingTrialRowsEdit
+            && e.AddedItems.FirstOrDefault() is string rows)
             ViewModel.TrialRows = rows;
+    }
+
+    private void TrialRowsComboBox_DropDownClosed(object sender, object e)
+        => SynchronizeTrialRowsEditor();
+
+    private void TrialRowsComboBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Escape) return;
+        _isCancelingTrialRowsEdit = true;
+        SynchronizeTrialRowsEditor();
+        EnqueueForCurrentActivation(() =>
+        {
+            SynchronizeTrialRowsEditor();
+            _isCancelingTrialRowsEdit = false;
+        });
     }
 }

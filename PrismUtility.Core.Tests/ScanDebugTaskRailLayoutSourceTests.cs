@@ -608,6 +608,31 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("_prototypePreviewSamplingHost.Children.Contains(PrototypeSamplingBar)", composition, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TrialRowsEditor_ProjectsInitialValueAndCommitsOnlyUserSelectionsOrSubmittedText()
+    {
+        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var rows = Named(xaml, "TrialRowsComboBox");
+        Assert.Equal("{x:Bind ViewModel.TrialRows, Mode=OneWay}", (string?)rows.Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.TrialRows, Mode=OneWay}", (string?)rows.Attribute("SelectedItem"));
+        Assert.Equal("Committed", (string?)rows.Attribute("SelectionChangedTrigger"));
+        Assert.Equal("TrialRowsComboBox_Loaded", (string?)rows.Attribute("Loaded"));
+        Assert.Equal("TrialRowsComboBox_TextSubmitted", (string?)rows.Attribute("TextSubmitted"));
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
+        var synchronize = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(composition, "SynchronizeTrialRowsEditor");
+        Assert.Contains("TrialRowsComboBox.SelectedItem = ViewModel.TrialRows;", synchronize, StringComparison.Ordinal);
+        Assert.Contains("TrialRowsComboBox.Text = ViewModel.TrialRows;", synchronize, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.TrialRows =", synchronize, StringComparison.Ordinal);
+        var selected = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(composition, "TrialRowsComboBox_SelectionChanged");
+        Assert.Contains("!_isSynchronizingTrialRows && !_isCancelingTrialRowsEdit", selected, StringComparison.Ordinal);
+        var qa = ReadSource("PRISM Utility", "Views", "ScanDebugPage.WorkbenchVisualQa.cs");
+        Assert.Contains("trialRows = ViewModel.TrialRows", qa, StringComparison.Ordinal);
+        Assert.Contains("trialRowsEditorText = TrialRowsComboBox.Text", qa, StringComparison.Ordinal);
+        Assert.Contains("trialRowsEditorMatches = !string.IsNullOrWhiteSpace(TrialRowsComboBox.Text)", qa, StringComparison.Ordinal);
+        Assert.Equal("0", (string?)Named(xaml, "ScanDebugRootGrid").Attribute("RowSpacing"));
+        Assert.Equal("0", (string?)Named(xaml, "WorkbenchWorkspaceGrid").Attribute("RowSpacing"));
+    }
+
     [Theory]
     [InlineData(false, false, ScanWorkbenchPreviewLayoutMode.NarrowEditor, false, true, false)]
     [InlineData(true, false, ScanWorkbenchPreviewLayoutMode.NarrowPreview, true, false, true)]

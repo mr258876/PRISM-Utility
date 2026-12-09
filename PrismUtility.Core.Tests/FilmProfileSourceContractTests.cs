@@ -504,6 +504,9 @@ public sealed class FilmProfileSourceContractTests
             ["Click=PrototypeMotorSelect_Click"] = 3,
             ["SelectionChanged=TrialRowsComboBox_SelectionChanged"] = 1,
             ["TextSubmitted=TrialRowsComboBox_TextSubmitted"] = 1,
+            ["Loaded=TrialRowsComboBox_Loaded"] = 1,
+            ["DropDownClosed=TrialRowsComboBox_DropDownClosed"] = 1,
+            ["PreviewKeyDown=TrialRowsComboBox_PreviewKeyDown"] = 1,
         };
 
     private static readonly IReadOnlyDictionary<string, string> ExpectedPackageReferences =
@@ -1237,7 +1240,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Command=\"{x:Bind ViewModel.StopActiveTaskCommand}\"", shell, StringComparison.Ordinal);
         Assert.Contains("FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;", layout, StringComparison.Ordinal);
         Assert.Contains("WorkbenchRunBar.Visibility = Visibility.Collapsed;", layout, StringComparison.Ordinal);
-        Assert.Contains("ScanDebugRootGrid.RowSpacing = (double)Resources[\"ScanDebugInlineSpacing\"]", layout, StringComparison.Ordinal);
+        Assert.Contains("ScanDebugRootGrid.RowSpacing = 0;", layout, StringComparison.Ordinal);
         Assert.Contains("Resources[\"ScanDebugInlineSpacing\"]", layout, StringComparison.Ordinal);
         Assert.Contains("Grid.Row=\"1\"", GetOpeningTag(xaml, "WorkbenchProfileSummaryGrid"), StringComparison.Ordinal);
         Assert.Contains("Grid.ColumnSpan=\"2\"", GetOpeningTag(xaml, "WorkbenchProfileSummaryGrid"), StringComparison.Ordinal);

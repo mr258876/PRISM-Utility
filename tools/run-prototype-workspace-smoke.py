@@ -133,6 +133,11 @@ def main():
         can_start_key = "canStartSampling" if args.page == "ScanDebug" else "canStart"
         if state.get("isConnected") is not False or state.get(can_start_key) is not False:
             raise RuntimeError("This native smoke test requires an offline, non-runnable scanner session.")
+        if args.page == "ScanDebug" and (state.get("trialRows") != "128"
+                or state.get("trialRowsEditorMatches") is not True):
+            raise RuntimeError(f"Trial rows must show the actual default 128 consistently: "
+                               f"{state.get('trialRows')}, {state.get('trialRowsEditorText')!r}, "
+                               f"{state.get('trialRowsEditorSelection')!r}")
         if args.page == "Scan" and (state.get("actualSessionConnected") is not False or state.get("isRunning") is not False):
             raise RuntimeError("The Scan workspace must remain disconnected and idle.")
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})

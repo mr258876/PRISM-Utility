@@ -1137,7 +1137,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (!double.IsFinite(availableWidth) || availableWidth < 0)
             availableWidth = 0;
 
-        ScanDebugRootGrid.RowSpacing = (double)Resources["ScanDebugInlineSpacing"];
+        ScanDebugRootGrid.RowSpacing = 0;
         var spacing = (double)Resources["ScanDebugInlineSpacing"];
         UpdateConfigurationHandoffPresentation();
         var isPropertiesPanelOpen = _isAuxiliaryPanelOpen && _activeWorkbenchSectionIndex is 0 or 1 or 4 or 5;
@@ -1760,6 +1760,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private async void OnUnloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         _isCancelingAcquisitionRowsEdit = false;
+        _isCancelingTrialRowsEdit = false;
         if (!_isPageActive)
             return;
 
@@ -2539,6 +2540,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
         if (e.PropertyName == nameof(ScanDebugViewModel.SelectedRows))
             EnqueueForCurrentActivation(SynchronizeAcquisitionRowsEditor);
+
+        if (e.PropertyName == nameof(ScanDebugViewModel.TrialRows))
+            EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);
 
         if (e.PropertyName == nameof(ScanDebugViewModel.PendingCalibrationCandidateReviewVisibility)
             && ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible)

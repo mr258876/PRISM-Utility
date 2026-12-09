@@ -9,7 +9,7 @@ namespace PrismUtility.Core.Tests;
 public sealed class ScanPresentationSourceContractTests
 {
     [Fact]
-    public void PreparationProgressAndTerminalFeedbackShareAnAlwaysVisibleStatusRegion()
+    public void PreparationFeedbackSharesAStatusRegionAndExecutionActionsStayOutsideScrolling()
     {
         var page = XDocument.Parse(ReadAppSource("Views", "ScanPage.xaml"));
         var region = Named(page, "ScanStatusStrip");
@@ -24,6 +24,13 @@ public sealed class ScanPresentationSourceContractTests
             var progress = Named(page, name);
             Assert.Contains("ViewModel.ScanProgressValue", (string?)progress.Attribute("Value"));
             Assert.Contains("ViewModel.ScanProgressMaximum", (string?)progress.Attribute("Maximum"));
+        }
+        foreach (var name in new[] { "ScanStartButton", "ScanStopButton" })
+        {
+            var action = Named(page, name);
+            Assert.DoesNotContain(action.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
+            Assert.DoesNotContain(action.Ancestors(), element =>
+                ((string?)element.Attribute("Visibility"))?.Contains("ViewModel.IsConfigProfileLoaded", StringComparison.Ordinal) == true);
         }
     }
 
