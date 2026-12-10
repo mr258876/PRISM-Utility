@@ -228,8 +228,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(nameof(ScanDebugViewModel.RunActivityText), notifications);
     }
 
-    [Fact]
-    public async Task RunActivity_WhenWorkflowProgressArrives_ShowsTypedPassAndStageWithoutReplacingDiagnostic()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunActivity_WhenWorkflowProgressArrives_ShowsTypedPassAndStageWithoutReplacingDiagnostic(bool controlIllumination)
     {
         var release = new TaskCompletionSource<ScanWorkflowResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var workflow = new StatusWorkflow((_, _, _) => release.Task);
@@ -238,7 +240,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         viewModel.IsRunning = true;
         var notifications = new List<string?>();
         viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
-        var scan = InvokeRunWorkflowScanAsync(viewModel, CreateStreamingPreviewRequest());
+        var request = CreateStreamingPreviewRequest() with { EnableLedAutoControl = controlIllumination };
+        var scan = InvokeRunWorkflowScanAsync(viewModel, request);
 
         workflow.ProgressCallback!(new ScanWorkflowProgress(2, 3, 1, true, "Waiting for motor"));
         harness.Dispatcher.DrainAll();
@@ -248,7 +251,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(viewModel.RunActivityText, viewModel.RunPresentationText);
         Assert.Contains(stage, viewModel.RunActivityText);
         Assert.DoesNotContain("Waiting for motor", viewModel.RunActivityText);
-        Assert.Equal("ScanDebug_Runtime_StatusMultiChannelProgress".GetLocalizedFormat(2, 3, stage, 2), viewModel.StatusText);
+        var expectedStatus = controlIllumination
+            ? "ScanDebug_Runtime_StatusMultiChannelProgress".GetLocalizedFormat(2, 3, stage, 2)
+            : $"{"Prototype_TrialUncontrolledIllumination".GetLocalizedOrFallback("Uncontrolled lighting")} · {stage}";
+        Assert.Equal(expectedStatus, viewModel.StatusText);
         Assert.Contains(nameof(ScanDebugViewModel.RunPresentationText), notifications);
 
         var snapshot = CreateProfile(1000).Parameters;
