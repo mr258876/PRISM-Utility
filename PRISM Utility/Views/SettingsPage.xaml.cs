@@ -295,6 +295,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
 #if PRISM_VISUAL_QA
     internal string VisualQaSection => _section.ToString();
+    internal bool VisualQaLeaveDialogOpen => _isLeaveDialogOpen;
 
     internal void SelectVisualQaSection(string? section)
     {

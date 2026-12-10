@@ -43,13 +43,17 @@ internal static partial class PrismVisualQaCaptureService
         {
             Button? DialogButton(string name) => VisualTreeHelper.GetOpenPopupsForXamlRoot(shell.XamlRoot)
                 .Select(popup => FindVisibleButton(popup.Child, name)).FirstOrDefault(button => button is not null);
-            await WaitForNavigationAsync(() => DialogButton("CloseButton") is not null, "Back bypassed the unsaved settings dialog.");
+            await WaitForNavigationAsync(() => settings.VisualQaLeaveDialogOpen && DialogButton("CloseButton") is not null,
+                "Back did not open the unsaved settings dialog.");
             InvokeNavigationButton(DialogButton("CloseButton")!);
-            await WaitForNavigationAsync(() => DialogButton("CloseButton") is null, "The Keep editing action did not close the dialog.");
+            // The popup can disappear before ContentDialog.ShowAsync finishes and the page releases its guard.
+            await WaitForNavigationAsync(() => !settings.VisualQaLeaveDialogOpen && DialogButton("CloseButton") is null,
+                "The Keep editing action did not complete.");
             if (!ReferenceEquals(frame.Content, settings) || !navigation.CanGoBack || settings.ViewModel.DngActiveStart != "unfinished")
                 throw new InvalidOperationException("Keeping the draft must leave Settings, its history, and its input intact.");
             InvokeNavigationButton(FindVisibleButton(shell, "NavigationViewBackButton")!);
-            await WaitForNavigationAsync(() => DialogButton("SecondaryButton") is not null, "The discard-and-leave action did not appear.");
+            await WaitForNavigationAsync(() => settings.VisualQaLeaveDialogOpen, "Back did not reopen the unsaved settings dialog.");
+            await WaitForNavigationAsync(() => DialogButton("SecondaryButton") is not null, "The reopened dialog did not show its discard action.");
             InvokeNavigationButton(DialogButton("SecondaryButton")!);
         }
         await WaitForNavigationAsync(() => frame.Content?.GetType() == originalPage && !navigation.CanGoBack
