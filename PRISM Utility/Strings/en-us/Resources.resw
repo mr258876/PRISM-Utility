@@ -5331,8 +5331,7 @@
   <data name="PrototypeShell_LogSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search logs</value></data>
   <data name="PrototypeShell_LogLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log level</value></data>
   <data name="PrototypeShell_LogFollow.Content" xml:space="preserve"><value>Follow</value></data>
-  <data name="PrototypeSettings_Title.Text" xml:space="preserve"><value>Settings</value></data>
-  <data name="PrototypeSettings_Return.Content" xml:space="preserve"><value>Return to workspace</value></data>
+  <data name="SettingsPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Settings</value></data>
   <data name="PrototypeSettings_Connection.Content" xml:space="preserve"><value>Connection and clock</value></data>
   <data name="PrototypeSettings_Motors.Content" xml:space="preserve"><value>Motors and directions</value></data>
   <data name="PrototypeSettings_Lights.Content" xml:space="preserve"><value>LED mapping</value></data>

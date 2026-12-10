@@ -52,7 +52,6 @@ public sealed partial class ShellPage : Page
 
         ViewModel.NavigationService.Frame = NavigationFrame;
         ViewModel.NavigationViewService.Initialize(NavigationViewControl);
-        NavigationViewControl.ItemInvoked += NavigationViewControl_ItemInvoked;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         RefreshScannerStatusBadgeIcon();
         InitializeWorkbenchHost();
@@ -83,11 +82,8 @@ public sealed partial class ShellPage : Page
         App.AppTitlebar = AppTitleBarText as UIElement;
     }
 
-    private void NavigationViewControl_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-    {
-        if (args.IsSettingsInvoked && NavigationFrame.Content is SettingsPage settingsPage)
-            settingsPage.TryReturnToOverview();
-    }
+    private NavigationViewBackButtonVisible BackButtonVisibility(bool canGoBack)
+        => canGoBack ? NavigationViewBackButtonVisible.Visible : NavigationViewBackButtonVisible.Collapsed;
 
     internal void ShowScannerConnectionFlyout(FrameworkElement? anchor = null)
         => ScannerConnectionFlyout.ShowAt(anchor ?? ScannerConnectionButton);
@@ -173,7 +169,6 @@ public sealed partial class ShellPage : Page
         UnregisterWorkbenchHost();
         App.MainWindow.Activated -= MainWindow_Activated;
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        NavigationViewControl.ItemInvoked -= NavigationViewControl_ItemInvoked;
         ViewModel.NavigationViewService.UnregisterEvents();
         ViewModel.UnregisterNavigation();
         Unloaded -= OnUnloaded;
@@ -195,16 +190,6 @@ public sealed partial class ShellPage : Page
 
     private static void OnKeyboardAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        var navigationService = App.GetService<INavigationService>();
-
-        if (navigationService.Frame?.Content is SettingsPage settingsPage && settingsPage.TryReturnToOverview())
-        {
-            args.Handled = true;
-            return;
-        }
-
-        var result = navigationService.GoBack();
-
-        args.Handled = result;
+        args.Handled = App.GetService<INavigationService>().GoBack();
     }
 }

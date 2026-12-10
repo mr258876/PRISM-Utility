@@ -1,10 +1,9 @@
 """Launch an isolated PRISM_VISUAL_QA build and capture the native prototype UI.
 
-Uses offline page construction and native RenderTargetBitmap captures. Each
-process opens one workspace. Results first captures its untouched empty page,
-then displays two offline captures with a real retention notice. No scanner
-connection, scan, export, scheme save, or user settings are needed. Python's standard library is
-sufficient.
+Each process opens the requested workspace with isolated offline data. Scan
+and Results also visit Settings and return through the native history arrow.
+Results captures its empty view and two retained sample captures. Screenshots
+use RenderTargetBitmap. Python's standard library is sufficient.
 """
 
 import argparse
@@ -176,10 +175,10 @@ def main():
         report["states"].append({"scenario": section or "initial", "state": state})
         return state
 
-    def capture(label, target, scroll_target=None):
+    def capture(label, target, scroll_target=None, *, kind="capture", **options):
         path = output / f"{label}.png"
-        response = request(kind="capture", targetAutomationId=target, outputPath=str(path),
-                           scrollAutomationId=scroll_target)
+        response = request(kind=kind, targetAutomationId=target, outputPath=str(path),
+                           scrollAutomationId=scroll_target, **options)
         image = inspect_png(path, response["pixelWidth"], response["pixelHeight"])
         geometry = None
         if scroll_target is not None:
@@ -260,7 +259,10 @@ def main():
                     or ready.get("marker") != "PRISM_VISUAL_QA_PENDING_CALIBRATION_HOOK"):
                 raise RuntimeError(f"The executable did not expose the expected QA-only page: {ready}")
 
-            # First capture is the actual empty startup page, without a seeded scan or scheme.
+            for theme in ("Light", "Dark"):
+                capture(f"canvas-{theme.lower()}", "ApplicationShell", kind="workspaceCanvas", theme=theme)
+
+            # The page is still in its empty startup state, without a seeded scan or scheme.
             if args.page == "ScanDebug":
                 initial = scenario("fluentSampling")
                 capture_pair("initial-exposure")
@@ -355,6 +357,10 @@ def main():
                     if (draft.get("clockDraftText") != "100" or not draft.get("clockStatus")
                             or draft.get("deviceClock") != clock.get("deviceClock")):
                         raise RuntimeError("Editing the isolated clock draft did not preserve the device clock and show draft status.")
+            if args.page in ("Scan", "Results"):
+                # Navigating unloads this page's QA request listener, so exercise real history last.
+                capture("settings-with-back", "ApplicationShell", kind="navigationHistory",
+                        rootWidth=1180 if args.page == "Scan" else 960)
             ensure_alive()
             success = True
             report["status"] = "PASS_OFFLINE_NATIVE_SMOKE"

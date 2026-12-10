@@ -6,8 +6,7 @@
     xmlns:helpers="using:PRISM_Utility.Helpers"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Enabled"
-    behaviors:NavigationViewHeaderBehavior.HeaderMode="Never"
-    Background="{ThemeResource WorkbenchBackgroundBrush}">
+    behaviors:NavigationViewHeaderBehavior.HeaderMode="Never">
     <Page.Resources>
         <helpers:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <helpers:ScanSelectorDisplayNameConverter x:Key="ScanSelectorDisplayNameConverter" />

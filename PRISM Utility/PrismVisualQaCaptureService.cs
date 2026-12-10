@@ -15,7 +15,7 @@ using Windows.Storage;
 
 namespace PRISM_Utility;
 
-internal static class PrismVisualQaCaptureService
+internal static partial class PrismVisualQaCaptureService
 {
     internal const string RequestDirectoryName = "PRISM_Utility_VisualQaCaptureRequests";
     internal const string ReadyFileName = "ready.json";
@@ -173,6 +173,23 @@ internal static class PrismVisualQaCaptureService
 
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
+        if (request.Kind == "workspaceCanvas")
+        {
+            RequireOfflineIsolatedPage();
+            var shell = (ShellPage)App.MainWindow.Content;
+            var previousTheme = shell.RequestedTheme;
+            try
+            {
+                shell.RequestedTheme = Enum.Parse<ElementTheme>(request.Theme!);
+                return await CaptureAsync(pageRoot, request);
+            }
+            finally { shell.RequestedTheme = previousTheme; }
+        }
+        if (request.Kind == "navigationHistory" && pageRoot is ScanPage or ResultsPage)
+        {
+            RequireOfflineIsolatedPage();
+            return await ExerciseNavigationHistoryAsync(pageRoot, request);
+        }
         if (pageRoot is ResultsPage or SettingsPage)
         {
             RequireOfflineIsolatedPage();
@@ -335,7 +352,7 @@ internal static class PrismVisualQaCaptureService
 
         var renderTarget = new RenderTargetBitmap();
         await renderTarget.RenderAsync(target);
-        var pixels = await renderTarget.GetPixelsAsync();
+        var pixels = (await renderTarget.GetPixelsAsync()).ToArray();
         var outputDirectory = Path.GetDirectoryName(request.OutputPath);
         if (!string.IsNullOrWhiteSpace(outputDirectory))
             Directory.CreateDirectory(outputDirectory);
@@ -358,7 +375,7 @@ internal static class PrismVisualQaCaptureService
                 (uint)renderTarget.PixelHeight,
                 96,
                 96,
-                pixels.ToArray());
+                pixels);
             await encoder.FlushAsync();
         }
 
@@ -366,6 +383,21 @@ internal static class PrismVisualQaCaptureService
             File.Delete(request.OutputPath);
         File.Move(temporaryPath, request.OutputPath);
 
+        if (request.Kind == "workspaceCanvas")
+        {
+            var shell = (ShellPage)target;
+            var expected = ((SolidColorBrush)shell.Background).Color;
+            var origin = page.TransformToVisual(shell).TransformPoint(default);
+            // The shell title margin, the frame's left gutter and the page's inner margin are all unoccupied.
+            foreach (var (name, x, y) in new[] { ("shell", 4d, 4d), ("gutter", origin.X - 4, origin.Y + 4), ("page", origin.X + 4, origin.Y + 4) })
+            {
+                var px = (int)(x * renderTarget.PixelWidth / shell.ActualWidth);
+                var py = (int)(y * renderTarget.PixelHeight / shell.ActualHeight);
+                var i = 4 * (py * renderTarget.PixelWidth + px);
+                if (pixels[i] != expected.B || pixels[i + 1] != expected.G || pixels[i + 2] != expected.R || pixels[i + 3] != 255)
+                    throw new InvalidOperationException($"{page.GetType().Name} {request.Theme} {name} at ({px},{py}): expected {expected}, got #{pixels[i + 3]:X2}{pixels[i + 2]:X2}{pixels[i + 1]:X2}{pixels[i]:X2}.");
+            }
+        }
         return new CaptureResult(
             request.Id,
             true,

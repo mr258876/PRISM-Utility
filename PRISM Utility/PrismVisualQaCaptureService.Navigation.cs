@@ -1,0 +1,87 @@
+#if PRISM_VISUAL_QA
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using PRISM_Utility.Views;
+
+namespace PRISM_Utility;
+
+internal static partial class PrismVisualQaCaptureService
+{
+    private static async Task<CaptureResult> ExerciseNavigationHistoryAsync(Page source, CaptureRequest request)
+    {
+        var shell = (ShellPage)App.MainWindow.Content;
+        var navigation = shell.ViewModel.NavigationService;
+        var frame = navigation.Frame ?? throw new InvalidOperationException("The Shell navigation frame is unavailable.");
+        var originalPage = source.GetType();
+        await ResizePageContentAsync(shell, request.RootWidth!.Value, shell.ActualHeight);
+        if (!ReferenceEquals(frame.Content, source) || navigation.CanGoBack || FindVisibleButton(shell, "NavigationViewBackButton") is not null)
+            throw new InvalidOperationException("A fresh workspace must open without a visible Back arrow or a previous page.");
+
+        shell.ShowDeviceClockSettings();
+        await WaitForNavigationAsync(() => frame.Content is SettingsPage page && page.IsLoaded && page.ViewModel.IsDeviceSettingsLoaded
+            && FindVisibleButton(shell, "NavigationViewBackButton") is not null, "The Settings page or history arrow did not appear.");
+        var settings = (SettingsPage)frame.Content;
+        if (!navigation.CanGoBack || frame.BackStack.Last().SourcePageType != originalPage || settings.VisualQaSection != "Connection")
+            throw new InvalidOperationException("Opening clock settings must retain the originating workspace in history.");
+        var body = (FrameworkElement)settings.FindName("SettingsBody");
+        if (body.TransformToVisual(settings).TransformPoint(default).Y > 16)
+            throw new InvalidOperationException("Settings categories should start at the top, without a separate title row.");
+        var capture = await CaptureAsync(settings, request);
+
+        var testDirtySettings = source is ResultsPage;
+        if (testDirtySettings)
+        {
+            settings.ViewModel.DngActiveStart = "unfinished";
+            if (!settings.ViewModel.HasDeviceSettingsChanges)
+                throw new InvalidOperationException("The isolated geometry draft must be dirty before testing navigation.");
+        }
+        InvokeNavigationButton(FindVisibleButton(shell, "NavigationViewBackButton")!);
+        if (testDirtySettings)
+        {
+            Button? DialogButton(string name) => VisualTreeHelper.GetOpenPopupsForXamlRoot(shell.XamlRoot)
+                .Select(popup => FindVisibleButton(popup.Child, name)).FirstOrDefault(button => button is not null);
+            await WaitForNavigationAsync(() => DialogButton("CloseButton") is not null, "Back bypassed the unsaved settings dialog.");
+            InvokeNavigationButton(DialogButton("CloseButton")!);
+            await WaitForNavigationAsync(() => DialogButton("CloseButton") is null, "The Keep editing action did not close the dialog.");
+            if (!ReferenceEquals(frame.Content, settings) || !navigation.CanGoBack || settings.ViewModel.DngActiveStart != "unfinished")
+                throw new InvalidOperationException("Keeping the draft must leave Settings, its history, and its input intact.");
+            InvokeNavigationButton(FindVisibleButton(shell, "NavigationViewBackButton")!);
+            await WaitForNavigationAsync(() => DialogButton("SecondaryButton") is not null, "The discard-and-leave action did not appear.");
+            InvokeNavigationButton(DialogButton("SecondaryButton")!);
+        }
+        await WaitForNavigationAsync(() => frame.Content?.GetType() == originalPage && !navigation.CanGoBack
+            && FindVisibleButton(shell, "NavigationViewBackButton") is null, "Back did not restore the previous workspace and hide the arrow.");
+        return capture;
+    }
+
+    private static Button? FindVisibleButton(DependencyObject? node, string name)
+    {
+        if (node is null || node is UIElement { Visibility: Visibility.Collapsed }) return null;
+        if (node is Button button && button.Name == name && button.IsLoaded && button.ActualWidth > 0) return button;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            if (FindVisibleButton(VisualTreeHelper.GetChild(node, i), name) is { } match) return match;
+        return null;
+    }
+
+    private static void InvokeNavigationButton(Button button)
+    {
+        var peer = FrameworkElementAutomationPeer.CreatePeerForElement(button) ?? new ButtonAutomationPeer(button);
+        if (!button.IsEnabled || peer.GetPattern(PatternInterface.Invoke) is not IInvokeProvider action)
+            throw new InvalidOperationException($"The native {button.Name} button cannot be invoked.");
+        action.Invoke();
+    }
+
+    private static async Task WaitForNavigationAsync(Func<bool> ready, string error)
+    {
+        for (var attempt = 0; attempt < 80; attempt++)
+        {
+            if (ready()) return;
+            await Task.Delay(50);
+        }
+        throw new InvalidOperationException(error);
+    }
+}
+#endif

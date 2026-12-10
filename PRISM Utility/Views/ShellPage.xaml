@@ -42,10 +42,15 @@
             </Button>
         </Grid>
         <NavigationView x:Name="NavigationViewControl" Grid.Row="1"
-            IsBackButtonVisible="Collapsed" IsBackEnabled="{x:Bind ViewModel.IsBackEnabled, Mode=OneWay}"
+            IsBackButtonVisible="{x:Bind BackButtonVisibility(ViewModel.IsBackEnabled), Mode=OneWay}"
+            IsBackEnabled="{x:Bind ViewModel.IsBackEnabled, Mode=OneWay}"
             SelectedItem="{x:Bind ViewModel.Selected, Mode=OneWay}" IsSettingsVisible="True"
             PaneDisplayMode="Left" IsPaneOpen="True" IsPaneToggleButtonVisible="False"
             CompactPaneLength="76" OpenPaneLength="144" AlwaysShowHeader="False" IsTitleBarAutoPaddingEnabled="False">
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent"/>
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent"/>
+            </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Uid="Shell_ScanDebug" helpers:NavigationHelper.NavigateTo="ScanDebug">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>

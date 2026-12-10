@@ -5334,8 +5334,7 @@
   <data name="PrototypeShell_LogSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>搜索日志</value></data>
   <data name="PrototypeShell_LogLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>日志级别</value></data>
   <data name="PrototypeShell_LogFollow.Content" xml:space="preserve"><value>跟随</value></data>
-  <data name="PrototypeSettings_Title.Text" xml:space="preserve"><value>设置</value></data>
-  <data name="PrototypeSettings_Return.Content" xml:space="preserve"><value>返回工作区</value></data>
+  <data name="SettingsPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>设置</value></data>
   <data name="PrototypeSettings_Connection.Content" xml:space="preserve"><value>连接与时钟</value></data>
   <data name="PrototypeSettings_Motors.Content" xml:space="preserve"><value>电机与方向</value></data>
   <data name="PrototypeSettings_Lights.Content" xml:space="preserve"><value>LED 映射</value></data>

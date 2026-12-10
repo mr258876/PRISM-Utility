@@ -72,9 +72,6 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         return changed || target == "clock";
     }
 
-    // Settings is a single page; selecting categories does not add navigation history.
-    internal bool TryReturnToOverview() => false;
-
     private void SettingsCategoryList_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
         if (_isSynchronizingSection || SettingsCategoryList.SelectedItem is not ListViewItem { Tag: string tag }) return;
@@ -277,13 +274,6 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
     }
 
     private async void SaveDeviceSettings_Click(object sender, RoutedEventArgs args) => await SaveCurrentSettingsAsync();
-
-    private void ReturnToWorkspace_Click(object sender, RoutedEventArgs args)
-    {
-        var navigation = App.GetService<INavigationService>();
-        if (!navigation.CanGoBack) navigation.NavigateTo(AppRoute.ScanDebug);
-        else navigation.GoBack();
-    }
 
     private void SettingRow_SizeChanged(object sender, SizeChangedEventArgs args)
     {
