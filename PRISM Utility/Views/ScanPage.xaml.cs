@@ -256,12 +256,6 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         }
     }
 
-    private void EditFilmProfile_Click(object sender, RoutedEventArgs e)
-    {
-        if (ViewModel.IsSetupEditingEnabled)
-            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug);
-    }
-
     private void ChooseProfile_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.IsSetupEditingEnabled && App.MainWindow.Content is ShellPage shell)
@@ -272,13 +266,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     {
         if (!ViewModel.IsSetupEditingEnabled) return;
         var role = ViewModel.SelectedPlanPass?.Role;
-        if (!string.IsNullOrEmpty(role) && App.TryGetCreatedScanDebugViewModel(out var editor) && editor is not null)
-        {
-            if (!await editor.TrySelectCalibrationChannelAsync(role)) return;
-            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, "Exposure");
+        if (!string.IsNullOrEmpty(role) && !await App.GetService<ScanDebugViewModel>().TrySelectCalibrationChannelAsync(role))
             return;
-        }
-        EditFilmProfile_Click(sender, e);
+        App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, "Exposure");
     }
 
     private void ViewResults_Click(object sender, RoutedEventArgs e)

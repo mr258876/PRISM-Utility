@@ -13,6 +13,7 @@ using Windows.Graphics.Imaging;
 using Windows.Storage;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
+using PRISM_Utility.Models;
 
 namespace PRISM_Utility.Views;
 
@@ -33,6 +34,8 @@ public sealed partial class ScanDebugPage
         // controls still exist in the namescope, but need not have visual peers.
         var shell = (ShellPage)App.MainWindow.Content;
         shell.CloseVisualQaReview();
+        if (scenario != "toolbarAcknowledge")
+            WorkbenchFeedbackButton.Flyout.Hide();
         GetVisualQaProfilePickerFlyout()?.Hide();
         ObservationSelectionFlyout.Hide();
         ObservationCompareFlyout.Hide();
@@ -156,13 +159,25 @@ public sealed partial class ScanDebugPage
                 shell.ValidateVisualQaProfile();
                 break;
             case "toolbarNotice":
-                // Request the same non-modal notice used by the offline device workflow.
-                var requestNotice = typeof(ViewModels.ScanDebugViewModel).GetMethod("RequestNoticeAsync",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-                await (Task)requestNotice.Invoke(ViewModel, ["Offline visual QA", "Offline QA notice.", "Close"])!;
+                typeof(ViewModels.ScanDebugViewModel).GetMethod("ReportOperationFailure",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .Invoke(ViewModel, ["Offline visual QA", "Offline visual QA: sample operation failed."]);
+                break;
+            case "toolbarFeedback":
+                if (!IsVisibleInTree(WorkbenchFeedbackButton))
+                    throw new InvalidOperationException("The preview toolbar feedback button is unavailable.");
+                WorkbenchFeedbackButton.Flyout.ShowAt(WorkbenchFeedbackButton);
                 break;
             case "toolbarAcknowledge":
-                shell.DismissVisualQaNotice();
+                // Invoke the acknowledgment command from the rendered feedback list.
+                var feedbackContent = (FrameworkElement)((Flyout)WorkbenchFeedbackButton.Flyout).Content;
+                if (FindVisualQaElement(feedbackContent, "AcknowledgeOperationNoticeButton") is not Button acknowledge
+                    || !acknowledge.IsEnabled || !IsVisibleInTree(acknowledge))
+                    throw new InvalidOperationException("The active operation notice cannot be acknowledged.");
+                var acknowledgmentPeer = FrameworkElementAutomationPeer.CreatePeerForElement(acknowledge) ?? new ButtonAutomationPeer(acknowledge);
+                if (acknowledgmentPeer.GetPattern(PatternInterface.Invoke) is not IInvokeProvider acknowledgment)
+                    throw new InvalidOperationException("The notice acknowledgment does not expose Invoke.");
+                acknowledgment.Invoke();
                 break;
             case "previewTools":
                 ((Flyout)PreviewAuxiliaryToolsButton.Flyout).ShowAt(PreviewAuxiliaryToolsButton);
@@ -284,6 +299,7 @@ public sealed partial class ScanDebugPage
                 SelectWorkbenchTask(0);
                 CurrentCalibrationIlluminationLevelTextBox.Text = "17";
                 SelectWorkbenchTask(1);
+                CalibrationModeComboBox.Focus(FocusState.Programmatic);
                 ChannelCalibrationScrollViewer.ChangeView(null, 140, null, true);
                 break;
             case "rawInteractive":
@@ -442,13 +458,24 @@ public sealed partial class ScanDebugPage
             "PrototypeAxisStatusPanel", "PrototypeMotor1Select", "PrototypeMotor2Select", "PrototypeMotor3Select",
             "ExposureTaskSection", "ExposureScrollViewer", "BlackWhiteExposureContext", "CalibrationModeComboBox",
             "AdcRoiEditorCard", "AutoCalibrationActions", "OpticalAdcGrid", "OpticalReferenceDetails", "ManualReferenceLevelsCard"];
+        var popupRoots = VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Select(popup => popup.Child).ToArray();
         var elements = names.Concat(alignmentNames).Concat(improvementNames).Concat(alignmentNames.Select(name => "FieldHeader_" + name)).Distinct().Select(name =>
         {
             var target = FindName(name) as FrameworkElement ?? FindVisualQaElement(this, name)
-                ?? VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot)
-                    .Select(popup => FindVisualQaElement(popup.Child, name)).FirstOrDefault(element => element is not null);
+                ?? popupRoots.Select(root => FindVisualQaElement(root, name)).FirstOrDefault(element => element is not null);
             if (target is null) return new { name, present = false, visible = false, x = 0d, y = 0d, width = 0d, height = 0d };
-            var point = target.IsLoaded ? target.TransformToVisual(ScanDebugRootGrid).TransformPoint(default) : default;
+            Windows.Foundation.Point point = default;
+            if (target.IsLoaded)
+            {
+                if (popupRoots.Any(root => IsFocusedWithin(target, root)))
+                {
+                    var screen = GetVisualQaScreenBounds(target);
+                    point = new Windows.Foundation.Point((screen.X - windowScreenBounds.X) / XamlRoot.RasterizationScale - rootOrigin.X,
+                        (screen.Y - windowScreenBounds.Y) / XamlRoot.RasterizationScale - rootOrigin.Y);
+                }
+                else
+                    point = target.TransformToVisual(ScanDebugRootGrid).TransformPoint(default);
+            }
             return new { name, present = true, visible = target.IsLoaded && IsVisibleInTree(target), x = point.X, y = point.Y, width = target.ActualWidth, height = target.ActualHeight };
         }).ToArray();
         return new
@@ -478,6 +505,8 @@ public sealed partial class ScanDebugPage
                 System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(GetWorkbenchVisualQaWorkspace().Snapshot.CurrentDraft))),
             scannerConnectionOpen = GetVisualQaScannerConnectionFlyout()?.Content is FrameworkElement scannerContent
                 && scannerContent.IsLoaded && IsVisibleInTree(scannerContent),
+            feedbackOpen = ((Flyout)WorkbenchFeedbackButton.Flyout).Content is FrameworkElement feedbackContent
+                && feedbackContent.IsLoaded && IsVisibleInTree(feedbackContent),
             configurationMenuCapturePath = _visualQaConfigurationMenuCapturePath,
             scannerConnectionCapturePath = _visualQaScannerConnectionCapturePath,
             configurationMenuWidth = menuPresenter?.ActualWidth ?? 0,
@@ -585,7 +614,7 @@ public sealed partial class ScanDebugPage
 
     private static FrameworkElement? FindVisualQaElement(DependencyObject root, string id)
     {
-        if (root is FrameworkElement element && AutomationProperties.GetAutomationId(element) == id)
+        if (root is FrameworkElement element && (element.Name == id || AutomationProperties.GetAutomationId(element) == id))
             return element;
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
             if (FindVisualQaElement(VisualTreeHelper.GetChild(root, index), id) is { } found)
@@ -598,12 +627,11 @@ public sealed partial class ShellPage
 {
     internal void CloseVisualQaReview() => CloseSidePanel();
     internal void ValidateVisualQaProfile() => ValidateProfile_Click(ValidateProfileButton, new RoutedEventArgs());
-    internal void DismissVisualQaNotice() => ShellNotice.IsOpen = false;
 
     internal object GetWorkbenchVisualQaControls()
     {
         FrameworkElement[] targets = [ScannerConnectionButton, ProfilePicker, ProfileChangesButton, ValidateProfileButton,
-            SaveProfileButton, SaveProfileAsButton, SidePanel, IssuesContent, ShellNotice];
+            SaveProfileButton, SaveProfileAsButton, SidePanel, IssuesContent];
         return targets.Select(target =>
         {
             var bounds = target.TransformToVisual(this).TransformBounds(
@@ -612,7 +640,7 @@ public sealed partial class ShellPage
             for (DependencyObject? parent = target; visible && parent is not null; parent = VisualTreeHelper.GetParent(parent))
                 visible = parent is not UIElement { Visibility: Visibility.Collapsed };
             return new { name = target.Name, visible, x = bounds.X, y = bounds.Y, width = bounds.Width, height = bounds.Height,
-                text = target is InfoBar notice ? notice.Message : (target as ContentControl)?.Content?.ToString() };
+                text = (target as ContentControl)?.Content?.ToString() };
         }).ToArray();
     }
 }

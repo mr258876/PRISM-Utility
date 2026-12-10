@@ -5170,7 +5170,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var workflow = new StatusWorkflow((next, _, _) =>
         {
             request = next;
-            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 48_000));
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
         });
         var harness = await CreatePrototypeTrialHarnessAsync(workflow);
         var vm = harness.ViewModel;
@@ -5184,6 +5184,14 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Null(request);
 
         vm.MotorDistancePerLineValue = "2.5";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Null(request);
+
+        // One motor step per line at this pitch needs an interval representable in whole microseconds.
+        // At 51.827 MHz, 1,000 exposure ticks give a 1,000 µs line and step interval.
+        await SetValidParameterInputsAsync(harness, "51.827");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
         vm.IsAlternateMotorDirectionEnabled = false;
         await harness.FlushAsync();
         var before = harness.Workspace.Snapshot.CurrentDraft;
@@ -5192,6 +5200,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await vm.StartTrialSampleCommand.ExecuteAsync(null);
         Assert.NotNull(request);
         Assert.True(request.EnableMotorTransport);
+        Assert.Equal(1_000_000u, request.MotorIntervalNs);
         Assert.Equal(2.5, request.LinePitchInput!.TargetLinePitchMicrometers);
         Assert.Equal(64, request.Rows);
         Assert.Equal("512", vm.SelectedRows);
@@ -10395,6 +10404,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         public StatusChannelImages(bool succeed = false) => _succeed = succeed;
 
         public Func<Task<StorageFolder?>>? PickSampleOutputFolder { get; set; }
+        public ScanDngGeometrySettings DngGeometry { get; set; } = ScanDngGeometrySettings.CreateDefault();
+        public ScanDngCaptureMetadata? ExportedMetadata { get; private set; }
+        public Task<ScanDngGeometrySettings> SnapshotDngGeometryAsync()
+            => Task.FromResult(DngGeometry with { MaskedBlackRanges = [.. DngGeometry.MaskedBlackRanges] });
         public (byte[] Bytes, string Role, ushort Exposure, ScanChannelCalibrationProfile? Profile)? ExportedSample { get; private set; }
         public ScanWorkflowResult? ExportedWorkflow { get; private set; }
         public List<ScanWorkflowResult> PartialResults { get; } = [];
@@ -10438,14 +10451,16 @@ public sealed partial class ScanDebugCalibrationStatusTests
         public Task<StorageFolder?> PickDngExportFolderAsync()
             => PickSampleOutputFolder?.Invoke() ?? Task.FromResult<StorageFolder?>(null);
 
-        public Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default)
+        public Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
         {
+            ExportedMetadata = captureMetadata;
             ExportedWorkflow = result;
             return Task.FromResult(new ScanDngExportResult(ScanChannelAlignmentStatus.Aligned, [], []));
         }
 
-        public Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default)
+        public Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
         {
+            ExportedMetadata = captureMetadata;
             ExportedSample = (pixelData, channelLabel, exposureTicks, profile);
             return Task.CompletedTask;
         }

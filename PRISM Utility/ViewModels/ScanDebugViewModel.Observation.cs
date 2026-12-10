@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
 using Microsoft.UI.Xaml;
@@ -14,12 +15,13 @@ public partial class ScanDebugViewModel
 
     // Completed raw read buffers are owned by their acquisition. Streaming and display buffers
     // can be reused and are never retained for DNG output.
-    private abstract record SampleOutput(Guid Id, string Channels, int Rows);
+    private abstract record SampleOutput(Guid Id, string Channels, int Rows, Task<ScanDngCaptureMetadata> Metadata);
     private sealed record MonochromeSample(Guid Id, string Channels, int Rows, byte[] Pixels, ushort ExposureTicks,
-        uint SysClockKhz, ScanChannelCalibrationProfile? Profile) : SampleOutput(Id, Channels, Rows);
+        uint SysClockKhz, ScanChannelCalibrationProfile? Profile, Task<ScanDngCaptureMetadata> Metadata)
+        : SampleOutput(Id, Channels, Rows, Metadata);
     private sealed record WorkflowSample(Guid Id, string Channels, ScanWorkflowResult Result,
-        ScanChannelAssignment Assignment, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> Profiles)
-        : SampleOutput(Id, Channels, Result.Rows);
+        ScanChannelAssignment Assignment, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> Profiles, Task<ScanDngCaptureMetadata> Metadata)
+        : SampleOutput(Id, Channels, Result.Rows, Metadata);
 
     private SampleOutput? _completedSampleOutput;
     private SampleOutput? _displayedSampleOutput;
@@ -71,7 +73,7 @@ public partial class ScanDebugViewModel
             var profile = frameParameters is not null && meta.Profile is not null
                 ? meta.Profile with { Parameters = frameParameters } : meta.Profile;
             return new MonochromeSample(id, meta.Role, rows, pixels, frameParameters?.ExposureTicks ?? meta.ExposureTicks,
-                frameParameters?.SysClockKhz ?? meta.SysClockKhz, profile);
+                frameParameters?.SysClockKhz ?? meta.SysClockKhz, profile, GetSampleDngMetadataAsync(meta.Role));
         }
 
         var assignment = _lastWorkflowChannelAssignment ?? BuildCapturedWorkflowChannelAssignment(result);
@@ -82,12 +84,23 @@ public partial class ScanDebugViewModel
             var parameters = pass.Provenance?.SubmittedParameters;
             return new MonochromeSample(id, roles[0], pass.Rows, pass.ImageBytes,
                 parameters?.ExposureTicks ?? result.ExposureTicks, parameters?.SysClockKhz ?? result.SysClockKhz,
-                profiles.GetValueOrDefault(roles[0]));
+                profiles.GetValueOrDefault(roles[0]), GetSampleDngMetadataAsync(roles[0], pass.Provenance));
         }
 
         return roles.Length is >= 2 and <= 5 && result.Passes.Count > 0
-            ? new WorkflowSample(id, string.Join(" / ", roles.Select(GetCalibrationChannelDisplayName)), result, assignment, profiles)
+            ? new WorkflowSample(id, string.Join(" / ", roles.Select(GetCalibrationChannelDisplayName)), result, assignment, profiles,
+                GetSampleDngMetadataAsync(null, result.Passes[0].Provenance))
             : null;
+    }
+
+    private async Task<ScanDngCaptureMetadata> GetSampleDngMetadataAsync(string? monochromeRole, ScanPassCaptureProvenance? pass = null)
+    {
+        var evidence = _displayedCaptureEvidence;
+        var captureTime = pass?.RequestedAtUtc ?? evidence?.RequestedAtUtc ?? DateTimeOffset.UtcNow;
+        var whiteSource = string.Equals(monochromeRole, "White", StringComparison.OrdinalIgnoreCase)
+            ? pass?.WhiteLightSource ?? evidence?.WhiteLightSource ?? SelectedWhiteLightSource : (WhiteLightSource?)null;
+        var geometry = await (evidence?.DngGeometry ?? _channelImages.SnapshotDngGeometryAsync());
+        return new(captureTime, geometry, whiteSource);
     }
 
     private ObservationCopy? _frozenObservation;

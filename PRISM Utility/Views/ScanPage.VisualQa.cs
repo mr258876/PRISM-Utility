@@ -13,7 +13,6 @@ using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
 using PRISM_Utility.Helpers;
 using PRISM_Utility.ViewModels;
-using Windows.Graphics;
 
 namespace PRISM_Utility.Views;
 
@@ -38,7 +37,7 @@ public sealed partial class ScanPage
             && App.MainWindow.Content is FrameworkElement shell)
             shell.RequestedTheme = requestedTheme;
         if (rootWidth is > 0 && rootHeight is > 0)
-            await ResizeScanVisualQaRootAsync(rootWidth.Value, rootHeight.Value);
+            await PrismVisualQaCaptureService.ResizePageContentAsync(ContentArea, rootWidth.Value, rootHeight.Value);
 
         switch (scenario)
         {
@@ -48,6 +47,9 @@ public sealed partial class ScanPage
                 break;
             case "planRows":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.Rows);
+                break;
+            case "planChannels":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.ChannelAssignment);
                 break;
             case "planDistance":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
@@ -127,7 +129,7 @@ public sealed partial class ScanPage
         await Task.Delay(250);
         UpdateLayout();
         if (rootWidth is > 0 && rootHeight is > 0)
-            await ResizeScanVisualQaRootAsync(rootWidth.Value, rootHeight.Value);
+            await PrismVisualQaCaptureService.ResizePageContentAsync(ContentArea, rootWidth.Value, rootHeight.Value);
     }
 
     private async Task LoadScanVisualQaFixtureAsync()
@@ -208,8 +210,9 @@ public sealed partial class ScanPage
             ViewModel.IsOutputAvailable, ViewModel.IsPreviewPlaceholderVisible,
             planFocus = new
             {
-                rows = ScanRowsComboBox.FocusState != FocusState.Unfocused,
-                distance = ScanLineDistanceTextBox.FocusState != FocusState.Unfocused
+                rows = ContainsScanVisualQaFocus(ScanRowsComboBox),
+                channels = ContainsScanVisualQaFocus(ScanPassList),
+                distance = ContainsScanVisualQaFocus(ScanLineDistanceTextBox)
             },
             canStart = ViewModel.StartScanCommand.CanExecute(null), canStop = ViewModel.StopScanCommand.CanExecute(null),
             canExport = ViewModel.ExportDngChannelsCommand.CanExecute(null), canSaveRgb = ViewModel.SaveRgbImageCommand.CanExecute(null),
@@ -300,6 +303,14 @@ public sealed partial class ScanPage
                 };
             }).ToArray()
         };
+    }
+
+    private bool ContainsScanVisualQaFocus(Control control)
+    {
+        for (var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            focused is not null; focused = VisualTreeHelper.GetParent(focused))
+            if (ReferenceEquals(focused, control)) return true;
+        return false;
     }
 
     private object GetScanVisualQaCommonControls()
@@ -400,24 +411,6 @@ public sealed partial class ScanPage
             texts = EnumerateScanVisualQaElements(popup).OfType<TextBlock>()
                 .Select(text => text.Text).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray()
         };
-    }
-
-    private async Task ResizeScanVisualQaRootAsync(double width, double height)
-    {
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            await Task.Delay(150);
-            UpdateLayout();
-            var widthError = width - ContentArea.ActualWidth;
-            var heightError = height - ContentArea.ActualHeight;
-            if (Math.Abs(widthError) <= 0.5 && Math.Abs(heightError) <= 0.5)
-                return;
-            var size = App.MainWindow.AppWindow.Size;
-            var scale = XamlRoot.RasterizationScale;
-            App.MainWindow.AppWindow.Resize(new SizeInt32(size.Width + (int)Math.Round(widthError * scale),
-                size.Height + (int)Math.Round(heightError * scale)));
-        }
-        throw new InvalidOperationException($"Scan visual QA root size did not converge: requested {width}x{height}; actual {ContentArea.ActualWidth}x{ContentArea.ActualHeight}.");
     }
 
     private static IEnumerable<FrameworkElement> EnumerateScanVisualQaElements(DependencyObject root)

@@ -60,7 +60,7 @@ dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build 
 
 `.github/workflows/winui-workbench.yml` 在 Windows 上执行这组 XAML/绑定编译和 managed 回归检查，保存构建与测试日志。页面类型测试夹具使用同样的 UI 编译配置；正式应用的 `RequireNativeDngSdkBuild` 默认要求保持不变。
 
-界面构造与渲染还通过现有 `PRISM_VISUAL_QA` 条件编译入口单独检查。每次运行使用独立进程、隔离的本地设置和离线空状态：调校检查曝光、黑白场、对焦、运动的宽窄布局，并滚动检查参考值、校准操作和三轴状态；扫描检查未连接状态；结果检查没有采集记录的空状态；设置等待默认设备设置加载完成后，依次切换八个分类。通过原生 `RenderTargetBitmap` 保存界面与整个主窗口，检查进程存活、页面已加载和非零渲染尺寸。每个进程只启动指定工作区，结束时只清理它启动的进程。验证入口不进入普通发行构建，不填入模拟结果、不连接扫描仪，也不保存方案。
+界面构造与渲染通过 `PRISM_VISUAL_QA` 条件编译入口检查。四个工作区分别使用离线进程和隔离的本地设置。调校检查四项任务的宽窄布局，并滚动到参考值、校准操作和三轴状态。扫描检查未连接状态和正式计划的输入定位。结果先保存真实空页，再通过正常的结果保留逻辑发布离线采集数据。宽列表和窄下拉框都会逐条核对名称、时间、行数、通道和释放通知。设置检查时钟、设备映射及八个分类。各场景使用原生 `RenderTargetBitmap` 保存截图，同时检查页面尺寸和进程状态。
 
 ```powershell
 msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true
@@ -72,7 +72,7 @@ python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x6
 
 每次启动和每个请求的默认超时为 45 秒。CI 分别保留四个工作区的截图、请求/状态 JSON、异常诊断和独立设置；某个工作区失败后仍会检查其余工作区。截图检查覆盖真实 XAML 构造和资源加载，不能替代硬件验收。
 
-CI 在启动这些进程前使用 `tools/prepare-visual-qa-display.py` 将一次性 Windows runner 桌面扩展到驱动支持的至少 1280×960 模式，为页面及窗口边框留出空间，并记录原始/实际桌面和最大窗口尺寸。它通过 Win32 API 动态切换模式，不写显示配置注册表。这样可实际达到调校 977×640 DIP 的宽窗口视口，避免默认 1024×768 桌面截住窗口；页面尺寸要求和截图检查保持不变。
+CI 使用 `tools/prepare-visual-qa-display.py` 临时选择显示驱动支持的至少 1440×960 像素的桌面模式，记录原始和实际尺寸。结果页需要 1120 DIP 的实测内容宽度，才能在保留系统边框和侧栏的同时显示宽历史列表。
 
 离线界面检查与 managed 测试无法验证扫描仪运动、拔插恢复或最终 DNG 文件。设备验收应覆盖以下实际流程：
 

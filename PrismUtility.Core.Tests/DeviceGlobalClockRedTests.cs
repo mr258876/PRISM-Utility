@@ -177,9 +177,11 @@ public sealed class DeviceGlobalClockRedTests
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var document = XDocument.Parse(xaml);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var clock = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "DeviceClockMhzTextBox");
+        var settings = XDocument.Parse(ReadAppSource("Views", "SettingsPage.xaml"));
+        var clock = Assert.Single(settings.Descendants(), element => (string?)element.Attribute(x + "Name") == "SettingsSystemClockTextBox");
+        Assert.DoesNotContain(document.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}");
         var exposure = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "ExposureMicrosecondsTextBox");
-        Assert.Equal("{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", (string?)clock.Attribute("Text"));
+        Assert.Equal("{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", (string?)clock.Attribute("Text"));
         Assert.Equal("{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", (string?)exposure.Attribute("Text"));
         foreach (var property in new[] { "ToolTipService.ToolTip", "AutomationProperties.HelpText" })
             Assert.Equal("{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}", (string?)exposure.Attribute(property));

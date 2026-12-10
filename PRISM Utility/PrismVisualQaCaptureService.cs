@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PRISM_Utility.Views;
+using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 
@@ -152,11 +153,34 @@ internal static class PrismVisualQaCaptureService
         }
     }
 
+    internal static async Task ResizePageContentAsync(FrameworkElement content, double width, double height)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            await Task.Delay(150);
+            content.UpdateLayout();
+            var widthError = width - content.ActualWidth;
+            var heightError = height - content.ActualHeight;
+            if (Math.Abs(widthError) <= 0.5 && Math.Abs(heightError) <= 0.5)
+                return;
+            var size = App.MainWindow.AppWindow.Size;
+            var scale = content.XamlRoot.RasterizationScale;
+            App.MainWindow.AppWindow.Resize(new SizeInt32(size.Width + (int)Math.Round(widthError * scale),
+                size.Height + (int)Math.Round(heightError * scale)));
+        }
+        throw new InvalidOperationException($"Native page content size did not converge: requested {width}x{height}; actual {content.ActualWidth}x{content.ActualHeight}.");
+    }
+
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
         if (pageRoot is ResultsPage or SettingsPage)
         {
             RequireOfflineIsolatedPage();
+            if (pageRoot is ResultsPage results && string.Equals(request.Kind, "results", StringComparison.OrdinalIgnoreCase))
+            {
+                var history = await results.ApplyHistoryVisualQaAsync(request.Scenario, request.RootWidth, request.RootHeight, request.Theme);
+                return StateResult.Succeeded(request.Id, history, DateTimeOffset.UtcNow);
+            }
             if (string.Equals(request.Kind, "state", StringComparison.OrdinalIgnoreCase))
             {
                 if (Enum.TryParse<ElementTheme>(request.Theme, true, out var theme)
@@ -291,7 +315,10 @@ internal static class PrismVisualQaCaptureService
         if (string.IsNullOrWhiteSpace(request.OutputPath))
             throw new InvalidOperationException("Capture output path is required.");
 
-        var scrollTarget = ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId);
+        var historyPopup = request.TargetAutomationId == "ResultsHistoryPopup" && page is ResultsPage results
+            ? results.GetHistoryVisualQaPopup() ?? throw new InvalidOperationException("The result selector popup is not open.")
+            : null;
+        var scrollTarget = historyPopup is null ? ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId) : null;
         if (!string.IsNullOrWhiteSpace(request.ScrollAutomationId) && scrollTarget is null)
             throw new InvalidOperationException($"Missing scroll target AutomationId '{request.ScrollAutomationId}'.");
         scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
@@ -299,11 +326,11 @@ internal static class PrismVisualQaCaptureService
 
         var focusTarget = ResolveTarget(page, request.FocusAutomationId);
         var focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
-        if (focusTarget is null)
+        if (focusTarget is null && historyPopup is null)
             page.Focus(FocusState.Programmatic);
         await Task.Delay(150);
 
-        var target = ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
+        var target = historyPopup ?? ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
         target.UpdateLayout();
 
         var renderTarget = new RenderTargetBitmap();

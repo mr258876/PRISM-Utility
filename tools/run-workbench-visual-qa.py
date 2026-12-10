@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 
@@ -31,11 +32,27 @@ def main():
     requests = output / "requests" / uuid.uuid4().hex
     requests.mkdir(parents=True, exist_ok=True)
     executable = root / (args.executable or "PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe")
-    env = dict(os.environ, PRISM_VISUAL_QA_REQUEST_DIRECTORY=str(requests), PRISM_VISUAL_QA_LANGUAGE=args.language,
-               LocalSettingsOptions__ApplicationDataFolder=str(output / "application-data"))
-    env.pop("PRISM_VISUAL_QA_POPULATE_SCAN_BUFFER", None)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("PRISM_VISUAL_QA_")}
+    env.update(PRISM_VISUAL_QA_REQUEST_DIRECTORY=str(requests), PRISM_VISUAL_QA_LANGUAGE=args.language,
+               PRISM_VISUAL_QA_PAGE="ScanDebug",
+               LocalSettingsOptions__ApplicationDataFolder=str(output / "application-data" / requests.name))
     if args.improvements_only or args.fluent_review_only:
         env["PRISM_VISUAL_QA_EMPTY_STATE"] = "1"
+    def owner_workspace(page, theme):
+        directory = output / f"{page.lower()}-{theme.lower()}"
+        subprocess.run([sys.executable, str(root / "tools/run-prototype-workspace-smoke.py"),
+                        "--executable", str(executable), "--page", page, "--theme", theme,
+                        "--language", args.language, "--output-directory", str(directory)], check=True)
+        report = json.loads((directory / "smoke-results.json").read_text(encoding="utf-8"))
+        return {"page": page, "theme": theme, "report": str(directory / "smoke-results.json"),
+                "status": report["status"]}
+
+    if args.issue_navigation_only:
+        owners = [owner_workspace(page, "Dark") for page in ["Settings", "Scan"]]
+        (output / "issue-navigation-results.json").write_text(json.dumps(owners, ensure_ascii=False, indent=2),
+                                                              encoding="utf-8")
+        return
+
     process = subprocess.Popen([str(executable)], env=env)
     results = []
     popup_screen_geometry_failures = []
@@ -87,30 +104,38 @@ def main():
         assert left + item["width"] <= state["windowRootWidth"] + 1, (name, item)
         assert top + item["height"] <= state["windowRootHeight"] + 1, (name, item)
 
-    def bounded_workflow_guide(state):
-        for name in ["FilmProfileWorkflowGuide", "FilmProfileWorkflowTitle", "FilmProfileWorkflowNextButton"]:
-            bounded(state, name)
-        guide = element(state, "FilmProfileWorkflowGuide")
-        run = element(state, "WorkbenchRunBar")
-        workspace_header = element(state, "WorkbenchWorkspaceHeader")
-        assert guide["y"] >= run["y"] + run["height"] - 1, state
-        assert guide["y"] + guide["height"] <= workspace_header["y"] + 1, state
-        for name in ["FilmProfileWorkflowTitle", "FilmProfileWorkflowNextButton"]:
-            child = element(state, name)
-            assert child["x"] >= guide["x"] - 1 and child["y"] >= guide["y"] - 1, (name, state)
-            assert child["x"] + child["width"] <= guide["x"] + guide["width"] + 1, (name, state)
-            assert child["y"] + child["height"] <= guide["y"] + guide["height"] + 1, (name, state)
-        assert state["workflowGuideStep"] in ["Configuration", "Calibration", "Review", "Scan"], state
-        assert all(state[key] for key in ["workflowGuideTitle", "workflowGuideDetail", "workflowGuideActionText"]), state
-        assert state["workflowGuideActionEnabled"], state
+    def shell_control(state, name):
+        return next(item for item in state["shellControls"] if item["name"] == name)
 
-    def contained(state, child_name, parent_name):
-        child, parent = element(state, child_name), element(state, parent_name)
-        bounded(state, child_name)
-        bounded(state, parent_name)
-        assert child["x"] >= parent["x"] - 1 and child["y"] >= parent["y"] - 1, (child, parent)
-        assert child["x"] + child["width"] <= parent["x"] + parent["width"] + 1, (child, parent)
-        assert child["y"] + child["height"] <= parent["y"] + parent["height"] + 1, (child, parent)
+    def bounded_shell(state, name):
+        item = shell_control(state, name)
+        assert item["visible"] and item["width"] > 0 and item["height"] > 0, item
+        assert item["x"] >= -1 and item["y"] >= -1, item
+        assert item["x"] + item["width"] <= state["windowRootWidth"] + 1, item
+        assert item["y"] + item["height"] <= state["windowRootHeight"] + 1, item
+        return item
+
+    def bounded_workflow_guide(state):
+        # Scheme actions and connection status are shared by all workspaces.
+        actions = [bounded_shell(state, name) for name in
+                   ["ProfilePicker", "ProfileChangesButton", "ValidateProfileButton", "SaveProfileButton", "SaveProfileAsButton"]]
+        bounded_shell(state, "ScannerConnectionButton")
+        for previous, current in zip(actions, actions[1:]):
+            same_row = current["x"] >= previous["x"] + previous["width"] - 1
+            next_row = current["y"] >= previous["y"] + previous["height"] - 1
+            assert same_row or next_row, (previous, current)
+        assert not element(state, "FilmProfileLifecycleHeader")["visible"], state
+        assert not element(state, "WorkbenchRunBar")["visible"], state
+
+    def check_task_navigation(state):
+        selectors = ["WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox"]
+        if state["auxiliaryPanelOpen"]:
+            assert not any(element(state, name)["visible"] for name in selectors), state
+            bounded(state, "ReturnToWorkbenchTaskButton")
+        else:
+            visible = [name for name in selectors if element(state, name)["visible"]]
+            assert len(visible) == 1, state
+            bounded(state, visible[0])
 
     def fluent_frame(state, width, height):
         assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
@@ -119,40 +144,21 @@ def main():
         for key in ["parameterStatusText", "parameterDetailText", "calibrationStatusText",
                     "calibrationDetailText", "deviceStatusText", "motorStatusText", "autofocusStatusText"]:
             assert state[key].strip(), (key, state)
-        for name in ["WorkbenchTitleTextBlock", "ConfigurationFileMenuButton", "SaveFilmProfileDraftButton",
-                     "WorkbenchValidationButton", "WorkbenchCalibrationStatusButton", "RunPresentationText",
-                     "RunScannerConnectionButton", "OperationFeedbackButton", "StartScanButton",
-                     "StopScanButton", "StopAllMotorsButton", "PreviewToggleButton"]:
-            bounded(state, name)
-        # This is the current page-header design, not the historical workflow row below the run bar.
-        contained(state, "FilmProfileWorkflowGuide", "WorkbenchProfileSummaryGrid")
-        contained(state, "FilmProfileWorkflowNextButton", "FilmProfileWorkflowGuide")
-        contained(state, "FilmProfileWorkflowTitle", "FilmProfileWorkflowNextButton")
-        contained(state, "WorkbenchProfileSummaryGrid", "FilmProfileLifecycleHeader")
-        status, actions = element(state, "RunStatusPanel"), element(state, "RunActionPanel")
-        if status["y"] >= actions["y"] + actions["height"] - 1:
-            assert status["y"] - actions["y"] - actions["height"] >= 7.99, (status, actions)
-        else:
-            assert abs(status["y"] + status["height"] / 2 - actions["y"] - actions["height"] / 2) <= 1, (status, actions)
-            assert actions["x"] - status["x"] - status["width"] >= 7.99, (status, actions)
-        status_text = element(state, "RunStatusTextPanel")
-        recovery = element(state, "RunRecoveryActionsPanel")
-        if recovery["y"] >= status_text["y"] + status_text["height"] - 1:
-            assert recovery["y"] - status_text["y"] - status_text["height"] >= 7.99, (status_text, recovery)
-        else:
-            assert recovery["x"] - status_text["x"] - status_text["width"] >= 7.99, (status_text, recovery)
-            assert abs(status_text["y"] + status_text["height"] / 2 - recovery["y"] - recovery["height"] / 2) <= 1, (status_text, recovery)
-            for name in ["RunScannerConnectionButton", "OperationFeedbackButton"]:
-                button = element(state, name)
-                assert abs(button["y"] + button["height"] / 2 - status_text["y"] - status_text["height"] / 2) <= 1, (status_text, button)
+        bounded_workflow_guide(state)
+        check_task_navigation(state)
+        bounded(state, "WorkbenchWorkspaceHeader")
+        bounded(state, "PreviewToggleButton")
         assert state["configuredReferenceCount"] <= state["selectedChannelCount"], state
+
+    def check_review(state):
+        bounded_shell(state, "SidePanel")
+        issues = shell_control(state, "IssuesContent")
+        assert issues["visible"] and issues["width"] > 0 and issues["height"] > 0, issues
 
     try:
         if args.fluent_review_only:
             for theme in ["Dark", "Light"]:
-                # The production window's 720-DIP minimum yields a 616-DIP page
-                # with the current shell. A 604-DIP root is below that minimum.
-                for width, height in [(977, 616), (760, 616)]:
+                for width, height in [(977, 640), (760, 640)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
                     state = scenario("fluentIncomplete", width, height, theme)
                     fluent_frame(state, width, height)
@@ -165,7 +171,7 @@ def main():
                     assert state["canSaveProfile"], state
                     assert state["selectedChannelCount"] == 4 and state["configuredReferenceCount"] == 1, state
                     assert "1/4" in state["calibrationStatusText"], state
-                    bounded(state, "SaveAndOpenScanButton")
+                    bounded_shell(state, "SaveProfileButton")
                     fixture_hash = state["profileDraftSha256"]
                     results.append({"scenario": prefix + "-partial-references", "state": state})
 
@@ -180,7 +186,8 @@ def main():
                     state = scenario("fluentConfigurationMenu")
                     fluent_frame(state, width, height)
                     items = state["configurationMenuItems"]
-                    assert len(items) == 5 and all(item["text"].strip() and item["visible"] for item in items), items
+                    assert len(items) == 4 and all(item["text"].strip() and item["visible"] for item in items), items
+                    assert len({item["text"] for item in items}) == len(items), items
                     for item in items:
                         assert item["localWidth"] > 0 and item["localHeight"] > 0, item
                         assert item["localX"] >= -1 and item["localY"] >= -1, item
@@ -204,12 +211,10 @@ def main():
                     results.append({"scenario": prefix + "-configuration-menu", "state": state})
 
                     state = scenario("fluentValidation")
-                    fluent_frame(state, width, height)
-                    bounded(state, "FilmProfileLifecycleDetailsScrollViewer")
-                    bounded(state, "CloseValidationReviewButton")
+                    check_review(state)
                     assert state["canSaveProfile"] and state["configuredReferenceCount"] == 1, state
                     assert state["profileDraftSha256"] == fixture_hash, state
-                    capture(prefix + "-validation")
+                    capture(prefix + "-validation", "ApplicationShell")
                     results.append({"scenario": prefix + "-validation", "state": state})
 
                     state = scenario("fluentPreview")
@@ -229,9 +234,7 @@ def main():
             result = {"result": "FAIL_POPUP_SCREEN_GEOMETRY" if popup_screen_geometry_failures else "PASS_OFFLINE_NATIVE",
                       "language": args.language, "states": len(results),
                       "settingsDirectory": env["LocalSettingsOptions__ApplicationDataFolder"],
-                      "viewportNote": "Tested actual production root sizes 977x616 and 760x616. "
-                                      "The requested 604-DIP page height is unreachable with the current "
-                                      "720-DIP main-window minimum; no minimum-size override is used.",
+                      "viewportNote": "Tested native workbench viewports at 977x640 and 760x640 DIP.",
                       "popupScreenGeometryFailures": popup_screen_geometry_failures,
                       "results": results}
             (output / "fluent-review-results.json").write_text(
@@ -243,128 +246,94 @@ def main():
                 raise SystemExit(1)
             return
         if args.improvements_only:
-            startup = scenario("dirtyRowsRoundTrip", 977, 604, "Dark")
+            startup = scenario("dirtyRowsRoundTrip", 977, 640, "Dark")
             assert startup["dirtyRowsRoundTripPassed"], startup
             assert not startup["hasUnsavedProfileChanges"] and not startup["workspaceIsDirty"], startup
             assert startup["workspaceChannelCount"] == 0 and startup["validationIssueCount"] > 0, startup
-            bounded_workflow_guide(startup)
+            bounded(startup, "TrialRowsComboBox")
             results.append({"scenario": "startup-dirty-rows-round-trip", "state": startup})
             for theme in ["Dark", "Light"]:
-                for width, height in [(760, 604), (900, 650), (977, 604)]:
+                for width, height in [(760, 640), (900, 650), (977, 640)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
                     state = scenario("empty", width, height, theme)
                     assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
                     state = scenario("rowsPreset")
-                    assert state["selectedRows"] == state["rowsEditorText"] == state["rowsEditorSelection"] == "128", state
-                    assert state["saveHint"], state
-                    bounded_workflow_guide(state)
-                    for name in ["AcquisitionRowsComboBox", "AcquisitionChannelAssignmentList", "SaveAndOpenScanButton"]:
+                    assert state["trialRowsEditorMatches"] and state["trialRows"] == state["trialRowsEditorSelection"] == "128", state
+                    for name in ["TrialRowsComboBox", "TrialTargetComboBox", "StartTrialSampleButton"]:
                         bounded(state, name)
-                    channels = element(state, "AcquisitionChannelAssignmentList")
-                    transport = element(state, "AcquisitionTransportDetailsExpander")
-                    assert channels["y"] < transport["y"], state
                     results.append({"scenario": prefix + "-sampling", "state": state})
                     if width in [760, 977]:
                         capture(prefix + "-sampling")
 
                     state = scenario("manageChannelLibrary")
                     assert state["focusedControl"] == "CalibrationCopySourceComboBox", state
-                    assert element(state, "CalibrationChannelSelectorBar")["visible"], state
-                    library = element(state, "ChannelCalibrationLibraryCard")
-                    parameters = element(state, "ChannelCalibrationParametersCard")
-                    assert library["visible"] and parameters["visible"], state
-                    bounded_workflow_guide(state)
-                    if width >= 977:
-                        assert abs(library["y"] - parameters["y"]) <= 1, state
-                        assert library["x"] > parameters["x"], state
+                    assert state["activeSection"] == 1 and not state["auxiliaryPanelOpen"], state
+                    assert element(state, "ChannelCalibrationLibraryCard")["visible"], state
+                    bounded(state, "CalibrationCopySourceComboBox")
                     results.append({"scenario": prefix + "-library", "state": state})
                     if width == 977:
                         capture(prefix + "-library")
 
-                    state = scenario("clockDraft")
-                    assert "100 MHz" not in state["deviceClock"], state
-                    assert state["clockDraftStatus"], state
-                    bounded_workflow_guide(state)
-                    results.append({"scenario": prefix + "-clock", "state": state})
-                    if width == 977:
-                        capture(prefix + "-clock")
-
                     state = scenario("exposureRange")
                     assert "458.27" in state["exposureRange"] and "4390.37" in state["exposureRange"], state
-                    bounded_workflow_guide(state)
-                    assert not element(state, "ExposureTimingDetailsExpander")["visible"] or element(state, "ExposureTimingDetailsExpander")["height"] < 80, state
+                    assert state["activeSection"] == 1, state
+                    bounded(state, "ExposureMicrosecondsTextBox")
                     results.append({"scenario": prefix + "-exposure", "state": state})
                     if width == 977:
                         capture(prefix + "-exposure")
+                results.append(owner_workspace("Settings", theme))
             (output / "improvements-results.json").write_text(json.dumps({"result": "PASS_OFFLINE_NATIVE", "language": args.language,
                 "states": len(results), "results": results}, ensure_ascii=False, indent=2), encoding="utf-8")
             print(json.dumps({"result": "PASS_OFFLINE_NATIVE", "language": args.language, "states": len(results), "output": str(output)}))
             return
         if args.toolbar_only:
-            persistent = ["ConfigurationFileMenuButton", "SaveConfigurationFileButton", "WorkbenchConfigurationButton",
-                          "WorkbenchValidationButton", "WorkbenchAdvancedButton", "OperationFeedbackButton", "RunScannerConnectionButton",
-                          "StartScanButton", "StopScanButton", "StopAllMotorsButton", "WorkbenchTaskSelectorBar"]
             for theme in ["Dark", "Light"]:
-                for width, height in [(760, 604), (900, 604), (977, 604), (977, 650)]:
+                for width, height in [(760, 640), (900, 640), (977, 640), (977, 650)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
                     state = scenario("empty", width, height, theme)
-                    assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
-                    for name in persistent:
-                        bounded(state, name)
+                    fluent_frame(state, width, height)
                     assert not element(state, "FreezeObservationButton")["visible"], state
-                    assert not element(state, "ZoomScaleComboBox")["visible"], state
-                    assert not element(state, "WorkbenchTaskComboBox")["visible"], state
                     results.append({"scenario": prefix + "-empty", "state": state})
                     if width == 977:
                         capture(prefix + "-empty")
                         capture(prefix + "-empty-shell", "ApplicationShell")
+
                     state = scenario("sample")
-                    for name in persistent:
+                    if not state["previewVisible"]:
+                        state = scenario("preview")
+                    for name in ["ZoomScaleComboBox", "PreviewAuxiliaryToolsButton", "OperationFeedbackButton"]:
                         bounded(state, name)
-                    state = scenario("preview") if not element(state, "FreezeObservationButton")["visible"] else state
-                    for name in ["FreezeObservationButton", "ZoomScaleComboBox", "PreviewAuxiliaryToolsButton"]:
-                        bounded(state, name)
+                    assert not element(state, "FreezeObservationButton")["visible"], state
                     results.append({"scenario": prefix + "-sample", "state": state})
+                    state = scenario("previewTools")
+                    bounded_popup(state, "FreezeObservationButton")
                     if width == 977:
                         capture(prefix + "-sample")
                         scenario("baseline")
                         state = scenario("compare")
                         bounded_popup(state, "ObservationCompareContent")
                         capture(prefix + "-compare-menu", "ObservationCompareContent")
-                        state = scenario("freeze")
-                        assert state["isObservationSnapshotVisible"], state
-                        state = scenario("freeze")
-                        assert not state["isObservationSnapshotVisible"], state
+                        assert scenario("freeze")["isObservationSnapshotVisible"]
+                        assert not scenario("freeze")["isObservationSnapshotVisible"]
+
                     for name in ["engineering", "workspaceReturn", "configuration", "workspaceReturn"]:
                         state = scenario(name)
-                        for command in persistent:
-                            bounded(state, command)
+                        bounded_workflow_guide(state)
+                        check_task_navigation(state)
                         results.append({"scenario": prefix + "-" + name, "state": state})
+
                     state = scenario("toolbarValidate")
-                    assert state["validationIssueCount"] > 0, state
-                    assert str(state["validationIssueCount"]) in state["validationActionText"], state
-                    results.append({"scenario": prefix + "-validate", "state": state})
-                    state = scenario("toolbarIssues")
-                    bounded_popup(state, "WorkbenchReviewButton")
-                    if width == 977:
-                        capture(prefix + "-issues-menu", "WorkbenchValidationMenu")
-                    results.append({"scenario": prefix + "-issues", "state": state})
-                    state = scenario("toolbarReview")
-                    bounded(state, "FilmProfileLifecycleDetailsScrollViewer")
-                    review = element(state, "FilmProfileLifecycleDetailsScrollViewer")
-                    header = element(state, "WorkbenchWorkspaceHeader")
-                    assert review["y"] >= header["y"] + header["height"] - 1, state
-                    bounded_workflow_guide(state)
+                    check_review(state)
+                    assert shell_control(state, "ValidateProfileButton")["text"] == state["validationActionText"], state
+                    capture(prefix + "-review", "ApplicationShell")
                     results.append({"scenario": prefix + "-review", "state": state})
-                    scenario("toolbarReview")
-                    scenario("toolbarAcknowledge")
+
+                    state = scenario("preview")
+                    bounded(state, "OperationFeedbackButton")
                     state = scenario("toolbarNotice")
-                    assert state["operationNoticeCount"] == 1, state
-                    assert "1" in state["operationFeedbackActionText"], state
-                    for command in persistent:
-                        bounded(state, command)
-                    results.append({"scenario": prefix + "-notice", "state": state})
+                    assert state["operationNoticeCount"] == 1 and "1" in state["operationFeedbackActionText"], state
                     state = scenario("toolbarFeedback")
+                    assert state["feedbackOpen"], state
                     results.append({"scenario": prefix + "-feedback", "state": state})
                     state = scenario("toolbarAcknowledge")
                     assert state["operationNoticeCount"] == 0, state
@@ -379,10 +348,7 @@ def main():
                 "alignmentColor": [("ProfileRedWavelengthTextBox", "ProfileGreenWavelengthTextBox"),
                     ("ProfileBlueWavelengthTextBox", "ProfileOutputGammaTextBox"),
                     ("ProfileTargetWhitePointComboBox", "ProfileManualWhitePointColorTemperatureTextBox")],
-                "alignmentMapping": [("FocusMappingLeftMotorComboBox", "FocusMappingRightMotorComboBox"),
-                    ("FocusMappingZPositiveDirectionComboBox", "FocusMappingTiltPositiveDirectionComboBox")],
-                "alignmentSampling": [("AcquisitionMotorDistancePerLineTextBox", "AcquisitionMotorDistancePerLineUnitComboBox")],
-                "alignmentIllumination": [("CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationPulseClockTextBox")],
+                "alignmentIllumination": [("ExposureMicrosecondsTextBox", "CurrentCalibrationIlluminationLevelTextBox")],
                 "alignmentSession": [("SessionTestLedIndexTextBox", "SessionTestLedLevelTextBox")],
                 "alignmentFocus": [("AutofocusZProbeStepsTextBox", "AutofocusMotorIntervalUsTextBox")],
                 "alignmentAdc": [("Adc1OffsetTextBox", "Adc1GainTextBox")],
@@ -391,76 +357,58 @@ def main():
                 pairs[f"alignmentMotion{axis}"] = [(f"Motor{axis}MoveValueTextBox", f"Motor{axis}MoveUnitComboBox"),
                     (f"Motor{axis}SpeedValueTextBox", f"Motor{axis}SpeedUnitComboBox")]
             for theme in ["Dark", "Light"]:
-                for width, height in [(977, 604), (1082, 809)]:
+                for width, height in [(977, 640), (1082, 809)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
                     for name in ["empty", "sample", "pending", "candidate", "alignmentGeneral", "alignmentColor",
-                                 "alignmentDevice", "alignmentMapping", "alignmentSampling", "alignmentIllumination",
+                                 "alignmentSampling", "alignmentIllumination",
                                  "alignmentSession", "alignmentMotion1", "alignmentMotion2", "alignmentMotion3", "alignmentFocus", "alignmentAdc"]:
                         state = scenario(name, width, height, theme)
                         assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
-                        for command in ["StartScanButton", "StopScanButton", "StopAllMotorsButton"]:
-                            bounded(state, command)
-                        def center(item):
-                            return item["y"] + item["height"] / 2
-                        title, summary = element(state, "WorkbenchTitleTextBlock"), element(state, "WorkbenchProfileSummaryGrid")
-                        assert abs(center(title) - center(summary)) <= 1, (name, title, summary)
-                        if state["runContextVisibility"] == "Collapsed":
-                            status, connection = element(state, "RunPresentationText"), element(state, "RunScannerConnectionButton")
-                            assert not element(state, "RunContextText")["visible"], state
-                            assert abs(center(status) - center(connection)) <= 1, (name, status, connection)
                         if state["auxiliaryPanelOpen"]:
-                            surface, preview = element(state, "WorkbenchParameterSurface"), element(state, "WorkbenchPreviewColumnContent")
-                            assert abs(surface["y"] - preview["y"]) <= 1, (name, surface, preview)
                             bounded(state, "ReturnToWorkbenchTaskButton")
+                        else:
+                            bounded(state, "StartTrialSampleButton")
+                        if name == "alignmentSampling":
+                            for control in ["TrialTargetComboBox", "TrialRowsComboBox", "PrototypeSamplingBar"]:
+                                bounded(state, control)
+                            assert state["trialRowsEditorMatches"], state
                         for left_name, right_name in pairs.get(name, []):
                             left, right = element(state, left_name), element(state, right_name)
                             assert left["visible"] and right["visible"], (name, left, right)
                             assert abs(left["y"] - right["y"]) <= 1, (name, left, right)
                             assert abs(left["height"] - right["height"]) <= 1, (name, left, right)
+                            if name in ["alignmentIllumination", "alignmentAdc"]:
+                                assert left["x"] + left["width"] <= right["x"] + 1, (name, left, right)
+                                continue
                             assert left["height"] <= 33 and right["height"] <= 33, (name, left, right)
                             left_header, right_header = element(state, "FieldHeader_" + left_name), element(state, "FieldHeader_" + right_name)
                             assert left_header["visible"] and right_header["visible"], (name, left_header, right_header)
                             assert abs(left["y"] - left_header["y"] - left_header["height"] - 8) <= 1, (name, left, left_header)
                             assert abs(right["y"] - right_header["y"] - right_header["height"] - 8) <= 1, (name, right, right_header)
                             assert abs((left_header["y"] + left_header["height"]) - (right_header["y"] + right_header["height"])) <= 1, (name, left_header, right_header)
-                        if name == "alignmentDevice":
-                            field, action = element(state, "DeviceClockMhzTextBox"), element(state, "ApplyDeviceClockButton")
-                            assert abs(field["y"] + field["height"] - action["y"] - action["height"]) <= 1, (field, action)
                         if name.startswith("alignmentMotion"):
-                            assert element(state, f"Motor{name[-1]}SpeedUnitComboBox")["width"] >= 100, state
+                            axis = int(name[-1])
+                            assert state["selectedMotorAxis"] == axis and state["selectedMotorLabel"].strip(), state
+                            for other in (1, 2, 3):
+                                assert element(state, f"Motor{other}MoveValueTextBox")["visible"] == (axis == other), state
+                                assert element(state, f"PrototypeMotor{other}Select")["visible"], state
                         if name == "candidate":
                             assert state["candidateReviewOpen"] and not element(state, "ChannelCalibrationRail")["visible"], state
                             for action in ["PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
                                            "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton"]:
                                 bounded(state, action)
-                        render_selected = not args.geometry_only or (width == 977 and name in ["empty", "alignmentGeneral", "alignmentColor", "alignmentMapping", "alignmentMotion1"])
+                        render_selected = not args.geometry_only or (width == 977 and name in ["empty", "alignmentGeneral", "alignmentColor", "alignmentSampling", "alignmentMotion1"])
                         if render_selected:
                             capture(prefix + "-" + name)
                             if name in ["empty", "alignmentGeneral"]:
                                 capture(prefix + "-" + name + "-shell", "ApplicationShell")
                         results.append(dict(name=prefix + "-" + name, state=state))
+                results.extend(owner_workspace(page, theme) for page in ["Settings", "Scan"])
             (output / "alignment-results.json").write_text(json.dumps(dict(language=args.language, status="PASS_OFFLINE_NATIVE", results=results), ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"PASS_OFFLINE_NATIVE: {args.language}; alignment; {len(results)} states; {output}", flush=True)
             return
-        if args.issue_navigation_only:
-            for name, target in [("transportMotorIssue", "AcquisitionScanMotorComboBox"),
-                                 ("transportDistanceIssue", "AcquisitionMotorDistancePerLineTextBox")]:
-                state = scenario(name, 977, 604, "Dark")
-                assert state["transportIssueOpen"] and not state["auxiliaryPanelOpen"], state
-                assert state["activeSection"] == 1 and state["focusedControl"] == target, state
-                bounded(state, target)
-                bounded(state, "PreviewScrollViewer")
-                capture(name)
-                results.append(dict(name=name, state=state))
-            returned = scenario("transportIssueReturn")
-            assert not returned["transportIssueOpen"] and not element(returned, "AcquisitionTransportDetailsExpander")["visible"], returned
-            assert returned["captureMode"] == results[0]["state"]["captureMode"]
-            results.append(dict(name="transportIssueReturn", state=returned))
-            (output / "issue-navigation-results.json").write_text(json.dumps(dict(language=args.language, status="PASS_OFFLINE_NATIVE", results=results), ensure_ascii=False, indent=2), encoding="utf-8")
-            print(f"PASS_OFFLINE_NATIVE: {args.language}; issue navigation; {len(results)} states", flush=True)
-            return
         for theme in ["Dark", "Light"]:
-            for width, height in [(977, 604), (1082, 809)]:
+            for width, height in [(977, 640), (1082, 809)]:
                 prefix = f"{theme.lower()}-{width}x{height}"
                 for name in ["empty", "blackWhiteEmpty", "sample", "pending", "candidate"]:
                     state = scenario(name, width, height, theme)
@@ -468,14 +416,13 @@ def main():
                     capture(prefix + "-" + name + "-shell", "ApplicationShell")
                     assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
                     assert not state["hasPageBackground"], state
-                    assert state["shellContentMargin"] == "56,24,56,0", state
-                    for command in ["StartScanButton", "StopScanButton", "StopAllMotorsButton"]:
-                        bounded(state, command)
+                    bounded(state, "StartTrialSampleButton")
+                    bounded(state, "WorkbenchWorkspaceHeader")
                     if name == "empty":
                         assert state["summaryVisibility"] == state["warningVisibility"] == "Collapsed"
-                        preview = element(state, "PreviewScrollViewer")
-                        assert preview["width"] >= state["rootWidth"] - 333, preview
-                        assert preview["height"] >= state["rootHeight"] - 209, preview
+                        bounded(state, "ExposureTaskSection")
+                        if state["previewVisible"]:
+                            bounded(state, "PreviewScrollViewer")
                     if name == "candidate":
                         assert state["candidateReviewOpen"] and not element(state, "ChannelCalibrationRail")["visible"]
                         assert state["focusedControl"] == "CandidateReturnToParametersButton", state
@@ -483,8 +430,10 @@ def main():
                                        "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton"]:
                             bounded(state, action)
                     if name in ["blackWhiteEmpty", "sample", "pending"]:
-                        bounded(state, "CalibrationChannelSelectorBar")
-                        assert not element(state, "CalibrationChannelFallbackComboBox")["visible"]
+                        selectors = ["CalibrationChannelSelectorBar", "CalibrationChannelFallbackComboBox"]
+                        visible = [control for control in selectors if element(state, control)["visible"]]
+                        assert len(visible) == 1, state
+                        bounded(state, visible[0])
                         editor = element(state, "ChannelCalibrationScrollViewer")
                         section = element(state, "ChannelCalibrationSection")
                         assert editor["height"] >= section["height"] * 0.60, (editor, section)
@@ -505,17 +454,16 @@ def main():
                 assert abs(before["editorScrollOffset"] - after["editorScrollOffset"]) < 1
                 assert before["focusedControl"] == after["focusedControl"], (before, after)
                 original_preview = element(after, "PreviewScrollViewer")
-                for panel_name, section_index in [("configuration", 0), ("deviceProperties", 4), ("engineering", 5), ("channelDetails", 2)]:
+                for panel_name, section_index in [("configuration", 0), ("engineering", 5)]:
                     panel = scenario(panel_name)
                     assert panel["auxiliaryPanelOpen"] and panel["activeSection"] == section_index, panel
-                    assert panel["lastTaskSection"] == 2 and panel["propertySectionCount"] == 2, panel
-                    assert not panel["hasProfileNameEditor"], panel
+                    assert panel["lastTaskSection"] == 2 and not panel["hasProfileNameEditor"], panel
                     bounded(panel, "WorkbenchAuxiliaryHeader")
                     bounded(panel, "ReturnToWorkbenchTaskButton")
-                    preview = element(panel, "PreviewScrollViewer")
-                    assert preview["visible"] and preview["width"] >= 480, preview
-                    assert element(panel, "WorkbenchTaskSelectorBar")["visible"] or element(panel, "WorkbenchTaskComboBox")["visible"]
-                    assert element(panel, "WorkbenchSectionSelectorBar")["visible"] == (section_index in [0, 4]), panel
+                    assert not any(element(panel, name)["visible"]
+                                   for name in ["WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox"]), panel
+                    if panel["previewVisible"]:
+                        bounded(panel, "PreviewScrollViewer")
                     capture(prefix + "-" + panel_name)
                     capture(prefix + "-" + panel_name + "-shell", "ApplicationShell")
                     results.append(dict(name=prefix + "-" + panel_name, state=panel))
@@ -523,7 +471,8 @@ def main():
                     expanded = scenario(expanded_name)
                     assert expanded["auxiliaryPanelOpen"] and expanded["activeSection"] == 5
                     bounded(expanded, "ReturnToWorkbenchTaskButton")
-                    bounded(expanded, "PreviewScrollViewer")
+                    if expanded["previewVisible"]:
+                        bounded(expanded, "PreviewScrollViewer")
                     capture(prefix + "-" + expanded_name)
                     results.append(dict(name=prefix + "-" + expanded_name, state=expanded))
                 restored = scenario("sameTaskReturn")
@@ -531,7 +480,12 @@ def main():
                 assert restored["illuminationDraft"] == "17"
                 assert element(restored, "PreviewScrollViewer") == original_preview
                 results.append(dict(name=prefix + "-workspace-return", state=restored))
-                after = restored
+                details = scenario("channelDetails")
+                assert details["activeSection"] == 1 and not details["auxiliaryPanelOpen"], details
+                assert details["focusedControl"] == "ExposureMicrosecondsTextBox" and details["illuminationDraft"] == "17", details
+                capture(prefix + "-channel-details")
+                results.append(dict(name=prefix + "-channel-details", state=details))
+                after = scenario("preview") if not details["previewVisible"] else details
                 normal = element(after, "PreviewScrollViewer")
                 range_state = scenario("range")
                 assert element(range_state, "PreviewScrollViewer") == normal
@@ -554,7 +508,7 @@ def main():
                     state = scenario(name)
                     capture(prefix + "-" + name)
                     results.append(dict(name=prefix + "-" + name, state=state))
-        scenario("sample", 720, 604, "Dark")
+        scenario("sample", 720, 640, "Dark")
         compact = scenario("preview")
         assert compact["rootWidth"] < 900, compact
         bounded(compact, "PreviewScrollViewer")

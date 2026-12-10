@@ -1126,10 +1126,14 @@ public partial class ScanViewModel : ObservableRecipient
     private void RefreshPreparationSteps()
     {
         var preparationSteps = GetPreparationBlockers().GroupBy(blocker => blocker.CardId)
-            .Select(group => new ScanPreparationStep(group.Key, GetPreparationStepLabel(GetPreparationAction(group.Key)),
-                string.Join("\n", group.Select(blocker => blocker.Message).Distinct()),
-                group.Key is ScanWorkflowBlockerIds.Device or ScanWorkflowBlockerIds.Output || IsSetupEditingEnabled,
-                GetPreparationAction(group.Key)))
+            .Select(group =>
+            {
+                var action = GetPreparationAction(group.Key);
+                var enabled = group.Key is ScanWorkflowBlockerIds.Device or ScanWorkflowBlockerIds.Output || IsSetupEditingEnabled;
+                if (action == ScanPreparationAction.UseSavedConfiguration) enabled = CanUseSavedFilmProfile();
+                return new ScanPreparationStep(group.Key, GetPreparationStepLabel(action),
+                    string.Join("\n", group.Select(blocker => blocker.Message).Distinct()), enabled, action);
+            })
             .ToArray();
         if (!PreparationSteps.SequenceEqual(preparationSteps))
         {
@@ -1758,7 +1762,7 @@ public partial class ScanViewModel : ObservableRecipient
         && _configurationActivationCts is { IsCancellationRequested: false }
         && IsSetupEditingEnabled && !_isConfigProfileLoading;
 
-    private bool CanUseSavedFilmProfile() => CanChangeConfigProfile() && HasSavedFilmProfile;
+    private bool CanUseSavedFilmProfile() => CanChangeConfigProfile() && HasSavedFilmProfile && !HasUnpublishedScanInput;
 
     [RelayCommand(CanExecute = nameof(CanUseSavedFilmProfile))]
     private async Task UseSavedFilmProfile()
@@ -2660,7 +2664,7 @@ public partial class ScanViewModel : ObservableRecipient
     private async Task LoadColorManagementSettingsAsync()
     {
         await _colorManagementSettings.InitializeAsync();
-        if (!_isConfigProfileLoaded)
+        if (!_isConfigProfileLoaded && _projectedWorkspaceDraft is null)
             ApplyColorManagementSettings(_colorManagementSettings.Settings);
 
         UpdatePreviewState();

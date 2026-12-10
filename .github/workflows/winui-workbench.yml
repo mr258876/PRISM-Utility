@@ -58,7 +58,7 @@ jobs:
         timeout-minutes: 1
         shell: pwsh
         run: |
-          python tools/prepare-visual-qa-display.py --width 1280 --height 960 --output .artifacts/native-ui-display.json
+          python tools/prepare-visual-qa-display.py --width 1440 --height 960 --output .artifacts/native-ui-display.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Render the native tuning workspace without a scanner
         if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
@@ -74,7 +74,7 @@ jobs:
         run: |
           python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Scan --output-directory .artifacts/native-ui-scan
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Render the native empty results workspace
+      - name: Render the native results workspace and capture history
         if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
         timeout-minutes: 3
         shell: pwsh

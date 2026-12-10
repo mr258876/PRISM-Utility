@@ -47,6 +47,7 @@ public partial class ScanViewModel
                     "Complete the current scan inputs before using the shared configuration. Your input is preserved."));
                 return;
             }
+            await _deviceSettingsInitializationTask;
             await _filmProfileWorkspace.InitializeAsync(ct);
             EnsureCurrentConfigurationActivation(activationEpoch, ct);
             if (TryPublishWorkspaceDraft?.Invoke() == false)
@@ -103,6 +104,7 @@ public partial class ScanViewModel
         var draft = _filmProfileWorkspace.Snapshot.CurrentDraft;
         if (_publishedScanSettings is null || _projectedWorkspaceDraft?.HasSameContentAs(draft) != true)
         {
+            _loadedSettingsBaseline = null;
             _projectedWorkspaceDraft = _loadedConfigProfileDraft = draft;
             _selectedConfigAcquisitionSettings = draft.AcquisitionSettings?.Normalize() ?? GetDefaultPlanAcquisition();
             ApplyAcquisitionSettingsToInputs(_selectedConfigAcquisitionSettings);
@@ -250,5 +252,7 @@ public partial class ScanViewModel
         HasUnpublishedScanInput = value;
         OnPropertyChanged(nameof(HasUnpublishedScanInput));
         StartScanCommand.NotifyCanExecuteChanged();
+        UseSavedFilmProfileCommand.NotifyCanExecuteChanged();
+        RefreshPreparationSteps();
     }
 }

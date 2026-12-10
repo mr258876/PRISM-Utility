@@ -12,7 +12,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
     {
         var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
-        var codeBehind = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var codeBehind = FilmProfileContractSource.ReadScanDebugPageCodeBehindSource();
         var shellViewModel = ReadHostSource("PRISM Utility", "ViewModels", "ShellViewModel.cs");
 
         Assert.Contains("NavigationCacheMode=\"Enabled\"", xaml, StringComparison.Ordinal);
@@ -33,24 +33,22 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.StopScanCommand}\"",
             "Command=\"{x:Bind ViewModel.ExportDngCommand}\"",
             "ItemsSource=\"{x:Bind ViewModel.RowOptions, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.SelectedRows, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedRows, Mode=OneWay}\"",
+            "Text=\"{x:Bind ViewModel.TrialRows, Mode=OneWay}\"",
+            "SelectedItem=\"{x:Bind ViewModel.TrialRows, Mode=OneWay}\"",
             "SelectionChangedTrigger=\"Committed\"",
-            "SelectionChanged=\"AcquisitionRowsComboBox_SelectionChanged\"",
-            "DropDownClosed=\"AcquisitionRowsComboBox_DropDownClosed\"",
-            "PreviewKeyDown=\"AcquisitionRowsComboBox_PreviewKeyDown\"",
-            "Loaded=\"AcquisitionRowsComboBox_Loaded\"",
-            "TextSubmitted=\"AcquisitionRowsComboBox_TextSubmitted\"",
-            "IsOn=\"{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}\"",
+            "SelectionChanged=\"TrialRowsComboBox_SelectionChanged\"",
+            "DropDownClosed=\"TrialRowsComboBox_DropDownClosed\"",
+            "PreviewKeyDown=\"TrialRowsComboBox_PreviewKeyDown\"",
+            "Loaded=\"TrialRowsComboBox_Loaded\"",
+            "TextSubmitted=\"TrialRowsComboBox_TextSubmitted\"",
             "IsOn=\"{x:Bind ViewModel.IsWaterfallEnabled, Mode=TwoWay}\"",
             "ItemsSource=\"{x:Bind ViewModel.DngExportModeOptions, Mode=OneWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedDebugDngExportMode, Mode=TwoWay}\"",
-            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}\"",
+            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelItems}\"",
+            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannelItem, Mode=OneWay}\"",
             "SelectionChanged=\"CalibrationChannelFallbackComboBox_SelectionChanged\"",
             "Command=\"{x:Bind ViewModel.SaveChannelProfileCommand}\"",
             "Command=\"{x:Bind ViewModel.ClearChannelProfileCommand}\"",
-            "Command=\"{x:Bind ViewModel.ApplyDeviceClockCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyParametersCommand}\"",
             "Command=\"{x:Bind ViewModel.AutoBlackAdjustCommand}\"",
             "Command=\"{x:Bind ViewModel.AutoWhiteAdjustCommand}\"",
@@ -94,6 +92,10 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         {
             Assert.Contains(binding, xaml, StringComparison.Ordinal);
         }
+        var settings = ReadHostSource("PRISM Utility", "Views", "SettingsPage.xaml");
+        var scan = ReadHostSource("PRISM Utility", "Views", "ScanPage.xaml");
+        Assert.Contains("Command=\"{x:Bind Workbench.ApplyDeviceClockCommand}\"", settings, StringComparison.Ordinal);
+        Assert.Contains("IsOn=\"{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}\"", scan, StringComparison.Ordinal);
         foreach (var editor in new[]
         {
             System.Xml.Linq.XDocument.Parse(xaml).Descendants().Single(element => (string?)element.Attribute(System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "AdcRoiEditorCard").ToString(),
@@ -115,16 +117,16 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
         }
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.StatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.SelectedRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.SelectedRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
-        var rowSelection = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_SelectionChanged(");
-        var rowSubmission = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_TextSubmitted(");
-        var rowCancel = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_PreviewKeyDown(");
+        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.TrialRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.TrialRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
+        var rowSelection = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_SelectionChanged(");
+        var rowSubmission = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_TextSubmitted(");
+        var rowCancel = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_PreviewKeyDown(");
         Assert.Contains("e.AddedItems.FirstOrDefault() is string rows", rowSelection, StringComparison.Ordinal);
         Assert.Contains("args.Handled = true;", rowSubmission, StringComparison.Ordinal);
-        Assert.Contains("!_isCancelingAcquisitionRowsEdit", rowSubmission, StringComparison.Ordinal);
-        Assert.Contains("SynchronizeAcquisitionRowsEditor();", rowCancel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.SelectedRows =", rowCancel, StringComparison.Ordinal);
+        Assert.Contains("!_isCancelingTrialRowsEdit", rowSubmission, StringComparison.Ordinal);
+        Assert.Contains("SynchronizeTrialRowsEditor();", rowCancel, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.TrialRows =", rowCancel, StringComparison.Ordinal);
 
         var channelSelectionHandler = ExtractMemberBodyAtDeclaration(codeBehind, "private async Task SelectCalibrationChannelAsync(");
         var channelSelectionPreflight = ExtractMemberBodyAtDeclaration(viewModel, "public async Task<bool> TrySelectCalibrationChannelAsync(");

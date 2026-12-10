@@ -208,7 +208,8 @@ public partial class ScanViewModel
     private void RememberCompletedCapture(ScanWorkflowResult result, ScanChannelAssignment assignment,
         WhiteLightSource whiteSource, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> profiles,
         string profileName, DateTimeOffset capturedAt, ScanColorManagementOptions colorManagement,
-        ScanChannelAlignmentMode alignmentMode, ScanDngExportMode dngMode)
+        ScanChannelAlignmentMode alignmentMode, ScanDngExportMode dngMode,
+        long maximumRetainedBytes = MaximumRetainedResultBytes)
     {
         var capture = new ScanCaptureRecord(++_captureSequence, capturedAt, profileName,
             result, assignment, whiteSource, profiles, colorManagement, alignmentMode, dngMode);
@@ -220,7 +221,7 @@ public partial class ScanViewModel
         // Release other old buffers first, without duplicating any image bytes.
         var removed = false;
         while (CapturedResults.Count > 1 && (CapturedResults.Count > MaximumRetainedResults
-            || CapturedResults.Sum(item => item.ByteCount) > MaximumRetainedResultBytes))
+            || CapturedResults.Sum(item => item.ByteCount) > maximumRetainedBytes))
         {
             var candidate = CapturedResults.LastOrDefault(item => !ReferenceEquals(item, capture)
                 && !ReferenceEquals(item, SelectedCaptureResult));

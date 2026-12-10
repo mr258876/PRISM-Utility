@@ -755,6 +755,7 @@
                                                                 <TextBlock Text="{Binding Message}"
                                                                            Style="{StaticResource ScanDebugBodyStyle}"/>
                                                                 <Button x:Uid="ScanDebug_OperationNoticeAcknowledgeButton"
+                                                                        AutomationProperties.AutomationId="AcknowledgeOperationNoticeButton"
                                                                         HorizontalAlignment="Left"
                                                                         AutomationProperties.HelpText="{Binding Message}"
                                                                         Command="{Binding DataContext.AcknowledgeOperationNoticeCommand, ElementName=ScanDebugRootGrid}"

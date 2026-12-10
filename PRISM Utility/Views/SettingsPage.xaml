@@ -92,7 +92,7 @@
               <StackPanel Spacing="8">
                 <controls:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
                   <TextBox x:Name="SettingsSystemClockTextBox" x:Uid="PrototypeSettings_ClockInput" Text="{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="280" HorizontalAlignment="Left" Width="180"/>
-                  <Button x:Uid="PrototypeSettings_ApplyClock" HorizontalAlignment="Left" Command="{x:Bind Workbench.ApplyDeviceClockCommand}" VerticalAlignment="Bottom"/>
+                  <Button x:Name="SettingsApplyClockButton" x:Uid="PrototypeSettings_ApplyClock" HorizontalAlignment="Left" Command="{x:Bind Workbench.ApplyDeviceClockCommand}" VerticalAlignment="Bottom"/>
                 </controls:WrapPanel>
                 <TextBlock Text="{x:Bind Workbench.ClockInputErrorText, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind TextVisibility(Workbench.ClockInputErrorText), Mode=OneWay}"/>
                 <TextBlock x:Uid="ScanDebug_DeviceClockUnitRangeText" Style="{StaticResource SettingDescriptionStyle}" TextWrapping="Wrap"/>

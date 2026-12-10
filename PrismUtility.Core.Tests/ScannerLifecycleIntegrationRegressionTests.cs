@@ -135,9 +135,6 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         var scanDebugViewModel = ReadHostFile("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var scanDebugPageXaml = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml");
         var scanDebugPageCodeBehind = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        var zhCnResources = ReadHostFile("PRISM Utility", "Strings", "zh-CN", "Resources.resw");
-        var normalizedZhCnResources = zhCnResources.Replace("\r\n", "\n", StringComparison.Ordinal);
-
         var multiChannelChanged = ExtractMemberBody(scanDebugViewModel, "OnIsMultiChannelScanEnabledChanged");
         Assert.Contains("NotifyScanWorkflowDependencyEditabilityChanged();", multiChannelChanged, StringComparison.Ordinal);
         Assert.Contains("NotifyAcquisitionPlanChanged();", multiChannelChanged, StringComparison.Ordinal);
@@ -159,15 +156,15 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         Assert.Contains("OnPropertyChanged(nameof(CanEditWaterfall));", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("OnPropertyChanged(nameof(CanEditScanLedAutoControl));", scanDebugViewModel, StringComparison.Ordinal);
 
-        Assert.Contains("AutomationProperties.AutomationId=\"CaptureModeComboBox\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedCaptureMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditCaptureMode, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"Prototype_TrialMode\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.TrialCaptureMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditWaterfall, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ContinuousToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ScanMotorTransportToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ScanLedAutoControlToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_MultiChannelToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AcquisitionChannelsInDisplayOrder, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.TrialChannels, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsSelected, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("EnsureAtLeastOneAcquisitionChannelSelected", scanDebugViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_Runtime_StatusAtLeastOneAcquisitionChannelRequired", scanDebugViewModel, StringComparison.Ordinal);
@@ -206,10 +203,7 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         Assert.DoesNotContain("OnIsContinuousScanEnabledChanged", scanDebugViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("OnIsScanMotorTransportEnabledChanged", scanDebugViewModel, StringComparison.Ordinal);
 
-        Assert.Contains(
-            "<data name=\"ScanDebug_CaptureModeComboBox.Header\" xml:space=\"preserve\">\n    <value>采集模式</value>",
-            normalizedZhCnResources,
-            StringComparison.Ordinal);
+        Assert.Equal("采样模式", FilmProfileContractSource.ReadResources("zh-CN")["Prototype_TrialMode.Header"]);
     }
 
     private static ScannerSessionOwner CreateOwner(string ownerId, ScannerSessionOwnerType ownerType, ScannerSessionOperation operation, string leaseId)

@@ -591,6 +591,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         public byte? LedChannelIndex { get; init; }
         public ushort? LedLevel { get; init; }
         public DateTimeOffset? RequestedAtUtc { get; init; }
+        public Task<ScanDngGeometrySettings>? DngGeometry { get; init; }
         public DateTimeOffset? CompletedAtUtc { get; init; }
         public int? ResultVersion { get; init; }
         public string? ConfigurationIdentity { get; init; }
@@ -871,6 +872,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             "ScanDebug_CaptureRawStage".GetLocalized())
         {
             RequestedAtUtc = DateTimeOffset.UtcNow,
+            DngGeometry = _channelImages.SnapshotDngGeometryAsync(),
             DeviceParameterCommandGeneration = _deviceParameterCommandGeneration,
             WhiteLightSource = isWhite ? SelectedWhiteLightSource : null,
             SubmittedWhiteProfile = profile,
@@ -4433,6 +4435,22 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private (string Role, ushort ExposureTicks, uint SysClockKhz, ScanChannelCalibrationProfile? Profile) GetMonochromeDngExportMetadata()
         => _displayedCaptureEvidence?.MonochromeMetadata ?? CaptureMonochromeMetadata(SelectedCalibrationChannel);
 
+    private async Task<ScanDngExportResult?> WriteSampleDngAsync(Windows.Storage.StorageFolder folder, SampleOutput source,
+        ScanDngExportMode mode, CancellationToken cancellationToken)
+    {
+        var metadata = await source.Metadata.WaitAsync(cancellationToken);
+        if (source is MonochromeSample mono)
+        {
+            await _channelImages.ExportMonochromeDngAsync(folder, mono.Pixels, mono.Rows, mono.ExposureTicks,
+                mono.SysClockKhz, mono.Channels, mono.Profile, cancellationToken, metadata);
+            return null;
+        }
+
+        var workflow = (WorkflowSample)source;
+        return await _channelImages.ExportDngChannelsAsync(folder, workflow.Result, workflow.Assignment,
+            ScanChannelAlignmentMode.Ecc, mode, workflow.Profiles, cancellationToken, metadata);
+    }
+
     private bool CanConnectDevices()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.ConnectDevices) && IsDevicesPresent && !IsDeviceConnected && !IsConnecting;
 
@@ -4597,18 +4615,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 return;
             }
 
-            if (source is MonochromeSample mono)
+            var exportResult = await WriteSampleDngAsync(folder, source, mode, cancellationToken);
+            if (exportResult is null)
             {
-                await _channelImages.ExportMonochromeDngAsync(folder, mono.Pixels, mono.Rows, mono.ExposureTicks,
-                    mono.SysClockKhz, mono.Channels, mono.Profile, cancellationToken);
                 StatusText = "ScanDebug_Runtime_StatusMonochromeDngExported".GetLocalizedFormat(folder.Path);
                 ClearDngAlignmentWarning();
                 return;
             }
 
-            var workflow = (WorkflowSample)source;
-            var exportResult = await _channelImages.ExportDngChannelsAsync(folder, workflow.Result, workflow.Assignment,
-                ScanChannelAlignmentMode.Ecc, mode, workflow.Profiles, cancellationToken);
             if (exportResult.HasAlignmentWarning)
             {
                 var affectedChannels = FormatDngAffectedChannelRoles(exportResult);
@@ -11064,17 +11078,17 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         if (includeIllumination)
             ApplyDraftIlluminationStateToInputs(new ScanIlluminationState(
-            normalized.Led1Level,
-            normalized.Led2Level,
-            normalized.Led3Level,
-            normalized.Led4Level,
-            normalized.SteadyMask,
-            normalized.SyncMask,
-            0,
-            normalized.Led1PulseClock,
-            normalized.Led2PulseClock,
-            normalized.Led3PulseClock,
-            normalized.Led4PulseClock));
+                normalized.Led1Level,
+                normalized.Led2Level,
+                normalized.Led3Level,
+                normalized.Led4Level,
+                normalized.SteadyMask,
+                normalized.SyncMask,
+                0,
+                normalized.Led1PulseClock,
+                normalized.Led2PulseClock,
+                normalized.Led3PulseClock,
+                normalized.Led4PulseClock));
 
         string? targetLinePitchDisplayValue = null;
         var hasTargetLinePitch = normalized.TargetLinePitchMicrometers is double targetLinePitchMicrometers

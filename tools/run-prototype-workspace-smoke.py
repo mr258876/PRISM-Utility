@@ -1,8 +1,9 @@
 """Launch an isolated PRISM_VISUAL_QA build and capture the native prototype UI.
 
 Uses offline page construction and native RenderTargetBitmap captures. Each
-process opens one workspace; it never connects, starts a scan, seeds results,
-exports a scheme, or reuses the user's settings. Python's standard library is
+process opens one workspace. Results first captures its untouched empty page,
+then displays two offline captures with a real retention notice. No scanner
+connection, scan, export, scheme save, or user settings are needed. Python's standard library is
 sufficient.
 """
 
@@ -47,6 +48,12 @@ def inspect_png(path, expected_width, expected_height):
             "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
+def check_history_row(record, texts):
+    displayed = " ".join(texts)
+    if not all(record[key] and record[key] in displayed for key in ("name", "caption", "channels")):
+        raise RuntimeError(f"History row missing visible metadata: {record}, rendered {texts}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True, help="Native executable built with -p:PrismVisualQa=true")
@@ -55,12 +62,15 @@ def main():
                         help="Workspace to construct in this isolated process (default ScanDebug)")
     parser.add_argument("--language", choices=["zh-CN", "en-US"], default="zh-CN")
     parser.add_argument("--theme", choices=["Dark", "Light"], default="Dark")
-    parser.add_argument("--wide-size", type=size_argument, default=(977, 640), help="Tune wide viewport, default 977x640 DIP")
-    parser.add_argument("--narrow-size", type=size_argument, default=(800, 640), help="Tune narrow viewport, default 800x640 DIP (within the native window minimum)")
+    parser.add_argument("--wide-size", type=size_argument, help="Wide viewport, default 977x640 for tuning or 1120x640 for Results")
+    parser.add_argument("--narrow-size", type=size_argument, default=(800, 640), help="Narrow tuning or Results viewport, default 800x640 DIP")
     parser.add_argument("--timeout-seconds", type=float, default=45, help="Startup and per-request timeout")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("This smoke test launches a native WinUI application and must run on Windows.")
+    args.wide_size = args.wide_size or ((1120, 640) if args.page == "Results" else (977, 640))
+    if args.page == "Results" and not args.narrow_size[0] < 1100 <= args.wide_size[0]:
+        parser.error("The Results viewports must be on opposite sides of the 1100-DIP history breakpoint.")
     executable = Path(args.executable).expanduser().resolve()
     if not executable.is_file():
         parser.error(f"Executable not found: {executable}")
@@ -184,11 +194,59 @@ def main():
         report["captures"].append({"name": label, "target": target, "scrollTarget": scroll_target,
                                    "scrollTargetGeometry": geometry, **image})
         print(f"Captured {label}: {image['pixelWidth']}x{image['pixelHeight']}", flush=True)
+        return geometry
 
     def capture_pair(label, scroll_target=None):
         page_target = "ScanDebugRootGrid" if args.page == "ScanDebug" else "ContentArea"
         for suffix, target in [("page", page_target), ("shell", "ApplicationShell")]:
             capture(f"{label}-{suffix}", target, scroll_target)
+
+    def results_scenario(name, viewport=None):
+        dimensions = {} if viewport is None else {"rootWidth": viewport[0], "rootHeight": viewport[1]}
+        state = request(kind="results", scenario=name, theme=args.theme, **dimensions)["state"]
+        report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
+        check_dimensions(state, include_shell=False)
+        if (state.get("page") != "ResultsPage" or state.get("isLoaded") is not True
+                or state.get("actualSessionConnected") is not False or state.get("capturedResultCount") != 2):
+            raise RuntimeError(f"The offline Results history fixture did not load: {state}")
+        if viewport is not None and any(abs(state[key] - size) > 1
+                                        for key, size in zip(("rootWidth", "rootHeight"), viewport)):
+            raise RuntimeError(f"Results did not reach the requested {viewport} viewport.")
+        return state
+
+    def check_results_workspace():
+        results_scenario("seedHistory")
+        notice = None
+        for layout, viewport in [("wide", args.wide_size), ("compact", args.narrow_size)]:
+            state = results_scenario("showHistory", viewport)
+            if state["historyLayout"] != layout or state["compactPickerOpen"] != (layout == "compact"):
+                raise RuntimeError(f"The {layout} history selector did not open in the requested layout.")
+            records = state["expectedRecords"]
+            rendered = state["renderedRecords"]
+            if len(records) != 2 or len(rendered) != 2:
+                raise RuntimeError(f"Expected two rendered history choices in {layout} layout.")
+            for record, texts, (sequence, time, rows, channels) in zip(records, rendered, [
+                    ("003", "10:04:06", 12, "R / G"), ("001", "10:02:04", 8, "B")]):
+                if (not record["name"].endswith(sequence) or record["time"] != time or record["rows"] != rows
+                        or time not in record["caption"] or str(rows) not in record["caption"]
+                        or record["channels"] != channels):
+                    raise RuntimeError(f"Unexpected Results fixture or caption: {record}")
+                check_history_row(record, texts)
+            if layout == "compact":
+                capture("compact-results-history-menu", "ResultsHistoryPopup")
+            for index, name in enumerate(("selectFirst", "selectSecond")):
+                selected = results_scenario(name)
+                if selected["selectedIndex"] != index or selected["selectorIndex"] != index:
+                    raise RuntimeError(f"The {layout} history control did not select record {index}.")
+                if layout == "compact":
+                    if selected["compactPickerOpen"]:
+                        raise RuntimeError("The compact result picker stayed open after choosing a result.")
+                    check_history_row(records[index], selected["compactSelectionTexts"])
+                message = selected["notice"]
+                if not message["inViewport"] or not message["text"] or (notice is not None and message["text"] != notice):
+                    raise RuntimeError(f"The history release message is missing or clipped in {layout} layout: {message}")
+                notice = message["text"]
+                capture_pair(f"{layout}-history-{index + 1}")
 
     try:
         with (output / "native-stdout.log").open("wb") as stdout, (output / "native-stderr.log").open("wb") as stderr:
@@ -231,30 +289,61 @@ def main():
             elif args.page == "Scan":
                 scenario("offline")
                 capture_pair("initial-scan")
-                for name, field, focus in [("planRows", "ScanRowsComboBox", "rows"),
+                for name, field, focus in [("planChannels", "ScanPassList", "channels"),
+                                          ("planRows", "ScanRowsComboBox", "rows"),
                                           ("planDistance", "ScanLineDistanceTextBox", "distance")]:
                     state = scenario(name)
                     controls = {item["name"]: item for item in state["commonControls"]["controls"]}
-                    if not state["planFocus"][focus] or not controls[field]["bounds"]["inViewport"]:
-                        raise RuntimeError(f"The scan plan did not focus and reveal {field}.")
+                    if not state["planFocus"][focus]:
+                        raise RuntimeError(f"The scan plan did not focus {field}.")
+                    if focus == "channels":
+                        passes = next(item for item in state["elements"] if item["name"] == field)
+                        if not passes["visible"] or passes["height"] <= 0:
+                            raise RuntimeError("The scan pass list is hidden.")
+                    elif not controls[field]["bounds"]["inViewport"]:
+                        raise RuntimeError(f"The focused field {field} is outside the scan viewport.")
+                    if name == "planDistance":
+                        distance = controls[field]["bounds"]
+                        unit = controls["ScanLineDistanceUnitComboBox"]["bounds"]
+                        if (not unit["inViewport"] or distance["x"] + distance["width"] > unit["x"] + 1
+                                or abs(distance["y"] + distance["height"] - unit["y"] - unit["height"]) > 1):
+                            raise RuntimeError("The scan line distance and its unit are not aligned.")
                     capture_pair(name)
             else:
                 offline_page_state()
                 capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")
-                if args.page == "Settings":
+                if args.page == "Results":
+                    check_results_workspace()
+                elif args.page == "Settings":
                     clock = offline_page_state("clock", "Connection")
                     if clock.get("focusedControl") != "SettingsSystemClockTextBox":
                         raise RuntimeError("The device clock link did not focus the clock input.")
                     capture("settings-clock-shell", "ApplicationShell", "SettingsSystemClockTextBox")
+                    field = request(kind="state", targetAutomationId="SettingsSystemClockTextBox")["state"]["targetGeometry"]
+                    button = request(kind="state", targetAutomationId="SettingsApplyClockButton")["state"]["targetGeometry"]
+                    if not button["isVisible"] or not (
+                        button["y"] >= field["y"] + field["height"] - 1
+                        or (button["x"] >= field["x"] + field["width"] - 1
+                            and abs(button["y"] + button["height"] - field["y"] - field["height"]) <= 1)
+                    ):
+                        raise RuntimeError("The clock input and Apply action overlap or are misaligned.")
                     for section in ["Motors", "Lights", "Geometry", "Transfer", "Output", "Application", "About"]:
                         offline_page_state(section)
                         capture(f"settings-{section.lower()}-shell", "ApplicationShell")
                         if section == "Motors":
-                            for field in ["FieldDeviceDefaultScanMotor", "FieldDeviceLeftFocusMotor", "FieldDeviceRightFocusMotor",
-                                          "FieldDeviceZPositiveDirection", "FieldDeviceTiltPositiveDirection"]:
-                                capture(f"settings-motors-{field}", "ApplicationShell", field)
+                            for field, label in [("FieldDeviceDefaultScanMotor", "TransportMotorLabel"),
+                                                 ("FieldDeviceLeftFocusMotor", "LeftFocusMotorLabel"),
+                                                 ("FieldDeviceRightFocusMotor", "RightFocusMotorLabel"),
+                                                 ("FieldDeviceZPositiveDirection", "ZPositiveDirectionLabel"),
+                                                 ("FieldDeviceTiltPositiveDirection", "TiltPositiveDirectionLabel")]:
+                                field_bounds = capture(f"settings-motors-{field}", "ApplicationShell", field)
+                                heading = request(kind="state", targetAutomationId=label)["state"]["targetGeometry"]
+                                if (not heading["isVisible"] or abs(heading["x"] - field_bounds["x"]) > 1
+                                        or not 0 <= field_bounds["y"] - heading["y"] - heading["height"] <= 12):
+                                    raise RuntimeError(f"The label {label} is not aligned with {field}.")
                     draft = offline_page_state("clockDraft", "Connection")
-                    if draft.get("clockDraftText") != "100" or not draft.get("clockStatus") or draft.get("deviceClock") != clock.get("deviceClock"):
+                    if (draft.get("clockDraftText") != "100" or not draft.get("clockStatus")
+                            or draft.get("deviceClock") != clock.get("deviceClock")):
                         raise RuntimeError("Editing the isolated clock draft did not preserve the device clock and show draft status.")
             ensure_alive()
             success = True
