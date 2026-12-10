@@ -4515,18 +4515,7 @@
   <data name="ScanDebug_BwRoiUnknown" xml:space="preserve"><value>正在读取通道 ROI…</value></data>
   <data name="ScanDebug_BwRoiUnavailable" xml:space="preserve"><value>通道 ROI 不可用。</value></data>
   <data name="ScanDebug_BwRoiInvalidRange" xml:space="preserve"><value>{0}–{1}（范围无效）</value></data>
-  <data name="ScanDebug_BwValidationLabel.Text" xml:space="preserve"><value>验证</value></data>
-  <data name="ScanDebug_BwViewIssuesButton.Content" xml:space="preserve"><value>查看问题</value></data>
-  <data name="ScanDebug_BwIssueDetailsTitle.Text" xml:space="preserve"><value>通道校准问题</value></data>
   <data name="ScanDebug_BwReturnToParametersButton.Content" xml:space="preserve"><value>返回参数</value></data>
-  <data name="ScanDebug_BwLocateIssueAction.Text" xml:space="preserve"><value>定位修改</value></data>
-  <data name="ScanDebug_BwIssueOriginSeverity" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="ScanDebug_BwIssueCurrentDraft" xml:space="preserve"><value>当前配置草稿</value></data>
-  <data name="ScanDebug_BwIssueImportReview" xml:space="preserve"><value>导入审查</value></data>
-  <data name="ScanDebug_BwIssueError" xml:space="preserve"><value>错误</value></data>
-  <data name="ScanDebug_BwIssueWarning" xml:space="preserve"><value>警告</value></data>
-  <data name="ScanDebug_BwViewingIssues.Text" xml:space="preserve"><value>正在查看</value></data>
-  <data name="ScanDebug_BwNoIssuesReported.Text" xml:space="preserve"><value>没有已报告的通道校准问题；不表示已验证或验证通过。</value></data>
   <data name="ScanDebug_BwLocalInputStatus.Text" xml:space="preserve"><value>本地输入未应用</value></data>
   <data name="ScanDebug_BwMissingProfileText.Text" xml:space="preserve"><value>缺少通道档案</value></data>
   <data name="ScanDebug_BwConfigureChannelButton.Content" xml:space="preserve"><value>配置当前通道</value></data>
@@ -4534,10 +4523,6 @@
   <data name="ScanDebug_BwDiscardInputTitle" xml:space="preserve"><value>放弃本地黑白值输入？</value></data>
   <data name="ScanDebug_BwDiscardInputMessage" xml:space="preserve"><value>切换通道将丢弃未应用的黑白值输入。继续编辑还是放弃本地输入？</value></data>
   <data name="ScanDebug_BwDiscardInputConfirm" xml:space="preserve"><value>放弃本地输入</value></data>
-  <data name="ScanDebug_BwIssueList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>通道校准问题</value></data>
-  <data name="ScanDebug_BwValidationZero" xml:space="preserve"><value>通道问题 0 项</value></data>
-  <data name="ScanDebug_BwValidationBlocking" xml:space="preserve"><value>{0} 项阻塞问题</value></data>
-  <data name="ScanDebug_BwValidationWarnings" xml:space="preserve"><value>{0} 项警告</value></data>
   <data name="ScanDebug_ManualReferenceManualSource" xml:space="preserve"><value>手动输入，待更新配置参考值。</value></data>
   <data name="ScanDebug_ManualReferenceUnknownSource" xml:space="preserve"><value>原始来源未记录。</value></data>
   <data name="ScanDebug_ManualReferencePendingCandidate" xml:space="preserve"><value>请先完成待处理校准候选的审查，再应用手动参考值。</value></data>
@@ -4749,7 +4734,6 @@
   <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>系统时钟待填写。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数；现在也可先保存草稿。</value></data>
   <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>系统时钟格式或范围不正确。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数。</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} 项待填写</value></data>
-  <data name="FilmProfile_Validation_PendingLabel" xml:space="preserve"><value>待填写</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>检查 · {0} 项待填写</value></data>
   <data name="FilmProfile_Validation_SaveHintPending" xml:space="preserve"><value>还有 {0} 项待填写，可保存草稿。</value></data>
   <data name="FilmProfile_Validation_AdcOffsetInputInvalid" xml:space="preserve"><value>{0}：{1} 偏置无效。请输入 −255 到 +255 的整数。</value></data>

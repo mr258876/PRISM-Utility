@@ -4512,18 +4512,7 @@
   <data name="ScanDebug_BwRoiUnknown" xml:space="preserve"><value>Loading channel ROI…</value></data>
   <data name="ScanDebug_BwRoiUnavailable" xml:space="preserve"><value>Channel ROI unavailable.</value></data>
   <data name="ScanDebug_BwRoiInvalidRange" xml:space="preserve"><value>{0}–{1} (invalid range)</value></data>
-  <data name="ScanDebug_BwValidationLabel.Text" xml:space="preserve"><value>Validation</value></data>
-  <data name="ScanDebug_BwViewIssuesButton.Content" xml:space="preserve"><value>View issues</value></data>
-  <data name="ScanDebug_BwIssueDetailsTitle.Text" xml:space="preserve"><value>Channel calibration issues</value></data>
   <data name="ScanDebug_BwReturnToParametersButton.Content" xml:space="preserve"><value>Return to parameters</value></data>
-  <data name="ScanDebug_BwLocateIssueAction.Text" xml:space="preserve"><value>Locate field</value></data>
-  <data name="ScanDebug_BwIssueOriginSeverity" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="ScanDebug_BwIssueCurrentDraft" xml:space="preserve"><value>Current profile draft</value></data>
-  <data name="ScanDebug_BwIssueImportReview" xml:space="preserve"><value>Import review</value></data>
-  <data name="ScanDebug_BwIssueError" xml:space="preserve"><value>Error</value></data>
-  <data name="ScanDebug_BwIssueWarning" xml:space="preserve"><value>Warning</value></data>
-  <data name="ScanDebug_BwViewingIssues.Text" xml:space="preserve"><value>Viewing</value></data>
-  <data name="ScanDebug_BwNoIssuesReported.Text" xml:space="preserve"><value>No channel calibration issues reported. This alone does not mean validation ran or passed.</value></data>
   <data name="ScanDebug_BwLocalInputStatus.Text" xml:space="preserve"><value>Local input not applied</value></data>
   <data name="ScanDebug_BwMissingProfileText.Text" xml:space="preserve"><value>Missing channel profile</value></data>
   <data name="ScanDebug_BwConfigureChannelButton.Content" xml:space="preserve"><value>Configure this channel</value></data>
@@ -4531,10 +4520,6 @@
   <data name="ScanDebug_BwDiscardInputTitle" xml:space="preserve"><value>Discard local black / white input?</value></data>
   <data name="ScanDebug_BwDiscardInputMessage" xml:space="preserve"><value>Switching channels discards unapplied black / white input. Keep editing or discard this local input?</value></data>
   <data name="ScanDebug_BwDiscardInputConfirm" xml:space="preserve"><value>Discard local input</value></data>
-  <data name="ScanDebug_BwIssueList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Channel calibration issues</value></data>
-  <data name="ScanDebug_BwValidationZero" xml:space="preserve"><value>0 channel issues</value></data>
-  <data name="ScanDebug_BwValidationBlocking" xml:space="preserve"><value>{0} blocking issue(s)</value></data>
-  <data name="ScanDebug_BwValidationWarnings" xml:space="preserve"><value>{0} warning(s)</value></data>
   <data name="ScanDebug_ManualReferenceManualSource" xml:space="preserve"><value>Manual input; ready to update configuration reference levels.</value></data>
   <data name="ScanDebug_ManualReferenceUnknownSource" xml:space="preserve"><value>Original source not recorded.</value></data>
   <data name="ScanDebug_ManualReferencePendingCandidate" xml:space="preserve"><value>Finish reviewing the pending calibration candidate before applying manual reference values.</value></data>
@@ -4746,7 +4731,6 @@
   <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>System clock is not set. In Settings → Connection and clock, enter 30–200 MHz with at most three decimal places. You can save a draft now.</value></data>
   <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>In Settings → Connection and clock, enter a system clock from 30–200 MHz with at most three decimal places.</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} to fill in</value></data>
-  <data name="FilmProfile_Validation_PendingLabel" xml:space="preserve"><value>To fill in</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>Check · {0} to fill in</value></data>
   <data name="FilmProfile_Validation_SaveHintPending" xml:space="preserve"><value>{0} fields remain. You can save a draft.</value></data>
   <data name="FilmProfile_Validation_AdcOffsetInputInvalid" xml:space="preserve"><value>{0}: Enter an integer from −255 to +255 for {1} offset.</value></data>

@@ -23,7 +23,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.All(vm.CurrentFilmProfileValidationIssueDisplays, display => Assert.True(display.CanNavigate));
         var inputOrder = new[] { "SysClockMhz", "ExposureMicroseconds", "Adc1Offset", "Adc1Gain", "Adc2Offset", "Adc2Gain" };
         Assert.Equal(inputOrder, vm.CurrentFilmProfileValidationIssueDisplays.Select(display => display.FieldPath.Split('.').Last()));
-        Assert.Equal(inputOrder, vm.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays.Select(display => display.FieldPath.Split('.').Last()));
         Assert.Equal(InfoBarSeverity.Informational, vm.CurrentFilmProfileValidationSeverity);
         Assert.Equal("FilmProfile_Validation_SaveHintPending".GetLocalizedFormatOrFallback(
             "Fill in {0} setting(s) before saving a complete configuration. You can save a draft now.", 6), vm.FilmProfileSaveHintText);
@@ -161,7 +160,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var issue = Assert.Single(vm.CurrentFilmProfileValidationIssues);
         Assert.Equal(pending, FilmProfileValidationTextPresenter.IsPendingInput(issue));
         Assert.Equal(pending ? InfoBarSeverity.Informational : InfoBarSeverity.Error, vm.CurrentFilmProfileValidationSeverity);
-        Assert.Equal(pending ? InfoBarSeverity.Informational : InfoBarSeverity.Error, vm.ChannelCalibrationCurrentFilmProfileValidationSeverity);
         Assert.False(vm.IsCurrentFilmProfileValidationValid);
         Assert.False(vm.CanSaveFilmProfileFile);
         Assert.False(vm.ApplyDeviceClockCommand.CanExecute(null));
@@ -171,8 +169,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         if (pending)
         {
             Assert.Equal("FilmProfile_Validation_PendingCount".GetLocalizedFormatOrFallback("{0} to fill in", 1), vm.CurrentFilmProfileValidationHeadline);
-            Assert.Equal(vm.CurrentFilmProfileValidationHeadline, vm.BwValidationSummaryText);
-            Assert.Contains("FilmProfile_Validation_PendingLabel".GetLocalizedOrFallback("To fill in"), display.SourceSeverityText);
             Assert.Equal("FilmProfile_Validation_SaveHintPending".GetLocalizedFormatOrFallback(
                 "Fill in {0} setting(s) before saving a complete configuration. You can save a draft now.", 1), vm.FilmProfileSaveHintText);
         }

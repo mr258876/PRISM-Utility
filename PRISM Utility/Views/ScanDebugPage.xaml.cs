@@ -627,15 +627,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ViewModel.SelectedCalibrationChannel);
     }
 
-    private async void BwIssueButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { DataContext: ScanFilmProfileValidationIssueDisplay display }
-            || _activeWorkbenchSectionIndex != 2)
-            return;
-
-        await ViewModel.TryRequestCurrentFilmProfileIssueNavigationAsync(display);
-    }
-
     private static bool IsControlFullyVisible(Control target, FrameworkElement viewport)
     {
         if (!target.IsLoaded || !viewport.IsLoaded || !IsVisibleInTree(target)

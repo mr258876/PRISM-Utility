@@ -267,15 +267,12 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
     }
 
     [Fact]
-    public void InlineBwIssueNavigation_TaskDepartureSupersedesAnAwaitingRoleLoad()
+    public void ConfigurationIssueNavigation_TaskDepartureSupersedesAnAwaitingRoleLoad()
     {
         var page = ReadPageSource();
         var vm = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
-        var navigate = ExtractBody(page, "private async void BwIssueButton_Click(");
         var section = ExtractBody(page, "private void SetActiveWorkbenchSection(");
         var requestNavigation = ExtractBody(vm, "public async Task<bool> TryRequestCurrentFilmProfileIssueNavigationAsync(");
-        Assert.Contains("_activeWorkbenchSectionIndex != 2", navigate, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.TryRequestCurrentFilmProfileIssueNavigationAsync(display);", navigate, StringComparison.Ordinal);
         AssertBefore(section, "if (index != 2)", "ViewModel.CancelPendingCalibrationChannelSelection();");
         var cancel = ExtractBody(vm, "public void CancelPendingCalibrationChannelSelection()");
         Assert.Contains("_filmProfileNavigationRequestVersion++;", cancel, StringComparison.Ordinal);
@@ -286,7 +283,7 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
     }
 
     [Fact]
-    public void InlineBwIssueFocus_UsesTheSingleEditorViewportAndRetainsEpochAndChannelGuards()
+    public void ConfigurationIssueFocus_UsesTheSingleEditorViewportAndRetainsEpochAndChannelGuards()
     {
         var page = ReadPageSource();
         var begin = ExtractBody(page, "private void BeginIssueTargetFocus(");

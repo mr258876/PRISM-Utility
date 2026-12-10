@@ -18,13 +18,12 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains(task, scroller.Descendants());
         Assert.Contains(Named(xaml, "BlackWhiteExposureContext"), task.Elements());
         Assert.Contains(Named(xaml, "AdcRoiEditorCard"), task.Elements());
-        Assert.Contains(Named(xaml, "ChannelCalibrationIssueItemsControl"), task.Elements());
         Assert.Contains(Named(xaml, "AutoCalibrationActions"), task.Elements());
         Assert.Equal(4, Named(xaml, "WorkbenchTaskSelectorBar").Elements().Count());
         Assert.Equal(4, Named(xaml, "WorkbenchTaskComboBox").Elements().Count());
         Assert.DoesNotContain(task.Descendants(), element => element.Name.LocalName == "Expander");
         foreach (var obsolete in new[] { "ChannelCalibrationDetailsGrid", "ChannelCalibrationCompactScrollViewer",
-            "ChannelCalibrationIssuePanel", "BwViewIssuesButton", "BwReturnToParametersButton", "CalibrationGuideOverviewFlyout" })
+            "ChannelCalibrationIssuePanel", "ChannelCalibrationIssueItemsControl", "BwViewIssuesButton", "BwReturnToParametersButton", "CalibrationGuideOverviewFlyout" })
             Assert.DoesNotContain(xaml.Descendants(), element =>
                 (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == obsolete);
         Assert.Equal("CandidateReturnToParametersButton_Click",

@@ -120,16 +120,6 @@ public sealed class ScanFilmProfileValidationIssueDisplay
     public required string AutomationName { get; init; }
 
     public required bool CanNavigate { get; init; }
-
-    public string SourceSeverityText => "ScanDebug_BwIssueOriginSeverity".GetLocalizedFormatOrFallback("{0} · {1}",
-        Source == ScanFilmProfileIssueSource.CurrentDraft
-            ? "ScanDebug_BwIssueCurrentDraft".GetLocalizedOrFallback("Current draft")
-            : "ScanDebug_BwIssueImportReview".GetLocalizedOrFallback("Imported configuration"),
-        FilmProfileValidationTextPresenter.IsPendingInput(Issue)
-            ? "FilmProfile_Validation_PendingLabel".GetLocalizedOrFallback("To fill in")
-            : Issue.Severity == ScanFilmProfileValidationSeverity.Error
-                ? "ScanDebug_BwIssueError".GetLocalizedOrFallback("Needs correction")
-                : "ScanDebug_BwIssueWarning".GetLocalizedOrFallback("Warning"));
 }
 
 internal sealed record CalibrationChannelSelectionLoad(string Role, int LoadVersion, int ProjectionVersion, Task<bool> Completion);
@@ -792,9 +782,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         || MissingCalibrationProfileVisibility == Visibility.Collapsed && !string.IsNullOrEmpty(ManualReferenceDisabledReasonText)
         ? Visibility.Visible : Visibility.Collapsed;
 
-    public Visibility ChannelCalibrationIssueEmptyVisibility => ChannelCalibrationCurrentFilmProfileValidationIssueDisplays.Count == 0
-        ? Visibility.Visible : Visibility.Collapsed;
-
     public Visibility ManualReferenceSampleSourceVisibility => _manualReferenceSampleSource is null ? Visibility.Collapsed : Visibility.Visible;
 
     public string ManualReferenceSourceText => _manualReferenceSampleSource
@@ -1210,14 +1197,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(AcquisitionCurrentFilmProfileValidationHeadline))]
     [NotifyPropertyChangedFor(nameof(AcquisitionCurrentFilmProfileValidationIssueCountText))]
     [NotifyPropertyChangedFor(nameof(AcquisitionCurrentFilmProfileValidationSeverity))]
-    [NotifyPropertyChangedFor(nameof(ChannelCalibrationCurrentFilmProfileValidationIssueDisplays))]
-    [NotifyPropertyChangedFor(nameof(ChannelCalibrationIssueEmptyVisibility))]
-    [NotifyPropertyChangedFor(nameof(ChannelCalibrationCurrentFilmProfileValidationHeadline))]
-    [NotifyPropertyChangedFor(nameof(ChannelCalibrationCurrentFilmProfileValidationIssueCountText))]
-    [NotifyPropertyChangedFor(nameof(ChannelCalibrationCurrentFilmProfileValidationSeverity))]
     [NotifyPropertyChangedFor(nameof(ChannelParameterValidationMessage))]
     [NotifyPropertyChangedFor(nameof(ChannelClockValidationMessage))]
-    [NotifyPropertyChangedFor(nameof(BwValidationSummaryText))]
     [NotifyCanExecuteChangedFor(nameof(SaveFilmProfileJsonCommand))]
     [NotifyCanExecuteChangedFor(nameof(NavigateToCurrentFilmProfileValidationIssueCommand))]
     public partial IReadOnlyList<ScanFilmProfileValidationIssue> CurrentFilmProfileValidationIssues { get; set; } = Array.Empty<ScanFilmProfileValidationIssue>();
@@ -1263,16 +1244,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public InfoBarSeverity AcquisitionCurrentFilmProfileValidationSeverity => GetCurrentFilmProfileValidationSeverity(
         ScanFilmProfileIssueNavigationSection.AcquisitionPlan);
-
-    public IReadOnlyList<ScanFilmProfileValidationIssueDisplay> ChannelCalibrationCurrentFilmProfileValidationIssueDisplays => BuildCurrentFilmProfileValidationIssueDisplays(
-        ScanFilmProfileIssueNavigationSection.ChannelCalibration);
-
-    public string ChannelCalibrationCurrentFilmProfileValidationHeadline => FormatCurrentFilmProfileValidationCount(ChannelCalibrationCurrentFilmProfileValidationIssueDisplays.Select(display => display.Issue).ToArray());
-
-    public string ChannelCalibrationCurrentFilmProfileValidationIssueCountText => ChannelCalibrationCurrentFilmProfileValidationHeadline;
-
-    public InfoBarSeverity ChannelCalibrationCurrentFilmProfileValidationSeverity => GetCurrentFilmProfileValidationSeverity(
-        ScanFilmProfileIssueNavigationSection.ChannelCalibration);
 
     public string ChannelParameterValidationMessage => string.Join(Environment.NewLine,
         CurrentFilmProfileValidationIssues
@@ -1456,24 +1427,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         OnPropertyChanged(nameof(CalibrationGuideCalibrationStatus));
         OnPropertyChanged(nameof(CalibrationGuideReviewStatus));
         OnPropertyChanged(nameof(CalibrationGuideSaveStatus));
-    }
-
-    public string BwValidationSummaryText
-    {
-        get
-        {
-            if (!_hasCurrentFilmProfileValidation && CurrentFilmProfileValidationIssues.Count == 0)
-                return "ScanDebug_FilmProfileWorkbenchValidationNotRun".GetLocalizedOrFallback("Not validated");
-
-            var count = ChannelCalibrationCurrentFilmProfileValidationIssueDisplays.Count;
-            return count == 0
-                ? "ScanDebug_BwValidationZero".GetLocalizedOrFallback("0 channel issues")
-                : ChannelCalibrationCurrentFilmProfileValidationSeverity == InfoBarSeverity.Error
-                    ? "ScanDebug_BwValidationBlocking".GetLocalizedFormatOrFallback("{0} blocking issue(s)", count)
-                    : ChannelCalibrationCurrentFilmProfileValidationSeverity == InfoBarSeverity.Informational
-                        ? "FilmProfile_Validation_PendingCount".GetLocalizedFormatOrFallback("{0} to fill in", count)
-                        : "ScanDebug_BwValidationWarnings".GetLocalizedFormatOrFallback("{0} warning(s)", count);
-        }
     }
 
     public bool IsCurrentFilmProfileValidationValid => new ScanFilmProfileValidationResult(CurrentFilmProfileValidationIssues).IsValid;
@@ -8553,7 +8506,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!_hasCurrentFilmProfileValidation)
         {
             _hasCurrentFilmProfileValidation = true;
-            OnPropertyChanged(nameof(BwValidationSummaryText));
             OnPropertyChanged(nameof(CurrentFilmProfileValidationStateText));
             OnPropertyChanged(nameof(CurrentFilmProfileValidationHeadline));
             OnPropertyChanged(nameof(CurrentFilmProfileValidationIssueCountText));
@@ -8561,8 +8513,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
             OnPropertyChanged(nameof(BasicCurrentFilmProfileValidationIssueCountText));
             OnPropertyChanged(nameof(AcquisitionCurrentFilmProfileValidationHeadline));
             OnPropertyChanged(nameof(AcquisitionCurrentFilmProfileValidationIssueCountText));
-            OnPropertyChanged(nameof(ChannelCalibrationCurrentFilmProfileValidationHeadline));
-            OnPropertyChanged(nameof(ChannelCalibrationCurrentFilmProfileValidationIssueCountText));
         }
         CurrentFilmProfileValidationIssues = validation.Issues;
         SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();

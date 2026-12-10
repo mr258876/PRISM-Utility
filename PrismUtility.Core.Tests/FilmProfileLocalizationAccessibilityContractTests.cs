@@ -365,16 +365,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var chinese = ReadResources("zh-CN");
         foreach (var (key, expectedEnglish, expectedChinese) in new[]
         {
-            ("ScanDebug_BwIssueDetailsTitle.Text", "Channel calibration issues", "通道校准问题"),
             ("ScanDebug_BwReturnToParametersButton.Content", "Return to parameters", "返回参数"),
-            ("ScanDebug_BwLocateIssueAction.Text", "Locate field", "定位修改"),
-            ("ScanDebug_BwIssueOriginSeverity", "{0} · {1}", "{0} · {1}"),
-            ("ScanDebug_BwIssueCurrentDraft", "Current profile draft", "当前配置草稿"),
-            ("ScanDebug_BwIssueImportReview", "Import review", "导入审查"),
-            ("ScanDebug_BwIssueError", "Error", "错误"),
-            ("ScanDebug_BwIssueWarning", "Warning", "警告"),
-            ("ScanDebug_BwViewingIssues.Text", "Viewing", "正在查看"),
-            ("ScanDebug_BwNoIssuesReported.Text", "No channel calibration issues reported. This alone does not mean validation ran or passed.", "没有已报告的通道校准问题；不表示已验证或验证通过。"),
             ("ScanDebug_BwLocalInputStatus.Text", "Local input not applied", "本地输入未应用"),
             ("ScanDebug_BwMissingProfileText.Text", "Missing channel profile", "缺少通道档案"),
             ("ScanDebug_BwConfigureChannelButton.Content", "Configure this channel", "配置当前通道"),

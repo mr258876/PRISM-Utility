@@ -184,39 +184,6 @@
             x:Key="FilmProfileValidationIssueTemplateSelector"
             NavigableTemplate="{StaticResource FilmProfileNavigableValidationIssueTemplate}"
             PassiveTemplate="{StaticResource FilmProfilePassiveValidationIssueTemplate}"/>
-        <DataTemplate x:Key="FilmProfileBwNavigableValidationIssueTemplate">
-            <Button Click="BwIssueButton_Click"
-                AutomationProperties.AutomationId="{Binding AutomationId}"
-                AutomationProperties.Name="{Binding AutomationName}"
-                AutomationProperties.HelpText="{Binding SourceSeverityText}"
-                ToolTipService.ToolTip="{Binding FieldPath}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Message}"
-                        TextWrapping="Wrap"/>
-                    <FontIcon Grid.Column="1"
-                        Glyph="&#xE72A;"
-                        FontSize="14"
-                        VerticalAlignment="Center"/>
-                </Grid>
-            </Button>
-        </DataTemplate>
-        <DataTemplate x:Key="FilmProfileBwPassiveValidationIssueTemplate">
-            <TextBlock Text="{Binding Message}"
-                TextWrapping="Wrap"
-                ToolTipService.ToolTip="{Binding SourceSeverityText}"
-                AutomationProperties.Name="{Binding AutomationName}"
-                AutomationProperties.HelpText="{Binding FieldPath}"/>
-        </DataTemplate>
-        <views:FilmProfileValidationIssueTemplateSelector
-            x:Key="FilmProfileBwIssueTemplateSelector"
-            NavigableTemplate="{StaticResource FilmProfileBwNavigableValidationIssueTemplate}"
-            PassiveTemplate="{StaticResource FilmProfileBwPassiveValidationIssueTemplate}"/>
         <Style x:Key="ScanDebugSectionCardStyle"
                TargetType="Border">
             <Setter Property="BorderBrush"
@@ -1511,9 +1478,6 @@
                                             TextWrapping="Wrap"
                                             Visibility="{x:Bind RunContextVisibility(ViewModel.WorkbenchAdcSummaryText), Mode=OneWay}"
                                             Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
-                                        <ItemsControl x:Name="ChannelCalibrationIssueItemsControl"
-                                            ItemsSource="{x:Bind ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}"
-                                            ItemTemplateSelector="{StaticResource FilmProfileBwIssueTemplateSelector}"/>
                                         <StackPanel x:Name="ChannelCalibrationPrimaryActions"
                                             Spacing="8">
                                             <TextBlock Text="{x:Bind ViewModel.WorkbenchCalibrationPreparationText, Mode=OneWay}"

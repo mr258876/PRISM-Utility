@@ -2166,7 +2166,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000) }, "Red"));
         await missing.SelectChannelAsync("Green");
         var before = missing.Workspace.Snapshot;
-        var validationSummary = missing.ViewModel.BwValidationSummaryText;
+        var validationSummary = missing.ViewModel.CurrentFilmProfileValidationHeadline;
         var validationIssues = missing.ViewModel.CurrentFilmProfileValidationIssues.ToArray();
         var notifications = new List<string?>();
         missing.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
@@ -2181,7 +2181,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Visible, missing.ViewModel.ManualReferenceLocalEditVisibility);
         Assert.Equal(Visibility.Collapsed, missing.ViewModel.ManualReferenceFeedbackVisibility);
         Assert.Same(before, missing.Workspace.Snapshot);
-        Assert.Equal(validationSummary, missing.ViewModel.BwValidationSummaryText);
+        Assert.Equal(validationSummary, missing.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal(validationIssues, missing.ViewModel.CurrentFilmProfileValidationIssues);
         Assert.False(missing.ViewModel.ApplyManualReferenceLevelsCommand.CanExecute(null));
         Assert.Contains(nameof(ScanDebugViewModel.ManualReferenceLocalEditVisibility), notifications);
@@ -2201,7 +2201,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateDraft(
             new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = red }, "Red"));
         var before = harness.Workspace.Snapshot;
-        var validationSummary = harness.ViewModel.BwValidationSummaryText;
+        var validationSummary = harness.ViewModel.CurrentFilmProfileValidationHeadline;
         var validationIssues = harness.ViewModel.CurrentFilmProfileValidationIssues.ToArray();
 
         harness.ViewModel.ManualBlackLevelInput = "65536";
@@ -2210,7 +2210,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Visible, harness.ViewModel.ManualReferenceLocalEditVisibility);
         Assert.Equal(Visibility.Collapsed, harness.ViewModel.ManualReferenceFeedbackVisibility);
         Assert.Equal(Visibility.Collapsed, harness.ViewModel.ManualReferenceOtherDisabledReasonVisibility);
-        Assert.Equal(validationSummary, harness.ViewModel.BwValidationSummaryText);
+        Assert.Equal(validationSummary, harness.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal(validationIssues, harness.ViewModel.CurrentFilmProfileValidationIssues);
         Assert.Same(before, harness.Workspace.Snapshot);
         Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"]);
@@ -8819,19 +8819,17 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(4, harness.ViewModel.CurrentFilmProfileValidationIssueDisplays.Count);
         Assert.Single(harness.ViewModel.BasicCurrentFilmProfileValidationIssueDisplays);
         Assert.Single(harness.ViewModel.AcquisitionCurrentFilmProfileValidationIssueDisplays);
-        Assert.Single(harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays);
+        Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssueDisplays, display => ReferenceEquals(display.Issue, channelIssue) && display.CanNavigate);
         Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssueDisplays, display => ReferenceEquals(display.Issue, unknownIssue) && !display.CanNavigate);
         Assert.All(harness.ViewModel.StagedFilmProfileImportValidationIssueDisplays, display => Assert.False(display.CanNavigate));
         Assert.Equal(harness.ViewModel.CurrentFilmProfileValidationHeadline, harness.ViewModel.CurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.BasicCurrentFilmProfileValidationHeadline, harness.ViewModel.BasicCurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.AcquisitionCurrentFilmProfileValidationHeadline, harness.ViewModel.AcquisitionCurrentFilmProfileValidationIssueCountText);
-        Assert.Equal(harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationHeadline, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.StagedFilmProfileImportValidationHeadline, harness.ViewModel.StagedFilmProfileImportValidationIssueCountText);
         Assert.DoesNotContain(Environment.NewLine, harness.ViewModel.CurrentFilmProfileValidationHeadline, StringComparison.Ordinal);
         Assert.Contains(nameof(ScanDebugViewModel.CurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationIssueDisplays), notifications);
-        Assert.Contains(nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.StagedFilmProfileImportValidationIssueDisplays), notifications);
     }
 
@@ -8855,18 +8853,16 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Warning, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
     }
 
     [Fact]
-    public async Task BwValidationSummary_WhenValidationHasNotRun_DoesNotReportZeroAsValid()
+    public async Task CurrentValidation_WhenValidationHasNotRun_DoesNotReportZeroAsValid()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
 
-        Assert.Equal("Not validated", harness.ViewModel.BwValidationSummaryText);
+        Assert.Equal("Not validated", harness.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal("Not validated", harness.ViewModel.BasicCurrentFilmProfileValidationHeadline);
         Assert.Equal("Not validated", harness.ViewModel.AcquisitionCurrentFilmProfileValidationHeadline);
-        Assert.Equal("Not validated", harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationHeadline);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
     }
@@ -9160,36 +9156,29 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task BwValidationSummary_WhenChannelHasBlockingIssue_ReportsCountAndStatus()
+    public async Task CheckConfiguration_ShowsAndLocatesInvalidBlackWhiteRoiWithoutApplyingIt()
     {
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
-        var notifications = new List<string?>();
-        harness.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
-        var channelIssue = CreateFilmProfileIssue(ScanFilmProfileValidationCode.InvalidChannelParameters,
-            "channelProfiles.Red.parameters", "FilmProfile.Validation.ChannelParametersInvalid");
-        var setValidation = typeof(ScanDebugViewModel).GetMethod("SetCurrentFilmProfileValidation", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateIntervalBasedTransportDraft(100_000),
+            deviceSettings: CreateFullV6DeviceSettings());
+        var vm = harness.ViewModel;
+        var initialDraft = harness.Workspace.Snapshot.CurrentDraft;
+        vm.RoiStartInput = "not-a-number";
 
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult([channelIssue])]);
+        vm.ValidateFilmProfileCommand.Execute(null);
+        var issue = Assert.Single(vm.CurrentFilmProfileValidationIssueDisplays, item =>
+            item.FieldPath == "ChannelProfiles.Selected.RoiSettings");
+        Assert.True(issue.CanNavigate);
+        var requests = new List<ScanFilmProfileIssueNavigationRequest>();
+        vm.CurrentFilmProfileIssueNavigationRequested += requests.Add;
 
-        Assert.Equal("1 blocking issue(s)", harness.ViewModel.BwValidationSummaryText);
-        Assert.Contains(nameof(ScanDebugViewModel.BwValidationSummaryText), notifications);
-    }
+        await vm.NavigateToCurrentFilmProfileValidationIssueCommand.ExecuteAsync(issue);
 
-    [Fact]
-    public async Task BwValidationSummary_WhenValidatedIssuesClear_ReportsZeroWithoutClaimingNotRun()
-    {
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
-        var setValidation = typeof(ScanDebugViewModel).GetMethod("SetCurrentFilmProfileValidation", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var channelIssue = CreateFilmProfileIssue(ScanFilmProfileValidationCode.InvalidChannelParameters,
-            "channelProfiles.Red.parameters", "FilmProfile.Validation.ChannelParametersInvalid");
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult([channelIssue])]);
-        var notifications = new List<string?>();
-        harness.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
-
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult()]);
-
-        Assert.Equal("0 channel issues", harness.ViewModel.BwValidationSummaryText);
-        Assert.Contains(nameof(ScanDebugViewModel.BwValidationSummaryText), notifications);
+        var target = Assert.Single(requests);
+        Assert.Equal(ScanFilmProfileIssueNavigationSection.ChannelCalibration, target.Section);
+        Assert.Equal(ScanFilmProfileIssueEditorTarget.ChannelRoiSettings, target.EditorTarget);
+        Assert.Equal(issue.FieldPath, target.FieldPath);
+        Assert.Equal("not-a-number", vm.RoiStartInput);
+        Assert.Same(initialDraft, harness.Workspace.Snapshot.CurrentDraft);
     }
 
     [Fact]
@@ -9209,11 +9198,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal(InfoBarSeverity.Warning, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
         Assert.Contains(nameof(ScanDebugViewModel.CurrentFilmProfileValidationSeverity), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationSeverity), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationSeverity), notifications);
-        Assert.Contains(nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity), notifications);
 
         harness.ViewModel.CurrentFilmProfileValidationIssues = [];
         await harness.FlushAsync();
@@ -9221,10 +9208,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
         Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationSeverity)) >= 2);
         Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationSeverity)) >= 2);
-        Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity)) >= 2);
     }
 
     [Fact]
@@ -9246,7 +9231,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
 
         harness.ViewModel.CurrentFilmProfileValidationIssues = [unknownCurrentError];
         await harness.FlushAsync();
@@ -9254,7 +9238,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
     }
 
     [Fact]
