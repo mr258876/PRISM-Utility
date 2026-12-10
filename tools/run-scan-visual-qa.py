@@ -53,10 +53,8 @@ def main():
         assert not state["canStart"], state
         for name in ["ScanStatusStrip", "ScanStartButton"]:
             bounded(state, name)
-        if state["isRunning"]:
-            bounded(state, "ScanStopButton")
-        else:
-            assert not element(state, "ScanStopButton")["visible"], state
+        assert not any(item["name"] in {"ScanStopButton", "ScanHeaderProgressRing", "ScanWorkflowProgressBar", "ScanProgressPanel"}
+                       for item in state["elements"]), state
         assert all(state[key].strip() for key in ["executionRowsSummaryText", "executionChannelsSummaryText",
                                                   "executionMotionSummaryText", "executionPreviewSummaryText"]), state
 
@@ -139,11 +137,7 @@ def main():
             assert not state["isOfflineGuidanceVisible"] and not state["hasRuntimeFeedback"], state
             assert not state["isScanProgressIndeterminate"] and state["scanProgressValue"] == 1.5, state
             assert state["scanProgressMaximum"] == 4, state
-            for name in ["ScanHeaderProgressRing", "ScanWorkflowProgressBar"]:
-                progress = bounded(state, name)
-                assert progress["progressValue"] == 1.5 and progress["progressMaximum"] == 4, progress
-                assert not progress["progressIndeterminate"], progress
-            bounded(state, "ScanProgressPanel")
+            bounded(state, "ScanPassList")
             assert not element(state, "ScanPreparationSummary")["visible"], state
         elif scenario == "completed":
             assert not state["isRunning"] and state["isOutputAvailable"] and state["canExport"], state

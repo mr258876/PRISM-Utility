@@ -13,25 +13,24 @@ public sealed class ScanPresentationSourceContractTests
     {
         var page = XDocument.Parse(ReadAppSource("Views", "ScanPage.xaml"));
         var region = Named(page, "ScanStatusStrip");
-        foreach (var name in new[] { "ScanPreparationSummary", "ScanProgressPanel", "ScanRuntimeFeedbackBar" })
+        foreach (var name in new[] { "ScanPreparationSummary", "ScanRuntimeFeedbackBar" })
             Assert.Contains(region, Named(page, name).Ancestors());
         Assert.Null(region.Attribute("Visibility"));
         Assert.Contains("ViewModel.IsPreparationVisible", (string?)Named(page, "ScanPreparationSummary").Attribute("Visibility"));
-        Assert.Contains("ViewModel.IsRunning", (string?)Named(page, "ScanProgressPanel").Attribute("Visibility"));
         Assert.Contains("ViewModel.HasRuntimeFeedback", (string?)Named(page, "ScanRuntimeFeedbackBar").Attribute("Visibility"));
-        foreach (var name in new[] { "ScanWorkflowProgressBar", "ScanHeaderProgressRing" })
-        {
-            var progress = Named(page, name);
-            Assert.Contains("ViewModel.ScanProgressValue", (string?)progress.Attribute("Value"));
-            Assert.Contains("ViewModel.ScanProgressMaximum", (string?)progress.Attribute("Maximum"));
-        }
-        foreach (var name in new[] { "ScanStartButton", "ScanStopButton" })
-        {
-            var action = Named(page, name);
-            Assert.DoesNotContain(action.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
-            Assert.DoesNotContain(action.Ancestors(), element =>
-                ((string?)element.Attribute("Visibility"))?.Contains("ViewModel.IsConfigProfileLoaded", StringComparison.Ordinal) == true);
-        }
+        Assert.DoesNotContain(page.Descendants(), element =>
+            ((string?)element.Attribute("Value"))?.Contains("ViewModel.ScanProgressValue", StringComparison.Ordinal) == true
+            || ((string?)element.Attribute("Command"))?.Contains("ViewModel.StopScanCommand", StringComparison.Ordinal) == true);
+        var shell = XDocument.Parse(ReadAppSource("Views", "ShellPage.xaml"));
+        Assert.Single(shell.Descendants(), element => ((string?)element.Attribute("Command"))?.Contains("ViewModel.StopActiveTaskCommand") == true);
+        Assert.Single(shell.Descendants(), element => ((string?)element.Attribute("Value"))?.Contains("ViewModel.TaskProgress,") == true);
+        var start = Named(page, "ScanStartButton");
+        Assert.DoesNotContain(start.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
+        var plan = Named(page, "ScanPassList");
+        Assert.Contains("SelectedPlanRole", (string?)plan.Attribute("SelectedValue"));
+        var toggle = Assert.Single(plan.Descendants(), element => element.Name.LocalName == "CheckBox");
+        Assert.Contains("IsIncluded", (string?)toggle.Attribute("IsChecked"));
+        Assert.Equal("PlanChannel_Click", (string?)toggle.Attribute("Click"));
     }
 
     [Fact]
@@ -47,6 +46,11 @@ public sealed class ScanPresentationSourceContractTests
         Assert.Contains("ViewModel.HasOutputFeedback", (string?)feedback.Attribute("Visibility"));
         Assert.Contains("ViewModel.OutputFeedbackText", (string?)feedback.Attribute("Message"));
         Assert.Equal("{x:Bind ViewModel.OpenLastOutputFolderCommand}", (string?)openFolder.Attribute("Command"));
+        Assert.DoesNotContain(output.Descendants(), element => (string?)element.Attribute("Click") == "CancelOutput_Click");
+        var historyNotice = Assert.Single(page.Descendants(), element =>
+            ((string?)element.Attribute("Text"))?.Contains("ViewModel.ResultHistoryNotice", StringComparison.Ordinal) == true);
+        Assert.Equal(Named(page, "ContentArea"), historyNotice.Parent);
+        Assert.Equal("{StaticResource CompactHistoryTemplate}", (string?)Named(page, "CompactResultSelector").Attribute("ItemTemplate"));
         Assert.DoesNotContain(feedback.Ancestors(), element =>
             ((string?)element.Attribute("Visibility"))?.Contains("ViewModel.IsRunning", StringComparison.Ordinal) == true);
     }
@@ -64,6 +68,7 @@ public sealed class ScanPresentationSourceContractTests
         var handler = ExtractMethod(ReadAppSource("Views", "ScanPage.xaml.cs"), "PreparationStep_Click");
         Assert.Contains("!step.IsEnabled", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.UseSavedConfiguration", handler, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null)", handler, StringComparison.Ordinal);
         Assert.Contains("ChooseProfile_Click(sender, e)", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.LoadConfiguration", handler, StringComparison.Ordinal);
         Assert.Contains("ScanPreparationAction.ReplaceConfiguration", handler, StringComparison.Ordinal);

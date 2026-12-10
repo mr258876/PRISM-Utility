@@ -86,12 +86,6 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
     private void ContinueScan_Click(object sender, RoutedEventArgs e)
         => App.GetService<INavigationService>().NavigateTo(AppRoute.Scan);
 
-    private void CancelOutput_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.SaveRgbImageCommand.Cancel();
-        ViewModel.ExportDngChannelsCommand.Cancel();
-    }
-
     private void ContentArea_SizeChanged(object sender, SizeChangedEventArgs e)
         => UpdateWorkspaceLayout();
 

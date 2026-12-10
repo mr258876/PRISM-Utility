@@ -41,7 +41,7 @@ public partial class ShellViewModel
     public bool IsTaskProgressIndeterminate => Scan.IsRunning ? Scan.IsScanProgressIndeterminate
         : Tuning.HasActiveWorkbenchOperation ? Tuning.IsWorkbenchProgressIndeterminate : Scan.IsOutputOperationRunning;
     public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning && !Scan.HasUnpublishedScanInput;
-    public bool CanSaveProfile => !Scan.HasUnpublishedScanInput && Tuning.SaveFilmProfileJsonCommand.CanExecute(null);
+    public bool CanSaveProfile => CanEditProfile && Tuning.SaveFilmProfileJsonCommand.CanExecute(null);
     public string ProfileStateText => Scan.HasUnpublishedScanInput
         ? "PrototypeShell_PendingScanState".GetLocalizedOrFallback("Incomplete scan inputs") : Tuning.ProfileSaveStateText;
     public Visibility PendingScanInputVisibility => Scan.HasUnpublishedScanInput ? Visibility.Visible : Visibility.Collapsed;

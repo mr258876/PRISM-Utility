@@ -201,8 +201,6 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
             ("Motor axis role labels", "EnqueueForCurrentActivation(UpdateMotorAxisLabels);", 1),
             ("Workbench status and identity layout", "EnqueueForCurrentActivation(UpdateWorkbenchPreviewLayout);", 1),
             ("Closed calibration review focus", "EnqueueForCurrentActivation(() => { if (ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible) CloseCandidateReview(returnFocus: true); });", 1),
-            ("Acquisition transport visibility", "EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", 1),
-            ("Acquisition row editor synchronization", "EnqueueForCurrentActivation(SynchronizeAcquisitionRowsEditor);", 1),
             ("Trial sampling row editor synchronization", "EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);", 1),
             ("Import and validation review entry", "EnqueueForCurrentActivation(UpdateWorkbenchReviewEntry);", 1),
             ("Inverted observation redraw", "EnqueueForCurrentActivation(() => PreviewCanvasControl.Invalidate());", 1),
@@ -225,8 +223,6 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.TrialRows)", "EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);");
         Assert.Contains("CloseCandidateReview(returnFocus: true);", propertyChanged, StringComparison.Ordinal);
         Assert.Equal(2, Count(propertyChanged, "ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible"));
-        Assert.Contains("nameof(ScanDebugViewModel.IsScanMotorTransportEnabled)", propertyChanged, StringComparison.Ordinal);
-        Assert.Contains("EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", propertyChanged, StringComparison.Ordinal);
         Assert.Contains("nameof(ScanDebugViewModel.SelectedCalibrationChannel)", propertyChanged, StringComparison.Ordinal);
         AssertBefore(propertyChanged, "nameof(ScanDebugViewModel.SelectedCalibrationChannel)", "CancelIssueTargetFocus();");
         Assert.Contains("CancelIssueTargetFocus();", propertyChanged, StringComparison.Ordinal);
@@ -252,69 +248,22 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         Assert.Equal(2, Count(source, "DispatcherQueue.TryEnqueue("));
     }
 
-    [Theory]
-    [InlineData("ScanMotor", "AcquisitionDeviceMappingButton", "")]
-    [InlineData("MotorDistancePerLine", "AcquisitionMotorDistancePerLineTextBox", "MotorDistancePerLineValue")]
-    public void NonTransportAcquisitionIssue_ExposesAndFocusesStoredEditorWithoutChangingCaptureMode(
-        string issueTarget, string editorName, string inputName)
+    [Fact]
+    public void FormalPlanIssuesNavigateToTheirOwnersWithoutChangingTrialMode()
     {
-        var page = ReadPageSource();
-        var visibility = ExtractBody(page, "private void UpdateAcquisitionTransportVisibility(");
-        var section = ExtractBody(page, "private void SetActiveWorkbenchSection(");
-        var navigation = ExtractBody(page, "private void OnCurrentFilmProfileIssueNavigationRequested(");
-        var target = ExtractBody(page, "private bool TryResolveCurrentFilmProfileNavigationTarget(");
-        var focus = ExtractBody(page, "private void TryCompleteIssueTargetFocus(");
-        var xaml = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var expander = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute(x + "Name") == "AcquisitionTransportDetailsExpander");
-        var editor = Assert.Single(expander.Descendants(), element => (string?)element.Attribute(x + "Name") == editorName);
-        var issueVisibility = ExtractBody(visibility, "if (_isAcquisitionTransportIssueOpen && _activeWorkbenchSectionIndex == 1)");
-
-        AssertBefore(visibility, "if (_isAcquisitionTransportIssueOpen && _activeWorkbenchSectionIndex == 1)",
-            "if (!ViewModel.IsScanMotorTransportEnabled");
-        AssertBefore(issueVisibility, "AcquisitionTransportDetailsExpander.Visibility = Visibility.Visible;", "return;");
-        Assert.Contains("AcquisitionTransportDetailsExpander.Visibility = ToVisibility(ViewModel.IsScanMotorTransportEnabled);", visibility, StringComparison.Ordinal);
-        Assert.Contains("IsFocusedWithin(focused, AcquisitionTransportDetailsExpander)", visibility, StringComparison.Ordinal);
-        AssertBefore(section, "AcquisitionPlanSection.Visibility = ToVisibility(index == 1 && _isAuxiliaryPanelOpen);",
-            "UpdateAcquisitionTransportVisibility();");
-        AssertBefore(navigation, "_isAuxiliaryPanelOpen = sectionIndex is 0 or 4", "SetActiveWorkbenchSection(sectionIndex);");
-        AssertBefore(navigation, "|| request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan;", "SetActiveWorkbenchSection(sectionIndex);");
-        AssertBefore(navigation, "_isAcquisitionTransportIssueOpen = sectionIndex == 1", "SetActiveWorkbenchSection(sectionIndex);");
-        AssertBefore(navigation, "SetActiveWorkbenchSection(sectionIndex);", "AcquisitionTransportDetailsExpander.IsExpanded = true;");
-        AssertBefore(section, "if (index != 1)", "_isAcquisitionTransportIssueOpen = false;");
-        AssertBefore(navigation, "AcquisitionTransportDetailsExpander.IsExpanded = true;", "BeginIssueTargetFocus(sectionIndex, scroller, target");
-        Assert.Contains("request.EditorTarget is ScanFilmProfileIssueEditorTarget.ScanMotor", navigation, StringComparison.Ordinal);
-        Assert.Contains("or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine))", navigation, StringComparison.Ordinal);
-        Assert.Contains($"ScanFilmProfileIssueEditorTarget.{issueTarget} => {editorName}", target, StringComparison.Ordinal);
-        Assert.Contains("requireCurrentProfileValidation: true", navigation, StringComparison.Ordinal);
+        var shell = ExtractBody(ReadAppSource("Views", "ShellPage.Workbench.cs"), "private void OnShellProfileIssueNavigationRequested(");
+        Assert.Contains("ScanFilmProfileIssueNavigationSection.AcquisitionPlan", shell, StringComparison.Ordinal);
+        Assert.Contains("ScanFilmProfileIssueEditorTarget.ScanMotor", shell, StringComparison.Ordinal);
+        Assert.Contains("NavigateTo(AppRoute.Settings, \"motors\")", shell, StringComparison.Ordinal);
+        Assert.Contains("NavigateTo(AppRoute.Scan, request.EditorTarget)", shell, StringComparison.Ordinal);
+        Assert.Contains("scanPage.FocusPlanField(request.EditorTarget)", shell, StringComparison.Ordinal);
+        Assert.DoesNotContain("TrialCaptureMode =", shell, StringComparison.Ordinal);
+        var tuning = ReadPageSource();
+        Assert.DoesNotContain("AcquisitionTransportDetailsExpander", tuning, StringComparison.Ordinal);
+        var focus = ExtractBody(tuning, "private void TryCompleteIssueTargetFocus(");
         Assert.Contains("!IsCurrentActivation(activationEpoch)", focus, StringComparison.Ordinal);
         Assert.Contains("!IsCurrentFilmProfileNavigationStillValid()", focus, StringComparison.Ordinal);
-        Assert.Contains("!IsVisibleInTree(target)", focus, StringComparison.Ordinal);
-        Assert.Contains("!ReferenceEquals(focused, target) && IsVisibleInTree(focused)", focus, StringComparison.Ordinal);
         AssertBefore(focus, "target.StartBringIntoView(new BringIntoViewOptions", "target.Focus(FocusState.Programmatic)");
-        Assert.Contains("AnimationDesired = false", focus, StringComparison.Ordinal);
-        Assert.Contains("VerticalAlignmentRatio = 0.5", focus, StringComparison.Ordinal);
-        if (issueTarget == "ScanMotor")
-        {
-            Assert.Equal("HyperlinkButton", editor.Name.LocalName);
-            Assert.Equal("OpenDeviceChannelsSettings_Click", (string?)editor.Attribute("Click"));
-            Assert.Null(editor.Attribute("SelectedItem"));
-            var settingsNavigation = ReadAppSource("Views", "ScanDebugPage.UiRefinement.cs");
-            Assert.Contains("NavigateTo(AppRoute.Settings", settingsNavigation, StringComparison.Ordinal);
-            Assert.Contains("SettingsViewModel.DeviceChannelsNavigationParameter", settingsNavigation, StringComparison.Ordinal);
-        }
-        else
-        {
-            Assert.Equal($"{{x:Bind ViewModel.{inputName}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}",
-                (string?)editor.Attribute("Text"));
-        }
-        Assert.DoesNotContain("SelectedCaptureMode =", navigation, StringComparison.Ordinal);
-        Assert.DoesNotContain("MotorDistancePerLineValue =", navigation, StringComparison.Ordinal);
-        Assert.DoesNotContain("StartScan", navigation, StringComparison.Ordinal);
-
-        var runBar = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute(x + "Name") == "WorkbenchRunBar");
-        Assert.Contains(runBar.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "StopScanButton");
-        Assert.Contains(runBar.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "StopAllMotorsButton");
     }
 
     [Fact]

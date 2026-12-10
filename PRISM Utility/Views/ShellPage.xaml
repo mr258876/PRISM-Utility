@@ -12,8 +12,7 @@
             <Grid x:Name="AppTitleBar" Background="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                     <Image Source="/Assets/WindowIcon.ico" Width="24" Height="24"/>
-                    <TextBlock Text="PRISM" FontSize="20" CharacterSpacing="220" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="AppTitleBarText" VerticalAlignment="Center" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                    <TextBlock x:Name="AppTitleBarText" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
                 </StackPanel>
             </Grid>
             <Button x:Name="ScannerConnectionButton" Grid.Column="1"
@@ -89,12 +88,14 @@
                         </DropDownButton>
                         <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.ProfileStateText, Mode=OneWay}"
                                 Click="ProfileChanges_Click" Background="Transparent" BorderThickness="0"/>
-                        <Button Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"
+                        <Button x:Name="ValidateProfileButton" Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"
                                 ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
                                 AutomationProperties.HelpText="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"/>
                         <Button x:Name="SaveProfileButton" x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
                                 IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"/>
-                        <Button x:Uid="PrototypeShell_SaveAsProfile" Click="SaveAsProfile_Click" IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}"/>
+                        <Button x:Name="SaveProfileAsButton" x:Uid="PrototypeShell_SaveAsProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
+                                CommandParameter="SaveAs" IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.FilmProfileSaveHintText, Mode=OneWay}"/>
                     </controls:WrapPanel>
                 </Border>
                 <Border Grid.Row="1" Style="{StaticResource WorkbenchSurfaceStyle}" Padding="12,8" Margin="0,0,0,10"
@@ -112,6 +113,15 @@
                     </Grid>
                 </Border>
                 <StackPanel Grid.Row="2">
+                    <InfoBar x:Name="FilmProfileOperationInfoBar" IsClosable="True" Margin="0,0,0,8"
+                             AutomationProperties.AutomationId="FilmProfileOperationInfoBar" AutomationProperties.LiveSetting="Polite"
+                             IsOpen="{x:Bind ViewModel.Tuning.FilmProfileOperationIsOpen, Mode=TwoWay}"
+                             Message="{x:Bind ViewModel.Tuning.FilmProfileOperationMessage, Mode=OneWay}"
+                             Severity="{x:Bind ViewModel.Tuning.FilmProfileOperationSeverity, Mode=OneWay}"
+                             Visibility="{x:Bind ViewModel.Tuning.FilmProfileOperationVisibility, Mode=OneWay}"/>
+                    <HyperlinkButton x:Name="ResumeProfileImportButton" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                     Content="{x:Bind ViewModel.Tuning.ResumeImportReviewText, Mode=OneWay}"
+                                     Visibility="Collapsed" Click="ResumeImportReview_Click"/>
                     <InfoBar x:Name="ShellNotice" IsOpen="False" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,10" Closed="ShellNotice_Closed"/>
                     <Border x:Name="ShellPrompt" Style="{StaticResource WorkbenchSurfaceStyle}" Visibility="Collapsed" Margin="0,0,0,10">
                         <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -162,12 +172,12 @@
                                         </ItemsControl>
                                     </StackPanel>
                                     <StackPanel x:Name="ImportContent" Visibility="Collapsed" Spacing="12">
-                                        <TextBlock Text="{x:Bind ViewModel.Tuning.StagedFilmProfileImportDisplayNameText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{x:Bind ViewModel.Tuning.StagedFilmProfileImportSummary, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{x:Bind ViewModel.Tuning.StagedFilmProfileImportCaption, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <InfoBar IsClosable="False" IsOpen="{x:Bind ViewModel.Tuning.HasPendingFilmProfileImportResult, Mode=OneWay}"
                                                  Message="{x:Bind ViewModel.Tuning.StagedFilmProfileImportValidationSummary, Mode=OneWay}"
                                                  Severity="{x:Bind ViewModel.Tuning.StagedFilmProfileImportSeverity, Mode=OneWay}"/>
-                                        <TextBlock Text="{x:Bind ViewModel.Tuning.StagedFilmProfileDirtyReplacementWarningText, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{x:Bind ViewModel.Tuning.StagedFilmProfileDirtyReplacementWarningText, Mode=OneWay}" TextWrapping="Wrap"
+                                                   Visibility="{x:Bind ViewModel.Tuning.StagedFilmProfileDirtyReplacementWarningVisibility, Mode=OneWay}"/>
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
@@ -189,13 +199,7 @@
                     </Border>
                 </Grid>
                 <Border x:Name="LogDock" Grid.Row="4" Height="270" Visibility="Collapsed" Style="{StaticResource WorkbenchSurfaceStyle}" Padding="0" Margin="0,10,0,0">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid Padding="14,6" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock x:Uid="PrototypeShell_LogTitle" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <Button Grid.Column="1" x:Uid="PrototypeShell_CloseLogs" Click="CloseLogs_Click" Background="Transparent" BorderThickness="0"><FontIcon Glyph="&#xE711;" FontSize="12"/></Button>
-                        </Grid>
-                        <ContentControl x:Name="LogDockContent" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                    </Grid>
+                    <ContentControl x:Name="LogDockContent" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </Border>
             </Grid>
         </NavigationView>

@@ -46,6 +46,12 @@ public sealed partial class ScanPage
                 if (_scanVisualQaFixtureLoaded)
                     throw new InvalidOperationException("Capture the untouched offline state before loading the fixture. Use a new process to reset it.");
                 break;
+            case "planRows":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.Rows);
+                break;
+            case "planDistance":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
+                break;
             case "loadedModified":
                 if (_scanVisualQaFixtureLoaded)
                     throw new InvalidOperationException("The synthetic configuration may only be loaded once per process.");
@@ -200,6 +206,11 @@ public sealed partial class ScanPage
             scale = XamlRoot.RasterizationScale, theme = ActualTheme.ToString(),
             ViewModel.IsConnected, ViewModel.IsRunning, ViewModel.IsConfigProfileLoaded,
             ViewModel.IsOutputAvailable, ViewModel.IsPreviewPlaceholderVisible,
+            planFocus = new
+            {
+                rows = ScanRowsComboBox.FocusState != FocusState.Unfocused,
+                distance = ScanLineDistanceTextBox.FocusState != FocusState.Unfocused
+            },
             canStart = ViewModel.StartScanCommand.CanExecute(null), canStop = ViewModel.StopScanCommand.CanExecute(null),
             canExport = ViewModel.ExportDngChannelsCommand.CanExecute(null), canSaveRgb = ViewModel.SaveRgbImageCommand.CanExecute(null),
             ViewModel.ScanProgressValue, ViewModel.ScanProgressMaximum, ViewModel.IsScanProgressIndeterminate,

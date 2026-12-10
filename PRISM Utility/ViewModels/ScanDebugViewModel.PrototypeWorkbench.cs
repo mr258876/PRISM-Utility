@@ -190,6 +190,57 @@ public partial class ScanDebugViewModel
         return SynchronizeFilmProfileDraftFromInputs();
     }
 
+    internal void PublishFormalScanDraft(ScanFilmProfileDraft draft)
+    {
+        if (!_hasInvalidFilmProfileInput && !_manualReferenceHasLocalEdit)
+        {
+            _filmProfileWorkspace.SetCurrentDraft(draft);
+            return;
+        }
+
+        // Only project fields changed by the scan workspace. An incomplete exposure
+        // or manual reference still belongs to the tuning editor until corrected.
+        var previous = _filmProfileWorkspace.Snapshot.CurrentDraft;
+        var before = CaptureFilmProfileEditorInputs().GlobalInputs;
+        var wasSynchronizing = _isSynchronizingFilmProfileWorkspace;
+        _isSynchronizingFilmProfileWorkspace = true;
+        try
+        {
+            if (draft.AcquisitionSettings is { } acquisition && acquisition != previous.AcquisitionSettings)
+                ApplyProfileAcquisitionSettings(acquisition, includeIllumination: false);
+            if (draft.ScanRecipeSettings is { } recipe)
+            {
+                if (recipe.DngExportMode is { } mode && mode != previous.ScanRecipeSettings?.DngExportMode)
+                    SelectedProfileDngExportMode = mode;
+                if (recipe.AlignmentMode is { } alignment && alignment != previous.ScanRecipeSettings?.AlignmentMode)
+                    SelectedProfileAlignmentMode = alignment;
+                if (recipe.ColorManagement is { } color && color != previous.ScanRecipeSettings?.ColorManagement)
+                {
+                    var old = previous.ScanRecipeSettings?.ColorManagement;
+                    if (old?.IsEnabled != color.IsEnabled) IsScanRecipeColorManagementEnabled = color.IsEnabled;
+                    if (old?.RedWavelengthNm != color.RedWavelengthNm) ScanRecipeRedWavelengthNm = FormatColorDouble(color.RedWavelengthNm);
+                    if (old?.GreenWavelengthNm != color.GreenWavelengthNm) ScanRecipeGreenWavelengthNm = FormatColorDouble(color.GreenWavelengthNm);
+                    if (old?.BlueWavelengthNm != color.BlueWavelengthNm) ScanRecipeBlueWavelengthNm = FormatColorDouble(color.BlueWavelengthNm);
+                    if (old?.OutputGamma != color.OutputGamma) ScanRecipeOutputGamma = FormatColorDouble(color.OutputGamma);
+                    if (old?.TargetWhitePointMode != color.TargetWhitePointMode) SelectedScanRecipeTargetWhitePointMode = color.TargetWhitePointMode.ToString();
+                    if (old?.ManualWhitePointColorTemperatureK != color.ManualWhitePointColorTemperatureK)
+                        ScanRecipeManualWhitePointColorTemperatureK = FormatColorDouble(color.ManualWhitePointColorTemperatureK);
+                }
+            }
+            if (_filmProfileEditorInputBaseline is { } baseline)
+            {
+                var merged = baseline.GlobalInputs.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var (key, value) in CaptureFilmProfileEditorInputs().GlobalInputs)
+                    if (before.GetValueOrDefault(key) != value) merged[key] = value;
+                _filmProfileEditorInputBaseline = baseline with { GlobalInputs = merged };
+            }
+            _filmProfileEditorInputBaselineDraft = _lastProjectedFilmProfileDraft = draft;
+            _lastEditorAuthoredFilmProfileDraft = null;
+            _filmProfileWorkspace.SetCurrentDraft(draft);
+        }
+        finally { _isSynchronizingFilmProfileWorkspace = wasSynchronizing; }
+    }
+
     public bool HasActiveWorkbenchOperation => !string.IsNullOrEmpty(RunActivityText)
         || IsConnecting || HasKnownRunningWorkbenchMotor;
     public string ActiveWorkbenchOperationText => !string.IsNullOrEmpty(RunActivityText)
@@ -234,6 +285,12 @@ public partial class ScanDebugViewModel
             OnPropertyChanged(nameof(WorkbenchCalibrationNextActionVisibility));
             OnPropertyChanged(nameof(WorkbenchCalibrationPreparationText));
         }
+        if (TrialCaptureMode == ScanDebugCaptureMode.Transport && e.PropertyName is
+            nameof(MotorDistancePerLineValue) or nameof(MotorDistancePerLineUnit) or nameof(MotorIntervalUs) or nameof(SelectedScanMotor)
+            or nameof(SelectedStartingDirection) or nameof(IsAlternateMotorDirectionEnabled)
+            or nameof(ExposureMicroseconds) or nameof(SysClockMhz) or nameof(Adc1Offset) or nameof(Adc1Gain)
+            or nameof(Adc2Offset) or nameof(Adc2Gain))
+            NotifyTrialSamplingState();
         if (e.PropertyName is nameof(IsRunning) or nameof(IsConnecting) or nameof(IsConnected)
             or nameof(IsAutoCalibrating) or nameof(IsAutoFocusing) or nameof(IsManualFocusing)
             or nameof(IsApplyingParameters) or nameof(IsApplyingDeviceClock) or nameof(IsApplyingMotion)

@@ -66,8 +66,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.RefreshIlluminationCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
             "Command=\"{x:Bind ViewModel.RefreshMotionCommand}\"",
-            "Command=\"{x:Bind ViewModel.EnableMotorCommand}\"",
-            "Command=\"{x:Bind ViewModel.DisableMotorCommand}\"",
+            "Command=\"{x:Bind ViewModel.ToggleWorkbenchMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.MoveMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.StopMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyMotorConfigCommand}\"",
@@ -151,7 +150,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "private Task AutoCalibrate()",
             "private async Task SaveChannelProfile()",
             "private async Task ClearChannelProfile()",
-            "private async Task SaveFilmProfileJson()",
+            "private async Task SaveFilmProfileJson(string? mode)",
             "private async Task LoadFilmProfileJson()",
             "private async Task ApplyStagedFilmProfileImport()",
             "private void DiscardStagedFilmProfileImport()",
@@ -246,7 +245,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("if (published.State == PendingCalibrationResultState.Pending)", calibration, StringComparison.Ordinal);
         Assert.Contains("StatusText = successMessage;", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("ApplyCalibrationSnapshotProjection(captured.originalSnapshot);", calibration, StringComparison.Ordinal);
-        Assert.Contains("ShowCalibrationFrame(imageBytes, rows, phase)", calibration, StringComparison.Ordinal);
+        Assert.Contains("ShowCalibrationFrame(imageBytes, rows, phase, frameParameters)", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveSelectedCalibrationProfileAsync", calibration, StringComparison.Ordinal);
         Assert.Contains("IsAutoCalibrating = false;", calibration, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingFilmProfileWorkspace = true", calibrationSnapshotProjection, StringComparison.Ordinal);
@@ -300,7 +299,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var source = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var constructor = ExtractMemberBodyAtDeclaration(source, "public ScanDebugViewModel(");
         var externalSnapshot = ExtractMemberBodyAtDeclaration(source, "private void ApplyExternalFilmProfileWorkspaceSnapshot(");
-        var save = ExtractMemberBodyAtDeclaration(source, "private async Task SaveFilmProfileJson()");
+        var save = ExtractMemberBodyAtDeclaration(source, "private async Task SaveFilmProfileJson(string? mode)");
         var load = ExtractMemberBodyAtDeclaration(source, "private async Task LoadFilmProfileJson()");
         var apply = ExtractMemberBodyAtDeclaration(source, "private async Task ApplyStagedFilmProfileImport()");
         var discard = ExtractMemberBodyAtDeclaration(source, "private void DiscardStagedFilmProfileImport()");

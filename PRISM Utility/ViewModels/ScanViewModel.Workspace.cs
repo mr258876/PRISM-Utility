@@ -17,6 +17,7 @@ public partial class ScanViewModel
     // The visual host supplies the existing tuning editor's pending-input guard.
     // Keeping the dependency outside this view model avoids creating a second editor.
     public Func<bool>? TryPublishWorkspaceDraft { private get; set; }
+    public Action<ScanFilmProfileDraft>? PublishEditedWorkspaceDraft { private get; set; }
     public string WorkspaceReadinessText => _workspaceReadinessText;
     public bool HasWorkspaceReadinessMessage => !string.IsNullOrEmpty(_workspaceReadinessText);
     public bool HasUnpublishedScanInput { get; private set; }
@@ -46,14 +47,14 @@ public partial class ScanViewModel
                     "Complete the current scan inputs before using the shared configuration. Your input is preserved."));
                 return;
             }
+            await _filmProfileWorkspace.InitializeAsync(ct);
+            EnsureCurrentConfigurationActivation(activationEpoch, ct);
             if (TryPublishWorkspaceDraft?.Invoke() == false)
             {
                 SetWorkspaceUnavailable("ScanWorkbench_UnpublishedTuningInput".GetLocalizedOrFallback(
                     "Complete the highlighted inputs in Tuning before scanning this configuration."));
                 return;
             }
-            await _filmProfileWorkspace.InitializeAsync(ct);
-            EnsureCurrentConfigurationActivation(activationEpoch, ct);
             var draft = _filmProfileWorkspace.Snapshot.CurrentDraft;
             if (_isConfigProfileLoaded && _projectedWorkspaceDraft?.HasSameContentAs(draft) == true)
             {
@@ -99,9 +100,17 @@ public partial class ScanViewModel
     private void SetWorkspaceUnavailable(string message)
     {
         _isConfigProfileLoaded = false;
-        _projectedWorkspaceDraft = null;
-        _loadedConfigProfileDraft = null;
-        SelectedConfigProfileName = _filmProfileWorkspace.Snapshot.CurrentDraft.ProfileName;
+        var draft = _filmProfileWorkspace.Snapshot.CurrentDraft;
+        if (_publishedScanSettings is null || _projectedWorkspaceDraft?.HasSameContentAs(draft) != true)
+        {
+            _projectedWorkspaceDraft = _loadedConfigProfileDraft = draft;
+            _selectedConfigAcquisitionSettings = draft.AcquisitionSettings?.Normalize() ?? GetDefaultPlanAcquisition();
+            ApplyAcquisitionSettingsToInputs(_selectedConfigAcquisitionSettings);
+            ApplyColorManagementSettings(_colorManagementSettings.Settings);
+            ApplyScanRecipeSettings(draft.ScanRecipeSettings);
+            _publishedScanSettings = CaptureCurrentScanSettings();
+        }
+        SelectedConfigProfileName = draft.ProfileName;
         LoadedFilmProfileEditRequest = null;
         SetWorkspaceReadiness(message);
         OnPropertyChanged(nameof(IsConfigProfileLoaded));
@@ -121,7 +130,7 @@ public partial class ScanViewModel
     private void PublishScanSettingsToWorkspace()
     {
         if (!_isWorkspaceLinked || _isProjectingWorkspace || _isWritingWorkspace || _isDisposed
-            || _isConfigProfileLoading || _isRestoringLoadedSettings || _isApplyingDerivedMotorDistance || !_isConfigProfileLoaded
+            || _isConfigProfileLoading || _isRestoringLoadedSettings || _isApplyingDerivedMotorDistance
             || IsRunning || IsOutputOperationRunning)
             return;
         var current = _filmProfileWorkspace.Snapshot.CurrentDraft;
@@ -131,7 +140,7 @@ public partial class ScanViewModel
         var local = CaptureCurrentScanSettings();
         if (local == published && !HasUnpublishedScanInput)
             return;
-        var sourceAcquisition = current.AcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault();
+        var sourceAcquisition = current.AcquisitionSettings ?? GetDefaultPlanAcquisition();
         var intervalNs = sourceAcquisition.MotorIntervalNs;
         // The displayed integer-microsecond interval is derived information for
         // an explicit line pitch. A valid imported nanosecond value may have no
@@ -167,10 +176,11 @@ public partial class ScanViewModel
             || (local.DistanceDerivedFromInterval
                 ? local.MotorInterval != published.MotorInterval
                 : local.LineDistance != published.LineDistance || local.LineDistanceUnit != published.LineDistanceUnit);
-        var acquisitionChanged = local.Rows != published.Rows || local.StartingDirection != published.StartingDirection
+        var acquisitionChanged = local.PlanChannels != published.PlanChannels || local.Rows != published.Rows || local.StartingDirection != published.StartingDirection
             || local.WarmUp != published.WarmUp || local.AlternateDirection != published.AlternateDirection || pitchChanged;
         var acquisition = acquisitionChanged ? sourceAcquisition with
         {
+            AcquisitionChannelAssignment = local.PlanChannels != published.PlanChannels ? local.PlanChannels : sourceAcquisition.AcquisitionChannelAssignment,
             Rows = local.Rows != published.Rows ? rows : sourceAcquisition.Rows,
             StartingDirectionPositive = local.StartingDirection != published.StartingDirection
                 ? SelectedStartingDirection == ForwardDirection : sourceAcquisition.StartingDirectionPositive,
@@ -212,7 +222,7 @@ public partial class ScanViewModel
         var updated = new ScanFilmProfileDraft(current.ProfileName, current.SavedAtUtc, current.ChannelProfiles,
             current.SelectedCalibrationChannel, acquisition, recipe);
         SetUnpublishedScanInput(false);
-        SetWorkspaceReadiness(string.Empty);
+        if (_isConfigProfileLoaded) SetWorkspaceReadiness(string.Empty);
         _publishedScanSettings = local;
         if (updated.HasSameContentAs(current))
         {
@@ -225,10 +235,13 @@ public partial class ScanViewModel
             _projectedWorkspaceDraft = externalChange ? null : updated;
             _loadedConfigProfileDraft = updated;
             _selectedConfigAcquisitionSettings = acquisition;
-            _filmProfileWorkspace.SetCurrentDraft(updated);
+            if (PublishEditedWorkspaceDraft is { } publish) publish(updated);
+            else _filmProfileWorkspace.SetCurrentDraft(updated);
         }
         finally { _isWritingWorkspace = false; }
-        if (externalChange) _ = SynchronizeWorkspaceDraftAsync();
+        if (_isConfigProfileLoaded && !_filmProfileWorkspace.BuildExportDocument().Document.CanApply)
+            _isConfigProfileLoaded = false;
+        if (externalChange || !_isConfigProfileLoaded) _ = SynchronizeWorkspaceDraftAsync();
     }
 
     private void SetUnpublishedScanInput(bool value)

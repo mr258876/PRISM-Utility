@@ -20,6 +20,7 @@ public sealed partial class ScanDebugPage
 
     private void RetireWorkbenchNavigationReady()
     {
+        HideSampleOutputPanel();
         var retiring = _workbenchNavigationReady;
         _workbenchNavigationReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
         retiring.TrySetCanceled();
@@ -28,12 +29,6 @@ public sealed partial class ScanDebugPage
     private void ComposePrototypeWorkbench()
     {
         _prototypePreviewSamplingHost = (Panel)WorkbenchPreviewColumnContent.Child;
-        if (AcquisitionPlanScrollViewer.Content is StackPanel acquisitionPlan)
-        {
-            DetachPrototypeElement(RunCaptureModePanel, WorkbenchRunContentGrid);
-            acquisitionPlan.Children.Insert(0, RunCaptureModePanel);
-        }
-
         // Sample export is a nonmodal side surface. The small display and ROI
         // tool flyouts retain their existing bounded behavior.
         SampleOutputButton.Flyout = null;
@@ -97,43 +92,34 @@ public sealed partial class ScanDebugPage
         DetachPrototypeElement(MotorActionGrid, MotionTaskSection);
         MotionContent.Children.Insert(MotionContent.Children.IndexOf(PrototypeAxisStatusPanel), MotorActionGrid);
         Grid.SetRow(MotorActionGrid, 0);
-        SynchronizePrototypeMotorSelection();
-    }
-
-    private void SynchronizePrototypeMotorSelection()
-    {
-        if (PrototypeMotor1Select is null) return;
-        PrototypeMotor1Select.IsChecked = MotorAxisComboBox.SelectedIndex == 0;
-        PrototypeMotor2Select.IsChecked = MotorAxisComboBox.SelectedIndex == 1;
-        PrototypeMotor3Select.IsChecked = MotorAxisComboBox.SelectedIndex == 2;
+        SelectMotorAxis(_selectedMotorAxis);
     }
 
     private void PrototypeMotorSelect_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is ToggleButton { Tag: string id } && int.TryParse(id, out var axis))
-            MotorAxisComboBox.SelectedIndex = axis - 1;
-        SynchronizePrototypeMotorSelection();
-    }
-
-    private void OpenPrototypeScanPlan_Click(object sender, RoutedEventArgs e)
-    {
-        _isAuxiliaryPanelOpen = true;
-        _inspectionOpenOverride = false;
-        SetActiveWorkbenchSection(1);
+        if (sender is ToggleButton { Tag: string id } && int.TryParse(id, out var axis) && axis is >= 1 and <= 3)
+            SelectMotorAxis(axis);
     }
 
     private void OpenPrototypeOutput_Click(object sender, RoutedEventArgs e)
     {
+        ViewModel.OpenSampleOutput(this);
         _isSampleOutputOpen = true;
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
         PrototypeSampleOutputPane.Visibility = Visibility.Visible;
         UpdateWorkbenchPreviewLayout();
     }
 
-    private void ClosePrototypeOutput_Click(object sender, RoutedEventArgs e)
+    private void HideSampleOutputPanel()
     {
+        ViewModel.CloseSampleOutput(this);
         _isSampleOutputOpen = false;
         PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClosePrototypeOutput_Click(object sender, RoutedEventArgs e)
+    {
+        HideSampleOutputPanel();
         UpdateWorkbenchPreviewLayout();
         SampleOutputButton.Focus(FocusState.Programmatic);
     }

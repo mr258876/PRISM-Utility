@@ -38,8 +38,7 @@ public sealed partial class ScanDebugPage
         switch (step)
         {
             case ScanDebugWorkflowGuideStep.Configuration:
-                SelectWorkbenchTask(0);
-                BeginIssueTargetFocus(1, AcquisitionPlanScrollViewer, AcquisitionRowsComboBox);
+                OpenPrototypeScanPlan_Click(this, new RoutedEventArgs());
                 break;
             case ScanDebugWorkflowGuideStep.Calibration:
                 OpenBlackWhiteTaskButton_Click(this, new RoutedEventArgs());

@@ -265,6 +265,8 @@
   <data name="DeviceConfiguration_Motor3LeadLengthTextBox.PlaceholderText" xml:space="preserve">
     <value>例如 2.0</value>
   </data>
+  <data name="Settings_RestoreMotorDefaults.Content" xml:space="preserve"><value>恢复电机默认值</value></data>
+  <data name="Settings_RestoreLightDefaults.Content" xml:space="preserve"><value>恢复 LED 映射默认值</value></data>
   <data name="DeviceConfiguration_RestoreDeviceSettingsDefaultsButton.Content" xml:space="preserve">
     <value>恢复设备默认值</value>
   </data>
@@ -3935,9 +3937,7 @@
   <data name="Scan_OutputWorkflowTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>输出操作使用当前扫描结果和已加载配置中的 DNG 模式。DNG 模式随扫描配置保存，不属于全局设置。</value>
   </data>
-  <data name="Scan_DngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>DNG 几何默认值描述导出元数据中的有效列和 masked 列；扫描调试中的预览 ROI 工具与其分离，除非在那里明确应用所选 ROI 目标。</value>
-  </data>
+  <data name="Scan_DngModeLabel.Text" xml:space="preserve"><value>DNG 输出模式</value></data>
   <data name="ScanDebug_DebugDngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>只选择最近一次扫描调试采集结果的 DNG 导出模式，不会修改所编写的扫描配置。</value>
   </data>
@@ -4750,8 +4750,8 @@
   <data name="ScanDebug_PreviewHideAction" xml:space="preserve"><value>收起预览</value></data>
   <data name="ScanDebug_ChannelDetailsPanelTitle" xml:space="preserve"><value>通道详情</value></data>
   <data name="ScanDebug_FocusMappingEngineeringTitle.Text" xml:space="preserve"><value>对焦映射测试</value></data>
-  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>使用设备设置中的当前映射进行测试；修改映射请打开配置属性。</value></data>
-  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>设备设置</value></data>
+  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>测试使用已保存的电机映射。</value></data>
+  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>电机与方向…</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存完整胶片配置…</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>选择文件位置，保存完整胶片配置。</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>保存完整胶片配置（选择文件位置）</value></data>
@@ -5021,8 +5021,6 @@
   <data name="Settings_DebugConsoleMirrorToggleSwitch.OffContent" xml:space="preserve"><value>已禁用</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OnContent" xml:space="preserve"><value>已启用</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OffContent" xml:space="preserve"><value>已禁用</value></data>
-  <data name="Settings_ThemeDescription.Text" xml:space="preserve"><value>选择浅色、深色或跟随系统。</value></data>
-  <data name="Settings_LanguageDescription.Text" xml:space="preserve"><value>设置应用界面的显示语言。</value></data>
   <data name="Settings_SpectralMappingTitle.Text" xml:space="preserve"><value>光谱波长映射</value></data>
   <data name="Settings_SpectralMappingDescription.Text" xml:space="preserve"><value>用于 RGB 预览与 PNG 输出。</value></data>
   <data name="Settings_OutputGroup.Text" xml:space="preserve"><value>输出色彩</value></data>
@@ -5295,7 +5293,7 @@
   <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>当前轴设置</value></data>
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>启用</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>禁用</value></data>
-  <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>应用设备配置并刷新</value></data>
+  <data name="ScanDebug_MotorApplyConfigButton.Content" xml:space="preserve"><value>应用设备配置并刷新</value></data>
   <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>来源与设备详情</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>对焦范围</value></data>
   <data name="Shell_Results.Content" xml:space="preserve"><value>结果</value></data>
@@ -5317,6 +5315,12 @@
   <data name="PrototypeShell_Revert.Content" xml:space="preserve"><value>恢复保存值</value></data>
   <data name="PrototypeShell_DiscardImport.Content" xml:space="preserve"><value>放弃导入</value></data>
   <data name="PrototypeShell_ApplyImport.Content" xml:space="preserve"><value>使用此方案</value></data>
+  <data name="PrototypeShell_ResumeImportFile" xml:space="preserve"><value>继续检查 {0}</value></data>
+  <data name="PrototypeShell_ResumeImport" xml:space="preserve"><value>继续导入检查</value></data>
+  <data name="Log_Actions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>日志操作</value></data>
+  <data name="Log_CopyVisibleErrorsItem.Text" xml:space="preserve"><value>复制可见错误</value></data>
+  <data name="Log_CopySelectedItem.Text" xml:space="preserve"><value>复制选中日志</value></data>
+  <data name="Log_ClearItem.Text" xml:space="preserve"><value>清空日志</value></data>
   <data name="PrototypeShell_LogTitle.Text" xml:space="preserve"><value>日志</value></data>
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>关闭日志</value></data>
   <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>当前修改</value></data>
@@ -5387,7 +5391,7 @@
   <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>指定通道</value></data>
   <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>采样行数</value></data>
   <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>采样模式</value></data>
-  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>停止</value></data>
+  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>停止采样</value></data>
   <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>样张输出</value></data>
   <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>关闭</value></data>
   <data name="Prototype_ThreeAxisStatus.Text" xml:space="preserve"><value>三轴状态</value></data>
@@ -5405,6 +5409,8 @@
   <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>试采样的行数和通道选择仅用于本次调校。</value></data>
   <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>请输入有效的正整数行数。</value></data>
   <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>请至少选择一个采样通道。</value></data>
+  <data name="Prototype_TrialTransportPlan" xml:space="preserve"><value>{0} {1}/行 · {2} · {3}</value></data>
+  <data name="Prototype_TrialTransportPlanInvalid" xml:space="preserve"><value>请检查扫描页的送片设置。{0}</value></data>
   <data name="Prototype_TrialMappingRequired" xml:space="preserve"><value>请先为所选采样通道配置 LED 映射。</value></data>
   <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>关闭侧面板</value></data>
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>关闭日志</value></data>
@@ -5415,7 +5421,6 @@
   <data name="Results_ContinueButton.Content" xml:space="preserve"><value>继续扫描</value></data>
   <data name="Results_OutputTitle.Text" xml:space="preserve"><value>处理与输出</value></data>
   <data name="Results_ColorProcessingExpander.Header" xml:space="preserve"><value>RGB 色彩处理</value></data>
-  <data name="Results_CancelOutputButton.Content" xml:space="preserve"><value>取消输出</value></data>
   <data name="Results_EmptyTitle.Text" xml:space="preserve"><value>还没有扫描结果</value></data>
   <data name="Results_EmptyDescriptionText.Text" xml:space="preserve"><value>完成一次扫描后，在这里查看各通道、调整处理参数并输出文件。</value></data>
   <data name="Results_StartButton.Content" xml:space="preserve"><value>前往扫描</value></data>
@@ -5436,6 +5441,7 @@
   <data name="Results_OutputCancelRequested" xml:space="preserve"><value>已请求取消，正在等待当前输出步骤结束。</value></data>
   <data name="Results_ChoosePngLocation" xml:space="preserve"><value>请选择 RGB 图像的保存位置。</value></data>
   <data name="Results_ChooseDngLocation" xml:space="preserve"><value>请选择 DNG 文件的输出文件夹。</value></data>
+  <data name="ScanWorkbench_IncludeChannel" xml:space="preserve"><value>本次扫描包含{0}通道</value></data>
   <data name="ScanWorkbench_Channel.Text" xml:space="preserve"><value>通道</value></data>
   <data name="ScanWorkbench_Light.Text" xml:space="preserve"><value>照明来源</value></data>
   <data name="ScanWorkbench_Exposure.Text" xml:space="preserve"><value>曝光</value></data>
@@ -5494,4 +5500,6 @@
   <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>校准前请检查设备时钟。</value></data>
   <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>请补齐此通道的曝光与 ADC 参数。</value></data>
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>曝光时钟周期：{0}</value></data>
+  <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>采集 #{0} · {1} · {2:N0} 行</value></data>
+  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>请在显示完整采集时打开此面板以导出。</value></data>
 </root>

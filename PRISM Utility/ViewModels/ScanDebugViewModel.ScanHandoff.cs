@@ -32,6 +32,7 @@ public partial class ScanDebugViewModel
             if (snapshot.CurrentDraft.HasSameContentAs(incomingDraft) || snapshot.BaselineDraft.HasSameContentAs(incomingDraft))
             {
                 _filmProfileWorkspace.DiscardStagedImport();
+                _stagedFilmProfileSaveTarget = null;
                 _stagedFilmProfileFileName = null;
                 if (string.IsNullOrWhiteSpace(FilmProfileFileName) && string.IsNullOrWhiteSpace(EditingDraftFileName))
                     FilmProfileFileName = request.FileName;
@@ -56,8 +57,10 @@ public partial class ScanDebugViewModel
 
             _copiedUnverifiedCalibrationProfiles.Clear();
             _isNewFilmProfilePendingExport = false;
+            _filmProfileSaveTarget = null;
             FilmProfileFileName = request.FileName;
             EditingDraftFileName = null;
+            _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             SetFilmProfileImportNone();
             RefreshFilmProfileWorkspaceProjection();

@@ -265,6 +265,8 @@
   <data name="DeviceConfiguration_Motor3LeadLengthTextBox.PlaceholderText" xml:space="preserve">
     <value>e.g. 2.0</value>
   </data>
+  <data name="Settings_RestoreMotorDefaults.Content" xml:space="preserve"><value>Restore motor defaults</value></data>
+  <data name="Settings_RestoreLightDefaults.Content" xml:space="preserve"><value>Restore LED mapping defaults</value></data>
   <data name="DeviceConfiguration_RestoreDeviceSettingsDefaultsButton.Content" xml:space="preserve">
     <value>Restore device defaults</value>
   </data>
@@ -3934,9 +3936,7 @@
   <data name="Scan_OutputWorkflowTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Output actions use the current scan result and the loaded configuration DNG mode. DNG mode is saved with the scan configuration, not the global settings.</value>
   </data>
-  <data name="Scan_DngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>DNG geometry defaults describe exported metadata and active/masked columns; preview ROI tools in Scan Debug are separate unless their selected ROI target is explicitly applied there.</value>
-  </data>
+  <data name="Scan_DngModeLabel.Text" xml:space="preserve"><value>DNG output mode</value></data>
   <data name="ScanDebug_DebugDngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Selects the DNG mode for debug exports from the latest Scan Debug acquisition only. It does not change the authored scan configuration.</value>
   </data>
@@ -4744,8 +4744,8 @@
   <data name="ScanDebug_PreviewHideAction" xml:space="preserve"><value>Hide preview</value></data>
   <data name="ScanDebug_ChannelDetailsPanelTitle" xml:space="preserve"><value>Channel details</value></data>
   <data name="ScanDebug_FocusMappingEngineeringTitle.Text" xml:space="preserve"><value>Focus mapping tests</value></data>
-  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>Test the current mapping from device settings. Edit the mapping in Properties.</value></data>
-  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>Device settings</value></data>
+  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>Tests use the saved motor mapping.</value></data>
+  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>Motors and direction…</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save full film configuration…</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Choose a file location to save the full film configuration.</value></data>
   <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>Save the full film configuration (choose a file location)</value></data>
@@ -5015,8 +5015,6 @@
   <data name="Settings_DebugConsoleMirrorToggleSwitch.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OffContent" xml:space="preserve"><value>Off</value></data>
-  <data name="Settings_ThemeDescription.Text" xml:space="preserve"><value>Choose light, dark, or your system setting.</value></data>
-  <data name="Settings_LanguageDescription.Text" xml:space="preserve"><value>Choose the app display language.</value></data>
   <data name="Settings_SpectralMappingTitle.Text" xml:space="preserve"><value>Spectral wavelength mapping</value></data>
   <data name="Settings_SpectralMappingDescription.Text" xml:space="preserve"><value>Use for RGB preview and PNG output.</value></data>
   <data name="Settings_OutputGroup.Text" xml:space="preserve"><value>Output color</value></data>
@@ -5292,7 +5290,7 @@
   <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>Axis settings</value></data>
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>Enable</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>Disable</value></data>
-  <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
+  <data name="ScanDebug_MotorApplyConfigButton.Content" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
   <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>Source and device details</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Focus range</value></data>
   <data name="Shell_Results.Content" xml:space="preserve"><value>Results</value></data>
@@ -5314,6 +5312,12 @@
   <data name="PrototypeShell_Revert.Content" xml:space="preserve"><value>Restore saved values</value></data>
   <data name="PrototypeShell_DiscardImport.Content" xml:space="preserve"><value>Discard import</value></data>
   <data name="PrototypeShell_ApplyImport.Content" xml:space="preserve"><value>Use this configuration</value></data>
+  <data name="PrototypeShell_ResumeImportFile" xml:space="preserve"><value>Continue reviewing {0}</value></data>
+  <data name="PrototypeShell_ResumeImport" xml:space="preserve"><value>Continue import review</value></data>
+  <data name="Log_Actions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log actions</value></data>
+  <data name="Log_CopyVisibleErrorsItem.Text" xml:space="preserve"><value>Copy visible errors</value></data>
+  <data name="Log_CopySelectedItem.Text" xml:space="preserve"><value>Copy selected entry</value></data>
+  <data name="Log_ClearItem.Text" xml:space="preserve"><value>Clear log</value></data>
   <data name="PrototypeShell_LogTitle.Text" xml:space="preserve"><value>Logs</value></data>
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close logs</value></data>
   <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>Current changes</value></data>
@@ -5384,7 +5388,7 @@
   <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>Selected channels</value></data>
   <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>Sample rows</value></data>
   <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>Sample mode</value></data>
-  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>Stop</value></data>
+  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>Stop sampling</value></data>
   <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>Sample output</value></data>
   <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>Close</value></data>
   <data name="Prototype_ThreeAxisStatus.Text" xml:space="preserve"><value>Three-axis status</value></data>
@@ -5402,6 +5406,8 @@
   <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>Trial rows and channel selection apply only to tuning.</value></data>
   <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>Enter a positive sample row count.</value></data>
   <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>Select at least one channel.</value></data>
+  <data name="Prototype_TrialTransportPlan" xml:space="preserve"><value>{0} {1}/line · {2} · {3}</value></data>
+  <data name="Prototype_TrialTransportPlanInvalid" xml:space="preserve"><value>Check the transport settings in Scan. {0}</value></data>
   <data name="Prototype_TrialMappingRequired" xml:space="preserve"><value>Configure an LED mapping for every trial channel.</value></data>
   <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close side panel</value></data>
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close logs</value></data>
@@ -5412,7 +5418,6 @@
   <data name="Results_ContinueButton.Content" xml:space="preserve"><value>Continue scanning</value></data>
   <data name="Results_OutputTitle.Text" xml:space="preserve"><value>Processing and output</value></data>
   <data name="Results_ColorProcessingExpander.Header" xml:space="preserve"><value>RGB color processing</value></data>
-  <data name="Results_CancelOutputButton.Content" xml:space="preserve"><value>Cancel output</value></data>
   <data name="Results_EmptyTitle.Text" xml:space="preserve"><value>No captured scans yet</value></data>
   <data name="Results_EmptyDescriptionText.Text" xml:space="preserve"><value>Complete a scan to inspect its channels, adjust processing, and export files.</value></data>
   <data name="Results_StartButton.Content" xml:space="preserve"><value>Go to Scan</value></data>
@@ -5433,6 +5438,7 @@
   <data name="Results_OutputCancelRequested" xml:space="preserve"><value>Cancellation requested. Waiting for the current output step to finish.</value></data>
   <data name="Results_ChoosePngLocation" xml:space="preserve"><value>Choose where to save the RGB image.</value></data>
   <data name="Results_ChooseDngLocation" xml:space="preserve"><value>Choose a folder for the DNG files.</value></data>
+  <data name="ScanWorkbench_IncludeChannel" xml:space="preserve"><value>Include {0} in this scan</value></data>
   <data name="ScanWorkbench_Channel.Text" xml:space="preserve"><value>Channel</value></data>
   <data name="ScanWorkbench_Light.Text" xml:space="preserve"><value>Illumination</value></data>
   <data name="ScanWorkbench_Exposure.Text" xml:space="preserve"><value>Exposure</value></data>
@@ -5491,4 +5497,6 @@
   <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>Check the device clock before calibration.</value></data>
   <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>Complete the exposure and ADC values for this channel.</value></data>
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>Exposure clock ticks: {0}</value></data>
+  <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>Capture #{0} · {1} · {2:N0} rows</value></data>
+  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>Open this panel on a completed capture to export it.</value></data>
 </root>

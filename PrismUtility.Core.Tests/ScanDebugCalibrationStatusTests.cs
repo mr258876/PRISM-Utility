@@ -2672,6 +2672,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Same(before, harness.Workspace.Snapshot);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
+        Assert.Equal(Visibility.Visible, harness.ViewModel.ManualReferenceSampleSourceVisibility);
         Assert.Contains("Red", harness.ViewModel.ManualReferenceSourceText);
         var captureId = Regex.Match(harness.ViewModel.CaptureSourceText,
             @"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").Value;
@@ -5163,6 +5164,43 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
+    public async Task PrototypeTrialSampling_TransportUsesPlanMechanicsWithIndependentRowsAndMode()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 48_000));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        Assert.Contains(ScanDebugCaptureMode.Transport, vm.TrialCaptureModeOptions);
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Transport;
+        vm.TrialRows = "64";
+        vm.MotorDistancePerLineUnit = ScanMotorDistanceText.MicrometersUnit;
+        vm.MotorDistancePerLineValue = "invalid";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Null(request);
+
+        vm.MotorDistancePerLineValue = "2.5";
+        vm.IsAlternateMotorDirectionEnabled = false;
+        await harness.FlushAsync();
+        var before = harness.Workspace.Snapshot.CurrentDraft;
+        var interval = vm.MotorIntervalUs;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null), vm.TrialSamplingValidationText);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.True(request.EnableMotorTransport);
+        Assert.Equal(2.5, request.LinePitchInput!.TargetLinePitchMicrometers);
+        Assert.Equal(64, request.Rows);
+        Assert.Equal("512", vm.SelectedRows);
+        Assert.Equal(ScanDebugCaptureMode.Single, vm.SelectedCaptureMode);
+        Assert.Equal(interval, vm.MotorIntervalUs);
+        Assert.True(before.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+    }
+
+    [Fact]
     public async Task PrototypeTrialSampling_ExplicitRedBlueRemainsSelectedAfterEditorChangesToGreen()
     {
         ScanWorkflowRequest? request = null;
@@ -5223,17 +5261,25 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var formalMode = vm.SelectedCaptureMode;
         var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
         vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        vm.IsRunning = true;
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
+        Assert.Equal(Visibility.Collapsed, vm.TrialStopVisibility);
+        vm.IsRunning = false;
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
         var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(vm.IsRunning);
         Assert.False(vm.CanEditTrialSampling);
         Assert.True(vm.StopActiveWorkbenchOperationCommand.CanExecute(null));
 
-        await vm.StopActiveWorkbenchOperationCommand.ExecuteAsync(null);
+        Assert.True(vm.StopTrialSampleCommand.CanExecute(null));
+        Assert.Equal(Visibility.Visible, vm.TrialStopVisibility);
+        await vm.StopTrialSampleCommand.ExecuteAsync(null);
         await sampling.WaitAsync(TimeSpan.FromSeconds(5));
         await harness.FlushAsync();
 
         Assert.False(vm.IsRunning);
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
         Assert.True(vm.CanEditTrialSampling);
         Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
         Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
@@ -6255,7 +6301,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         typeof(ScanDebugViewModel)
             .GetMethod("ApplyScanFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(viewModel, [new byte[ScanDebugConstants.BytesPerLine], 1, "test frame", null]);
+            .Invoke(viewModel, [new byte[ScanDebugConstants.BytesPerLine], 1, "test frame", null, null]);
         var width = ScanDebugConstants.DecodedPixelsPerLine;
         viewModel.PreviewFrame = new ScanPreviewFrame(new byte[width * 4], width, 1, width * 4, ScanPreviewPixelFormat.Bgra8, 1);
         typeof(ScanDebugViewModel)
@@ -10348,6 +10394,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         public StatusChannelImages(bool succeed = false) => _succeed = succeed;
 
+        public Func<Task<StorageFolder?>>? PickSampleOutputFolder { get; set; }
+        public (byte[] Bytes, string Role, ushort Exposure, ScanChannelCalibrationProfile? Profile)? ExportedSample { get; private set; }
+        public ScanWorkflowResult? ExportedWorkflow { get; private set; }
         public List<ScanWorkflowResult> PartialResults { get; } = [];
         public List<IReadOnlyDictionary<int, int>> PartialCompletedRows { get; } = [];
 
@@ -10387,13 +10436,19 @@ public sealed partial class ScanDebugCalibrationStatusTests
             => Task.FromException(new NotSupportedException());
 
         public Task<StorageFolder?> PickDngExportFolderAsync()
-            => Task.FromResult<StorageFolder?>(null);
+            => PickSampleOutputFolder?.Invoke() ?? Task.FromResult<StorageFolder?>(null);
 
         public Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default)
-            => Task.FromException<ScanDngExportResult>(new NotSupportedException());
+        {
+            ExportedWorkflow = result;
+            return Task.FromResult(new ScanDngExportResult(ScanChannelAlignmentStatus.Aligned, [], []));
+        }
 
         public Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default)
-            => Task.FromException(new NotSupportedException());
+        {
+            ExportedSample = (pixelData, channelLabel, exposureTicks, profile);
+            return Task.CompletedTask;
+        }
 
         public bool TryComputeAlignedChannelColumnAverage(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, string channelRole, ScanColumnRange range, out ushort average, out string error)
         {
@@ -10668,7 +10723,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.FilmProfileFileName = "Current.json";
         var original = harness.Workspace.Snapshot.CurrentDraft;
         var imported = new ScanFilmProfileDocumentService().Build(CreateFixtureDraft("full-v6.json")).Document! with { ProfileName = "Opened" };
-        harness.FilmProfileFiles.ImportResult = new(false, imported, null, "Opened.json");
+        ScanFilmProfileFileWriter selectedFile = _ => throw new InvalidOperationException("The fake coordinator records the supplied destination.");
+        harness.FilmProfileFiles.ImportResult = new(false, imported, null, "Opened.json", selectedFile);
         await harness.ViewModel.LoadFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         Assert.Same(original, harness.Workspace.Snapshot.CurrentDraft);
@@ -10680,8 +10736,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal("Opened", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
 
         harness.FilmProfileFiles.ExportSucceeds = true;
-        harness.FilmProfileFiles.ExportFileName = "另存 5207.json";
+        harness.FilmProfileFiles.ExportFileName = "Opened.json";
         await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        Assert.Same(selectedFile, harness.FilmProfileFiles.LastSaveTarget);
+        harness.FilmProfileFiles.ExportFileName = "另存 5207.json";
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync("SaveAs");
+        Assert.Null(harness.FilmProfileFiles.LastSaveTarget);
         await harness.FlushAsync();
         Assert.Equal("另存 5207.json", harness.ViewModel.CurrentProfileNameText);
         Assert.Equal("另存 5207", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
@@ -10690,7 +10750,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         harness.FilmProfileFiles.ExportSucceeds = false;
         harness.FilmProfileFiles.ExportFileName = "Canceled save.json";
-        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync("SaveAs");
         await harness.FlushAsync();
         Assert.Equal("另存 5207.json", harness.ViewModel.CurrentProfileNameText);
         Assert.Equal(saved.ProfileName, harness.Workspace.Snapshot.CurrentDraft.ProfileName);
@@ -10709,6 +10769,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
     private sealed class StatusFilmProfileFiles : IScanFilmProfileFileCoordinator
     {
+        public ScanFilmProfileFileWriter? LastSaveTarget { get; private set; }
         public bool ExportSucceeds { get; set; }
         public string? ExportFileName { get; set; }
         public ScanFilmParameterProfileSet? ExportedProfile { get; private set; }
@@ -10716,11 +10777,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         public ScanFilmProfileFileImportResult? ImportResult { get; set; }
         public Task<ScanFilmProfileFileImportResult>? PendingImport { get; set; }
 
-        public Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct)
+        public Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct, ScanFilmProfileFileWriter? target = null)
         {
+            LastSaveTarget = target;
             var fileName = ExportFileName ?? ScanFilmProfileFileName.CreateSuggestedName(profileSet.ProfileName) + ".json";
             ExportedProfile = profileSet with { ProfileName = ScanFilmProfileFileName.FromFileName(fileName)! };
-            return Task.FromResult(new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null));
+            return Task.FromResult(new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null, target));
         }
 
         public Task<ScanFilmProfileFileImportResult> ImportAsync(CancellationToken ct)

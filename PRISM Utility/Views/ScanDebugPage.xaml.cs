@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
@@ -74,10 +75,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private int _activeWorkbenchSectionIndex = 1;
     private int _lastWorkbenchTaskSectionIndex = 1;
     private static readonly int[] WorkbenchTaskSectionIndices = [1, 2, 3, 5];
-    private static readonly int[] WorkbenchPropertySectionIndices = [0, 4, 5];
     private bool _isNarrowPreviewOpen;
     private bool _isAuxiliaryPanelOpen;
-    private bool _isAcquisitionTransportIssueOpen;
     private bool? _inspectionOpenOverride;
     private bool? _previewCollapsedOverride;
     private readonly string _inspectionActionLabel;
@@ -95,8 +94,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private bool _issueTargetBringIntoViewRequested;
     private bool _isUpdatingCalibrationChannelSelection;
     private bool _calibrationChannelSelectionPending;
-    private bool _isSynchronizingAcquisitionRows;
-    private bool _isCancelingAcquisitionRowsEdit;
 #if PRISM_VISUAL_QA
     private int _visualQaPreviewScrollPressedCount;
     private int _visualQaPreviewScrollMovedCount;
@@ -168,60 +165,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             FindName(contentName);
     }
 
-    private void AcquisitionRowsComboBox_Loaded(object sender, RoutedEventArgs e)
-        => SynchronizeAcquisitionRowsEditor();
-
-    private void SynchronizeAcquisitionRowsEditor()
-    {
-        _isSynchronizingAcquisitionRows = true;
-        try
-        {
-            AcquisitionRowsComboBox.SelectedItem = ViewModel.SelectedRows;
-            AcquisitionRowsComboBox.Text = ViewModel.SelectedRows;
-        }
-        finally
-        {
-            _isSynchronizingAcquisitionRows = false;
-        }
-    }
-
-    private void AcquisitionRowsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_isSynchronizingAcquisitionRows && !_isCancelingAcquisitionRowsEdit
-            && e.AddedItems.FirstOrDefault() is string rows)
-            ViewModel.SelectedRows = rows;
-    }
-
-    private void AcquisitionRowsComboBox_TextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
-    {
-        // The editable ComboBox can clear its selection when closing. Only an explicit
-        // custom-text submission or committed preset is allowed to change the draft.
-        args.Handled = true;
-        if (!_isCancelingAcquisitionRowsEdit)
-            ViewModel.SelectedRows = args.Text.Trim();
-        SynchronizeAcquisitionRowsEditor();
-    }
-
-    private void AcquisitionRowsComboBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key != Windows.System.VirtualKey.Escape)
-            return;
-
-        _isCancelingAcquisitionRowsEdit = true;
-        SynchronizeAcquisitionRowsEditor();
-        EnqueueForCurrentActivation(() =>
-        {
-            SynchronizeAcquisitionRowsEditor();
-            _isCancelingAcquisitionRowsEdit = false;
-        });
-    }
-
-    private void AcquisitionRowsComboBox_DropDownClosed(object sender, object e)
-        => SynchronizeAcquisitionRowsEditor();
-
     private void ComposeWorkspaceHeader()
     {
-        CaptureModeComboBox.Header = null;
         // Keep image tools beside their canvas; the task rail stays compact.
         var zoomPanel = PreviewZoomStepPanel;
         zoomPanel.Children.Remove(ZoomOutButton);
@@ -233,72 +178,43 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         ((StackPanel)((Flyout)PreviewAuxiliaryToolsButton.Flyout).Content).Children.Insert(0, FreezeObservationButton);
     }
 
-    private void UpdateAcquisitionTransportVisibility()
-    {
-        if (_isAcquisitionTransportIssueOpen && _activeWorkbenchSectionIndex == 1)
-        {
-            AcquisitionTransportDetailsExpander.Visibility = Visibility.Visible;
-            return;
-        }
-
-        if (!ViewModel.IsScanMotorTransportEnabled
-            && AcquisitionTransportDetailsExpander.Visibility == Visibility.Visible
-            && XamlRoot is { } root
-            && FocusManager.GetFocusedElement(root) is DependencyObject focused
-            && IsFocusedWithin(focused, AcquisitionTransportDetailsExpander))
-            _ = CaptureModeComboBox.Focus(FocusState.Programmatic);
-
-        AcquisitionTransportDetailsExpander.Visibility = ToVisibility(ViewModel.IsScanMotorTransportEnabled);
-    }
-
     private void BwReviewCandidateButton_Click(object sender, RoutedEventArgs e)
     {
         OpenCandidateReview();
     }
 
-    private void MotorAxisComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (Motor1DetailsExpander is null || Motor2DetailsExpander is null || Motor3DetailsExpander is null)
-            return;
+    private int _selectedMotorAxis = 1;
 
-        Motor1DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 0);
-        Motor2DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 1);
-        Motor3DetailsExpander.Visibility = ToVisibility(MotorAxisComboBox.SelectedIndex == 2);
-        Motor1SettingsMenu.Visibility = Motor1DetailsExpander.Visibility;
-        Motor2SettingsMenu.Visibility = Motor2DetailsExpander.Visibility;
-        Motor3SettingsMenu.Visibility = Motor3DetailsExpander.Visibility;
-        Motor1StatusTextBlock.Visibility = Motor1DetailsExpander.Visibility;
-        Motor2StatusTextBlock.Visibility = Motor2DetailsExpander.Visibility;
-        Motor3StatusTextBlock.Visibility = Motor3DetailsExpander.Visibility;
-        Motor1MoveButton.Visibility = Motor1DetailsExpander.Visibility;
-        Motor2MoveButton.Visibility = Motor2DetailsExpander.Visibility;
-        Motor3MoveButton.Visibility = Motor3DetailsExpander.Visibility;
-        SynchronizePrototypeMotorSelection();
-        if (_isPrototypeMotionComposed) return;
-        var stopButtons = new[] { Motor1StopButton, Motor2StopButton, Motor3StopButton };
-        var nextOtherStopColumn = 0;
-        for (var index = 0; index < stopButtons.Length; index++)
+    private void SelectMotorAxis(int axis)
+    {
+        _selectedMotorAxis = axis;
+        var editors = new[] { Motor1DetailsExpander, Motor2DetailsExpander, Motor3DetailsExpander };
+        var apply = new[] { Motor1ApplyConfigButton, Motor2ApplyConfigButton, Motor3ApplyConfigButton };
+        var moves = new[] { Motor1MoveButton, Motor2MoveButton, Motor3MoveButton };
+        var selectors = new[] { PrototypeMotor1Select, PrototypeMotor2Select, PrototypeMotor3Select };
+        for (var index = 0; index < editors.Length; index++)
         {
-            var isCurrentAxis = MotorAxisComboBox.SelectedIndex == index;
-            Grid.SetRow(stopButtons[index], isCurrentAxis ? 0 : 1);
-            Grid.SetColumn(stopButtons[index], isCurrentAxis ? 1 : nextOtherStopColumn++);
+            var selected = index + 1 == axis;
+            editors[index].Visibility = apply[index].Visibility = moves[index].Visibility = ToVisibility(selected);
+            selectors[index].IsChecked = selected;
         }
+        UpdateMotorAxisLabels();
     }
 
     private void UpdateMotorAxisLabels()
     {
-        if (MotorAxisComboBox is null)
+        if (SelectedMotorLabel is null)
             return;
 
         var roles = new[] { ViewModel.Motor1RoleText, ViewModel.Motor2RoleText, ViewModel.Motor3RoleText };
-        for (var index = 0; index < MotorAxisComboBox.Items.Count; index++)
+        var selectors = new[] { PrototypeMotor1Select, PrototypeMotor2Select, PrototypeMotor3Select };
+        for (var index = 0; index < selectors.Length; index++)
         {
-            if (MotorAxisComboBox.Items[index] is not ComboBoxItem item)
-                continue;
-
             var name = $"Scan_Runtime_MotorOption{index + 1}".GetLocalizedOrFallback($"Motor {index + 1} (M{index + 1})");
-            item.Content = string.IsNullOrWhiteSpace(roles[index]) ? name : $"{name} · {roles[index]}";
-            AutomationProperties.SetName(item, item.Content.ToString());
+            var label = string.IsNullOrWhiteSpace(roles[index]) ? name : $"{name} · {roles[index]}";
+            AutomationProperties.SetName(selectors[index], label);
+            if (_selectedMotorAxis == index + 1)
+                SelectedMotorLabel.Text = label;
         }
     }
 
@@ -349,14 +265,15 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void InitializeCalibrationChannelSelector()
     {
-        var converter = (ScanSelectorDisplayNameConverter)Resources["ScanSelectorDisplayNameConverter"];
-        foreach (var role in ViewModel.CalibrationChannelOptions)
+        foreach (var channel in ViewModel.CalibrationChannelItems)
         {
-            var name = (string)converter.Convert(role, typeof(string), "CalibrationChannel", string.Empty);
-            var item = new SelectorBarItem { Text = role switch { "Red" => "R", "Green" => "G", "Blue" => "B", "White" => "W", _ => "IR" }, Tag = role };
-            AutomationProperties.SetName(item, name);
+            var role = channel.Role;
+            var icon = new FontIcon { FontSize = 12 };
+            icon.SetBinding(FontIcon.GlyphProperty, new Binding { Source = channel, Path = new PropertyPath(nameof(channel.StatusIconGlyph)) });
+            var item = new SelectorBarItem { Text = role switch { "Red" => "R", "Green" => "G", "Blue" => "B", "White" => "W", _ => "IR" }, Icon = icon, Tag = role };
+            item.SetBinding(AutomationProperties.NameProperty, new Binding { Source = channel, Path = new PropertyPath(nameof(channel.AccessibilityText)) });
+            item.SetBinding(ToolTipService.ToolTipProperty, new Binding { Source = channel, Path = new PropertyPath(nameof(channel.AccessibilityText)) });
             AutomationProperties.SetAutomationId(item, $"CalibrationChannel_{role}");
-            ToolTipService.SetToolTip(item, name);
             CalibrationChannelSelectorBar.Items.Add(item);
         }
         SynchronizeCalibrationChannelSelectors();
@@ -367,7 +284,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isUpdatingCalibrationChannelSelection = true;
         try
         {
-            CalibrationChannelFallbackComboBox.SelectedItem = ViewModel.SelectedCalibrationChannel;
+            CalibrationChannelFallbackComboBox.SelectedItem = ViewModel.SelectedCalibrationChannelItem;
             CalibrationChannelSelectorBar.SelectedItem = CalibrationChannelSelectorBar.Items.FirstOrDefault(item =>
                 string.Equals(item.Tag as string, ViewModel.SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase));
         }
@@ -379,8 +296,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private async void CalibrationChannelFallbackComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CalibrationChannelFallbackComboBox.SelectedItem is string nextChannel)
-            await SelectCalibrationChannelAsync(nextChannel);
+        if (CalibrationChannelFallbackComboBox.SelectedItem is ScanDebugCalibrationChannelItemViewModel channel)
+            await SelectCalibrationChannelAsync(channel.Role);
     }
 
     private async void CalibrationChannelSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -413,16 +330,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 SynchronizeCalibrationChannelSelectors();
             }
         }
-    }
-
-    private void WorkbenchSectionSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
-    {
-        if (_isSynchronizingWorkbenchSection || !IsWorkbenchSectionUiReady())
-            return;
-
-        var index = GetWorkbenchSectionSelectorIndex(sender, sender.SelectedItem);
-        if ((uint)index < WorkbenchPropertySectionIndices.Length)
-            SetActiveWorkbenchSection(WorkbenchPropertySectionIndices[index]);
     }
 
     private void WorkbenchTaskSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -494,18 +401,17 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isAuxiliaryPanelOpen = true;
         _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(0);
-        EnqueueForCurrentActivation(() => WorkbenchSectionSelectorBar.Focus(FocusState.Programmatic));
+        EnqueueForCurrentActivation(() => ProfileAlignmentModeComboBox.Focus(FocusState.Programmatic));
     }
 
     private void OpenDevicePropertiesButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.ReviewDockThreshold)
-            FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        _isAuxiliaryPanelOpen = true;
-        _inspectionOpenOverride = false;
-        SetActiveWorkbenchSection(4);
-        EnqueueForCurrentActivation(() => WorkbenchSectionSelectorBar.Focus(FocusState.Programmatic));
-    }
+        => App.GetService<INavigationService>().NavigateTo(AppRoute.Settings, "clock");
+
+    private void OpenMotorSettings_Click(object sender, RoutedEventArgs e)
+        => App.GetService<INavigationService>().NavigateTo(AppRoute.Settings, "motors");
+
+    private void OpenPrototypeScanPlan_Click(object sender, RoutedEventArgs e)
+        => App.GetService<INavigationService>().NavigateTo(AppRoute.Scan, ScanFilmProfileIssueEditorTarget.Rows);
 
     private void OpenAdvancedButton_Click(object sender, RoutedEventArgs e)
     {
@@ -563,8 +469,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
         }
 
-        _isSampleOutputOpen = false;
-        PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
+        HideSampleOutputPanel();
         _inspectionOpenOverride = false;
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Visible;
         FilmProfileLifecycleDetailsScrollViewer.ChangeView(null, 0, null);
@@ -666,13 +571,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 OpenScannerConnectionFlyout(origin);
                 break;
             case ScanDebugCalibrationGuideStep.PrepareDeviceClock:
-                if (App.MainWindow.Content is ShellPage clockShell)
-                {
-                    clockShell.ShowDeviceClockSettings();
-                    break;
-                }
                 OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());
-                BeginIssueTargetFocus(4, DeviceSettingsScrollViewer, DeviceClockMhzTextBox);
                 break;
             case ScanDebugCalibrationGuideStep.PrepareChannelParameters:
                 if (!string.IsNullOrWhiteSpace(ViewModel.ChannelClockValidationMessage))
@@ -841,7 +740,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         ScanDebugRootGrid.RowSpacing = 0;
         var spacing = (double)Resources["ScanDebugInlineSpacing"];
         UpdateConfigurationHandoffPresentation();
-        var isPropertiesPanelOpen = _isAuxiliaryPanelOpen && _activeWorkbenchSectionIndex is 0 or 1 or 4 or 5;
+        var isPropertiesPanelOpen = _isAuxiliaryPanelOpen && _activeWorkbenchSectionIndex is 0 or 5;
         WorkbenchWorkspaceHeader.Visibility = Visibility.Visible;
         FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;
         WorkbenchRunBar.Visibility = Visibility.Collapsed;
@@ -861,10 +760,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         PrototypeSampleOutputPane.Margin = new Thickness(layout.ReviewGapWidth, 0, 0, 0);
         FilmProfileLifecycleDetailsScrollViewer.Width = layout.ReviewWidth;
         FilmProfileLifecycleDetailsScrollViewer.Margin = new Thickness(layout.ReviewGapWidth, 0, 0, 0);
-        var feedbackRightInset = reviewVisible && !layout.IsReviewFullWidth
-            ? layout.ReviewWidth + layout.ReviewGapWidth + 12 : 12;
-        FilmProfileOperationInfoBar.Margin = new Thickness(12, 12, feedbackRightInset, 0);
-        FilmProfileOperationInfoBar.MaxWidth = Math.Max(0, Math.Min(420, availableWidth - feedbackRightInset - 12));
         var previewActionLabel = layout.IsPreviewVisible ? _hidePreviewActionLabel : _openPreviewActionLabel;
         PreviewToggleButton.Content = previewActionLabel;
         AutomationProperties.SetName(PreviewToggleButton, previewActionLabel);
@@ -896,7 +791,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ManualFocusPositiveButton.ReleasePointerCaptures();
         }
 
-        WorkbenchSectionSelectorBar.Visibility = ToVisibility(isPropertiesPanelOpen);
         Grid.SetColumnSpan(WorkbenchAuxiliaryHeader, isPropertiesPanelOpen ? 3 : 2);
         WorkbenchTaskSelectorBar.Visibility = ToVisibility(isTaskSelectorBarAvailable);
         WorkbenchTaskComboBox.Visibility = ToVisibility(!_isAuxiliaryPanelOpen && !isTaskSelectorBarAvailable);
@@ -915,8 +809,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         WorkbenchAuxiliaryHeader.Visibility = ToVisibility(_isAuxiliaryPanelOpen);
         WorkbenchAuxiliaryTitle.Text = (_activeWorkbenchSectionIndex == 5
             ? "ScanDebug_EngineeringWorkspaceTitle" : _activeWorkbenchSectionIndex == 2
-                ? "ScanDebug_ChannelDetailsPanelTitle" : _activeWorkbenchSectionIndex == 1
-                    ? "Prototype_ScanPlanTitle" : "ScanDebug_ConfigurationWorkspaceTitle").GetLocalized();
+                ? "ScanDebug_ChannelDetailsPanelTitle" : "Prototype_RecipeMenu/Text").GetLocalized();
         WorkbenchTaskComboBox.PlaceholderText = WorkbenchAuxiliaryTitle.Text;
         var taskIndex = Array.IndexOf(WorkbenchTaskSectionIndices, _lastWorkbenchTaskSectionIndex);
         ReturnToWorkbenchTaskButton.Content = "ScanDebug_ReturnToTaskFormat".GetLocalizedFormatOrFallback(
@@ -1127,8 +1020,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     }
 
     private bool IsWorkbenchSectionUiReady()
-        => WorkbenchSectionSelectorBar is not null
-            && WorkbenchTaskSelectorBar is not null
+        => WorkbenchTaskSelectorBar is not null
             && WorkbenchTaskComboBox is not null
             && ReturnToWorkbenchTaskButton is not null
             && WorkbenchEditorColumn is not null
@@ -1151,10 +1043,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             && BackToEditorButton is not null
             && PreviewSplitter is not null
             && BasicInfoSection is not null
-            && AcquisitionPlanSection is not null
             && ChannelCalibrationSection is not null
             && LiveCalibrationSection is not null
-            && DeviceSettingsSection is not null
             && EngineeringToolsSection is not null
             && MotionTaskSection is not null;
 
@@ -1171,7 +1061,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void SetActiveWorkbenchSection(int index)
     {
-        if ((uint)index >= 6)
+        if (index is < 0 or 4 or > 5)
         {
             SynchronizeWorkbenchSectionSelectors(_activeWorkbenchSectionIndex);
             return;
@@ -1191,8 +1081,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ManualFocusPositiveButton.ReleasePointerCaptures();
         }
 
-        if (index != 1)
-            _isAcquisitionTransportIssueOpen = false;
         _activeWorkbenchSectionIndex = index;
         if ((!_isAuxiliaryPanelOpen || index == 2) && Array.IndexOf(WorkbenchTaskSectionIndices, index) >= 0)
             _lastWorkbenchTaskSectionIndex = index;
@@ -1201,12 +1089,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         try
         {
             BasicInfoSection.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-            AcquisitionPlanSection.Visibility = ToVisibility(index == 1 && _isAuxiliaryPanelOpen);
-            ExposureTaskSection.Visibility = ToVisibility(index == 1 && !_isAuxiliaryPanelOpen);
+            ExposureTaskSection.Visibility = ToVisibility(index == 1);
             ChannelCalibrationSection.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-            UpdateAcquisitionTransportVisibility();
             LiveCalibrationSection.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-            DeviceSettingsSection.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
             EngineeringToolsSection.Visibility = index == 5 && _isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;
             MotionTaskSection.Visibility = index == 5 && !_isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;
             if (index == 2 && string.IsNullOrWhiteSpace(ViewModel.SelectedCalibrationChannel))
@@ -1235,9 +1120,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     {
         if ((uint)index >= 6)
             return;
-        var propertyIndex = Array.IndexOf(WorkbenchPropertySectionIndices, index);
-        if (propertyIndex >= 0 && !ReferenceEquals(WorkbenchSectionSelectorBar.SelectedItem, WorkbenchSectionSelectorBar.Items[propertyIndex]))
-            WorkbenchSectionSelectorBar.SelectedItem = WorkbenchSectionSelectorBar.Items[propertyIndex];
         var taskIndex = Array.IndexOf(WorkbenchTaskSectionIndices,
             _isAuxiliaryPanelOpen && index == 2 ? index : _lastWorkbenchTaskSectionIndex);
         var selectedTaskIndex = _isAuxiliaryPanelOpen && index != 2 ? -1 : taskIndex;
@@ -1350,7 +1232,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         _isPageActive = true;
-        _isCancelingAcquisitionRowsEdit = false;
         var activationEpoch = ++_activationEpoch;
         var pageOwner = ViewModel.ReservePageActivation();
         var totalStopwatch = Stopwatch.StartNew();
@@ -1416,7 +1297,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private async void OnUnloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
-        _isCancelingAcquisitionRowsEdit = false;
         _isCancelingTrialRowsEdit = false;
         if (!_isPageActive)
             return;
@@ -1526,7 +1406,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 && FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue)))
             return;
 
-        if (!TryResolveCurrentFilmProfileNavigationTarget(request, allowDeferredRealization: false, out var sectionIndex, out var scroller, out var target))
+        if (!TryResolveCurrentFilmProfileNavigationTarget(request, out var sectionIndex, out var scroller, out var target))
             return;
 
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
@@ -1534,21 +1414,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         CloseCandidateReview(returnFocus: false);
         _isNarrowPreviewOpen = false;
         _inspectionOpenOverride = false;
-        _isAcquisitionTransportIssueOpen = sectionIndex == 1 && request.EditorTarget is
-            ScanFilmProfileIssueEditorTarget.ScanMotor or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine
-                or ScanFilmProfileIssueEditorTarget.TransportStrategy;
-        _isAuxiliaryPanelOpen = sectionIndex is 0 or 4
-            || request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan;
+        _isAuxiliaryPanelOpen = sectionIndex == 0;
         SetActiveWorkbenchSection(sectionIndex);
-        if (sectionIndex == 1 && (request.EditorTarget is ScanFilmProfileIssueEditorTarget.ScanMotor
-            or ScanFilmProfileIssueEditorTarget.MotorDistancePerLine))
-            AcquisitionTransportDetailsExpander.IsExpanded = true;
-        if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.TransportStrategy)
-            AcquisitionTransportDetailsExpander.IsExpanded = true;
-        BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole,
-            request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelAssignment
-                ? () => FindFirstEligibleAssignmentCheckBox() : null,
-            requireCurrentProfileValidation: true);
+        BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole, requireCurrentProfileValidation: true);
     }
 
     private bool IsCurrentFilmProfileNavigationStillValid()
@@ -1557,7 +1425,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             && ViewModel.FilmProfileImportResultReviewVisibility != Visibility.Visible;
 
     private void BeginIssueTargetFocus(int sectionIndex, ScrollViewer scroller, Control target,
-        string? channelRole = null, Func<Control?>? resolveRealizedTarget = null,
+        string? channelRole = null,
         bool requireCurrentProfileValidation = false)
     {
         CancelIssueTargetFocus();
@@ -1565,19 +1433,19 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var activationEpoch = _activationEpoch;
         _issueTargetExpectedFocus = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
         _issueTargetLayoutHandler = (_, _) => TryCompleteIssueTargetFocus(requestVersion, activationEpoch,
-            sectionIndex, channelRole, scroller, resolveRealizedTarget, requireCurrentProfileValidation);
+            sectionIndex, channelRole, scroller, requireCurrentProfileValidation);
         _issueTargetFocusControl = target;
         target.LayoutUpdated += _issueTargetLayoutHandler;
         _issueTargetViewport = scroller;
         _issueTargetViewChangedHandler = (_, _) => TryCompleteIssueTargetFocus(requestVersion, activationEpoch,
-            sectionIndex, channelRole, scroller, resolveRealizedTarget, requireCurrentProfileValidation);
+            sectionIndex, channelRole, scroller, requireCurrentProfileValidation);
         _issueTargetViewport.ViewChanged += _issueTargetViewChangedHandler;
         EnqueueForCurrentActivation(() => TryCompleteIssueTargetFocus(requestVersion, activationEpoch,
-            sectionIndex, channelRole, scroller, resolveRealizedTarget, requireCurrentProfileValidation));
+            sectionIndex, channelRole, scroller, requireCurrentProfileValidation));
     }
 
     private void TryCompleteIssueTargetFocus(int requestVersion, int activationEpoch, int sectionIndex,
-        string? channelRole, ScrollViewer scroller, Func<Control?>? resolveRealizedTarget,
+        string? channelRole, ScrollViewer scroller,
         bool requireCurrentProfileValidation)
     {
         if (requestVersion != _issueTargetFocusRequestVersion)
@@ -1592,7 +1460,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
         }
 
-        var target = resolveRealizedTarget is null ? _issueTargetFocusControl : resolveRealizedTarget();
+        var target = _issueTargetFocusControl;
         if (XamlRoot is not { } root)
             return;
         var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
@@ -1606,14 +1474,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (target is null || !target.IsLoaded || !IsVisibleInTree(target)
             || target.ActualWidth <= 0 || target.ActualHeight <= 0)
             return;
-        if (!ReferenceEquals(target, _issueTargetFocusControl))
-        {
-            _issueTargetFocusControl!.LayoutUpdated -= _issueTargetLayoutHandler;
-            _issueTargetFocusControl = target;
-            target.LayoutUpdated += _issueTargetLayoutHandler;
-            _issueTargetBringIntoViewRequested = false;
-        }
-
         var viewport = scroller;
         if (!IsControlFullyVisible(target, viewport))
         {
@@ -1663,28 +1523,17 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _issueTargetBringIntoViewRequested = false;
     }
 
-    private bool TryResolveCurrentFilmProfileNavigationTarget(ScanFilmProfileIssueNavigationRequest request, bool allowDeferredRealization, out int sectionIndex, out ScrollViewer scroller, out Control target)
+    private bool TryResolveCurrentFilmProfileNavigationTarget(ScanFilmProfileIssueNavigationRequest request, out int sectionIndex, out ScrollViewer scroller, out Control target)
     {
-        if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelParameters
-            && ViewModel.CurrentFilmProfileValidationIssueDisplays.Any(display => display.FieldPath == request.FieldPath
-                && FilmProfileValidationTextPresenter.IsSystemClockInputIssue(display.Issue)))
-        {
-            sectionIndex = 4;
-            scroller = DeviceSettingsScrollViewer;
-            target = DeviceClockMhzTextBox;
-            return true;
-        }
         sectionIndex = request.Section switch
         {
             ScanFilmProfileIssueNavigationSection.BasicInfo => 0,
-            ScanFilmProfileIssueNavigationSection.AcquisitionPlan => 1,
             ScanFilmProfileIssueNavigationSection.ChannelCalibration => 2,
             _ => -1
         };
         scroller = request.Section switch
         {
             ScanFilmProfileIssueNavigationSection.BasicInfo => BasicInfoScrollViewer,
-            ScanFilmProfileIssueNavigationSection.AcquisitionPlan => AcquisitionPlanScrollViewer,
             ScanFilmProfileIssueNavigationSection.ChannelCalibration => ChannelCalibrationScrollViewer,
             _ => null!
         };
@@ -1706,11 +1555,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             ScanFilmProfileIssueEditorTarget.OutputGamma => ProfileOutputGammaTextBox,
             ScanFilmProfileIssueEditorTarget.TargetWhitePointMode => ProfileTargetWhitePointComboBox,
             ScanFilmProfileIssueEditorTarget.ManualWhitePointColorTemperature => ProfileManualWhitePointColorTemperatureTextBox,
-            ScanFilmProfileIssueEditorTarget.Rows => AcquisitionRowsComboBox,
-            ScanFilmProfileIssueEditorTarget.ScanMotor => AcquisitionDeviceMappingButton,
-            ScanFilmProfileIssueEditorTarget.MotorDistancePerLine => AcquisitionMotorDistancePerLineTextBox,
-            ScanFilmProfileIssueEditorTarget.TransportStrategy => AcquisitionTransportStrategyToggleSwitch,
-            ScanFilmProfileIssueEditorTarget.ChannelAssignment => allowDeferredRealization ? FindFirstEligibleAssignmentCheckBox() : AcquisitionChannelAssignmentList,
             ScanFilmProfileIssueEditorTarget.Illumination => CurrentCalibrationIlluminationLevelTextBox,
             ScanFilmProfileIssueEditorTarget.ChannelStatus => ExposureMicrosecondsTextBox,
             ScanFilmProfileIssueEditorTarget.ChannelParameters => ResolveChannelParameterIssueTarget(request.FieldPath),
@@ -1733,28 +1577,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             "FilmProfile.Validation.AdcGainInputInvalid" or "FilmProfile.Validation.AdcGainInputMissing" => isAdc2 ? Adc2GainTextBox : Adc1GainTextBox,
             _ => ExposureMicrosecondsTextBox
         };
-    }
-
-    private CheckBox? FindFirstEligibleAssignmentCheckBox()
-    {
-        return FindDescendantCheckBox(AcquisitionChannelAssignmentList);
-    }
-
-    private static CheckBox? FindDescendantCheckBox(DependencyObject parent)
-    {
-        var childCount = VisualTreeHelper.GetChildrenCount(parent);
-        for (var index = 0; index < childCount; index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is CheckBox { Visibility: Visibility.Visible, IsEnabled: true } checkBox)
-                return checkBox;
-
-            var descendant = FindDescendantCheckBox(child);
-            if (descendant is not null)
-                return descendant;
-        }
-
-        return null;
     }
 
     private void OnRoiIssueNavigationRequested(ScanRoiIssueNavigationRequest request)
@@ -2159,9 +1981,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             or nameof(ScanDebugViewModel.ProfileSaveStateText))
             EnqueueForCurrentActivation(UpdateWorkbenchPreviewLayout);
 
-        if (e.PropertyName == nameof(ScanDebugViewModel.SelectedRows))
-            EnqueueForCurrentActivation(SynchronizeAcquisitionRowsEditor);
-
         if (e.PropertyName == nameof(ScanDebugViewModel.TrialRows))
             EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);
 
@@ -2172,8 +1991,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                 if (ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible)
                     CloseCandidateReview(returnFocus: true);
             });
-        if (e.PropertyName == nameof(ScanDebugViewModel.IsScanMotorTransportEnabled))
-            EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);
 
         if (e.PropertyName == nameof(ScanDebugViewModel.FilmProfileImportResultReviewVisibility))
             EnqueueForCurrentActivation(UpdateWorkbenchReviewEntry);

@@ -66,7 +66,7 @@
       </ListView>
       <ScrollViewer x:Name="SettingsScrollViewer" Grid.Column="1" Grid.RowSpan="2" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="ContentArea" Spacing="0" Padding="0,0,12,8">
-          <InfoBar x:Uid="Settings_PersistenceErrorInfoBar" IsClosable="False" IsOpen="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay}" Message="{x:Bind ViewModel.SettingsPersistenceErrorMessage, Mode=OneWay}" Severity="Error" Visibility="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,16"/>
+          <InfoBar x:Name="SettingsPersistenceErrorBar" x:Uid="Settings_PersistenceErrorInfoBar" IsClosable="False" IsOpen="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay}" Message="{x:Bind ViewModel.SettingsPersistenceErrorMessage, Mode=OneWay}" Severity="Error" Visibility="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,16"/>
           <InfoBar x:Name="SettingsBusyInfo" x:Uid="PrototypeSettings_Busy" IsOpen="False" IsClosable="False" Severity="Informational" Visibility="{x:Bind SettingsBusyInfo.IsOpen, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,16"/>
           <StackPanel x:Name="ConnectionSettingsPanel" Spacing="20">
             <Grid Style="{StaticResource SettingRowStyle}" SizeChanged="SettingRow_SizeChanged">
@@ -95,6 +95,7 @@
                   <Button x:Uid="PrototypeSettings_ApplyClock" HorizontalAlignment="Left" Command="{x:Bind Workbench.ApplyDeviceClockCommand}" VerticalAlignment="Bottom"/>
                 </controls:WrapPanel>
                 <TextBlock Text="{x:Bind Workbench.ClockInputErrorText, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind TextVisibility(Workbench.ClockInputErrorText), Mode=OneWay}"/>
+                <TextBlock x:Uid="ScanDebug_DeviceClockUnitRangeText" Style="{StaticResource SettingDescriptionStyle}" TextWrapping="Wrap"/>
                 <TextBlock Text="{x:Bind Workbench.ClockDraftStatusText, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource SettingDescriptionStyle}"/>
               </StackPanel>
             </ContentControl>
@@ -104,15 +105,15 @@
               <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="12">
                 <StackPanel Spacing="8" Width="220">
                   <TextBlock x:Name="TransportMotorLabel" x:Uid="Settings_DeviceTransportMotorLabel" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                  <ComboBox Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=TransportMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceDefaultScanMotor, Mode=TwoWay}"/>
+                  <ComboBox x:Name="FieldDeviceDefaultScanMotor" Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=TransportMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceDefaultScanMotor, Mode=TwoWay}"/>
                 </StackPanel>
                 <StackPanel Spacing="8" Width="220">
                   <TextBlock x:Name="LeftFocusMotorLabel" x:Uid="Settings_DeviceLeftFocusMotorLabel" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                  <ComboBox Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=LeftFocusMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceLeftFocusMotor, Mode=TwoWay}"/>
+                  <ComboBox x:Name="FieldDeviceLeftFocusMotor" Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=LeftFocusMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceLeftFocusMotor, Mode=TwoWay}"/>
                 </StackPanel>
                 <StackPanel Spacing="8" Width="220">
                   <TextBlock x:Name="RightFocusMotorLabel" x:Uid="Settings_DeviceRightFocusMotorLabel" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                  <ComboBox Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=RightFocusMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceRightFocusMotor, Mode=TwoWay}"/>
+                  <ComboBox x:Name="FieldDeviceRightFocusMotor" Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=RightFocusMotorLabel}" ItemsSource="{x:Bind ViewModel.DeviceMotorOptions}" ItemTemplate="{StaticResource DeviceMotorOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceRightFocusMotor, Mode=TwoWay}"/>
                 </StackPanel>
               </controls:WrapPanel>
               <StackPanel>
@@ -129,7 +130,7 @@
                   <TextBlock Grid.Column="3" x:Uid="Settings_MechanicsTravelColumn" Style="{StaticResource SettingDescriptionStyle}" TextAlignment="Center"/>
                 </Grid>
                 <Border Height="1" Margin="0" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                <ItemsControl ItemsSource="{x:Bind ViewModel.DeviceMotorMechanics}">
+                <ItemsControl x:Name="MotorMechanicsFields" ItemsSource="{x:Bind ViewModel.DeviceMotorMechanics}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:DeviceMotorMechanicalInput">
                       <Grid Padding="0,8" ColumnSpacing="12" MinHeight="48">
@@ -140,9 +141,9 @@
                           <ColumnDefinition Width="1.2*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{x:Bind DisplayName, Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=Motor}" VerticalAlignment="Center" TextWrapping="WrapWholeWords"/>
-                        <TextBox Grid.Column="1" x:Uid="Settings_MechanicsStepsInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind StepsPerRevolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBox Grid.Column="2" x:Uid="Settings_MechanicsMicrostepsInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind Microsteps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBox Grid.Column="3" x:Uid="Settings_MechanicsTravelInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind LeadLengthMm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox x:Name="FieldStepsPerRevolution" Grid.Column="1" x:Uid="Settings_MechanicsStepsInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind StepsPerRevolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox x:Name="FieldMicrosteps" Grid.Column="2" x:Uid="Settings_MechanicsMicrostepsInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind Microsteps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox x:Name="FieldLeadLengthMm" Grid.Column="3" x:Uid="Settings_MechanicsTravelInput" MaxWidth="140" HorizontalAlignment="Stretch" Text="{x:Bind LeadLengthMm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -151,30 +152,34 @@
               <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="12">
                 <StackPanel Spacing="8" Width="220">
                   <TextBlock x:Name="ZPositiveDirectionLabel" x:Uid="Settings_DeviceZPositiveDirectionLabel" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                  <ComboBox Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=ZPositiveDirectionLabel}" ItemsSource="{x:Bind ViewModel.DeviceDirectionOptions}" ItemTemplate="{StaticResource DeviceDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceZPositiveDirection, Mode=TwoWay}"/>
+                  <ComboBox x:Name="FieldDeviceZPositiveDirection" Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=ZPositiveDirectionLabel}" ItemsSource="{x:Bind ViewModel.DeviceDirectionOptions}" ItemTemplate="{StaticResource DeviceDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceZPositiveDirection, Mode=TwoWay}"/>
                 </StackPanel>
                 <StackPanel Spacing="8" Width="220">
                   <TextBlock x:Name="TiltPositiveDirectionLabel" x:Uid="Settings_DeviceTiltPositiveDirectionLabel" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                  <ComboBox Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=TiltPositiveDirectionLabel}" ItemsSource="{x:Bind ViewModel.DeviceDirectionOptions}" ItemTemplate="{StaticResource DeviceDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceTiltPositiveDirection, Mode=TwoWay}"/>
+                  <ComboBox x:Name="FieldDeviceTiltPositiveDirection" Width="220" HorizontalAlignment="Stretch" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=TiltPositiveDirectionLabel}" ItemsSource="{x:Bind ViewModel.DeviceDirectionOptions}" ItemTemplate="{StaticResource DeviceDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceTiltPositiveDirection, Mode=TwoWay}"/>
                 </StackPanel>
               </controls:WrapPanel>
+              <Button x:Uid="Settings_RestoreMotorDefaults" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreMotorDefaultsCommand}"/>
             </StackPanel>
           </ContentControl>
           <ContentControl x:Name="LightSettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
-            <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="16">
-              <ComboBox Header="LED1" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel1Role, Mode=TwoWay}"/>
-              <ComboBox Header="LED2" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel2Role, Mode=TwoWay}"/>
-              <ComboBox Header="LED3" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel3Role, Mode=TwoWay}"/>
-              <ComboBox Header="LED4" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel4Role, Mode=TwoWay}"/>
-            </controls:WrapPanel>
+            <StackPanel Spacing="16">
+              <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="16">
+                <ComboBox x:Name="FieldDeviceChannel1Role" Header="LED1" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel1Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel2Role" Header="LED2" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel2Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel3Role" Header="LED3" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel3Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel4Role" Header="LED4" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel4Role, Mode=TwoWay}"/>
+              </controls:WrapPanel>
+              <Button x:Uid="Settings_RestoreLightDefaults" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreLightDefaultsCommand}"/>
+            </StackPanel>
           </ContentControl>
           <ContentControl x:Name="GeometrySettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
             <StackPanel Spacing="16">
               <TextBlock x:Uid="DeviceConfiguration_DngGeometryScopeText" Style="{StaticResource SettingDescriptionStyle}"/>
               <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="12">
-                <TextBox x:Uid="DeviceConfiguration_DngActiveStartTextBox" Width="180" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngActiveStart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBox x:Uid="DeviceConfiguration_DngActiveEndTextBox" Width="180" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngActiveEndInclusive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBox x:Uid="DeviceConfiguration_DngMaskedRangesTextBox" Width="240" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngMaskedRanges, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="FieldDngActiveStart" x:Uid="DeviceConfiguration_DngActiveStartTextBox" Width="180" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngActiveStart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="FieldDngActiveEndInclusive" x:Uid="DeviceConfiguration_DngActiveEndTextBox" Width="180" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngActiveEndInclusive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="FieldDngMaskedRanges" x:Uid="DeviceConfiguration_DngMaskedRangesTextBox" Width="240" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" Text="{x:Bind ViewModel.DngMaskedRanges, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
               </controls:WrapPanel>
               <Button x:Uid="DeviceConfiguration_RestoreDngGeometryDefaultsButton" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreDngGeometryDefaultsCommand}"/>
             </StackPanel>
@@ -308,10 +313,7 @@
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <StackPanel Spacing="4" VerticalAlignment="Center">
-                  <TextBlock x:Name="ThemeLabel" x:Uid="Settings_Theme" Style="{StaticResource SettingLabelStyle}"/>
-                  <TextBlock x:Uid="Settings_ThemeDescription" Style="{StaticResource SettingDescriptionStyle}"/>
-                </StackPanel>
+                <TextBlock x:Name="ThemeLabel" x:Uid="Settings_Theme" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
                 <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Width="220" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.ElementTheme, Mode=OneWay}" SelectionChanged="ThemeSelectionChanged">
                   <ComboBoxItem x:Uid="Settings_Theme_Default">
                     <ComboBoxItem.Tag>
@@ -340,10 +342,7 @@
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <StackPanel Spacing="4" VerticalAlignment="Center">
-                  <TextBlock x:Name="LanguageLabel" x:Uid="Settings_Language" Style="{StaticResource SettingLabelStyle}"/>
-                  <TextBlock x:Uid="Settings_LanguageDescription" Style="{StaticResource SettingDescriptionStyle}"/>
-                </StackPanel>
+                <TextBlock x:Name="LanguageLabel" x:Uid="Settings_Language" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
                 <ComboBox Grid.Column="1" Width="220" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}" DisplayMemberPath="DisplayName" SelectedValuePath="LanguageTag" SelectedValue="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}"/>
               </Grid>
             </StackPanel>
@@ -396,9 +395,8 @@
         <StackPanel Spacing="8">
           <InfoBar IsOpen="{x:Bind ViewModel.HasDeviceSettingsValidationError, Mode=OneWay}" Message="{x:Bind ViewModel.DeviceSettingsValidationMessage, Mode=OneWay}" IsClosable="False" Severity="Error" Visibility="{x:Bind ViewModel.HasDeviceSettingsValidationError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
           <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
-            <Button x:Uid="DeviceConfiguration_RestoreDeviceSettingsDefaultsButton" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreDeviceSettingsDefaultsCommand}"/>
             <Button x:Uid="Settings_RevertDeviceChanges" IsEnabled="{x:Bind ViewModel.CanSaveDeviceSettings, Mode=OneWay}" Command="{x:Bind ViewModel.RevertDeviceSettingsCommand}"/>
-            <Button x:Uid="Settings_SaveDeviceChannels" Style="{StaticResource AccentButtonStyle}" IsEnabled="{x:Bind ViewModel.CanSaveDeviceSettings, Mode=OneWay}" Command="{x:Bind ViewModel.SaveDeviceSettingsCommand}"/>
+            <Button x:Uid="Settings_SaveDeviceChannels" Style="{StaticResource AccentButtonStyle}" IsEnabled="{x:Bind ViewModel.CanSaveDeviceSettings, Mode=OneWay}" Click="SaveDeviceSettings_Click"/>
             <TextBlock Text="{x:Bind ViewModel.DeviceSettingsStatusMessage, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource SettingDescriptionStyle}" TextWrapping="Wrap" MaxWidth="320"/>
           </controls:WrapPanel>
         </StackPanel>

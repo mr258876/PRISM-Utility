@@ -201,7 +201,7 @@ internal static class PrismVisualQaPendingCalibrationHook
         typeof(ScanDebugViewModel).GetField("_displayedCaptureEvidence", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(viewModel, evidence);
         var captureId = (Guid)evidence.GetType().GetProperty("Id")!.GetValue(evidence)!;
-        method.Invoke(viewModel, [CreateSyntheticScanBuffer(rows), rows, "Offline synthetic RAW fixture", captureId]);
+        method.Invoke(viewModel, [CreateSyntheticScanBuffer(rows), rows, "Offline synthetic RAW fixture", captureId, null]);
     }
 
     private static byte[] CreateSyntheticScanBuffer(int rows)

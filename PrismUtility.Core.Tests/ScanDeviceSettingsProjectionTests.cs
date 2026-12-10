@@ -11,6 +11,26 @@ namespace PrismUtility.Core.Tests;
 public sealed partial class ScanDebugCalibrationStatusTests
 {
     [Fact]
+    public async Task FormalScanPlanEditsPreserveIncompleteExposureInputInTheTuningEditor()
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
+            deviceSettings: CreateFullV6DeviceSettings());
+        var vm = harness.ViewModel;
+        vm.SysClockMhz = "unfinished";
+        Assert.False(vm.TryPublishWorkbenchDraftForScan());
+        var from = harness.Workspace.Snapshot.CurrentDraft;
+        var edit = new ScanFilmProfileDraft(from.ProfileName, from.SavedAtUtc, from.ChannelProfiles, from.SelectedCalibrationChannel,
+            from.AcquisitionSettings! with { Rows = 777 }, from.ScanRecipeSettings);
+        vm.PublishFormalScanDraft(edit);
+        await harness.FlushAsync();
+        Assert.Equal("unfinished", vm.SysClockMhz);
+        Assert.Equal("777", vm.SelectedRows);
+        Assert.Equal(777, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings!.Rows);
+        Assert.False(vm.TryPublishWorkbenchDraftForScan());
+        Assert.True(vm.HasUnpublishedWorkbenchInput);
+    }
+
+    [Fact]
     public async Task DeviceSettingsMapping_BlankWorkbenchReadsLatestMappingOnReentry()
     {
         var settings = new StatusDeviceSettings();
@@ -337,8 +357,8 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         await harness.ViewModel.RefreshDeviceSettingsBindingsAsync();
 
         Assert.Equal("Motor1", harness.ViewModel.SelectedScanMotor);
-        Assert.Equal(harness.Document.ScanRecipeSettings!.ChannelAssignment, originalAssignment);
-        Assert.Equal(new ScanChannelAssignment("Red", "IR", "Blue", "White", true, false, true, false), GetProjectedScanAssignment(harness.ViewModel));
+        Assert.Equal(new ScanChannelAssignment("IR", "Blue", "Unused", "Red", false, true, false, true), originalAssignment);
+        Assert.Equal(new ScanChannelAssignment("Red", "IR", "Blue", "Unused", true, false, true, false), GetProjectedScanAssignment(harness.ViewModel));
         await harness.ViewModel.CleanupAsync();
     }
 

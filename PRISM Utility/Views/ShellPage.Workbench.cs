@@ -42,6 +42,7 @@ public sealed partial class ShellPage
     private void UnregisterWorkbenchHost()
     {
         _shellLifetime.Cancel();
+        if (_logPage is not null) _logPage.DockCloseRequested -= CloseLogs_Click;
         _pendingCalibrationPrompt?.CompletionSource.TrySetResult(false);
         ViewModel.Tuning.CalibrationPromptRequested -= OnShellCalibrationPromptRequested;
         ViewModel.Tuning.FilmProfileDiscardConfirmationRequested -= OnShellDiscardConfirmationRequested;
@@ -96,6 +97,7 @@ public sealed partial class ShellPage
             _ => "PrototypeShell_IssuesTitle"
         }).GetLocalized();
         UpdateSidePanelWidth();
+        UpdateImportReviewEntry();
     }
 
     private void CloseSidePanel()
@@ -103,6 +105,17 @@ public sealed partial class ShellPage
         _sidePanelKind = null;
         SidePanel.Visibility = Visibility.Collapsed;
         UpdateSidePanelWidth();
+        UpdateImportReviewEntry();
+    }
+
+    private void UpdateImportReviewEntry()
+        => ResumeProfileImportButton.Visibility = ViewModel.Tuning.HasPendingFilmProfileImportResult && _sidePanelKind != "import"
+            ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ResumeImportReview_Click(object sender, RoutedEventArgs args)
+    {
+        if (ViewModel.Tuning.HasPendingFilmProfileImportResult)
+            OpenSidePanel("import");
     }
 
     internal void ShowProfilePicker(FrameworkElement? anchor = null)
@@ -125,8 +138,12 @@ public sealed partial class ShellPage
 
     private void CloseSidePanel_Click(object sender, RoutedEventArgs args)
     {
+        var closingImport = _sidePanelKind == "import";
         CloseSidePanel();
-        ProfileChangesButton.Focus(FocusState.Programmatic);
+        if (closingImport && ResumeProfileImportButton.Visibility == Visibility.Visible)
+            ResumeProfileImportButton.Focus(FocusState.Programmatic);
+        else
+            ProfileChangesButton.Focus(FocusState.Programmatic);
     }
     private void ProfileChanges_Click(object sender, RoutedEventArgs args)
     {
@@ -146,6 +163,16 @@ public sealed partial class ShellPage
 
     private void OnShellProfileIssueNavigationRequested(ScanFilmProfileIssueNavigationRequest request)
     {
+        if (request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan)
+        {
+            if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ScanMotor)
+                ViewModel.NavigationService.NavigateTo(AppRoute.Settings, "motors");
+            else if (NavigationFrame.Content is ScanPage scanPage)
+                scanPage.FocusPlanField(request.EditorTarget);
+            else
+                ViewModel.NavigationService.NavigateTo(AppRoute.Scan, request.EditorTarget);
+            return;
+        }
         if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ChannelParameters
             && ViewModel.Tuning.CurrentFilmProfileValidationIssues.Any(issue => issue.FieldPath == request.FieldPath
                 && FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue)))
@@ -157,13 +184,16 @@ public sealed partial class ShellPage
         var hasReview = ViewModel.Tuning.HasPendingFilmProfileImportResult;
         if (hasReview && !_hadImportReview) OpenSidePanel("import");
         else if (!hasReview && _hadImportReview && _sidePanelKind == "import") CloseSidePanel();
+        if (hasReview != _hadImportReview) UpdateImportReviewEntry();
         _hadImportReview = hasReview;
     }
 
     private async void LocateProfileIssue_Click(object sender, RoutedEventArgs args)
     {
         if (sender is not FrameworkElement { Tag: ScanFilmProfileValidationIssueDisplay issue }) return;
-        if (FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue.Issue))
+        var destination = ScanFilmProfileIssueNavigation.Resolve(issue.Issue, issue.Source, ViewModel.Tuning.CalibrationChannelOptions);
+        if (destination?.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan
+            || FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue.Issue))
         {
             // The view model rejects stale/import issues before the shell routes its request.
             await ViewModel.Tuning.TryRequestCurrentFilmProfileIssueNavigationAsync(issue);
@@ -185,6 +215,7 @@ public sealed partial class ShellPage
         ProfilePickerFlyout.Hide();
         if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.LoadFilmProfileJsonCommand.ExecuteAsync(null);
+        if (ViewModel.Tuning.HasPendingFilmProfileImportResult) OpenSidePanel("import");
     }
 
     private async void NewProfile_Click(object sender, RoutedEventArgs args)
@@ -206,37 +237,6 @@ public sealed partial class ShellPage
         ProfilePickerFlyout.Hide();
         if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
-    }
-
-    private async void SaveAsProfile_Click(object sender, RoutedEventArgs args)
-    {
-        if (ShowPendingScanInput()) return;
-        var input = new TextBox
-        {
-            Header = "PrototypeShell_ProfileName".GetLocalized(),
-            Text = ViewModel.Tuning.FilmProfileName,
-            MinWidth = 280
-        };
-        var dialog = new ContentDialog
-        {
-            Title = "PrototypeShell_SaveAsTitle".GetLocalized(),
-            Content = input,
-            PrimaryButtonText = "PrototypeShell_Save".GetLocalized(),
-            CloseButtonText = "PrototypeShell_Cancel".GetLocalized(),
-            DefaultButton = ContentDialogButton.Primary
-        };
-        dialog.PrimaryButtonClick += (_, eventArgs) => eventArgs.Cancel = string.IsNullOrWhiteSpace(input.Text);
-        if (await ShowDecisionAsync(dialog) != ContentDialogResult.Primary) return;
-        if (ShowPendingScanInput() || !ViewModel.CanSaveProfile) return;
-        var previousName = ViewModel.Tuning.FilmProfileName;
-        var exportVersion = ViewModel.Tuning.FilmProfileExportVersion;
-        var requestedName = input.Text.Trim();
-        ViewModel.Tuning.FilmProfileName = requestedName;
-        await ViewModel.Tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null);
-        // Canceling the native picker must not rename the active configuration.
-        if (ViewModel.Tuning.FilmProfileExportVersion == exportVersion
-            && string.Equals(ViewModel.Tuning.FilmProfileName, requestedName, StringComparison.Ordinal))
-            ViewModel.Tuning.FilmProfileName = previousName;
     }
 
     internal async Task<ContentDialogResult> ShowDecisionAsync(ContentDialog dialog, CancellationToken cancellationToken = default)
@@ -349,12 +349,16 @@ public sealed partial class ShellPage
     private void ToggleLogDock()
     {
         if (LogDock.Visibility == Visibility.Visible) { CloseLogs(); return; }
-        _logPage ??= new LogPage();
+        if (_logPage is null)
+        {
+            _logPage = new LogPage();
+            _logPage.DockCloseRequested += CloseLogs_Click;
+        }
         LogDockContent.Content = _logPage;
         LogDock.Visibility = Visibility.Visible;
     }
     private void CloseLogs() { LogDock.Visibility = Visibility.Collapsed; LogDockContent.Content = null; }
-    private void CloseLogs_Click(object sender, RoutedEventArgs args)
+    private void CloseLogs_Click(object? sender, EventArgs args)
     {
         CloseLogs();
         LogDockItem.Focus(FocusState.Programmatic);

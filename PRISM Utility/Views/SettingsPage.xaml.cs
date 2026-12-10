@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Media;
 using PRISM_Utility.Contracts.ViewModels;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Contracts.Services;
@@ -231,10 +232,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
             if (result == ContentDialogResult.None) return false;
             if (ViewModel.SaveDeviceSettingsCommand.ExecutionTask is { } saving) await saving;
             if (result == ContentDialogResult.Primary)
-            {
-                await ViewModel.SaveDeviceSettingsCommand.ExecuteAsync(null);
-                if (ViewModel.HasDeviceSettingsChanges) SetSection(SettingsSection.Motors);
-            }
+                await SaveCurrentSettingsAsync();
             else ViewModel.RevertDeviceSettingsCommand.Execute(null);
             return !ViewModel.HasDeviceSettingsChanges;
         }
@@ -243,9 +241,42 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
     internal async Task SaveCurrentSettingsAsync()
     {
-        if (!IsHardwareOperationRunning && ViewModel.CanSaveDeviceSettings)
-            await ViewModel.SaveDeviceSettingsCommand.ExecuteAsync(null);
+        if (IsHardwareOperationRunning || !ViewModel.CanSaveDeviceSettings) return;
+
+        await ViewModel.SaveDeviceSettingsCommand.ExecuteAsync(null);
+        if (!IsLoaded) return;
+        if (ViewModel.DeviceSettingsValidationIssue is not { } issue)
+        {
+            if (ViewModel.HasDeviceSettingsChanges && ViewModel.HasSettingsPersistenceError)
+                SettingsPersistenceErrorBar.StartBringIntoView();
+            return;
+        }
+
+        var section = issue.Group switch
+        {
+            DeviceSettingsGroup.Lights => SettingsSection.Lights,
+            DeviceSettingsGroup.Geometry => SettingsSection.Geometry,
+            _ => SettingsSection.Motors
+        };
+        if (section != _section) SetSection(section);
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded || _section != section || ViewModel.DeviceSettingsValidationIssue != issue) return;
+            UpdateLayout();
+            FrameworkElement? scope = this;
+            if (issue.MotorIndex is { } motor)
+            {
+                var row = MotorMechanicsFields.ContainerFromIndex(motor);
+                if (row is null || VisualTreeHelper.GetChildrenCount(row) == 0) return;
+                scope = VisualTreeHelper.GetChild(row, 0) as FrameworkElement;
+            }
+            if (scope?.FindName("Field" + issue.Field) is not Control field) return;
+            field.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
+            if (field.Focus(FocusState.Programmatic) && field is TextBox text) text.SelectAll();
+        });
     }
+
+    private async void SaveDeviceSettings_Click(object sender, RoutedEventArgs args) => await SaveCurrentSettingsAsync();
 
     private void ReturnToWorkspace_Click(object sender, RoutedEventArgs args)
     {
@@ -278,6 +309,13 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
     internal void SelectVisualQaSection(string? section)
     {
         if (section is null) return;
+        if (section is "clock" or "clockDraft")
+        {
+            TryNavigateWithinSettings("clock");
+            if (section == "clockDraft")
+                SettingsSystemClockTextBox.Text = "100";
+            return;
+        }
         var requested = section switch
         {
             "Connection" => SettingsSection.Connection,

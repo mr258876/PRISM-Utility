@@ -176,13 +176,13 @@ public partial class ScanViewModel
     }
 
     private sealed record LoadedScanSettings(
-        string Rows, string StartingDirection, bool AlternateDirection, bool WarmUp,
+        ScanChannelAssignment? PlanChannels, string Rows, string StartingDirection, bool AlternateDirection, bool WarmUp,
         string LineDistance, string LineDistanceUnit, string MotorInterval, bool DistanceDerivedFromInterval,
         bool PreviewEnabled, string PreviewMode, ScanChannelAlignmentMode AlignmentMode, ScanDngExportMode DngMode,
         bool ColorManagement, string Red, string Green, string Blue, string Gamma, string WhitePointMode, string WhitePointTemperature);
 
     private LoadedScanSettings CaptureCurrentScanSettings() => new(
-        SelectedRows, SelectedStartingDirection, IsAlternateMotorDirectionEnabled, IsWarmUpEnabled,
+        _planChannelAssignment, SelectedRows, SelectedStartingDirection, IsAlternateMotorDirectionEnabled, IsWarmUpEnabled,
         MotorDistancePerLineValue, MotorDistancePerLineUnit, MotorIntervalUs, _isMotorDistanceDerivedFromInterval,
         IsPreviewEnabled, SelectedPreviewMode, SelectedAlignmentMode, SelectedDngExportMode,
         IsColorManagementEnabled, RedWavelengthNm, GreenWavelengthNm, BlueWavelengthNm, OutputGamma,
@@ -200,6 +200,8 @@ public partial class ScanViewModel
             return Array.Empty<string>();
         var current = CaptureCurrentScanSettings();
         var changes = new List<string>();
+        if (current.PlanChannels != baseline.PlanChannels)
+            changes.Add("ScanWorkbench_Channel.Text".GetLocalizedOrFallback("Channel"));
         if (current.Rows != baseline.Rows)
             changes.Add("Scan_ChangedRows".GetLocalizedOrFallback("Rows"));
         if (current.StartingDirection != baseline.StartingDirection || current.AlternateDirection != baseline.AlternateDirection
@@ -236,6 +238,8 @@ public partial class ScanViewModel
         _isApplyingDerivedMotorDistance = true;
         try
         {
+            _planChannelAssignment = baseline.PlanChannels;
+            UpdateDngExportModeAvailability();
             SelectedRows = baseline.Rows;
             SelectedStartingDirection = baseline.StartingDirection;
             IsAlternateMotorDirectionEnabled = baseline.AlternateDirection;
@@ -263,6 +267,8 @@ public partial class ScanViewModel
             _isRestoringLoadedSettings = false;
         }
         RefreshDerivedMotorDistanceFromCurrentInterval();
+        OnChannelAssignmentChanged();
+        UpdateReadinessSummaries();
         UpdatePassPlan();
         UpdateComputedMotorSummary();
         RefreshLoadedScanRecipeSummary();

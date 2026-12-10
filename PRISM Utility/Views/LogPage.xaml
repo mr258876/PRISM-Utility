@@ -3,20 +3,36 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     Background="{ThemeResource WorkbenchSurfaceBrush}">
-    <Grid Margin="14,0,14,10" RowSpacing="8">
+    <Grid Margin="14,6,14,10" RowSpacing="8">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
-            <TextBox x:Uid="PrototypeShell_LogSearch" Width="210" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <ComboBox x:Uid="PrototypeShell_LogLevel" MinWidth="120" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.LevelFilter, Mode=TwoWay}">
-                <ComboBoxItem x:Uid="Log_FilterAll" Tag="All"/><ComboBoxItem x:Uid="Log_FilterError" Tag="Error"/>
-                <ComboBoxItem x:Uid="Log_FilterWarning" Tag="Warning"/><ComboBoxItem x:Uid="Log_FilterInformation" Tag="Information"/>
-                <ComboBoxItem x:Uid="Log_FilterUnknown" Tag="Unknown"/>
-            </ComboBox>
-            <ToggleButton x:Uid="PrototypeShell_LogFollow" IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"/>
-            <Button x:Uid="Log_CopyVisibleErrorsButton" Click="CopyVisibleErrorsButton_Click" IsEnabled="{x:Bind ViewModel.HasVisibleErrors, Mode=OneWay}"/>
-            <Button x:Uid="Log_CopySelectedButton" Click="CopySelectedButton_Click" IsEnabled="{x:Bind ViewModel.HasSelectedEntry, Mode=OneWay}"/>
-            <Button x:Uid="Log_ClearButton" Command="{x:Bind ViewModel.ClearCommand}"/>
-        </controls:WrapPanel>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
+                <TextBlock x:Uid="PrototypeShell_LogTitle" Margin="0,0,4,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <TextBox x:Uid="PrototypeShell_LogSearch" Width="170" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <ComboBox x:Uid="PrototypeShell_LogLevel" MinWidth="100" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.LevelFilter, Mode=TwoWay}">
+                    <ComboBoxItem x:Uid="Log_FilterAll" Tag="All"/><ComboBoxItem x:Uid="Log_FilterError" Tag="Error"/>
+                    <ComboBoxItem x:Uid="Log_FilterWarning" Tag="Warning"/><ComboBoxItem x:Uid="Log_FilterInformation" Tag="Information"/>
+                    <ComboBoxItem x:Uid="Log_FilterUnknown" Tag="Unknown"/>
+                </ComboBox>
+                <ToggleButton x:Uid="PrototypeShell_LogFollow" IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"/>
+                <Button x:Uid="Log_Actions">
+                    <FontIcon Glyph="&#xE712;"/>
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Uid="Log_CopyVisibleErrorsItem" Click="CopyVisibleErrorsButton_Click" IsEnabled="{x:Bind ViewModel.HasVisibleErrors, Mode=OneWay}"/>
+                            <MenuFlyoutItem x:Uid="Log_CopySelectedItem" Click="CopySelectedButton_Click" IsEnabled="{x:Bind ViewModel.HasSelectedEntry, Mode=OneWay}"/>
+                            <MenuFlyoutSeparator/>
+                            <MenuFlyoutItem x:Uid="Log_ClearItem" Command="{x:Bind ViewModel.ClearCommand}"/>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </controls:WrapPanel>
+            <Button x:Name="CloseDockButton" Grid.Column="1" x:Uid="PrototypeShell_CloseLogs" VerticalAlignment="Top"
+                    Visibility="Collapsed" Click="CloseDockButton_Click" Background="Transparent" BorderThickness="0">
+                <FontIcon Glyph="&#xE711;" FontSize="12"/>
+            </Button>
+        </Grid>
         <Grid Grid.Row="1">
             <ListView x:Name="LogEntriesList" ItemsSource="{x:Bind ViewModel.Entries, Mode=OneWay}"
                       SelectedItem="{x:Bind ViewModel.SelectedEntry, Mode=TwoWay}" SelectionMode="Single" HorizontalContentAlignment="Stretch">

@@ -19,14 +19,14 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
 
         Assert.Contains("NavigationCacheMode=\"Enabled\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.StartScanCommand}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.StopScanCommand}\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.StopScanCommand", xaml, StringComparison.Ordinal);
         Assert.Contains("shell.ShowProfilePicker", page, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.ExportDngChannelsCommand}\"", results, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.SaveRgbImageCommand}\"", results, StringComparison.Ordinal);
 
         foreach (var binding in new[]
         {
-            "ViewModel.HeaderScanStatusText",
+            "ViewModel.SelectedPlanRole",
             "ViewModel.TopRiskBannerText",
             "ViewModel.PreparationTitle",
             "ViewModel.PreparationSteps",

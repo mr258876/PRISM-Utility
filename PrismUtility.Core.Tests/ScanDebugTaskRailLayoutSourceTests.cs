@@ -193,7 +193,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("OpenScannerConnectionFlyout(origin);", route, StringComparison.Ordinal);
         Assert.Contains("OpenScannerConnectionFlyout(origin);", calibration, StringComparison.Ordinal);
         Assert.Contains("shellPage.ShowScannerConnectionFlyout(origin);", connection, StringComparison.Ordinal);
-        Assert.Contains("DeviceSettingsScrollViewer, DeviceClockMhzTextBox", route, StringComparison.Ordinal);
+        Assert.Contains("OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());", route, StringComparison.Ordinal);
         Assert.Contains("BwConfigureChannelButton_Click", route, StringComparison.Ordinal);
         Assert.Contains("FocusAdcRoiEditor();", route, StringComparison.Ordinal);
         Assert.Contains("OpenCandidateReview();", route, StringComparison.Ordinal);
@@ -281,45 +281,22 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("{x:Bind ViewModel.SelectedRows, Mode=TwoWay}", (string?)rows.Attribute("Text"));
         Assert.Equal("True", (string?)rows.Attribute("IsEditable"));
         Assert.Equal("{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}", (string?)rows.Attribute("IsEnabled"));
-        var mappingEntry = Named(debug, "AcquisitionDeviceMappingButton");
-        Assert.Equal("HyperlinkButton", mappingEntry.Name.LocalName);
-        Assert.Equal("OpenDeviceChannelsSettings_Click", (string?)mappingEntry.Attribute("Click"));
+        var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        Assert.Contains("NavigateTo(AppRoute.Settings, \"motors\")", page, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Sampling_PrioritizesChannelsAndExposesTransportInputs()
+    public void Sampling_SeparatesTrialInputsFromScanTransportFields()
     {
-        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
-        var sampling = Named(xaml, "AcquisitionPlanSection");
-        var children = sampling.Descendants().ToList();
-        var transport = Named(xaml, "AcquisitionTransportDetailsExpander");
-        var channels = Named(xaml, "AcquisitionChannelAssignmentList");
-        var preview = Assert.Single(sampling.Descendants(), element => (string?)element.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")) == "ScanDebug_PreviewToggleSwitch");
-
-        var rows = Named(xaml, "AcquisitionRowsComboBox");
-        Assert.Same(rows.Parent, preview.Parent);
-        Assert.Equal("Grid", rows.Parent!.Name.LocalName);
-        Assert.Equal("1", (string?)preview.Attribute("Grid.Column"));
-        Assert.True(children.IndexOf(rows) < children.IndexOf(channels));
-        Assert.True(children.IndexOf(channels) < children.IndexOf(transport));
-        Assert.Contains(channels.Descendants(), element => element.Name.LocalName == "WrapPanel");
-        Assert.Equal("True", (string?)transport.Attribute("IsExpanded"));
-        var mappingEntry = Named(xaml, "AcquisitionDeviceMappingButton");
-        Assert.Contains(mappingEntry, transport.Descendants());
-        Assert.Equal("HyperlinkButton", mappingEntry.Name.LocalName);
-        Assert.Equal("OpenDeviceChannelsSettings_Click", (string?)mappingEntry.Attribute("Click"));
-        Assert.Null(mappingEntry.Attribute("SelectedItem"));
-        Assert.Contains(Named(xaml, "AcquisitionMotorDistancePerLineTextBox"), transport.Descendants());
-        var order = Assert.Single(sampling.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}");
-        Assert.DoesNotContain(order.Ancestors(), element => element.Name.LocalName == "Expander");
-        Assert.Contains(Named(xaml, "AcquisitionTransportStrategyToggleSwitch"), transport.Descendants());
-        Assert.False(string.IsNullOrWhiteSpace(Resource("en-us", "ScanDebug_AcquisitionOrderLabel.Text")));
-        Assert.False(string.IsNullOrWhiteSpace(Resource("zh-CN", "ScanDebug_AcquisitionOrderLabel.Text")));
-
-        var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        Assert.Contains("EnqueueForCurrentActivation(UpdateAcquisitionTransportVisibility);", page, StringComparison.Ordinal);
-        Assert.Contains("AcquisitionTransportDetailsExpander.Visibility = ToVisibility(ViewModel.IsScanMotorTransportEnabled);", page, StringComparison.Ordinal);
-        Assert.Contains("if (_isAcquisitionTransportIssueOpen && _activeWorkbenchSectionIndex == 1)", page, StringComparison.Ordinal);
+        var debug = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var scan = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanPage.xaml"));
+        var sample = Named(debug, "PrototypeSamplingBar");
+        Assert.Contains(Named(debug, "TrialTargetComboBox"), sample.Descendants());
+        Assert.Contains(Named(debug, "TrialRowsComboBox"), sample.Descendants());
+        Assert.Contains("ViewModel.TrialCaptureMode", sample.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("MotorDistancePerLineValue", sample.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.MotorDistancePerLineValue", Named(scan, "ScanLineDistanceTextBox").ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.IsAlternateMotorDirectionEnabled", Named(scan, "ScanAlternateDirectionToggle").ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -403,15 +380,14 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var shell = ReadSource("PRISM Utility", "Views", "ShellPage.Workbench.cs");
         var review = Named(xaml, "FilmProfileLifecycleDetailsScrollViewer");
         var split = Named(xaml, "WorkbenchContentSplitGrid");
-        var status = Named(xaml, "FilmProfileOperationInfoBar");
+        var shellXaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ShellPage.xaml"));
+        var status = Named(shellXaml, "FilmProfileOperationInfoBar");
         Assert.Same(split, review.Parent);
         Assert.Equal("0", (string?)review.Attribute("Grid.Row"));
         Assert.Equal("5", (string?)review.Attribute("Grid.Column"));
         Assert.Contains(Named(xaml, "WorkbenchValidationReviewColumn"), split.Descendants());
-        Assert.Same(Named(xaml, "WorkbenchWorkspaceGrid"), status.Parent);
-        Assert.DoesNotContain(status, Named(xaml, "FilmProfileLifecycleHeader").Descendants());
-        Assert.Equal("Top", (string?)status.Attribute("VerticalAlignment"));
-        Assert.Equal("Right", (string?)status.Attribute("HorizontalAlignment"));
+        Assert.Contains(status, Named(shellXaml, "PageContentHost").Descendants());
+        Assert.DoesNotContain(xaml.Descendants(), element => element.Attribute("AutomationProperties.AutomationId")?.Value == "FilmProfileOperationInfoBar");
         Assert.Contains("IsReviewOpen: reviewVisible", page, StringComparison.Ordinal);
         Assert.Contains("WorkbenchValidationReviewColumn.Width = new GridLength(layout.ReviewWidth + layout.ReviewGapWidth);", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumnSpan(FilmProfileLifecycleDetailsScrollViewer", page, StringComparison.Ordinal);
@@ -511,7 +487,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("ViewModel.TrialCaptureMode", sampling.ToString(), StringComparison.Ordinal);
         Assert.Contains("ViewModel.TrialChannels", sampling.ToString(), StringComparison.Ordinal);
         Assert.Contains("ViewModel.StartTrialSampleCommand", sampling.ToString(), StringComparison.Ordinal);
-        Assert.Contains("ViewModel.StopActiveWorkbenchOperationCommand", sampling.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StopTrialSampleCommand", sampling.ToString(), StringComparison.Ordinal);
         Assert.Contains("UpdatePrototypeSamplingPlacement(layout.IsPreviewVisible", page, StringComparison.Ordinal);
         Assert.Contains("previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid", composition, StringComparison.Ordinal);
         Assert.Equal("Collapsed", (string?)Named(xaml, "WorkbenchRunBar").Attribute("Visibility"));

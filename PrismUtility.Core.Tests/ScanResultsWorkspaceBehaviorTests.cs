@@ -12,6 +12,65 @@ namespace PrismUtility.Core.Tests;
 public sealed partial class ScanSavedProfileHandoffBehaviorTests
 {
     [Fact]
+    public async Task SharedScanPlan_InspectionParticipationAndOrientationStayIndependent()
+    {
+        var harness = CreateHarness();
+        await harness.DeviceSettings.SetSettingsAsync(harness.DeviceSettings.Settings with
+        {
+            Channel1Role = "IR", Channel2Role = "Blue", Channel3Role = "White", Channel4Role = "Red"
+        });
+        var vm = harness.ViewModel;
+        await vm.SynchronizeWorkspaceDraftAsync();
+        var before = harness.Workspace.Snapshot.CurrentDraft;
+        vm.SelectedPlanRole = "White";
+        Assert.False(vm.SelectedPlanPass!.IsIncluded);
+        Assert.Same(before, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(vm.SetPlanChannelIncluded("White", true));
+        Assert.True(vm.SelectedPlanPass.IsIncluded);
+        Assert.Equal(before.ScanRecipeSettings, harness.Workspace.Snapshot.CurrentDraft.ScanRecipeSettings);
+        Assert.True(vm.SetPlanChannelIncluded("Blue", false));
+        Assert.True(vm.SetPlanChannelIncluded("Red", false));
+        Assert.True(vm.SetPlanChannelIncluded("IR", false));
+        Assert.False(vm.SetPlanChannelIncluded("White", false));
+        var last = Assert.Single(vm.ScanPassPlan, pass => pass.IsIncluded);
+        Assert.Equal("White", last.Role);
+        Assert.False(last.CanToggle);
+        Assert.False(vm.IsDualFileDngExportAvailable);
+        Assert.Equal(new[] { "Unused", "Unused", "White", "Unused" },
+            harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings!.AcquisitionChannelAssignment!.Roles);
+        await vm.SynchronizeWorkspaceDraftAsync();
+        Assert.Equal("White", Assert.Single(vm.ScanPassPlan, pass => pass.IsIncluded).Role);
+        Assert.True(vm.SetPlanChannelIncluded("Blue", true));
+        Assert.True(GetProjectedScanAssignment(vm).Channel2Reversed);
+        await vm.CleanupAsync();
+    }
+
+    [Fact]
+    public async Task SharedScanPlan_PendingTuningInputsBlockCaptureWhileRowsAndChannelsCanStillBeRepaired()
+    {
+        var harness = CreateHarness();
+        var vm = harness.ViewModel;
+        vm.TryPublishWorkspaceDraft = () => false;
+        await vm.SynchronizeWorkspaceDraftAsync();
+        Assert.False(vm.IsConfigProfileLoaded);
+        var before = harness.Workspace.Snapshot.CurrentDraft;
+        Assert.Equal(before.AcquisitionSettings!.Rows.ToString(), vm.SelectedRows);
+        vm.SelectedRows = "777";
+        Assert.True(vm.SetPlanChannelIncluded("IR", false));
+        Assert.False(vm.StartScanCommand.CanExecute(null));
+        Assert.True(vm.HasWorkspaceReadinessMessage);
+        var edited = harness.Workspace.Snapshot.CurrentDraft;
+        Assert.Equal(777, edited.AcquisitionSettings!.Rows);
+        Assert.DoesNotContain("IR", edited.AcquisitionSettings.AcquisitionChannelAssignment!.Roles);
+        Assert.Equal(before.ScanRecipeSettings, edited.ScanRecipeSettings);
+        vm.TryPublishWorkspaceDraft = () => true;
+        await vm.SynchronizeWorkspaceDraftAsync();
+        Assert.True(vm.IsConfigProfileLoaded, vm.WorkspaceReadinessText);
+        Assert.Equal("777", vm.SelectedRows);
+        await vm.CleanupAsync();
+    }
+
+    [Fact]
     public async Task SharedDraft_ProjectsWithoutReplacingLibraryAndValidScanEditsReturnToTheSameDraft()
     {
         var harness = CreateHarness();
@@ -157,8 +216,12 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         Assert.NotSame(first.Processing, latest.Processing);
         Assert.NotEqual("1.8", latest.Processing.OutputGamma);
         Assert.Equal(new[] { ScanDngExportMode.LinearRaw4 }, vm.ResultDngModeOptions);
+        Assert.True(vm.HasSingleResultDngMode);
+        Assert.False(vm.CanChooseResultDngMode);
+        Assert.Equal($"{first.Name} · {first.Caption} · {first.ChannelSummary}", first.SelectionSummary);
         await vm.CleanupAsync();
         Assert.Empty(vm.CapturedResults);
+        Assert.Empty(vm.ResultDngModeOptions);
     }
 
     [Fact]

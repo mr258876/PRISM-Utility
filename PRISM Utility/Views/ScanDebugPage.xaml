@@ -82,6 +82,14 @@
         <DataTemplate x:Key="ScanCalibrationChannelOptionTemplate">
             <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=CalibrationChannel}"/>
         </DataTemplate>
+        <DataTemplate x:Key="CalibrationChannelStatusOptionTemplate">
+            <StackPanel Orientation="Horizontal" Spacing="6"
+                        AutomationProperties.Name="{Binding AccessibilityText}" ToolTipService.ToolTip="{Binding AccessibilityText}">
+                <FontIcon Glyph="{Binding StatusIconGlyph}" FontSize="12"/>
+                <TextBlock Text="{Binding DisplayName}"/>
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="ScanMotorDirectionOptionTemplate">
             <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=MotorDirection}"/>
         </DataTemplate>
@@ -556,16 +564,6 @@
                                                  AutomationProperties.AutomationId="ReturnToWorkbenchTaskButton"
                                                  Click="ReturnToWorkbenchTaskButton_Click"/>
                                          </Grid>
-                    <SelectorBar x:Name="WorkbenchSectionSelectorBar"
-                            AutomationProperties.AutomationId="WorkbenchSectionSelectorBar"
-                            SelectionChanged="WorkbenchSectionSelectorBar_SelectionChanged"
-                            Visibility="Collapsed">
-                            <SelectorBarItem x:Uid="ScanDebug_PropertiesGeneralTab"/>
-                            <SelectorBarItem x:Uid="ScanDebug_PropertiesDeviceTab"/>
-                            <SelectorBarItem x:Name="PropertiesEngineeringTab"
-                                             x:Uid="ScanDebug_PropertiesEngineeringTab"
-                                             AutomationProperties.AutomationId="PropertiesEngineeringTab"/>
-                        </SelectorBar>
                 </StackPanel>
              <SelectorBar x:Name="WorkbenchTaskSelectorBar"
                           Grid.Column="0"
@@ -634,9 +632,9 @@
                         x:Uid="ScanDebug_CalibrationChannelCompactComboBox"
                         AutomationProperties.AutomationId="CalibrationChannelFallbackComboBox"
                         AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
-                        ItemsSource="{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}"
-                        ItemTemplate="{StaticResource ScanCalibrationChannelOptionTemplate}"
-                        SelectedItem="{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.CalibrationChannelItems}"
+                        ItemTemplate="{StaticResource CalibrationChannelStatusOptionTemplate}"
+                        SelectedItem="{x:Bind ViewModel.SelectedCalibrationChannelItem, Mode=OneWay}"
                         SelectionChanged="CalibrationChannelFallbackComboBox_SelectionChanged"
                         Visibility="Collapsed"
                         MinWidth="96"
@@ -666,26 +664,6 @@
                      <ColumnDefinition Width="*"/>
                      <ColumnDefinition Width="Auto"/>
                  </Grid.ColumnDefinitions>
-                  <StackPanel x:Name="RunCaptureModePanel"
-                              Orientation="Horizontal"
-                             VerticalAlignment="Center"
-                             Spacing="{StaticResource ScanDebugInlineSpacing}">
-                     <TextBlock x:Uid="ScanDebug_CaptureModeInlineLabel"
-                                VerticalAlignment="Center"
-                                Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                      <ComboBox x:Name="CaptureModeComboBox"
-                                x:Uid="ScanDebug_CaptureModeComboBox"
-                               AutomationProperties.AutomationId="CaptureModeComboBox"
-                               AutomationProperties.HelpText="{x:Bind ViewModel.CaptureModeUnavailableReasonText, Mode=OneWay}"
-                               AutomationProperties.FullDescription="{x:Bind ViewModel.CaptureModeScopeText, Mode=OneWay}"
-                               ToolTipService.ToolTip="{x:Bind ViewModel.CaptureModeUnavailableReasonText, Mode=OneWay}"
-                              MinWidth="{StaticResource ScanDebugCaptureMinimumWidth}"
-                              MaxWidth="{StaticResource ScanDebugCaptureMaximumWidth}"
-                              IsEnabled="{x:Bind ViewModel.CanEditCaptureMode, Mode=OneWay}"
-                               ItemsSource="{x:Bind ViewModel.CaptureModeOptions, Mode=OneWay}"
-                               ItemTemplate="{StaticResource ScanCaptureModeOptionTemplate}"
-                               SelectedItem="{x:Bind ViewModel.SelectedCaptureMode, Mode=TwoWay}"/>
-                 </StackPanel>
                  <controls:WrapPanel x:Name="RunActionPanel"
                                      Grid.Column="2"
                                      VerticalAlignment="Center"
@@ -1163,6 +1141,10 @@
                                                         x:Uid="ScanDebug_ClearManualReferenceLevelsButton"
                                                         Command="{x:Bind ViewModel.ClearManualReferenceLevelsCommand}"/>
                                                 </controls:WrapPanel>
+                                                <TextBlock Text="{x:Bind ViewModel.ManualReferenceSourceText, Mode=OneWay}"
+                                                    Visibility="{x:Bind ViewModel.ManualReferenceSampleSourceVisibility, Mode=OneWay}"
+                                                    IsTextSelectionEnabled="True"
+                                                    Style="{StaticResource WorkbenchMetadataTextStyle}"/>
                                                 <TextBlock x:Name="ManualReferenceStatusTextBlock"
                                                     Text="{x:Bind ViewModel.ManualReferenceStatusText, Mode=OneWay}"
                                                     Visibility="{x:Bind ViewModel.ManualReferenceFeedbackVisibility, Mode=OneWay}"
@@ -1380,12 +1362,7 @@
                                         Visibility="{x:Bind ValidationIssuesVisibility(ViewModel.BasicCurrentFilmProfileValidationIssueDisplays.Count), Mode=OneWay}"
                                         Style="{StaticResource ScanDebugSectionCardStyle}">
                                     <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                         <TextBlock x:Uid="ScanDebug_FilmProfileWorkbenchBasicValidationTitle"
-                                                    Style="{StaticResource ScanDebugGroupTitleStyle}"
-                                                   TextWrapping="WrapWholeWords"/>
-                                        <TextBlock x:Uid="ScanDebug_FilmProfileWorkbenchBasicValidationDescription"
-                                                   Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                         <InfoBar x:Uid="ScanDebug_BasicInformationValidationTitle"
+                                        <InfoBar
                                                   IsOpen="True"
                                                   IsClosable="False"
                                                   Message="{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueCountText, Mode=OneWay}"
@@ -1403,168 +1380,6 @@
                                      </StackPanel>
                                  </Border>
                             </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
-                    <Grid x:Name="AcquisitionPlanSection"
-                          x:Uid="ScanDebug_AcquisitionPlanSection"
-                          AutomationProperties.AutomationId="AcquisitionPlanSection"
-                          AutomationProperties.AccessibilityView="Control"
-                          Visibility="Collapsed" Grid.Row="1">
-                        <ScrollViewer x:Name="AcquisitionPlanScrollViewer"
-                            AutomationProperties.AutomationId="AcquisitionPlanScrollViewer"
-                            VerticalScrollBarVisibility="Auto"
-                            VerticalScrollMode="Auto"
-                            HorizontalScrollBarVisibility="Disabled"
-                            HorizontalScrollMode="Disabled">
-                            <StackPanel Spacing="{StaticResource ScanDebugTightSpacing}"
-                                        MaxWidth="{StaticResource ScanDebugFormMaximumWidth}"
-                                        HorizontalAlignment="Stretch">
-                                 <Border>
-                                     <StackPanel Spacing="{StaticResource ScanDebugTightSpacing}">
-                                          <Grid ColumnSpacing="16">
-                                              <Grid.ColumnDefinitions>
-                                                  <ColumnDefinition Width="*"/>
-                                                  <ColumnDefinition Width="*"/>
-                                              </Grid.ColumnDefinitions>
-                                              <ComboBox x:Name="AcquisitionRowsComboBox"
-                                                  x:Uid="ScanDebug_RowsComboBox"
-                                                  AutomationProperties.AutomationId="AcquisitionRowsComboBox"
-                                                  IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                  IsEditable="True"
-                                                  MaxWidth="{StaticResource ScanDebugNumericFieldMaximumWidth}"
-                                                  HorizontalAlignment="Stretch"
-                                                  ItemsSource="{x:Bind ViewModel.RowOptions, Mode=OneWay}"
-                                                  Text="{x:Bind ViewModel.SelectedRows, Mode=OneWay}"
-                                                  SelectedItem="{x:Bind ViewModel.SelectedRows, Mode=OneWay}"
-                                                  SelectionChangedTrigger="Committed"
-                                                  SelectionChanged="AcquisitionRowsComboBox_SelectionChanged"
-                                                  DropDownClosed="AcquisitionRowsComboBox_DropDownClosed"
-                                                  PreviewKeyDown="AcquisitionRowsComboBox_PreviewKeyDown"
-                                                  Loaded="AcquisitionRowsComboBox_Loaded"
-                                                  TextSubmitted="AcquisitionRowsComboBox_TextSubmitted"/>
-                                              <ToggleSwitch Grid.Column="1" VerticalAlignment="Bottom" x:Uid="ScanDebug_PreviewToggleSwitch"
-                                                  IsEnabled="{x:Bind ViewModel.IsPreviewToggleEnabled, Mode=OneWay}"
-                                                  IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
-                                          </Grid>
-
-                                           <TextBlock x:Uid="ScanDebug_AcquisitionChannelsTitle"
-                                                     Style="{StaticResource ScanDebugGroupTitleStyle}"
-                                                    TextWrapping="WrapWholeWords"/>
-                                         <ItemsControl x:Name="AcquisitionChannelAssignmentList"
-                                                       AutomationProperties.AutomationId="AcquisitionChannelAssignmentList"
-                                                       ItemsSource="{x:Bind ViewModel.AcquisitionChannelsInDisplayOrder, Mode=OneWay}">
-                                             <ItemsControl.ItemsPanel>
-                                                 <ItemsPanelTemplate>
-                                                     <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="0"/>
-                                                 </ItemsPanelTemplate>
-                                             </ItemsControl.ItemsPanel>
-                                             <ItemsControl.ItemTemplate>
-                                                 <DataTemplate>
-                                                     <CheckBox MinHeight="32"
-                                                               Padding="8,0,0,0"
-                                                               HorizontalAlignment="Left"
-                                                               HorizontalContentAlignment="Stretch"
-                                                               VerticalContentAlignment="Center"
-                                                               AutomationProperties.Name="{Binding ChannelLedBindingText}"
-                                                               AutomationProperties.HelpText="{Binding CalibrationStatusText}"
-                                                               IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                               IsEnabled="{Binding IsSelectionEditable}">
-                                                         <ToolTipService.ToolTip>
-                                                             <StackPanel MaxWidth="320" Spacing="4">
-                                                                 <TextBlock Text="{Binding ChannelLedBindingText}" TextWrapping="WrapWholeWords"/>
-                                                                 <TextBlock Text="{Binding CalibrationStatusText}" TextWrapping="WrapWholeWords"/>
-                                                             </StackPanel>
-                                                         </ToolTipService.ToolTip>
-                                                         <TextBlock Text="{Binding SelectionLabel}" VerticalAlignment="Center"/>
-                                                     </CheckBox>
-                                                 </DataTemplate>
-                                             </ItemsControl.ItemTemplate>
-                                         </ItemsControl>
-                                         <TextBlock Text="{x:Bind ViewModel.AcquisitionCalibrationSummaryText, Mode=OneWay}"
-                                                    Visibility="{x:Bind ViewModel.AcquisitionCalibrationSummaryVisibility, Mode=OneWay}"
-                                                    AutomationProperties.LiveSetting="Polite"
-                                                    Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-<Grid ColumnSpacing="8" Margin="0,4,0,8">
-                                             <Grid.ColumnDefinitions>
-                                                 <ColumnDefinition Width="Auto"/>
-                                                 <ColumnDefinition Width="*"/>
-                                             </Grid.ColumnDefinitions>
-                                             <TextBlock x:Uid="ScanDebug_AcquisitionOrderLabel" Style="{StaticResource ScanDebugMetadataStyle}"/>
-                                             <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.AcquisitionChannelOrderText, Mode=OneWay}" Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                         </Grid>
-
-                                          <Expander x:Name="AcquisitionTransportDetailsExpander"
-                                                    x:Uid="ScanDebug_AcquisitionTransportDetailsExpander"
-                                                    AutomationProperties.AutomationId="AcquisitionTransportDetailsExpander"
-                                                    Style="{StaticResource ScanDebugExpanderStyle}"
-                                                    HeaderTemplate="{StaticResource ScanDebugExpanderStringHeaderTemplate}"
-                                                    Visibility="Collapsed"
-                                                    IsExpanded="True">
-                                              <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                                  <HyperlinkButton x:Name="AcquisitionDeviceMappingButton"
-                                                                   x:Uid="ScanDebug_DeviceChannelsEntry"
-                                                                   AutomationProperties.AutomationId="AcquisitionDeviceMappingButton"
-                                                                   HorizontalAlignment="Left"
-                                                                   Click="OpenDeviceChannelsSettings_Click"/>
-                                                  <Grid ColumnSpacing="{StaticResource ScanDebugInlineSpacing}" RowSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                                      <Grid.ColumnDefinitions>
-                                                          <ColumnDefinition Width="*"/>
-                                                          <ColumnDefinition Width="Auto"/>
-                                                      </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                                    Text="{Binding Tag, ElementName=AcquisitionMotorDistancePerLineTextBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_AcquisitionMotorDistancePerLineTextBox"/>
-                                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                                    Text="{Binding Tag, ElementName=AcquisitionMotorDistancePerLineUnitComboBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_AcquisitionMotorDistancePerLineUnitComboBox"/>
-                                                      <TextBox x:Name="AcquisitionMotorDistancePerLineTextBox"
-                                                               x:Uid="Scan_MotorIntervalTextBox"
-                                                               AutomationProperties.AutomationId="AcquisitionMotorDistancePerLineTextBox"
-                                                               IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                               Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Row="1" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                                      <ComboBox Grid.Column="1"
-                                                                x:Uid="Scan_MotorIntervalUnitComboBox"
-                                                                IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                                ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions, Mode=OneWay}"
-                                                                ItemTemplate="{StaticResource ScanMotorUnitTemplate}"
-                                                                SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}" Grid.Row="1" x:Name="AcquisitionMotorDistancePerLineUnitComboBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                                  </Grid>
-                                                  <Grid ColumnSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                                      <Grid.ColumnDefinitions>
-                                                          <ColumnDefinition Width="*"/>
-                                                          <ColumnDefinition Width="*"/>
-                                                      </Grid.ColumnDefinitions>
-                                                      <ComboBox x:Uid="Scan_StartingDirectionComboBox"
-                                                                HorizontalAlignment="Stretch"
-                                                                IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                                ItemsSource="{x:Bind ViewModel.DirectionOptions, Mode=OneWay}"
-                                                                ItemTemplate="{StaticResource ScanDirectionOptionTemplate}"
-                                                                SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}"/>
-                                                      <ToggleSwitch Grid.Column="1" x:Name="AcquisitionTransportStrategyToggleSwitch"
-                                                      x:Uid="Scan_AlternateDirectionToggleSwitch"
-                                                      AutomationProperties.AutomationId="ScanAlternateDirectionToggleSwitch"
-                                                      HeaderTemplate="{StaticResource ScanDebugWrappingToggleHeaderTemplate}"
-                                                      IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                      IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
-                                                  </Grid>
-                                                  <controls:WrapPanel HorizontalSpacing="24" VerticalSpacing="8">
-                                                      <ToggleSwitch  x:Uid="ScanDebug_WarmUpToggleSwitch"
-                                                          IsEnabled="{x:Bind ViewModel.AreScanAcquisitionSettingsEditable, Mode=OneWay}"
-                                                          IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
-                                                      <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}"
-                                                          Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                                  </controls:WrapPanel>
-                                              </StackPanel>
-                                          </Expander>
-
-                                    </StackPanel>
-                                </Border>
-
-                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
                     <Grid x:Name="ChannelCalibrationSection" Grid.Row="1" Visibility="Collapsed" AutomationProperties.AutomationId="ChannelCalibrationSection">
@@ -2213,156 +2028,6 @@
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
-                    <Grid x:Name="DeviceSettingsSection"
-                          x:Uid="ScanDebug_DeviceSettingsSection"
-                          AutomationProperties.AutomationId="DeviceSettingsSection"
-                          AutomationProperties.AccessibilityView="Control"
-                          Visibility="Collapsed" Grid.Row="1">
-                        <ScrollViewer x:Name="DeviceSettingsScrollViewer"
-                            AutomationProperties.AutomationId="DeviceSettingsScrollViewer"
-                            VerticalScrollBarVisibility="Auto"
-                            VerticalScrollMode="Auto"
-                            HorizontalScrollBarVisibility="Disabled"
-                            HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
-                            <StackPanel Spacing="{StaticResource ScanDebugSectionSpacing}"
-
-                                        HorizontalAlignment="Stretch">
-                                <Border x:Name="DeviceClockContent"
-                                        AutomationProperties.AutomationId="DeviceClockContent"
-                                        Style="{StaticResource ScanDebugSectionCardStyle}">
-                                    <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                         <TextBlock x:Uid="ScanDebug_DeviceClockTitle"
-                                                    Style="{StaticResource ScanDebugGroupTitleStyle}"
-                                                   TextWrapping="WrapWholeWords"/>
-                                        <TextBlock x:Uid="ScanDebug_DeviceClockHelpText"
-                                                   Style="{StaticResource ScanDebugQuietTextBlockStyle}"
-                                                   TextWrapping="WrapWholeWords"/>
-                                        <TextBlock AutomationProperties.AutomationId="ChannelClockValidationMessage"
-                                                   AutomationProperties.LiveSetting="Polite"
-                                                   Text="{x:Bind ViewModel.ClockInputErrorText, Mode=OneWay}"
-                                                   Visibility="{x:Bind RunContextVisibility(ViewModel.ClockInputErrorText), Mode=OneWay}"
-                                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                                   Style="{StaticResource ScanDebugBodyStyle}"/>
-                                        <Grid x:Name="DeviceClockInputsGrid"
-                                              ColumnSpacing="{StaticResource ScanDebugInlineSpacing}"
-                                              RowSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" MaxWidth="{StaticResource ScanDebugNumericFieldMaximumWidth}"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                             <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                                    Text="{Binding Tag, ElementName=DeviceClockMhzTextBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_DeviceClockMhzTextBox"/>
-                                             <TextBox Grid.Row="1"
-                                                     Grid.Column="0"
-                                                     x:Uid="ScanDebug_SysClockMhzTextBox"
-                                                     AutomationProperties.AutomationId="DeviceClockMhzTextBox"
-                                                     MaxWidth="{StaticResource ScanDebugNumericFieldMaximumWidth}"
-                                                     Text="{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" x:Name="DeviceClockMhzTextBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                            <Button Grid.Row="1"
-                                                    Grid.Column="1"
-                                                    x:Uid="ScanDebug_ApplyDeviceClockButton"
-                                                    AutomationProperties.AutomationId="ApplyDeviceClockButton"
-                                                    Command="{x:Bind ViewModel.ApplyDeviceClockCommand}" VerticalAlignment="Bottom"/>
-<TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind ViewModel.CompactClockStateText, Mode=OneWay}" Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-<TextBlock Grid.Row="3" Grid.ColumnSpan="2" x:Uid="ScanDebug_DeviceClockUnitRangeText" Visibility="{x:Bind ViewModel.ClockRangeHintVisibility, Mode=OneWay}" Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                         </Grid>
-                                      </StackPanel>
-                                 </Border>
-                                <Button x:Uid="ScanDebug_DeviceChannelsEntry" AutomationProperties.AutomationId="DeviceChannelsSettingsButton" HorizontalAlignment="Left" Click="OpenDeviceChannelsSettings_Click"/>
-<Border x:Name="FocusMappingContent" Visibility="Collapsed"
-                                        Style="{StaticResource ScanDebugSectionCardStyle}">
-                                    <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                         <TextBlock x:Uid="ScanDebug_FocusMappingTitle"
-                                                    Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                                        <InfoBar x:Uid="ScanDebug_FocusMappingValidationInfoBar"
-                                                 AutomationProperties.AutomationId="FocusMappingValidationInfoBar"
-                                                 IsOpen="True"
-                                                 Severity="Error"
-                                                 Message="{x:Bind ViewModel.FocusMappingStatusText, Mode=OneWay}"
-                                                 Visibility="{x:Bind ViewModel.FocusMappingValidationVisibility, Mode=OneWay}"/>
-                                        <Grid ColumnSpacing="{StaticResource ScanDebugInlineSpacing}"
-                                              RowSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                                    Text="{Binding Tag, ElementName=FocusMappingLeftMotorComboBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_FocusMappingLeftMotorComboBox"/>
-                                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                                    Text="{Binding Tag, ElementName=FocusMappingRightMotorComboBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_FocusMappingRightMotorComboBox"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0"
-                                                    Text="{Binding Tag, ElementName=FocusMappingZPositiveDirectionComboBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_FocusMappingZPositiveDirectionComboBox"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                                    Text="{Binding Tag, ElementName=FocusMappingTiltPositiveDirectionComboBox}"
-                                                    VerticalAlignment="Bottom" Style="{StaticResource ScanDebugBodyStyle}" AutomationProperties.AutomationId="FieldHeader_FocusMappingTiltPositiveDirectionComboBox"/>
-                                            <ComboBox Grid.Row="1"
-                                                      Grid.Column="0"
-                                                      x:Uid="ScanDebug_FocusMappingLeftMotorComboBox"
-                                                      AutomationProperties.AutomationId="FocusMappingLeftMotorComboBox"
-                                                      ItemsSource="{x:Bind ViewModel.MotorOptions, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource ScanMotorOptionTemplate}"
-                                                      SelectedItem="{x:Bind ViewModel.FocusMappingLeftMotor, Mode=TwoWay}" x:Name="FocusMappingLeftMotorComboBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                            <ComboBox Grid.Row="1"
-                                                      Grid.Column="1"
-                                                      x:Uid="ScanDebug_FocusMappingRightMotorComboBox"
-                                                      AutomationProperties.AutomationId="FocusMappingRightMotorComboBox"
-                                                      ItemsSource="{x:Bind ViewModel.MotorOptions, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource ScanMotorOptionTemplate}"
-                                                      SelectedItem="{x:Bind ViewModel.FocusMappingRightMotor, Mode=TwoWay}" x:Name="FocusMappingRightMotorComboBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                            <ComboBox Grid.Row="3"
-                                                      Grid.Column="0"
-                                                      x:Uid="ScanDebug_FocusMappingZPositiveDirectionComboBox"
-                                                      AutomationProperties.AutomationId="FocusMappingZPositiveDirectionComboBox"
-                                                      ItemsSource="{x:Bind ViewModel.MotorDirectionOptions, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource ScanMotorDirectionOptionTemplate}"
-                                                      SelectedItem="{x:Bind ViewModel.FocusMappingZPositiveDirection, Mode=TwoWay}" x:Name="FocusMappingZPositiveDirectionComboBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                            <ComboBox Grid.Row="3"
-                                                      Grid.Column="1"
-                                                      x:Uid="ScanDebug_FocusMappingTiltPositiveDirectionComboBox"
-                                                      AutomationProperties.AutomationId="FocusMappingTiltPositiveDirectionComboBox"
-                                                      ItemsSource="{x:Bind ViewModel.MotorDirectionOptions, Mode=OneWay}"
-                                                      ItemTemplate="{StaticResource ScanMotorDirectionOptionTemplate}"
-                                                      SelectedItem="{x:Bind ViewModel.FocusMappingTiltPositiveDirection, Mode=TwoWay}" x:Name="FocusMappingTiltPositiveDirectionComboBox" HeaderTemplate="{StaticResource ScanDebugExternalFieldHeaderTemplate}" VerticalAlignment="Stretch" Loaded="PairedField_Loaded" HorizontalAlignment="Stretch"/>
-                                            <TextBlock Grid.Row="4"
-                                                       Grid.Column="0"
-                                                       Grid.ColumnSpan="2"
-                                                       Text="{x:Bind ViewModel.FocusMappingStatusText, Mode=OneWay}"
-                                                       Style="{StaticResource ScanDebugQuietTextBlockStyle}"
-                                                       TextWrapping="WrapWholeWords"/>
-                                            <controls:WrapPanel Grid.Row="5"
-                                                                Grid.Column="0"
-                                                                Grid.ColumnSpan="2"
-                                                                HorizontalSpacing="{StaticResource ScanDebugInlineSpacing}"
-                                                                VerticalSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                                <Button x:Uid="ScanDebug_SaveFocusMappingButton"
-                                                        Command="{x:Bind ViewModel.SaveFocusMappingCommand}"/>
-
-                                            </controls:WrapPanel>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
                       <Grid x:Name="EngineeringToolsSection"
                             x:Uid="ScanDebug_EngineeringToolsSection"
                             AutomationProperties.AutomationId="EngineeringToolsSection"
@@ -2398,7 +2063,7 @@
                                 <Expander.Header><TextBlock x:Uid="ScanDebug_FocusMappingEngineeringTitle" Style="{StaticResource ScanDebugGroupTitleStyle}"/></Expander.Header>
                                 <StackPanel Spacing="8">
                                     <TextBlock x:Uid="ScanDebug_FocusMappingEngineeringHelp" Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                                    <Button x:Uid="ScanDebug_OpenDevicePropertiesButton" Click="OpenDevicePropertiesButton_Click"/>
+                                    <Button x:Uid="ScanDebug_OpenDevicePropertiesButton" Click="OpenMotorSettings_Click"/>
                                     <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                                         <Button x:Uid="ScanDebug_TestLeftFocusMappingButton"
                                                         Command="{x:Bind ViewModel.TestLeftFocusMappingCommand}"/>
@@ -2854,56 +2519,12 @@
                                        x:Load="False"
                                        Spacing="{StaticResource ScanDebugInlineSpacing}">
 
-                              <Grid ColumnSpacing="{StaticResource ScanDebugInlineSpacing}">
-                                  <Grid.ColumnDefinitions>
-                                      <ColumnDefinition Width="Auto"/>
-                                      <ColumnDefinition Width="Auto"/>
-                                      <ColumnDefinition Width="*"/>
-                                  </Grid.ColumnDefinitions>
-                                   <TextBlock x:Uid="ScanDebug_MotorAxisInlineLabel"
-                                              VerticalAlignment="Center"
-                                              Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                                  <ComboBox x:Name="MotorAxisComboBox"
-                                            Grid.Column="1"
-                                            x:Uid="ScanDebug_MotorAxisComboBox"
-                                           AutomationProperties.AutomationId="MotorAxisComboBox"
-                                           SelectedIndex="0"
-                                           SelectionChanged="MotorAxisComboBox_SelectionChanged">
-                                     <ComboBoxItem x:Uid="ScanDebug_Motor1AxisComboBoxItem"/>
-                                     <ComboBoxItem x:Uid="ScanDebug_Motor2AxisComboBoxItem"/>
-                                     <ComboBoxItem x:Uid="ScanDebug_Motor3AxisComboBoxItem"/>
-                                 </ComboBox>
-                                  <TextBlock x:Name="Motor1StatusTextBlock"
-                                             Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Text="{x:Bind ViewModel.Motor1DisplayStatusText, Mode=OneWay}"
-                                            TextWrapping="WrapWholeWords"/>
-                                  <TextBlock x:Name="Motor2StatusTextBlock"
-                                             Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Visibility="Collapsed"
-                                            Text="{x:Bind ViewModel.Motor2DisplayStatusText, Mode=OneWay}"
-                                            TextWrapping="WrapWholeWords"/>
-                                  <TextBlock x:Name="Motor3StatusTextBlock"
-                                             Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Visibility="Collapsed"
-                                            Text="{x:Bind ViewModel.Motor3DisplayStatusText, Mode=OneWay}"
-                                            TextWrapping="WrapWholeWords"/>
-                             </Grid>
-                              <Border Style="{StaticResource ScanDebugSectionCardStyle}"
-                                     Visibility="{x:Bind ViewModel.MotionStateReadRequiredVisibility, Mode=OneWay}">
-                                <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                    <TextBlock x:Uid="ScanDebug_MotionReadRequiredTextBlock"
-                                               Text="{x:Bind ViewModel.MotionStateReadRequiredText, Mode=OneWay}"
-                                               Style="{StaticResource ScanDebugQuietTextBlockStyle}"
-                                               TextWrapping="WrapWholeWords"/>
-                                     <Button x:Uid="ScanDebug_MotionReadRequiredRefreshButton"
-                                             HorizontalAlignment="Left"
-                                             Command="{x:Bind ViewModel.RefreshMotionCommand}"/>
-                                 </StackPanel>
-                             </Border>
-
+                             <TextBlock x:Name="SelectedMotorLabel" FontWeight="SemiBold" TextWrapping="Wrap"
+                                        AutomationProperties.AutomationId="SelectedMotorLabel"/>
+                             <TextBlock x:Uid="ScanDebug_MotionReadRequiredTextBlock"
+                                        Text="{x:Bind ViewModel.MotionStateReadRequiredText, Mode=OneWay}"
+                                        Visibility="{x:Bind ViewModel.MotionStateReadRequiredVisibility, Mode=OneWay}"
+                                        Style="{StaticResource ScanDebugQuietTextBlockStyle}" TextWrapping="Wrap"/>
                              <Border x:Name="Motor1DetailsExpander">
                                   <StackPanel Spacing="4">
                                        <ComboBox x:Uid="ScanDebug_MotorMoveDirectionComboBox"
@@ -3117,36 +2738,21 @@
                                    </StackPanel>
                                   </Border>
 
-                                <DropDownButton x:Name="Motor1SettingsMenu" x:Uid="ScanDebug_MotorSettingsMenu" AutomationProperties.AutomationId="Motor1SettingsMenu" HorizontalAlignment="Left">
-                                    <DropDownButton.Flyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorEnableMenuItem" Command="{x:Bind ViewModel.EnableMotorCommand}" CommandParameter="1"/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorDisableMenuItem" Command="{x:Bind ViewModel.DisableMotorCommand}" CommandParameter="1"/>
-                                            <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorApplyMenuItem" Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="1" ToolTipService.ToolTip="{x:Bind ViewModel.Motor1ApplyConfigEffectText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor1ApplyConfigEffectText, Mode=OneWay}"/>
-                                        </MenuFlyout>
-                                    </DropDownButton.Flyout>
-                                </DropDownButton>
-                                <DropDownButton x:Name="Motor2SettingsMenu" x:Uid="ScanDebug_MotorSettingsMenu" AutomationProperties.AutomationId="Motor2SettingsMenu" HorizontalAlignment="Left" Visibility="Collapsed">
-                                    <DropDownButton.Flyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorEnableMenuItem" Command="{x:Bind ViewModel.EnableMotorCommand}" CommandParameter="2"/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorDisableMenuItem" Command="{x:Bind ViewModel.DisableMotorCommand}" CommandParameter="2"/>
-                                            <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorApplyMenuItem" Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="2" ToolTipService.ToolTip="{x:Bind ViewModel.Motor2ApplyConfigEffectText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor2ApplyConfigEffectText, Mode=OneWay}"/>
-                                        </MenuFlyout>
-                                    </DropDownButton.Flyout>
-                                </DropDownButton>
-                                <DropDownButton x:Name="Motor3SettingsMenu" x:Uid="ScanDebug_MotorSettingsMenu" AutomationProperties.AutomationId="Motor3SettingsMenu" HorizontalAlignment="Left" Visibility="Collapsed">
-                                    <DropDownButton.Flyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorEnableMenuItem" Command="{x:Bind ViewModel.EnableMotorCommand}" CommandParameter="3"/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorDisableMenuItem" Command="{x:Bind ViewModel.DisableMotorCommand}" CommandParameter="3"/>
-                                            <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Uid="ScanDebug_MotorApplyMenuItem" Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="3" ToolTipService.ToolTip="{x:Bind ViewModel.Motor3ApplyConfigEffectText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor3ApplyConfigEffectText, Mode=OneWay}"/>
-                                        </MenuFlyout>
-                                    </DropDownButton.Flyout>
-                                </DropDownButton>
+                               <Button x:Name="Motor1ApplyConfigButton" x:Uid="ScanDebug_MotorApplyConfigButton"
+                                       Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="1"
+                                       ToolTipService.ToolTip="{x:Bind ViewModel.Motor1ApplyConfigEffectText, Mode=OneWay}"
+                                       AutomationProperties.HelpText="{x:Bind ViewModel.Motor1ApplyConfigEffectText, Mode=OneWay}"
+                                       HorizontalAlignment="Left"/>
+                               <Button x:Name="Motor2ApplyConfigButton" x:Uid="ScanDebug_MotorApplyConfigButton"
+                                       Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="2"
+                                       ToolTipService.ToolTip="{x:Bind ViewModel.Motor2ApplyConfigEffectText, Mode=OneWay}"
+                                       AutomationProperties.HelpText="{x:Bind ViewModel.Motor2ApplyConfigEffectText, Mode=OneWay}"
+                                       HorizontalAlignment="Left" Visibility="Collapsed"/>
+                               <Button x:Name="Motor3ApplyConfigButton" x:Uid="ScanDebug_MotorApplyConfigButton"
+                                       Command="{x:Bind ViewModel.ApplyMotorConfigCommand}" CommandParameter="3"
+                                       ToolTipService.ToolTip="{x:Bind ViewModel.Motor3ApplyConfigEffectText, Mode=OneWay}"
+                                       AutomationProperties.HelpText="{x:Bind ViewModel.Motor3ApplyConfigEffectText, Mode=OneWay}"
+                                       HorizontalAlignment="Left" Visibility="Collapsed"/>
                                <Button x:Uid="ScanDebug_RefreshMotionButton"
                                      HorizontalAlignment="Left"
                                      Command="{x:Bind ViewModel.RefreshMotionCommand}"/>
@@ -3165,7 +2771,7 @@
                                                          Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="True"/>
                                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor1RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
                                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
-                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor1StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor1StatusText, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Motor1DisplayStatusText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor1DisplayStatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                                <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor1RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                            </StackPanel>
                                            <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
@@ -3182,7 +2788,7 @@
                                                          Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="False"/>
                                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor2RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
                                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
-                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor2StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor2StatusText, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Motor2DisplayStatusText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor2DisplayStatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                                <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor2RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                            </StackPanel>
                                            <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
@@ -3199,7 +2805,7 @@
                                                          Grid.RowSpan="2" VerticalAlignment="Center" IsChecked="False"/>
                                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Motor3RoleText, Mode=OneWay}" FontWeight="SemiBold"/>
                                            <StackPanel Grid.Column="1" Grid.Row="1" Spacing="2">
-                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor3StatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
+                                               <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor3StatusText, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Motor3DisplayStatusText, Mode=OneWay}" AutomationProperties.HelpText="{x:Bind ViewModel.Motor3DisplayStatusText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                                <TextBlock Text="{x:Bind ViewModel.WorkbenchMotor3RemainingText, Mode=OneWay}" Style="{ThemeResource WorkbenchMetadataTextStyle}"/>
                                            </StackPanel>
                                            <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="2">
@@ -3586,7 +3192,7 @@
                                                             HorizontalScrollMode="Disabled">
                                                             <StackPanel x:Name="WorkbenchDataExportContent"
                                                                 Spacing="{StaticResource ScanDebugInlineSpacing}">
-                                                                <TextBlock x:Uid="ScanDebug_FilmProfileWorkbenchLiveRuntimeDescription"
+                                                                <TextBlock Text="{x:Bind ViewModel.SampleOutputSourceText, Mode=OneWay}" TextWrapping="Wrap"
                                                                     Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
                                                                 <controls:WrapPanel HorizontalSpacing="{StaticResource ScanDebugInlineSpacing}"
                                                                     VerticalSpacing="{StaticResource ScanDebugInlineSpacing}">
@@ -3903,10 +3509,12 @@
                                         Style="{ThemeResource WorkbenchAccentButtonStyle}"
                                         Command="{x:Bind ViewModel.StartTrialSampleCommand}"/>
                                 <Button x:Uid="Prototype_StopTrial" Style="{ThemeResource WorkbenchToolbarButtonStyle}"
-                                        Command="{x:Bind ViewModel.StopActiveWorkbenchOperationCommand}"/>
-                                <TextBlock Text="{x:Bind ViewModel.TrialCurrentChannelText, Mode=OneWay}"
-                                           Style="{ThemeResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                        Visibility="{x:Bind ViewModel.TrialStopVisibility, Mode=OneWay}"
+                                        Command="{x:Bind ViewModel.StopTrialSampleCommand}"/>
                             </controls:WrapPanel>
+                            <TextBlock Text="{x:Bind ViewModel.TrialTransportSummary, Mode=OneWay}"
+                                       Visibility="{x:Bind RunContextVisibility(ViewModel.TrialTransportSummary), Mode=OneWay}"
+                                       Style="{StaticResource WorkbenchMetadataTextStyle}" TextWrapping="Wrap"/>
                             <TextBlock Text="{x:Bind ViewModel.TrialSamplingValidationText, Mode=OneWay}"
                                        Visibility="{x:Bind ViewModel.TrialSamplingValidationVisibility, Mode=OneWay}"
                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="WrapWholeWords"/>
@@ -4149,22 +3757,6 @@
              </Border>
 </Grid>
 
-                <InfoBar
-                    x:Name="FilmProfileOperationInfoBar"
-                    x:Uid="ScanDebug_FilmProfileWorkbenchOperationInfoBar"
-                    Grid.Row="2"
-                    Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top" MaxWidth="420" Canvas.ZIndex="20"
-                    MaxHeight="88"
-                    AutomationProperties.AutomationId="FilmProfileOperationInfoBar"
-                    IsOpen="{x:Bind ViewModel.FilmProfileOperationIsOpen, Mode=TwoWay}"
-                    Severity="{x:Bind ViewModel.FilmProfileOperationSeverity, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.FilmProfileOperationVisibility, Mode=OneWay}">
-                    <TextBlock Text="{x:Bind ViewModel.FilmProfileOperationMessage, Mode=OneWay}"
-                               ToolTipService.ToolTip="{x:Bind ViewModel.FilmProfileOperationMessage, Mode=OneWay}"
-                               MaxLines="2"
-                               TextTrimming="CharacterEllipsis"
-                               TextWrapping="WrapWholeWords"/>
-                </InfoBar>
         </Grid>
          <Border Grid.Row="2"
                   Margin="0,8,0,0"

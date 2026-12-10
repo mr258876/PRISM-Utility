@@ -10,7 +10,10 @@ using Microsoft.UI.Xaml.Navigation;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Contracts.ViewModels;
+using PRISM_Utility.Core.Models;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 using PRISM_Utility.ViewModels;
 using Windows.Foundation;
 using Windows.System;
@@ -20,6 +23,7 @@ namespace PRISM_Utility.Views;
 public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
 {
     private bool _isLoaded;
+    private ScanFilmProfileIssueEditorTarget? _pendingPlanFocus;
     private static readonly float[] PreviewZoomLevels = { 0.001f, 0.0025f, 0.005f, 0.01f, 0.025f, 0.05f, 0.1f, 0.125f, 0.2f, 0.25f, 0.5f, 0.75f, 1f, 2f, 3f, 4f, 6f, 8f, 12f, 16f, 20f };
     private const float MinimumPreviewZoom = 0.001f;
     private const float MaximumPreviewZoom = 20f;
@@ -45,6 +49,13 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         ViewModel = App.GetService<ScanViewModel>();
         ViewModel.TryPublishWorkspaceDraft = () => !App.TryGetCreatedScanDebugViewModel(out var editor)
             || editor is null || editor.TryPublishWorkbenchDraftForScan();
+        ViewModel.PublishEditedWorkspaceDraft = draft =>
+        {
+            if (App.TryGetCreatedScanDebugViewModel(out var editor) && editor is not null)
+                editor.PublishFormalScanDraft(draft);
+            else
+                App.GetService<IScanFilmProfileWorkspace>().SetCurrentDraft(draft);
+        };
         NavigationTimingLogger.Write($"ScanPage.ctor GetService<ScanViewModel>={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
         stepStopwatch.Restart();
@@ -88,6 +99,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         _isLoaded = true;
         ViewModel.Activate();
+        if (_pendingPlanFocus is { } target) FocusPlanField(target);
         ViewModel.SetScanWorkspaceActive(true);
         RefreshFilmProfileEditorSession();
         UpdatePreviewViewport();
@@ -103,7 +115,59 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     {
         base.OnNavigatedTo(e);
         RefreshFilmProfileEditorSession();
+        if (e.Parameter is ScanFilmProfileIssueEditorTarget target)
+            _pendingPlanFocus = target;
         await ViewModel.SynchronizeWorkspaceDraftAsync();
+        if (_isLoaded && _pendingPlanFocus is { } field) FocusPlanField(field);
+    }
+
+    internal void FocusPlanField(ScanFilmProfileIssueEditorTarget target)
+    {
+        _pendingPlanFocus = target;
+        if (!_isLoaded) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isLoaded || _pendingPlanFocus != target) return;
+            _pendingPlanFocus = null;
+            Control control = target switch
+            {
+                ScanFilmProfileIssueEditorTarget.ChannelAssignment => ScanPassList,
+                ScanFilmProfileIssueEditorTarget.MotorDistancePerLine => ScanLineDistanceTextBox,
+                ScanFilmProfileIssueEditorTarget.TransportStrategy => ScanAlternateDirectionToggle,
+                _ => ScanRowsComboBox
+            };
+            if (control == ScanPassList && ViewModel.ScanPassPlan.FirstOrDefault(pass => pass.CanToggle) is { } first)
+            {
+                var item = ScanPassList.Items.Cast<ScanPassPlanItem>().FirstOrDefault(pass => pass.Role == first.Role);
+                if (item is not null)
+                {
+                    ScanPassList.ScrollIntoView(item);
+                    ScanPassList.UpdateLayout();
+                    if (ScanPassList.ContainerFromItem(item) is ListViewItem row && FindEnabledCheckBox(row) is { } toggle)
+                        control = toggle;
+                }
+            }
+            control.StartBringIntoView();
+            control.Focus(FocusState.Programmatic);
+        });
+    }
+
+    private static CheckBox? FindEnabledCheckBox(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is CheckBox { IsEnabled: true } checkbox) return checkbox;
+            if (FindEnabledCheckBox(child) is { } nested) return nested;
+        }
+        return null;
+    }
+
+    private void PlanChannel_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: ScanPassPlanItem item } toggle
+            && !ViewModel.SetPlanChannelIncluded(item.Role, toggle.IsChecked == true))
+            toggle.IsChecked = item.IsIncluded;
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -147,7 +211,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
             shellPage.ShowScannerConnectionFlyout(sender as FrameworkElement);
     }
 
-    private void PreparationStep_Click(object sender, RoutedEventArgs e)
+    private async void PreparationStep_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ScanPreparationStep step } || !step.IsEnabled)
             return;
@@ -158,6 +222,16 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 OpenScannerConnection_Click(sender, e);
                 break;
             case ScanPreparationAction.UseSavedConfiguration:
+                if (ViewModel.HasUnpublishedScanInput) break;
+                if (App.TryGetCreatedScanDebugViewModel(out var editor) && editor is { HasUnsavedProfileChanges: true })
+                {
+                    if (!editor.RevertFilmProfileChangesCommand.CanExecute(null)) break;
+                    await editor.RevertFilmProfileChangesCommand.ExecuteAsync(null);
+                    if (editor.HasUnsavedProfileChanges) break;
+                }
+                if (ViewModel.UseSavedFilmProfileCommand.CanExecute(null))
+                    await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null);
+                break;
             case ScanPreparationAction.LoadConfiguration:
             case ScanPreparationAction.ReplaceConfiguration:
                 ChooseProfile_Click(sender, e);

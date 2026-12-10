@@ -97,6 +97,7 @@ public partial class ScanViewModel : ObservableRecipient
     private uint _loadedSysClockKhz;
     private ScanFilmAcquisitionSettings? _selectedConfigAcquisitionSettings;
     private string[]? _loadedConfigChannelRoles;
+    private ScanChannelAssignment? _planChannelAssignment;
     private bool _loadedChannel5Reversed;
     private readonly Task _deviceSettingsInitializationTask;
     private bool _isConfigProfileLoaded;
@@ -779,6 +780,8 @@ public partial class ScanViewModel : ObservableRecipient
     partial void OnSelectedPreviewModeChanged(string value)
         => UpdatePreviewState();
 
+    public string ScanDngModeText => GetDngExportModeDisplayName(SelectedDngExportMode);
+
     partial void OnSelectedDngExportModeChanged(ScanDngExportMode value)
     {
         if (value == ScanDngExportMode.LinearRgbIrw && !IsDualFileDngExportAvailable)
@@ -786,6 +789,7 @@ public partial class ScanViewModel : ObservableRecipient
 
         RefreshLoadedScanRecipeSummary();
         UpdateExecutionConfigSummary();
+        OnPropertyChanged(nameof(ScanDngModeText));
         OnPropertyChanged(nameof(OutputFormatDescriptionText));
     }
 
@@ -852,7 +856,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     private void UpdateDngExportModeAvailability()
     {
-        var roles = GetPreviewChannelSlots().Select(slot => GetOutputChannelAssignment().Roles[slot]).ToArray();
+        var roles = GetEffectiveDeviceChannelRoles().Where(ScanChannelRoleHelper.IsActiveRole).ToArray();
         IsDualFileDngExportAvailable = HasRgbChannels(roles)
             && ScanChannelRoleHelper.CountIrOrWhiteRoles(roles) is 1 or 2
             && roles.Length == 3 + ScanChannelRoleHelper.CountIrOrWhiteRoles(roles)
@@ -1769,6 +1773,15 @@ public partial class ScanViewModel : ObservableRecipient
             return;
         }
 
+        if (_isWorkspaceLinked)
+        {
+            if (HasUnpublishedScanInput) return;
+            _filmProfileWorkspace.SetCurrentDraft(ScanFilmProfileDraft.FromDocument(saved).Draft);
+            await SynchronizeWorkspaceDraftAsync();
+            if (IsConfigProfileLoaded)
+                StatusText = "Scan_Runtime_StatusSavedFilmProfileLoaded".GetLocalizedFormat(saved.ProfileName);
+            return;
+        }
         _isConfigProfileLoading = true;
         var activationEpoch = _configurationActivationEpoch;
         var ct = _configurationActivationCts!.Token;
@@ -2297,6 +2310,8 @@ public partial class ScanViewModel : ObservableRecipient
         // Retain the selected roles and their orientation, then project them onto
         // the device's current wiring when building a new acquisition request.
         var loadedAssignment = settings?.ChannelAssignment ?? _selectedConfigAcquisitionSettings?.AcquisitionChannelAssignment;
+        _planChannelAssignment = _loadedConfigProfileDraft?.AcquisitionSettings?.AcquisitionChannelAssignment
+            ?? loadedAssignment ?? _selectedConfigAcquisitionSettings?.AcquisitionChannelAssignment;
         _loadedConfigChannelRoles = loadedAssignment?.Roles.ToArray()
             ?? (_selectedConfigAcquisitionSettings is { } acquisition
                 ? new[] { acquisition.Led1ChannelColor, acquisition.Led2ChannelColor, acquisition.Led3ChannelColor, acquisition.Led4ChannelColor }
@@ -2332,6 +2347,7 @@ public partial class ScanViewModel : ObservableRecipient
         if (settings?.AlignmentMode is { } alignmentMode && AlignmentModeOptions.Contains(alignmentMode))
             SelectedAlignmentMode = alignmentMode;
 
+        UpdateDngExportModeAvailability();
         if (settings?.DngExportMode is { } dngExportMode && DngExportModeOptions.Contains(dngExportMode))
             SelectedDngExportMode = dngExportMode;
 
@@ -2497,7 +2513,7 @@ public partial class ScanViewModel : ObservableRecipient
     private ScanChannelAssignment BuildChannelAssignment()
     {
         var roles = GetEffectiveDeviceChannelRoles();
-        var originalRoles = GetConfiguredChannelRoles();
+        var originalRoles = _loadedConfigChannelRoles ?? GetConfiguredChannelRoles();
         var originalReversed = new[] { IsChannel1Reversed, IsChannel2Reversed, IsChannel3Reversed, IsChannel4Reversed, _loadedChannel5Reversed };
         bool IsReversed(string role)
         {
@@ -2510,9 +2526,66 @@ public partial class ScanViewModel : ObservableRecipient
     }
 
     private string[] GetConfiguredChannelRoles()
-        => _isConfigProfileLoaded && _loadedConfigChannelRoles is { } roles
-            ? roles.Select(ScanDeviceSettings.NormalizeProjectedChannelRole).ToArray()
-            : _deviceSettings.Settings.Normalize().ChannelRoles.ToArray();
+        => (_planChannelAssignment?.Roles ?? _loadedConfigChannelRoles ?? _deviceSettings.Settings.Normalize().ChannelRoles)
+            .Select(ScanDeviceSettings.NormalizeProjectedChannelRole).ToArray();
+
+    public bool SetPlanChannelIncluded(string role, bool included)
+    {
+        var item = ScanPassPlan.FirstOrDefault(pass => pass.Role == role);
+        if (item is null || !item.CanToggle || item.IsIncluded == included)
+            return false;
+        var source = _selectedConfigAcquisitionSettings ?? GetDefaultPlanAcquisition();
+        var roles = GetConfiguredChannelRoles().Concat(Enumerable.Repeat("Unused", 5)).Take(5).ToArray();
+        if (!included)
+        {
+            for (var index = 0; index < roles.Length; index++)
+                if (roles[index] == role) roles[index] = "Unused";
+        }
+        else
+        {
+            var nativeRoles = new[] { source.Led1ChannelColor, source.Led2ChannelColor, source.Led3ChannelColor, source.Led4ChannelColor };
+            var slot = Array.IndexOf(nativeRoles, role);
+            if (slot < 0 || ScanChannelRoleHelper.IsActiveRole(roles[slot]))
+                slot = role == "White" ? 4 : Array.FindIndex(roles, 0, 4, candidate => !ScanChannelRoleHelper.IsActiveRole(candidate));
+            if (slot < 0 && roles[4] == "Unused")
+            {
+                slot = Array.IndexOf(roles, "White");
+                if (slot >= 0) roles[4] = "White";
+            }
+            if (slot < 0) return false;
+            roles[slot] = role;
+        }
+        var previous = _planChannelAssignment ?? source.AcquisitionChannelAssignment!;
+        var recipe = _loadedConfigProfileDraft?.ScanRecipeSettings?.ChannelAssignment;
+        bool Reversed(string candidate)
+        {
+            if (!ScanChannelRoleHelper.IsActiveRole(candidate)) return false;
+            var previousIndex = Array.IndexOf(previous.Roles.ToArray(), candidate);
+            if (previousIndex >= 0) return previous.ReversedFlags[previousIndex];
+            var recipeIndex = Array.IndexOf(recipe?.Roles.ToArray() ?? [], candidate);
+            return recipeIndex >= 0 && recipe!.ReversedFlags[recipeIndex];
+        }
+        _planChannelAssignment = new(roles[0], roles[1], roles[2], roles[3],
+            Reversed(roles[0]), Reversed(roles[1]), Reversed(roles[2]), Reversed(roles[3]), roles[4], Reversed(roles[4]));
+        OnChannelAssignmentChanged();
+        UpdateReadinessSummaries();
+        NotifySessionSettingsChanged();
+        return true;
+    }
+
+    private ScanFilmAcquisitionSettings GetDefaultPlanAcquisition()
+    {
+        var device = _deviceSettings.Settings.Normalize();
+        var hasComposite = !device.ChannelRoles.Contains("White") && HasRgbChannels(device.ChannelRoles);
+        return ScanFilmAcquisitionSettings.CreateDefault() with
+        {
+            ScanMotorId = device.DefaultScanMotorId!.Value,
+            Led1ChannelColor = device.Channel1Role, Led2ChannelColor = device.Channel2Role,
+            Led3ChannelColor = device.Channel3Role, Led4ChannelColor = device.Channel4Role,
+            AcquisitionChannelAssignment = new(device.Channel1Role, device.Channel2Role, device.Channel3Role, device.Channel4Role, false, false, false, false),
+            WhiteChannelSettings = hasComposite ? new WhiteChannelSettings(WhiteLightSource.RgbComposite) : null
+        };
+    }
 
     private string[] GetEffectiveDeviceChannelRoles()
     {
@@ -2528,6 +2601,11 @@ public partial class ScanViewModel : ObservableRecipient
     {
         var selectedRoles = GetConfiguredChannelRoles();
         var physicalRoles = _deviceSettings.Settings.Normalize().ChannelRoles;
+        if (!selectedRoles.Any(ScanChannelRoleHelper.IsActiveRole))
+        {
+            error = "ScanDebug_DisabledReasonNoAcquisitionChannels".GetLocalizedOrFallback("Select at least one acquisition channel.");
+            return false;
+        }
         foreach (var role in selectedRoles.Where(role => ScanChannelRoleHelper.IsActiveRole(role) && role != "White").Distinct())
         {
             if (physicalRoles.Count(candidate => candidate == role) == 1)
@@ -2818,6 +2896,7 @@ public partial class ScanViewModel : ObservableRecipient
         if (_selectedCaptureResult is not null)
             _selectedCaptureResult.Processing.PropertyChanged -= OnResultProcessingChanged;
         _selectedCaptureResult = null;
+        ResultDngModeOptions = [];
         CapturedResults.Clear();
         _lastResult = null;
         return Task.CompletedTask;

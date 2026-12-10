@@ -166,7 +166,7 @@ internal static class PrismVisualQaCaptureService
                     settings.SelectVisualQaSection(request.Scenario);
                 pageRoot.UpdateLayout();
                 await Task.Delay(250);
-                return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot), DateTimeOffset.UtcNow);
+                return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot, request.TargetAutomationId), DateTimeOffset.UtcNow);
             }
             if (!string.Equals(request.Kind, "capture", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Unsupported {pageRoot.GetType().Name} visual QA request '{request.Kind}'.");
@@ -243,12 +243,17 @@ internal static class PrismVisualQaCaptureService
             throw new InvalidOperationException("Page visual QA requires a disconnected scanner session.");
     }
 
-    private static object BuildOfflinePageState(Page page)
+    private static object BuildOfflinePageState(Page page, string? targetAutomationId)
     {
         var shell = App.MainWindow.Content as FrameworkElement;
         return new
         {
             page = page.GetType().Name,
+            targetGeometry = GetTargetGeometry(page, targetAutomationId),
+            focusedControl = (Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(page.XamlRoot) as FrameworkElement)?.Name,
+            clockDraftText = (page as SettingsPage)?.Workbench.SysClockMhz,
+            clockStatus = (page as SettingsPage)?.Workbench.ClockDraftStatusText,
+            deviceClock = (page as SettingsPage)?.Workbench.DeviceClockDisplay,
             isLoaded = page.IsLoaded,
             rootWidth = page.ActualWidth,
             rootHeight = page.ActualHeight,
@@ -607,7 +612,7 @@ internal static class PrismVisualQaCaptureService
         };
     }
 
-    private static object? GetTargetGeometry(ScanDebugPage page, string? targetAutomationId)
+    private static object? GetTargetGeometry(Page page, string? targetAutomationId)
     {
         var target = ResolveTarget(page, targetAutomationId);
         if (target is null)
@@ -630,9 +635,16 @@ internal static class PrismVisualQaCaptureService
             height = target.ActualHeight,
             rootActualWidth = page.ActualWidth,
             rootActualHeight = page.ActualHeight,
-            isVisible = target.Visibility == Visibility.Visible,
+            isVisible = target.IsLoaded && IsTargetVisible(target),
             targetAutomationId
         };
+    }
+
+    private static bool IsTargetVisible(FrameworkElement target)
+    {
+        for (DependencyObject? current = target; current is not null; current = VisualTreeHelper.GetParent(current))
+            if (current is UIElement { Visibility: Visibility.Collapsed }) return false;
+        return true;
     }
 
     private static object ToIssue(Core.Models.ScanRoiValidationIssue issue)

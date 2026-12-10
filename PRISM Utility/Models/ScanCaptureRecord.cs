@@ -41,6 +41,7 @@ public sealed class ScanCaptureRecord : ObservableObject
     public string Name => "Results_CaptureName".GetLocalizedFormatOrFallback("Scan {0:000}", Sequence);
     public string Caption => "Results_CaptureCaption".GetLocalizedFormatOrFallback("{0} · {1:N0} rows", CapturedAt.ToLocalTime().ToString("HH:mm:ss"), Result.Rows);
     public string ChannelSummary => string.Join(" / ", Passes.Select(pass => pass.Channel));
+    public string SelectionSummary => $"{Name} · {Caption} · {ChannelSummary}";
     public string SizeSummary => $"{ByteCount / 1048576d:N1} MiB";
     public string ProvenanceText => "Results_Provenance".GetLocalizedFormatOrFallback(
         "{0} · {1} · submitted acquisition parameters", ProfileName, CapturedAt.ToLocalTime().ToString("g"));
@@ -146,4 +147,4 @@ public sealed class ScanResultProcessingSettings : ObservableObject
 
 public sealed record ScanPassPlanItem(string Role, string Channel, string Illumination, string Exposure,
     string Direction, string State, string Adc1Offset, string Adc1Gain, string Adc2Offset, string Adc2Gain,
-    string ReferenceLevels, string Clock, string LightLevel);
+    string ReferenceLevels, string Clock, string LightLevel, bool IsIncluded, bool CanToggle, string ToggleLabel);

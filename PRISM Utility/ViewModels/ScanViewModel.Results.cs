@@ -31,14 +31,12 @@ public partial class ScanViewModel
     public ObservableCollection<ScanPreviewModeOption> ResultPreviewModes { get; } = new();
     public bool HasCapturedResults => CapturedResults.Count > 0;
     public bool HasNoCapturedResults => !HasCapturedResults;
-    public string LatestCaptureSummary => CapturedResults.FirstOrDefault() is { } latest
-        ? $"{latest.Name} · {latest.Caption} · {latest.ChannelSummary}" : string.Empty;
+    public string LatestCaptureSummary => CapturedResults.FirstOrDefault()?.SelectionSummary ?? string.Empty;
     public string CapturedResultsSummary => "Results_Count".GetLocalizedFormatOrFallback("{0} captures", CapturedResults.Count);
     public string ResultHistoryNotice => _resultHistoryNotice;
     public bool HasResultHistoryNotice => !string.IsNullOrEmpty(_resultHistoryNotice);
     public bool IsResultSelectionEnabled => !IsOutputOperationRunning;
     public bool IsResultProcessingEnabled => SelectedCaptureResult is not null && !IsOutputOperationRunning && !IsRunning;
-    public bool IsResultsExportRunning => IsOutputOperationRunning;
     public string SelectedResultWarningText => SelectedCaptureResult?.OutputWarningText ?? string.Empty;
     public bool HasSelectedResultWarning => !string.IsNullOrEmpty(SelectedResultWarningText);
     public bool IsResultPreviewPlaceholderVisible => ResultPreviewImage is null;
@@ -81,19 +79,20 @@ public partial class ScanViewModel
         }
     }
 
-    public IReadOnlyList<ScanDngExportMode> ResultDngModeOptions
+    public IReadOnlyList<ScanDngExportMode> ResultDngModeOptions { get; private set; } = [];
+    public bool CanChooseResultDngMode => ResultDngModeOptions.Count > 1;
+    public bool HasSingleResultDngMode => ResultDngModeOptions.Count == 1;
+
+    private IReadOnlyList<ScanDngExportMode> GetResultDngModeOptions(ScanCaptureRecord? capture)
     {
-        get
+        if (capture is null)
+            return [];
+        var slots = capture.Result.Passes.Select(pass => (int)pass.LedChannelIndex).ToArray();
+        return DngExportModeOptions.Where(mode =>
         {
-            if (SelectedCaptureResult is not { } capture)
-                return [];
-            var slots = capture.Result.Passes.Select(pass => (int)pass.LedChannelIndex).ToArray();
-            return DngExportModeOptions.Where(mode =>
-            {
-                try { _ = ScanDngOutputPlan.Build(capture.Assignment, slots, mode); return true; }
-                catch (Exception error) when (error is ArgumentException or InvalidOperationException) { return false; }
-            }).ToArray();
-        }
+            try { _ = ScanDngOutputPlan.Build(capture.Assignment, slots, mode); return true; }
+            catch (Exception error) when (error is ArgumentException or InvalidOperationException) { return false; }
+        }).ToArray();
     }
 
     public string ResultOutputSummary
@@ -123,7 +122,7 @@ public partial class ScanViewModel
         get => _selectedPlanRole;
         set
         {
-            if (SetProperty(ref _selectedPlanRole, value))
+            if (!string.IsNullOrEmpty(value) && SetProperty(ref _selectedPlanRole, value))
                 OnPropertyChanged(nameof(SelectedPlanPass));
         }
     }
@@ -136,16 +135,25 @@ public partial class ScanViewModel
         {
             var roles = GetEffectiveDeviceChannelRoles();
             var result = new List<ScanPassPlanItem>();
-            if (!_isConfigProfileLoaded) return result;
-            foreach (var role in roles.Where(ScanChannelRoleHelper.IsActiveRole))
+            var selected = GetConfiguredChannelRoles().Where(ScanChannelRoleHelper.IsActiveRole).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var available = _deviceSettings.Settings.Normalize().ChannelRoles.Where(ScanChannelRoleHelper.IsActiveRole);
+            // Keep unmapped selected roles visible so a user can remove them, and offer virtual White with RGB.
+            var candidates = available.Concat(selected);
+            if (GetConfiguredWhiteLightSource() == WhiteLightSource.RgbComposite)
+                candidates = candidates.Append("White");
+            var passIndex = 0;
+            foreach (var role in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 var exposure = "—";
                 if (TryGetConfiguredProfile(role, out var profile) && profile.Parameters.SysClockKhz > 0)
                     exposure = $"{ScanTimingMath.ExposureTicksToMicroseconds(profile.Parameters.ExposureTicks, profile.Parameters.SysClockKhz):N1} µs";
                 var illumination = role == "White" ? GetWhiteSourceDisplayName(GetConfiguredWhiteLightSource())
                     : "Results_LedRole".GetLocalizedFormatOrFallback("{0} light", ScanCapturedPassItem.CompactRole(role));
-                var index = result.Count;
-                var state = IsRunning && index + 1 == _currentPlanPass
+                var included = selected.Contains(role);
+                var mapped = roles.Contains(role, StringComparer.OrdinalIgnoreCase);
+                var index = passIndex;
+                if (included && mapped) passIndex++;
+                var state = !included || !mapped ? "—" : IsRunning && index + 1 == _currentPlanPass
                     ? "Results_PassAcquiring".GetLocalizedOrFallback("Acquiring")
                     : IsRunning && index + 1 < _currentPlanPass
                         ? "Results_PassAcquired".GetLocalizedOrFallback("Captured")
@@ -154,11 +162,13 @@ public partial class ScanViewModel
                     ? WhiteChannelSettings.FindComponent(acquisition, role) : null;
                 var lightLevel = component is not null ? component.Level.ToString() : "—";
                 result.Add(new(role, ScanCapturedPassItem.CompactRole(role), illumination, exposure,
-                    GetDirectionDisplayName(GetDirectionForPass(index)), state,
+                    included && mapped ? GetDirectionDisplayName(GetDirectionForPass(index)) : "—", state,
                     profile?.Parameters.Adc1Offset.ToString() ?? "—", profile?.Parameters.Adc1Gain.ToString() ?? "—",
                     profile?.Parameters.Adc2Offset.ToString() ?? "—", profile?.Parameters.Adc2Gain.ToString() ?? "—",
                     $"{profile?.BlackLevel?.ToString() ?? "—"} / {profile?.WhiteLevel?.ToString() ?? "—"}",
-                    profile is null ? "—" : $"{profile.Parameters.SysClockKhz / 1000d:N3} MHz", lightLevel));
+                    profile is null ? "—" : $"{profile.Parameters.SysClockKhz / 1000d:N3} MHz", lightLevel,
+                    included, IsSetupEditingEnabled && (!included || selected.Count > 1),
+                    "ScanWorkbench_IncludeChannel".GetLocalizedFormatOrFallback("Include {0} in this scan", GetChannelRoleDisplayName(role))));
             }
             return result;
         }
@@ -247,10 +257,13 @@ public partial class ScanViewModel
         try
         {
             var capture = SelectedCaptureResult;
-            var modes = ResultDngModeOptions;
+            var modes = GetResultDngModeOptions(capture);
+            ResultDngModeOptions = modes;
             if (capture is not null && modes.Count > 0 && !modes.Contains(capture.Processing.DngMode))
                 capture.Processing.DngMode = modes[0];
             OnPropertyChanged(nameof(ResultDngModeOptions));
+            OnPropertyChanged(nameof(CanChooseResultDngMode));
+            OnPropertyChanged(nameof(HasSingleResultDngMode));
             var slots = capture?.Result.Passes.Select(pass => (int)pass.LedChannelIndex).ToArray() ?? [];
             var keys = ScanPreviewModeOption.CreateKeys(slots, capture is not null
                 && HasRgbChannels(slots.Select(slot => capture.Assignment.Roles[slot])));
@@ -343,7 +356,6 @@ public partial class ScanViewModel
     {
         OnPropertyChanged(nameof(IsResultSelectionEnabled));
         OnPropertyChanged(nameof(IsResultProcessingEnabled));
-        OnPropertyChanged(nameof(IsResultsExportRunning));
         OnPropertyChanged(nameof(SelectedResultWarningText));
         OnPropertyChanged(nameof(HasSelectedResultWarning));
         SaveRgbImageCommand.NotifyCanExecuteChanged();

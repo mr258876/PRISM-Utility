@@ -515,7 +515,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
 
         Assert.Equal(1, CountOccurrences(xaml, $"<TextBlock x:Uid=\"{textBlockUid}\""));
         Assert.DoesNotContain($"<TextBlock x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(xaml, $"<InfoBar x:Uid=\"{infoBarUid}\""));
+        Assert.DoesNotContain($"x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.BasicCurrentFilmProfileValidationIssueCountText", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain($"x:Uid=\"{legacyGlobalInfoBarUid}\"", xaml, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.CurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
         Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
@@ -808,7 +809,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredTextBlock\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.MotionStateReadRequiredText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Visibility=\"{x:Bind ViewModel.MotionStateReadRequiredVisibility, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredRefreshButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"ScanDebug_RefreshMotionButton\"", xaml, StringComparison.Ordinal);
 
         foreach (var property in new[]
         {
@@ -826,16 +827,16 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         foreach (var motorNumber in new[] { 1, 2, 3 })
         {
             Assert.Contains($"ViewModel.Motor{motorNumber}RoleText", axisLabels, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
+            Assert.Contains($"AutomationProperties.HelpText=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}MoveValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}SpeedValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"ItemsSource=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirectionOptions, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedValuePath=\"Token\" SelectedValue=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirection, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Motor{motorNumber}MoveUnit, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
         }
-        Assert.Contains("MotorAxisComboBox.Items[index]", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("item.Content =", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(item, item.Content.ToString());", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("PrototypeMotor1Select, PrototypeMotor2Select, PrototypeMotor3Select", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("SelectedMotorLabel.Text = label;", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(selectors[index], label);", axisLabels, StringComparison.Ordinal);
 
         Assert.Equal("{0}.\nRequested move is invalid: {1}", english["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);
         Assert.Equal("{0}。\n请求移动无效：{1}", chinese["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);

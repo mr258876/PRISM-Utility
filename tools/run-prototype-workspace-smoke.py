@@ -143,7 +143,7 @@ def main():
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
         return state
 
-    def offline_page_state(section=None):
+    def offline_page_state(section=None, destination=None):
         deadline = time.monotonic() + args.timeout_seconds
         while True:
             state = request(kind="state", theme=args.theme, scenario=section)["state"]
@@ -161,9 +161,10 @@ def main():
             raise RuntimeError("The Results capture must use the real empty state, without seeded captures.")
         if args.page == "Settings" and state.get("hasDeviceSettingsChanges") is not False:
             raise RuntimeError("The Settings capture must use untouched default settings.")
-        if section is not None and state.get("settingsSection") != section:
+        if section is not None and state.get("settingsSection") != (destination or section):
             raise RuntimeError(f"Settings did not select the requested category {section}: {state}")
         report["states"].append({"scenario": section or "initial", "state": state})
+        return state
 
     def capture(label, target, scroll_target=None):
         path = output / f"{label}.png"
@@ -210,7 +211,7 @@ def main():
                     ("exposure", "fluentSampling", "ExposureMicrosecondsTextBox", "ManualReferenceLevelsCard"),
                     ("black-white", "fluentBlackWhite", "BlackWhiteExposureContext", "AutoCalibrationActions"),
                     ("focus", "fluentFocus", None, None),
-                    ("motion", "fluentMotion", "MotorAxisComboBox", "PrototypeAxisStatusPanel"),
+                    ("motion", "fluentMotion", "SelectedMotorLabel", "PrototypeAxisStatusPanel"),
                 ]
                 for size_name, viewport in [("wide", args.wide_size), ("narrow", args.narrow_size)]:
                     for index, (label, name, top_target, lower_target) in enumerate(views):
@@ -230,13 +231,31 @@ def main():
             elif args.page == "Scan":
                 scenario("offline")
                 capture_pair("initial-scan")
+                for name, field, focus in [("planRows", "ScanRowsComboBox", "rows"),
+                                          ("planDistance", "ScanLineDistanceTextBox", "distance")]:
+                    state = scenario(name)
+                    controls = {item["name"]: item for item in state["commonControls"]["controls"]}
+                    if not state["planFocus"][focus] or not controls[field]["bounds"]["inViewport"]:
+                        raise RuntimeError(f"The scan plan did not focus and reveal {field}.")
+                    capture_pair(name)
             else:
                 offline_page_state()
                 capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")
                 if args.page == "Settings":
+                    clock = offline_page_state("clock", "Connection")
+                    if clock.get("focusedControl") != "SettingsSystemClockTextBox":
+                        raise RuntimeError("The device clock link did not focus the clock input.")
+                    capture("settings-clock-shell", "ApplicationShell", "SettingsSystemClockTextBox")
                     for section in ["Motors", "Lights", "Geometry", "Transfer", "Output", "Application", "About"]:
                         offline_page_state(section)
                         capture(f"settings-{section.lower()}-shell", "ApplicationShell")
+                        if section == "Motors":
+                            for field in ["FieldDeviceDefaultScanMotor", "FieldDeviceLeftFocusMotor", "FieldDeviceRightFocusMotor",
+                                          "FieldDeviceZPositiveDirection", "FieldDeviceTiltPositiveDirection"]:
+                                capture(f"settings-motors-{field}", "ApplicationShell", field)
+                    draft = offline_page_state("clockDraft", "Connection")
+                    if draft.get("clockDraftText") != "100" or not draft.get("clockStatus") or draft.get("deviceClock") != clock.get("deviceClock"):
+                        raise RuntimeError("Editing the isolated clock draft did not preserve the device clock and show draft status.")
             ensure_alive()
             success = True
             report["status"] = "PASS_OFFLINE_NATIVE_SMOKE"

@@ -130,8 +130,10 @@ public partial class ScanDebugViewModel
             _filmProfileWorkspace.MarkEditingDraftSaved(_filmProfileWorkspace.Snapshot.CurrentDraft);
             RestoreFilmProfileManualReferenceInputs(inputs.GlobalInputs);
             AcceptFilmProfileEditorInputBaseline();
+            _filmProfileSaveTarget = null;
             FilmProfileFileName = null;
             EditingDraftFileName = result.FileName;
+            _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             _isNewFilmProfilePendingExport = false;
             SetFilmProfileImportNone();

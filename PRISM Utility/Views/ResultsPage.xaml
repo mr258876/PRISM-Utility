@@ -14,6 +14,7 @@
         <DataTemplate x:Key="ResultModeTemplate"><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
         <DataTemplate x:Key="ResultDngModeTemplate"><TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=DngExportMode}" TextWrapping="Wrap" /></DataTemplate>
         <DataTemplate x:Key="ResultAlignmentTemplate"><TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=AlignmentMode}" TextWrapping="Wrap" /></DataTemplate>
+        <DataTemplate x:Key="CompactHistoryTemplate"><TextBlock Text="{Binding SelectionSummary}" TextWrapping="Wrap" /></DataTemplate>
         <DataTemplate x:Key="ResultHistoryTemplate">
             <StackPanel Spacing="5" Padding="4,8">
                 <TextBlock Text="{Binding Name}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
@@ -23,16 +24,19 @@
         </DataTemplate>
     </Page.Resources>
     <Grid x:Name="ContentArea" Margin="12" SizeChanged="ContentArea_SizeChanged">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid x:Name="ResultsHeader" ColumnSpacing="12" Margin="0,0,0,12" Visibility="Collapsed">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <ComboBox x:Name="CompactResultSelector" x:Uid="Results_CaptureSelector" MaxWidth="420" HorizontalAlignment="Stretch"
-                      Visibility="Collapsed" ItemsSource="{x:Bind ViewModel.CapturedResults}" DisplayMemberPath="Name"
+                      Visibility="Collapsed" ItemsSource="{x:Bind ViewModel.CapturedResults}" ItemTemplate="{StaticResource CompactHistoryTemplate}"
                       SelectedItem="{x:Bind ViewModel.SelectedCaptureResult, Mode=TwoWay}"
                       IsEnabled="{x:Bind ViewModel.IsResultSelectionEnabled, Mode=OneWay}" />
             <Button Grid.Column="1" x:Uid="Results_ContinueButton" Click="ContinueScan_Click" Style="{StaticResource WorkbenchToolbarButtonStyle}" />
         </Grid>
-        <Grid Grid.Row="1" x:Name="ResultsLayout" ColumnSpacing="12" RowSpacing="12"
+        <TextBlock Grid.Row="1" Margin="2,0,2,10" Text="{x:Bind ViewModel.ResultHistoryNotice, Mode=OneWay}"
+                   Visibility="{x:Bind ViewModel.HasResultHistoryNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                   AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Style="{StaticResource WorkbenchMetadataTextStyle}" />
+        <Grid Grid.Row="2" x:Name="ResultsLayout" ColumnSpacing="12" RowSpacing="12"
               Visibility="{x:Bind ViewModel.HasCapturedResults, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ResultsHistoryColumn" Width="210" />
@@ -42,7 +46,7 @@
             <Grid.RowDefinitions><RowDefinition x:Name="ResultsViewerRow" Height="*" /><RowDefinition x:Name="ResultsOutputRow" Height="Auto" /></Grid.RowDefinitions>
             <Border x:Name="HistoryPanel" Style="{StaticResource WorkbenchSurfaceStyle}" Padding="8,12">
                 <Grid RowSpacing="8">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBlock Text="{x:Bind ViewModel.CapturedResultsSummary, Mode=OneWay}" Margin="8,0" VerticalAlignment="Center" Style="{StaticResource WorkbenchBodyTextStyle}" />
@@ -53,9 +57,6 @@
                               SelectedItem="{x:Bind ViewModel.SelectedCaptureResult, Mode=TwoWay}"
                               IsEnabled="{x:Bind ViewModel.IsResultSelectionEnabled, Mode=OneWay}"
                               x:Uid="Results_CaptureList" />
-                    <TextBlock Grid.Row="2" Margin="8,4" Text="{x:Bind ViewModel.ResultHistoryNotice, Mode=OneWay}"
-                               Visibility="{x:Bind ViewModel.HasResultHistoryNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               Style="{StaticResource WorkbenchMetadataTextStyle}" />
                 </Grid>
             </Border>
             <ScrollViewer x:Name="ResultDetailScroller" Grid.Column="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
@@ -125,10 +126,17 @@
                         <ContentControl DataContext="{x:Bind ViewModel.SelectedCaptureResult, Mode=OneWay}" HorizontalContentAlignment="Stretch"
                                         IsEnabled="{x:Bind ViewModel.IsResultProcessingEnabled, Mode=OneWay}">
                         <StackPanel Spacing="12">
-                            <ComboBox x:Uid="Scan_DngExportModeComboBox" HorizontalAlignment="Stretch"
-                                      ItemsSource="{x:Bind ViewModel.ResultDngModeOptions, Mode=OneWay}"
-                                      SelectedItem="{Binding Processing.DngMode, Mode=TwoWay}"
-                                      ItemTemplate="{StaticResource ResultDngModeTemplate}" />
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Name="ResultDngModeLabel" x:Uid="Scan_DngModeLabel" />
+                                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding ElementName=ResultDngModeLabel}"
+                                          Visibility="{x:Bind ViewModel.CanChooseResultDngMode, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                          ItemsSource="{x:Bind ViewModel.ResultDngModeOptions, Mode=OneWay}"
+                                          SelectedItem="{Binding Processing.DngMode, Mode=TwoWay}"
+                                          ItemTemplate="{StaticResource ResultDngModeTemplate}" />
+                                <TextBlock Text="{Binding Processing.DngMode, Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=DngExportMode}"
+                                           Visibility="{x:Bind ViewModel.HasSingleResultDngMode, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
                             <ComboBox x:Uid="Scan_AlignmentModeComboBox" HorizontalAlignment="Stretch"
                                       ItemsSource="{x:Bind ViewModel.AlignmentModeOptions}" SelectedItem="{Binding Processing.AlignmentMode, Mode=TwoWay}"
                                       ItemTemplate="{StaticResource ResultAlignmentTemplate}" />
@@ -152,11 +160,6 @@
                         <TextBlock Text="{x:Bind ViewModel.ResultOutputSummary, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
                         <Button x:Uid="Scan_ExportDngChannelsButton" Command="{x:Bind ViewModel.ExportDngChannelsCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchAccentButtonStyle}" />
                         <Button x:Uid="Scan_SaveRgbImageButton" Command="{x:Bind ViewModel.SaveRgbImageCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchToolbarButtonStyle}" />
-                        <StackPanel Orientation="Horizontal" Spacing="10"
-                                    Visibility="{x:Bind ViewModel.IsResultsExportRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsResultsExportRunning, Mode=OneWay}" />
-                            <Button x:Uid="Results_CancelOutputButton" Click="CancelOutput_Click" />
-                        </StackPanel>
                         <InfoBar x:Name="ResultsOutputFeedbackBar" IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
                                  Severity="{x:Bind ViewModel.OutputFeedbackSeverity, Mode=OneWay}"
                                  Visibility="{x:Bind ViewModel.HasOutputFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -169,7 +172,7 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380" Spacing="14"
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380" Spacing="14"
                     Visibility="{x:Bind ViewModel.HasNoCapturedResults, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <FontIcon Glyph="&#xE8B9;" FontSize="32" Foreground="{ThemeResource WorkbenchSubtleBrush}" />
             <TextBlock x:Uid="Results_EmptyTitle" TextAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />

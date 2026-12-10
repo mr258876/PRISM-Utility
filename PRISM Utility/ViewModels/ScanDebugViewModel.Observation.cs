@@ -10,7 +10,85 @@ public partial class ScanDebugViewModel
 {
     private sealed record ObservationCopy(ScanObservationSnapshot Data, CaptureEvidence? Evidence,
         string RawStatus, string RawSource, string RawStatistics, string RawContext,
-        string RowInput, string StartInput, string EndInput, string? RawRole, bool IsWaterfall);
+        string RowInput, string StartInput, string EndInput, string? RawRole, bool IsWaterfall, SampleOutput? Output);
+
+    // Completed raw read buffers are owned by their acquisition. Streaming and display buffers
+    // can be reused and are never retained for DNG output.
+    private abstract record SampleOutput(Guid Id, string Channels, int Rows);
+    private sealed record MonochromeSample(Guid Id, string Channels, int Rows, byte[] Pixels, ushort ExposureTicks,
+        uint SysClockKhz, ScanChannelCalibrationProfile? Profile) : SampleOutput(Id, Channels, Rows);
+    private sealed record WorkflowSample(Guid Id, string Channels, ScanWorkflowResult Result,
+        ScanChannelAssignment Assignment, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> Profiles)
+        : SampleOutput(Id, Channels, Result.Rows);
+
+    private SampleOutput? _completedSampleOutput;
+    private SampleOutput? _displayedSampleOutput;
+    private SampleOutput? _pinnedSampleOutput;
+    private SampleOutput? _exportingSample;
+    private object? _sampleOutputPanelOwner;
+
+    private SampleOutput? VisibleSampleOutput => VisibleObservationCopy is { } copy ? copy.Output
+        : PreviewFrame is null ? _completedSampleOutput : _displayedSampleOutput;
+    private SampleOutput? SelectedSampleOutput => _sampleOutputPanelOwner is null ? VisibleSampleOutput : _pinnedSampleOutput;
+    public string SampleOutputSourceText => SelectedSampleOutput is { } source
+        ? "ScanDebug_SampleOutputSource".GetLocalizedFormatOrFallback("Capture #{0} · {1} · {2:N0} rows",
+            source.Id.ToString("N")[..8], source is MonochromeSample ? GetCalibrationChannelDisplayName(source.Channels) : source.Channels, source.Rows)
+        : "ScanDebug_SampleOutputUnavailable".GetLocalizedOrFallback("Open this panel on a completed capture to export it.");
+
+    internal void OpenSampleOutput(object owner)
+    {
+        if (ReferenceEquals(_sampleOutputPanelOwner, owner)) return;
+        _pinnedSampleOutput = _exportingSample ?? VisibleSampleOutput;
+        _sampleOutputPanelOwner = owner;
+        NotifySampleOutputChanged();
+    }
+
+    internal void CloseSampleOutput(object owner)
+    {
+        if (!ReferenceEquals(_sampleOutputPanelOwner, owner)) return;
+        _sampleOutputPanelOwner = null;
+        _pinnedSampleOutput = null;
+        NotifySampleOutputChanged();
+    }
+
+    private void NotifySampleOutputChanged()
+    {
+        OnPropertyChanged(nameof(SampleOutputSourceText));
+        OnPropertyChanged(nameof(IsExportDngActionAvailable));
+        OnPropertyChanged(nameof(ExportDngDisabledReasonText));
+        ExportDngCommand.NotifyCanExecuteChanged();
+    }
+
+    private SampleOutput? CreateCompletedSampleOutput(byte[] pixels, int rows, Guid? captureId, ScanParameterSnapshot? frameParameters)
+    {
+        if (rows <= 0 || pixels.Length == 0)
+            return null;
+
+        var id = captureId ?? Guid.NewGuid();
+        if (_lastWorkflowResult is not { } result)
+        {
+            var meta = GetMonochromeDngExportMetadata();
+            var profile = frameParameters is not null && meta.Profile is not null
+                ? meta.Profile with { Parameters = frameParameters } : meta.Profile;
+            return new MonochromeSample(id, meta.Role, rows, pixels, frameParameters?.ExposureTicks ?? meta.ExposureTicks,
+                frameParameters?.SysClockKhz ?? meta.SysClockKhz, profile);
+        }
+
+        var assignment = _lastWorkflowChannelAssignment ?? BuildCapturedWorkflowChannelAssignment(result);
+        var roles = GetActiveRoles(assignment).ToArray();
+        var profiles = BuildCapturedDngProfiles(result, assignment);
+        if (roles.Length == 1 && result.Passes.FirstOrDefault() is { } pass)
+        {
+            var parameters = pass.Provenance?.SubmittedParameters;
+            return new MonochromeSample(id, roles[0], pass.Rows, pass.ImageBytes,
+                parameters?.ExposureTicks ?? result.ExposureTicks, parameters?.SysClockKhz ?? result.SysClockKhz,
+                profiles.GetValueOrDefault(roles[0]));
+        }
+
+        return roles.Length is >= 2 and <= 5 && result.Passes.Count > 0
+            ? new WorkflowSample(id, string.Join(" / ", roles.Select(GetCalibrationChannelDisplayName)), result, assignment, profiles)
+            : null;
+    }
 
     private ObservationCopy? _frozenObservation;
     private ObservationCopy? _baselineObservation;
@@ -316,7 +394,7 @@ public partial class ScanDebugViewModel
             signal is null ? string.Empty : ObservationRawContextText,
             ObservationRawRowInput, ObservationStartInput, ObservationEndInput,
             signal is null ? null : VisibleObservationCopy?.RawRole ?? _rawRole,
-            VisibleObservationCopy?.IsWaterfall ?? IsWaterfallEnabled);
+            VisibleObservationCopy?.IsWaterfall ?? IsWaterfallEnabled, VisibleSampleOutput);
         return true;
     }
 

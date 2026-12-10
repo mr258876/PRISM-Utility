@@ -31,7 +31,9 @@ public sealed partial class ScanDebugPage
 
         // The preview toolbar is collapsed in the initial narrow layout. Its
         // controls still exist in the namescope, but need not have visual peers.
-        WorkbenchFeedbackButton.Flyout.Hide();
+        var shell = (ShellPage)App.MainWindow.Content;
+        shell.CloseVisualQaReview();
+        GetVisualQaProfilePickerFlyout()?.Hide();
         ObservationSelectionFlyout.Hide();
         ObservationCompareFlyout.Hide();
         ((Flyout)PreviewAuxiliaryToolsButton.Flyout).Hide();
@@ -85,6 +87,7 @@ public sealed partial class ScanDebugPage
                 ViewModel.PendingCalibrationResult = null;
                 ViewModel.ValidateFilmProfileCommand.Execute(null);
                 await Task.Delay(100);
+                shell.CloseVisualQaReview();
                 FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
                 _isAuxiliaryPanelOpen = false;
                 _isNarrowPreviewOpen = false;
@@ -103,10 +106,10 @@ public sealed partial class ScanDebugPage
             case "fluentFocus": SelectWorkbenchTask(2); break;
             case "fluentMotion": SelectWorkbenchTask(3); break;
             case "fluentConfigurationMenu":
-                ConfigurationFileFlyout.ShowAt(ConfigurationFileMenuButton);
+                shell.ShowProfilePicker();
                 break;
             case "fluentValidation":
-                ViewModel.ValidateFilmProfileCommand.Execute(null);
+                shell.ValidateVisualQaProfile();
                 break;
             case "fluentPreview":
                 FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
@@ -125,37 +128,24 @@ public sealed partial class ScanDebugPage
                 invoke.Invoke();
                 break;
             case "dirtyRowsRoundTrip":
-                // Run once against the untouched startup editor. Do not reset an explicit
-                // new-profile pending-save flag to make this check pass.
                 var startupWorkspace = GetWorkbenchVisualQaWorkspace();
-                var newProfilePending = (bool)typeof(ViewModels.ScanDebugViewModel).GetField("_isNewFilmProfilePendingExport",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(ViewModel)!;
-                if (newProfilePending || ViewModel.HasUnsavedProfileChanges || startupWorkspace.Snapshot.IsDirty
-                    || startupWorkspace.Snapshot.CurrentDraft.ChannelProfiles.Count != 0 || ViewModel.SelectedRows != "128")
-                    throw new InvalidOperationException("Dirty-state native QA needs the untouched incomplete startup editor, with no explicit new-profile save pending.");
-                ViewModel.SelectedRows = "333";
-                if (!ViewModel.HasUnsavedProfileChanges)
-                    throw new InvalidOperationException("An edited row count did not mark the incomplete editor as modified.");
-                ViewModel.SelectedRows = "128";
-                ViewModel.ValidateFilmProfileCommand.Execute(null);
-                if (ViewModel.HasUnsavedProfileChanges || startupWorkspace.Snapshot.IsDirty
-                    || ViewModel.CurrentFilmProfileValidationIssues.Count == 0)
-                    throw new InvalidOperationException("Returning rows to 128 did not restore a clean incomplete editor.");
+                var planRows = ViewModel.SelectedRows;
+                if (ViewModel.HasUnsavedProfileChanges || startupWorkspace.Snapshot.IsDirty || ViewModel.TrialRows != "128")
+                    throw new InvalidOperationException("Trial rows QA requires an untouched startup draft.");
+                ViewModel.TrialRows = "333";
+                if (ViewModel.TrialRows != "333" || ViewModel.SelectedRows != planRows
+                    || ViewModel.HasUnsavedProfileChanges || startupWorkspace.Snapshot.IsDirty)
+                    throw new InvalidOperationException("Changing trial rows must leave the formal scan plan and its clean state intact.");
+                ViewModel.TrialRows = "128";
                 _visualQaDirtyRowsRoundTripPassed = true;
                 SelectWorkbenchTask(0);
-                SynchronizeAcquisitionRowsEditor();
                 break;
             case "manageChannelLibrary":
                 BwManageChannelProfilesButton_Click(this, new RoutedEventArgs());
                 break;
             case "rowsPreset":
                 SelectWorkbenchTask(0);
-                ViewModel.SelectedRows = "128";
-                SynchronizeAcquisitionRowsEditor();
-                break;
-            case "clockDraft":
-                ViewModel.SysClockMhz = "100";
-                OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());
+                ViewModel.TrialRows = "128";
                 break;
             case "exposureRange":
                 ViewModel.SysClockMhz = "100";
@@ -163,24 +153,19 @@ public sealed partial class ScanDebugPage
                 BwConfigureChannelButton_Click(this, new RoutedEventArgs());
                 break;
             case "toolbarValidate":
-                ViewModel.ValidateFilmProfileCommand.Execute(null);
-                break;
-            case "toolbarIssues":
-            case "toolbarReview":
-                ViewModel.ValidateFilmProfileCommand.Execute(null);
+                shell.ValidateVisualQaProfile();
                 break;
             case "toolbarNotice":
-                typeof(ViewModels.ScanDebugViewModel).GetMethod("ReportOperationFailure",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                    .Invoke(ViewModel, ["Offline visual QA", "Offline visual QA: sample operation failed."]);
-                break;
-            case "toolbarFeedback":
-                var feedback = WorkbenchFeedbackButton;
-                feedback.Flyout.ShowAt(feedback);
+                // Request the same non-modal notice used by the offline device workflow.
+                var requestNotice = typeof(ViewModels.ScanDebugViewModel).GetMethod("RequestNoticeAsync",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                await (Task)requestNotice.Invoke(ViewModel, ["Offline visual QA", "Offline QA notice.", "Close"])!;
                 break;
             case "toolbarAcknowledge":
-                foreach (var notice in ViewModel.OperationNotices.ToArray())
-                    ViewModel.AcknowledgeOperationNoticeCommand.Execute(notice.Id);
+                shell.DismissVisualQaNotice();
+                break;
+            case "previewTools":
+                ((Flyout)PreviewAuxiliaryToolsButton.Flyout).ShowAt(PreviewAuxiliaryToolsButton);
                 break;
             case "alignmentGeneral":
                 OpenConfigurationButton_Click(this, new RoutedEventArgs());
@@ -190,24 +175,16 @@ public sealed partial class ScanDebugPage
                 OpenConfigurationButton_Click(this, new RoutedEventArgs());
                 alignmentTarget = ProfileTargetWhitePointComboBox;
                 break;
-            case "alignmentDevice":
-                OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());
-                ((ScrollViewer)DeviceSettingsSection.Children[0]).ChangeView(null, 0, null, true);
-                break;
-            case "alignmentMapping":
-                OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());
-                alignmentTarget = FocusMappingZPositiveDirectionComboBox;
-                break;
             case "alignmentSampling":
-                ViewModel.SelectedCaptureMode = ViewModel.CaptureModeOptions[2];
                 SelectWorkbenchTask(0);
-                AcquisitionTransportDetailsExpander.IsExpanded = true;
-                alignmentTarget = AcquisitionMotorDistancePerLineTextBox;
+                ViewModel.TrialCaptureMode = ScanDebugCaptureMode.Transport;
+                alignmentTarget = TrialRowsComboBox;
                 break;
             case "alignmentIllumination":
                 PrismVisualQaPendingCalibrationHook.Seed(ViewModel);
                 ViewModel.PendingCalibrationResult = null;
-                SelectWorkbenchTask(1);
+                SelectWorkbenchTask(0);
+                await ViewModel.TrySelectCalibrationChannelAsync("Red");
                 alignmentTarget = CurrentCalibrationIlluminationLevelTextBox;
                 break;
             case "alignmentSession":
@@ -221,7 +198,7 @@ public sealed partial class ScanDebugPage
             case "alignmentMotion2":
             case "alignmentMotion3":
                 SelectWorkbenchTask(3);
-                MotorAxisComboBox.SelectedIndex = scenario[^1] - '1';
+                SelectMotorAxis(scenario[^1] - '0');
                 alignmentTarget = scenario[^1] == '1' ? Motor1SpeedValueTextBox : scenario[^1] == '2' ? Motor2SpeedValueTextBox : Motor3SpeedValueTextBox;
                 break;
             case "alignmentFocus":
@@ -236,18 +213,6 @@ public sealed partial class ScanDebugPage
                 await Task.Delay(100);
                 UpdateLayout();
                 alignmentTarget = Adc1OffsetTextBox;
-                break;
-            case "transportMotorIssue":
-            case "transportDistanceIssue":
-                ViewModel.SelectedCaptureMode = ViewModel.CaptureModeOptions[0];
-                OnCurrentFilmProfileIssueNavigationRequested(new(
-                    ScanFilmProfileIssueNavigationSection.AcquisitionPlan,
-                    scenario == "transportMotorIssue" ? ScanFilmProfileIssueEditorTarget.ScanMotor : ScanFilmProfileIssueEditorTarget.MotorDistancePerLine,
-                    scenario == "transportMotorIssue" ? "acquisitionSettings.scanMotorId" : "acquisitionSettings.targetLinePitchMicrometers", null));
-                break;
-            case "transportIssueReturn":
-                SetActiveWorkbenchSection(3);
-                SetActiveWorkbenchSection(1);
                 break;
             case "empty":
                 FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
@@ -295,7 +260,7 @@ public sealed partial class ScanDebugPage
                 break;
             case "sameTaskReturn": WorkbenchTaskButton_Tapped(WorkbenchTaskSelectorBar.Items[Array.IndexOf(WorkbenchTaskSectionIndices, _lastWorkbenchTaskSectionIndex)], null!); break;
             case "configuration": OpenConfigurationButton_Click(this, new RoutedEventArgs()); break;
-            case "deviceProperties": OpenDevicePropertiesButton_Click(this, new RoutedEventArgs()); break;
+
             case "channelDetails": BwConfigureChannelButton_Click(this, new RoutedEventArgs()); break;
             case "workspaceReturn": ReturnToWorkbenchTaskButton_Click(this, new RoutedEventArgs()); break;
             case "pending":
@@ -311,12 +276,14 @@ public sealed partial class ScanDebugPage
                 break;
             case "focus": SetActiveWorkbenchSection(3); break;
             case "motion": SetActiveWorkbenchSection(5); break;
-            case "sampling": SetActiveWorkbenchSection(1); break;
+            case "sampling": SelectWorkbenchTask(0); break;
             case "preview": OpenPreviewButton_Click(this, new RoutedEventArgs()); break;
             case "previewToggle": PreviewToggleButton_Click(this, new RoutedEventArgs()); break;
             case "previewHidden": HidePreviewButton_Click(this, new RoutedEventArgs()); break;
             case "editorDraft":
+                SelectWorkbenchTask(0);
                 CurrentCalibrationIlluminationLevelTextBox.Text = "17";
+                SelectWorkbenchTask(1);
                 ChannelCalibrationScrollViewer.ChangeView(null, 140, null, true);
                 break;
             case "rawInteractive":
@@ -352,7 +319,8 @@ public sealed partial class ScanDebugPage
         }
         // Scenario changes can alter the shell or page's measured layout after resizing.
         // A requested size is a contract, never merely the size we attempted to set.
-        if (_visualQaRequestedRootWidth is { } width && _visualQaRequestedRootHeight is { } height)
+        if (scenario is not ("toolbarValidate" or "fluentValidation")
+            && _visualQaRequestedRootWidth is { } width && _visualQaRequestedRootHeight is { } height)
             await ResizeWorkbenchVisualQaRootAsync(width, height);
 
         if (scenario == "fluentConfigurationMenu")
@@ -457,13 +425,12 @@ public sealed partial class ScanDebugPage
             "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton", "CalibrationChannelFallbackComboBox",
             "CalibrationChannelSelectorBar", "ChannelCalibrationSection", "ChannelCalibrationScrollViewer",
             "WorkbenchAuxiliaryHeader", "ReturnToWorkbenchTaskButton",
-            "WorkbenchSectionSelectorBar", "WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox", "PropertiesEngineeringTab",
-            "BasicInfoSection", "DeviceSettingsSection", "EngineeringToolsSection", "BasicInfoScrollViewer",
+            "WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox",
+            "BasicInfoSection", "EngineeringToolsSection", "BasicInfoScrollViewer",
             "EngineeringToolsScrollViewer", "FocusMappingEngineeringExpander", "SessionIlluminationTestExpander", "RawIlluminationExpander",
-            "RawIlluminationLed1Card", "RawLed1LevelTextBox", "RawLed1SteadyToggle",
-            "AcquisitionTransportDetailsExpander", "AcquisitionDeviceMappingButton", "AcquisitionMotorDistancePerLineTextBox"];
-        string[] alignmentNames = ["WorkbenchProfileSummaryGrid", "CurrentProfileFileNameText", "ProfileSaveStateText", "WorkbenchTitleTextBlock", "RunPresentationText", "RunContextText", "RunScannerConnectionButton", "WorkbenchParameterSurface", "WorkbenchAuxiliaryTitle", "ProfileAlignmentModeComboBox", "ProfileDngExportModeComboBox", "ProfileRedWavelengthTextBox", "ProfileGreenWavelengthTextBox", "ProfileBlueWavelengthTextBox", "ProfileOutputGammaTextBox", "ProfileTargetWhitePointComboBox", "ProfileManualWhitePointColorTemperatureTextBox", "AcquisitionMotorDistancePerLineTextBox", "AcquisitionMotorDistancePerLineUnitComboBox", "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationPulseClockTextBox", "DeviceClockMhzTextBox", "ApplyDeviceClockButton", "FocusMappingLeftMotorComboBox", "FocusMappingRightMotorComboBox", "FocusMappingZPositiveDirectionComboBox", "FocusMappingTiltPositiveDirectionComboBox", "SessionTestLedIndexTextBox", "SessionTestLedLevelTextBox", "AutofocusZProbeStepsTextBox", "AutofocusMotorIntervalUsTextBox", "Adc1OffsetTextBox", "Adc1GainTextBox", "Motor1MoveValueTextBox", "Motor1MoveUnitComboBox", "Motor1SpeedValueTextBox", "Motor1SpeedUnitComboBox", "Motor2MoveValueTextBox", "Motor2MoveUnitComboBox", "Motor2SpeedValueTextBox", "Motor2SpeedUnitComboBox", "Motor3MoveValueTextBox", "Motor3MoveUnitComboBox", "Motor3SpeedValueTextBox", "Motor3SpeedUnitComboBox"];
-        string[] improvementNames = ["AcquisitionRowsComboBox", "AcquisitionChannelAssignmentList", "SaveAndOpenScanButton",
+            "RawIlluminationLed1Card", "RawLed1LevelTextBox", "RawLed1SteadyToggle"];
+        string[] alignmentNames = ["WorkbenchProfileSummaryGrid", "CurrentProfileFileNameText", "ProfileSaveStateText", "WorkbenchTitleTextBlock", "RunPresentationText", "RunContextText", "RunScannerConnectionButton", "WorkbenchParameterSurface", "WorkbenchAuxiliaryTitle", "ProfileAlignmentModeComboBox", "ProfileDngExportModeComboBox", "ProfileRedWavelengthTextBox", "ProfileGreenWavelengthTextBox", "ProfileBlueWavelengthTextBox", "ProfileOutputGammaTextBox", "ProfileTargetWhitePointComboBox", "ProfileManualWhitePointColorTemperatureTextBox", "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationPulseClockTextBox", "SessionTestLedIndexTextBox", "SessionTestLedLevelTextBox", "AutofocusZProbeStepsTextBox", "AutofocusMotorIntervalUsTextBox", "Adc1OffsetTextBox", "Adc1GainTextBox", "Motor1MoveValueTextBox", "Motor1MoveUnitComboBox", "Motor1SpeedValueTextBox", "Motor1SpeedUnitComboBox", "Motor2MoveValueTextBox", "Motor2MoveUnitComboBox", "Motor2SpeedValueTextBox", "Motor2SpeedUnitComboBox", "Motor3MoveValueTextBox", "Motor3MoveUnitComboBox", "Motor3SpeedValueTextBox", "Motor3SpeedUnitComboBox"];
+        string[] improvementNames = ["SaveAndOpenScanButton",
             "FilmProfileSaveHintTextBlock",
             "ChannelCalibrationLibraryCard",
             "CalibrationCopySourceComboBox", "FilmProfileWorkflowGuide",
@@ -471,6 +438,8 @@ public sealed partial class ScanDebugPage
             "SaveFilmProfileDraftButton", "LoadFilmProfileDraftButton", "PreviewConnectionAction",
             "PreviewStartSamplingAction", "RunActionPanel", "CurrentFilmProfileValidationInspector",
             "CloseValidationReviewButton", "PreviewEmptyStateGrid", "PrototypeSamplingBar", "TrialRowsComboBox",
+            "StartTrialSampleButton", "TrialTargetComboBox", "SelectedMotorLabel", "ExposureMicrosecondsTextBox",
+            "PrototypeAxisStatusPanel", "PrototypeMotor1Select", "PrototypeMotor2Select", "PrototypeMotor3Select",
             "ExposureTaskSection", "ExposureScrollViewer", "BlackWhiteExposureContext", "CalibrationModeComboBox",
             "AdcRoiEditorCard", "AutoCalibrationActions", "OpticalAdcGrid", "OpticalReferenceDetails", "ManualReferenceLevelsCard"];
         var elements = names.Concat(alignmentNames).Concat(improvementNames).Concat(alignmentNames.Select(name => "FieldHeader_" + name)).Distinct().Select(name =>
@@ -485,6 +454,7 @@ public sealed partial class ScanDebugPage
         return new
         {
             windowRootWidth = windowRoot.ActualWidth, windowRootHeight = windowRoot.ActualHeight,
+            shellControls = ((ShellPage)windowRoot).GetWorkbenchVisualQaControls(),
             windowWidthPixels = App.MainWindow.AppWindow.Size.Width,
             windowHeightPixels = App.MainWindow.AppWindow.Size.Height,
             windowMinWidth = App.MainWindow.MinWidth, windowMinHeight = App.MainWindow.MinHeight,
@@ -501,7 +471,7 @@ public sealed partial class ScanDebugPage
             selectedChannelCount = ViewModel.WorkbenchSelectedChannelCount,
             configuredReferenceCount = ViewModel.WorkbenchConfiguredReferenceCount,
             isConnected = ViewModel.IsConnected,
-            canStartSampling = ViewModel.StartScanCommand.CanExecute(null),
+            canStartSampling = ViewModel.StartTrialSampleCommand.CanExecute(null),
             motorStatusText = ViewModel.Motor1DisplayStatusText,
             autofocusStatusText = ViewModel.AutofocusDisplayStatusText,
             profileDraftSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
@@ -512,7 +482,7 @@ public sealed partial class ScanDebugPage
             scannerConnectionCapturePath = _visualQaScannerConnectionCapturePath,
             configurationMenuWidth = menuPresenter?.ActualWidth ?? 0,
             configurationMenuHeight = menuPresenter?.ActualHeight ?? 0,
-            configurationMenuItems = ConfigurationFileFlyout.Items.OfType<MenuFlyoutItem>().Select(item =>
+            configurationMenuItems = (GetVisualQaProfilePickerFlyout()?.Content as Panel)?.Children.OfType<Button>().Select(item =>
             {
                 // Popup and page visual roots differ. UI Automation supplies physical screen
                 // bounds for placement; TransformToVisual is valid only inside the presenter.
@@ -521,7 +491,7 @@ public sealed partial class ScanDebugPage
                     ? item.TransformToVisual(menuPresenter).TransformPoint(default) : default;
                 return new
                 {
-                    text = item.Text, enabled = item.IsEnabled, visible = item.IsLoaded && IsVisibleInTree(item),
+                    text = item.Content?.ToString(), enabled = item.IsEnabled, visible = item.IsLoaded && IsVisibleInTree(item),
                     x = (screenBounds.X - windowScreenBounds.X) / XamlRoot.RasterizationScale,
                     y = (screenBounds.Y - windowScreenBounds.Y) / XamlRoot.RasterizationScale,
                     width = screenBounds.Width / XamlRoot.RasterizationScale,
@@ -542,10 +512,8 @@ public sealed partial class ScanDebugPage
             previewToggleActionText = PreviewToggleButton.Content?.ToString(),
             previewCollapsedOverride = _previewCollapsedOverride,
             narrowPreviewOpen = _isNarrowPreviewOpen,
-            transportIssueOpen = _isAcquisitionTransportIssueOpen,
             captureMode = ViewModel.SelectedCaptureMode.ToString(),
             runContextVisibility = RunContextVisibility(ViewModel.RunContextText).ToString(),
-            propertySectionCount = WorkbenchSectionSelectorBar.Items.Count,
             lastTaskSection = _lastWorkbenchTaskSectionIndex,
             profileFileName = ViewModel.FilmProfileFileName,
             profileDisplayName = ViewModel.CurrentProfileNameText,
@@ -557,8 +525,8 @@ public sealed partial class ScanDebugPage
             editorScrollOffset = ChannelCalibrationScrollViewer.VerticalOffset,
             focusedControl = (FocusManager.GetFocusedElement(XamlRoot) as FrameworkElement)?.Name,
             selectedRows = ViewModel.SelectedRows,
-            rowsEditorText = AcquisitionRowsComboBox.Text,
-            rowsEditorSelection = AcquisitionRowsComboBox.SelectedItem,
+            selectedMotorAxis = _selectedMotorAxis,
+            selectedMotorLabel = SelectedMotorLabel?.Text,
             trialRows = ViewModel.TrialRows,
             trialRowsEditorText = TrialRowsComboBox.Text,
             trialRowsEditorSelection = TrialRowsComboBox.SelectedItem,
@@ -570,7 +538,6 @@ public sealed partial class ScanDebugPage
             exposureScrollOffset = ExposureScrollViewer.VerticalOffset,
             issueFocusPending = _issueTargetFocusControl?.Name,
             issueBringRequested = _issueTargetBringIntoViewRequested,
-            transportExpanded = AcquisitionTransportDetailsExpander.IsExpanded,
             canSaveProfile = ViewModel.CanSaveFilmProfileFile,
             hasUnsavedProfileChanges = ViewModel.HasUnsavedProfileChanges,
             workspaceIsDirty = GetWorkbenchVisualQaWorkspace().Snapshot.IsDirty,
@@ -601,12 +568,15 @@ public sealed partial class ScanDebugPage
     private static Flyout? GetVisualQaScannerConnectionFlyout()
         => (App.MainWindow.Content as ShellPage)?.FindName("ScannerConnectionFlyout") as Flyout;
 
-    private MenuFlyoutPresenter? GetVisualQaConfigurationMenuPresenter()
+    private static Flyout? GetVisualQaProfilePickerFlyout()
+        => ((App.MainWindow.Content as ShellPage)?.FindName("ProfilePicker") as DropDownButton)?.Flyout as Flyout;
+
+    private static FlyoutPresenter? GetVisualQaConfigurationMenuPresenter()
     {
-        DependencyObject? element = ConfigurationFileFlyout.Items.FirstOrDefault();
-        while (element is not null && element is not MenuFlyoutPresenter)
+        DependencyObject? element = GetVisualQaProfilePickerFlyout()?.Content as FrameworkElement;
+        while (element is not null && element is not FlyoutPresenter)
             element = VisualTreeHelper.GetParent(element);
-        return element as MenuFlyoutPresenter;
+        return element as FlyoutPresenter;
     }
 
     private static Windows.Foundation.Rect GetVisualQaScreenBounds(FrameworkElement element)
@@ -621,6 +591,29 @@ public sealed partial class ScanDebugPage
             if (FindVisualQaElement(VisualTreeHelper.GetChild(root, index), id) is { } found)
                 return found;
         return null;
+    }
+}
+
+public sealed partial class ShellPage
+{
+    internal void CloseVisualQaReview() => CloseSidePanel();
+    internal void ValidateVisualQaProfile() => ValidateProfile_Click(ValidateProfileButton, new RoutedEventArgs());
+    internal void DismissVisualQaNotice() => ShellNotice.IsOpen = false;
+
+    internal object GetWorkbenchVisualQaControls()
+    {
+        FrameworkElement[] targets = [ScannerConnectionButton, ProfilePicker, ProfileChangesButton, ValidateProfileButton,
+            SaveProfileButton, SaveProfileAsButton, SidePanel, IssuesContent, ShellNotice];
+        return targets.Select(target =>
+        {
+            var bounds = target.TransformToVisual(this).TransformBounds(
+                new Windows.Foundation.Rect(0, 0, target.ActualWidth, target.ActualHeight));
+            var visible = target.IsLoaded;
+            for (DependencyObject? parent = target; visible && parent is not null; parent = VisualTreeHelper.GetParent(parent))
+                visible = parent is not UIElement { Visibility: Visibility.Collapsed };
+            return new { name = target.Name, visible, x = bounds.X, y = bounds.Y, width = bounds.Width, height = bounds.Height,
+                text = target is InfoBar notice ? notice.Message : (target as ContentControl)?.Content?.ToString() };
+        }).ToArray();
     }
 }
 #endif
