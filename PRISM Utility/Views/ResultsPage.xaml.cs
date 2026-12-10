@@ -96,10 +96,10 @@ public sealed partial class ResultsPage : Page, IPageViewModelHost<ScanViewModel
         var compact = ContentArea.ActualWidth < 1100;
         var stacked = ContentArea.ActualWidth < 760;
         HistoryPanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        ResultsHistoryColumn.Width = new GridLength(compact ? 0 : 210);
         CompactResultSelector.Visibility = compact && ViewModel.HasCapturedResults ? Visibility.Visible : Visibility.Collapsed;
         ResultsHeader.Visibility = compact && ViewModel.HasCapturedResults ? Visibility.Visible : Visibility.Collapsed;
         ResultsOutputColumn.Width = new GridLength(stacked ? 0 : 300);
+        ResultDetailScroller.Margin = stacked ? default : new Thickness(0, 0, 12, 0);
         Grid.SetColumn(OutputPanel, stacked ? 1 : 2);
         Grid.SetRow(OutputPanel, stacked ? 1 : 0);
         OutputScroller.MaxHeight = stacked ? Math.Clamp(ResultsLayout.ActualHeight * 0.4, 160, 280) : double.PositiveInfinity;
