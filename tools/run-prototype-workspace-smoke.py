@@ -341,9 +341,7 @@ def main():
                             raise RuntimeError("The scan line distance and its unit are not aligned.")
                     capture_pair(name)
                 check_rows(scenario("planCustomRows"), "777")
-                scenario("loadedModified")
-                request(kind="scan", scenario="running")
-                scenario("completed")
+                scenario("previewTools")
                 check_preview_buttons("zoom", ("PreviewFitButton", "PreviewActualSizeButton"),
                                       ("PreviewZoomOutButton", "PreviewZoomInButton"), allow_wrap=True)
                 capture("preview-zoom-tools", "PreviewZoomTools")

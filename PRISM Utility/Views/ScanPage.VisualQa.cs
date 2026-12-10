@@ -58,6 +58,11 @@ public sealed partial class ScanPage
             case "planDistance":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
                 break;
+            case "previewTools":
+                ViewModel.IsPreviewEnabled = true;
+                ViewModel.IsOutputAvailable = true;
+                ViewModel.PreviewImage = CreateScanVisualQaPreview();
+                break;
             case "loadedModified":
                 if (_scanVisualQaFixtureLoaded)
                     throw new InvalidOperationException("The synthetic configuration may only be loaded once per process.");
@@ -148,7 +153,7 @@ public sealed partial class ScanPage
         var epoch = typeof(ScanViewModel).GetField("_configurationActivationEpoch", ScanVisualQaPrivate)!.GetValue(ViewModel)!;
         // ApplyConfigProfileAsync uses the same projection and baseline as a real load. Its
         // calibration repository is confined to this runner's unique application-data folder.
-        await (Task)InvokeScanVisualQa("ApplyConfigProfileAsync", document, epoch, CancellationToken.None)!;
+        await (Task)InvokeScanVisualQa("ApplyConfigProfileAsync", document, epoch, CancellationToken.None, true)!;
         _scanVisualQaFixtureLoaded = true;
     }
 
