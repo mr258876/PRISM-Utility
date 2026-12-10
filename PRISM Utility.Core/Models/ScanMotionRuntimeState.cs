@@ -16,6 +16,9 @@ public sealed class ScanMotionRuntimeState : IDisposable
     private long _stopGeneration;
     private long _faultGeneration;
     private bool _requiresRead;
+    // A missing status reply alone does not imply motion. Only a complete idle snapshot
+    // can clear evidence that a motor was running, armed, or left in an uncertain state.
+    private bool _needsIdleConfirmation;
     private bool _disposed;
 
     public bool RequiresRead
@@ -24,6 +27,15 @@ public sealed class ScanMotionRuntimeState : IDisposable
         {
             lock (_gate)
                 return _requiresRead;
+        }
+    }
+
+    public bool CanSampleWithoutMotor
+    {
+        get
+        {
+            lock (_gate)
+                return !_needsIdleConfirmation;
         }
     }
 
@@ -69,13 +81,12 @@ public sealed class ScanMotionRuntimeState : IDisposable
         }
     }
 
-    public void MarkReadRequired()
+    public void MarkReadRequired(bool motionMayBeActive = true)
     {
         lock (_gate)
         {
             ThrowIfDisposed();
-            _faultGeneration++;
-            _requiresRead = true;
+            InvalidateMotionRead(motionMayBeActive);
         }
     }
 
@@ -88,32 +99,54 @@ public sealed class ScanMotionRuntimeState : IDisposable
         }
     }
 
+    public bool TryMarkReadUnavailable(ScanMotionReadToken token, bool motionMayBeActive = false)
+    {
+        lock (_gate)
+        {
+            if (!IsCurrentRead(token))
+                return false;
+
+            InvalidateMotionRead(motionMayBeActive);
+            return true;
+        }
+    }
+
+    private void InvalidateMotionRead(bool motionMayBeActive)
+    {
+        _faultGeneration++;
+        _requiresRead = true;
+        _needsIdleConfirmation |= motionMayBeActive;
+    }
+
     public bool IsCurrent(ScanMotionReadToken token)
     {
         lock (_gate)
-            return !_disposed
-                && token.SessionGeneration == _sessionGeneration
-                && token.StopGeneration == _stopGeneration
-                && token.FaultGeneration == _faultGeneration;
+            return IsCurrentRead(token);
     }
+
+    private bool IsCurrentRead(ScanMotionReadToken token)
+        => !_disposed
+            && token.SessionGeneration == _sessionGeneration
+            && token.StopGeneration == _stopGeneration
+            && token.FaultGeneration == _faultGeneration;
 
     public bool TryAcceptCompleteRead(ScanMotionReadToken token, IReadOnlyList<ScanMotorState> states)
     {
         ArgumentNullException.ThrowIfNull(states);
-        if (!HasExactlyOneStateForEachMotor(states))
-            return false;
-
         lock (_gate)
         {
-            if (_disposed
-                || token.SessionGeneration != _sessionGeneration
-                || token.StopGeneration != _stopGeneration
-                || token.FaultGeneration != _faultGeneration)
+            if (!IsCurrentRead(token))
+                return false;
+
+            var motionPending = states.Any(state => state.Running || state.RemainingSteps != 0);
+            if (!HasExactlyOneStateForEachMotor(states))
             {
+                _needsIdleConfirmation |= motionPending;
                 return false;
             }
 
             _requiresRead = false;
+            _needsIdleConfirmation = motionPending;
             return true;
         }
     }

@@ -243,6 +243,24 @@ public sealed class ScanWorkflowServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_UnconfirmedMotorIdleAfterFailedCapture_SurfacesMotionFault()
+    {
+        var log = new List<string>();
+        var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log)
+        {
+            ScanFailureMessage = "capture failed",
+            WaitForMotorFailure = new IOException("motor state unavailable")
+        };
+
+        var failure = await Assert.ThrowsAsync<AggregateException>(() => service.ExecuteAsync(
+            session, BuildRequest(alternateMotorDirection: true), CancellationToken.None));
+
+        var motionFault = Assert.Single(failure.InnerExceptions.OfType<ScanMotorIdleUnconfirmedException>());
+        Assert.Same(session.WaitForMotorFailure, motionFault.InnerException);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_WarmUpEnableFailure_AbortsBeforeCaptureWithClearFailure()
     {
         var log = new List<string>();
@@ -339,6 +357,9 @@ public sealed class ScanWorkflowServiceTests
 
         Assert.Equal(ScanDebugConstants.IlluminationChannelCount, result.Passes.Count);
         Assert.All(result.Passes, pass => Assert.Equal(0u, pass.MotorSteps));
+        Assert.DoesNotContain("MotionState", log);
+        Assert.Contains("IlluminationState", log);
+        Assert.Contains("RestoreIllumination", log);
         Assert.DoesNotContain(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("Wait:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("Return:", StringComparison.Ordinal));
@@ -644,6 +665,9 @@ public sealed class ScanWorkflowServiceTests
         var result = await service.ExecuteAsync(session, BuildRequest(alternateMotorDirection: true, enableLedAutoControl: false), CancellationToken.None);
 
         Assert.Equal(ScanDebugConstants.IlluminationChannelCount, result.Passes.Count);
+        Assert.DoesNotContain("IlluminationState", log);
+        Assert.Contains("MotionState", log);
+        Assert.Contains(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("IlluminationOn:", StringComparison.Ordinal));
         Assert.DoesNotContain("IlluminationOff", log);
         Assert.DoesNotContain("RestoreIllumination", log);
@@ -742,17 +766,54 @@ public sealed class ScanWorkflowServiceTests
     public async Task ExecuteAsync_NoLedControl_LeavesSubmittedLedUnknown()
     {
         var log = new List<string>();
+        var statuses = new List<string>();
         var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
         var result = await service.ExecuteAsync(
             new RecordingScanSession(log),
             BuildRequest(alternateMotorDirection: true, enableMotorTransport: false, enableLedAutoControl: false),
-            CancellationToken.None);
+            CancellationToken.None,
+            onStatus: statuses.Add);
 
+        Assert.Equal(result.Passes.Count, statuses.Count(message => message.Contains("uncontrolled lighting", StringComparison.Ordinal)));
+        Assert.DoesNotContain(statuses, message => message.Contains("LED", StringComparison.Ordinal));
         Assert.All(result.Passes, pass =>
         {
-            Assert.Null(pass.Provenance!.SubmittedLedChannelIndex);
-            Assert.Null(pass.Provenance.SubmittedLedLevel);
+            var provenance = Assert.IsType<ScanPassCaptureProvenance>(pass.Provenance);
+            Assert.True(provenance.IlluminationUncontrolled);
+            Assert.Null(provenance.SubmittedLedChannelIndex);
+            Assert.Null(provenance.SubmittedLedLevel);
+            Assert.Null(provenance.WhiteLightSource);
+            Assert.Null(provenance.SubmittedIllumination);
         });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_StationaryUncontrolledCaptureFailureOrCancelTouchesOnlySensor(bool cancel)
+    {
+        var log = new List<string>();
+        var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
+        using var cancellation = new CancellationTokenSource();
+        var session = new RecordingScanSession(log)
+        {
+            CancellationSourceToCancelOnScan = cancel ? cancellation : null,
+            ScanFailureMessage = cancel ? null : "sensor unavailable"
+        };
+        var request = BuildRequest(false, enableMotorTransport: false, enableLedAutoControl: false) with
+        {
+            PassChannelRoles = ["Red", "Unused", "Unused", "Unused"]
+        };
+
+        if (cancel)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ExecuteAsync(session, request, cancellation.Token));
+        else
+        {
+            var error = await Assert.ThrowsAsync<IOException>(() => service.ExecuteAsync(session, request, cancellation.Token));
+            Assert.Contains("sensor unavailable", error.Message);
+        }
+
+        Assert.Equal([$"ApplyGlobalClock:{request.SysClockKhz}", "ApplyParameters", "Scan:0"], log.ToArray());
     }
 
     public static IEnumerable<object[]> InvalidHostRows()
@@ -1125,6 +1186,7 @@ public sealed class ScanWorkflowServiceTests
         public string? WarmUpEnableFailureMessage { get; init; }
         public string? WarmUpDisableFailureMessage { get; init; }
         public Exception? StopMotorFailure { get; init; }
+        public Exception? WaitForMotorFailure { get; init; }
         public Exception? MotorDisableFailure { get; init; }
         public bool InitialMotorEnabled { get; init; } = true;
         public byte[]? ScanImageBytes { get; init; }
@@ -1197,6 +1259,8 @@ public sealed class ScanWorkflowServiceTests
         public Task<ScanMotorState> WaitForMotorMotionCompleteAsync(byte motorId, uint steps, uint intervalNs, CancellationToken ct)
         {
             log.Add($"Wait:{steps}");
+            if (WaitForMotorFailure is not null)
+                return Task.FromException<ScanMotorState>(WaitForMotorFailure);
             return Task.FromResult(new ScanMotorState(motorId, true, false, false, 0, intervalNs, 0));
         }
 

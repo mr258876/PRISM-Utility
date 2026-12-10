@@ -322,6 +322,7 @@ def main():
             # The page is still in its empty startup state, without a seeded scan or scheme.
             if args.page == "ScanDebug":
                 initial = scenario("fluentSampling")
+                scenario("trialHardwareOverrides")
                 check_preview_buttons("header", ("PreviewToggleButton", "WorkspaceMoreButton"))
                 capture_pair("initial-exposure")
                 sections = {"fluentSampling": initial.get("activeSection")}

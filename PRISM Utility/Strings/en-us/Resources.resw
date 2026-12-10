@@ -2237,6 +2237,9 @@
   <data name="Scan_Runtime_WorkflowCaptureRows" xml:space="preserve">
     <value>Pass {0}/{1}: LED{2} active, capturing {3} row(s)...</value>
   </data>
+  <data name="Scan_ProgressUncontrolledLighting" xml:space="preserve">
+    <value>Pass {0}/{1}: uncontrolled lighting, capturing {2} rows...</value>
+  </data>
   <data name="Scan_Runtime_WorkflowReturnMotor" xml:space="preserve">
     <value>Pass {0}/{1}: returning Motor{2} to start position before the next channel scan...</value>
   </data>
@@ -5387,6 +5390,16 @@
   <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>Selected channels</value></data>
   <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>Sample rows</value></data>
   <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>Sample mode</value></data>
+  <data name="Prototype_TrialSkipIllumination.Content" xml:space="preserve"><value>Skip built-in lighting</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Keep the lights in their current state and sample one channel. Use an external light source or block the light for a dark sample.</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Keep the lights in their current state and sample one channel. Use an external light source or block the light for a dark sample.</value></data>
+  <data name="Prototype_TrialSkipMotor.Content" xml:space="preserve"><value>Skip motor</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Take single or continuous samples at the current position. Transport scanning requires the motor.</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Take single or continuous samples at the current position. Transport scanning requires the motor.</value></data>
+  <data name="Prototype_TrialUncontrolledSingleChannel" xml:space="preserve"><value>Select one sample channel when skipping the built-in lighting.</value></data>
+  <data name="Prototype_TrialMotionNotStopped" xml:space="preserve"><value>Confirm that the motor has stopped before sampling.</value></data>
+  <data name="Prototype_TrialMotorRequired" xml:space="preserve"><value>With the motor skipped, select single or continuous sampling.</value></data>
+  <data name="Prototype_TrialUncontrolledIllumination" xml:space="preserve"><value>Uncontrolled lighting</value></data>
   <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>Stop sampling</value></data>
   <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>Sample output</value></data>
   <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>Close</value></data>
@@ -5402,7 +5415,7 @@
   <data name="Prototype_CurrentTrialChannel" xml:space="preserve"><value>Current channel {0}</value></data>
   <data name="Prototype_SelectedTrialChannels" xml:space="preserve"><value>Selected {0}</value></data>
   <data name="Prototype_StartTrialSample" xml:space="preserve"><value>Apply and sample {0}</value></data>
-  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>Trial rows and channel selection apply only to tuning.</value></data>
+  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>The selected channels, row count, mode and hardware options apply only to tuning samples.</value></data>
   <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>Enter a positive sample row count.</value></data>
   <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>Select at least one channel.</value></data>
   <data name="Prototype_TrialTransportPlan" xml:space="preserve"><value>{0} {1}/line · {2} · {3}</value></data>

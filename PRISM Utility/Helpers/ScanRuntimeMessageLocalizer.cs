@@ -121,6 +121,12 @@ internal static partial class ScanRuntimeMessageLocalizer
                 workflowPrepareMotorMatch.Groups["steps"].Value);
         }
 
+        var uncontrolledCapture = WorkflowUncontrolledCaptureRegex().Match(text);
+        if (uncontrolledCapture.Success)
+            return "Scan_ProgressUncontrolledLighting".GetLocalizedFormatOrFallback(
+                "Pass {0}/{1}: uncontrolled lighting, capturing {2} rows...",
+                uncontrolledCapture.Groups["pass"].Value, uncontrolledCapture.Groups["total"].Value, uncontrolledCapture.Groups["rows"].Value);
+
         var workflowCaptureRowsMatch = WorkflowCaptureRowsRegex().Match(text);
         if (workflowCaptureRowsMatch.Success)
         {
@@ -305,6 +311,9 @@ internal static partial class ScanRuntimeMessageLocalizer
 
     [GeneratedRegex(@"^Pass (?<pass>\d+)\/(?<total>\d+): LED(?<led>\d+) active, capturing (?<rows>\d+) row\(s\)\.\.\.$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowCaptureRowsRegex();
+
+    [GeneratedRegex(@"^Pass (?<pass>\d+)/(?<total>\d+): uncontrolled lighting, capturing (?<rows>\d+) rows\.\.\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex WorkflowUncontrolledCaptureRegex();
 
     [GeneratedRegex(@"^Pass (?<pass>\d+)\/(?<total>\d+): White \((?<source>DedicatedLed|RgbComposite)\) active, capturing (?<rows>\d+) row\(s\)\.\.\.$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowWhiteCaptureRowsRegex();

@@ -1,5 +1,6 @@
 using System.Reflection;
 using PRISM_Utility.Core.Models;
+using PRISM_Utility.Helpers;
 using PRISM_Utility.ViewModels;
 using Windows.Storage;
 using Xunit;
@@ -110,6 +111,49 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await ExportPinnedSampleAsync(vm);
         Assert.Same(first, images.ExportedSample!.Value.Bytes);
         Assert.Equal(5, first[0]);
+        vm.CloseSampleOutput(owner);
+    }
+
+    [Fact]
+    public async Task SampleOutput_UncontrolledWhiteTrialKeepsItsSourceAndRawLevelsWhenExported()
+    {
+        var parameters = WhiteTestProfile(55, 100, 3000).Parameters;
+        var pixels = new byte[ScanDebugConstants.BytesPerLine];
+        var request = new ScanWorkflowRequest(1, false, [0, 0, 0, 0], ["White", "Unused", "Unused", "Unused"],
+            [parameters, parameters, parameters, parameters], 0, 0, true, false, parameters.ExposureTicks, parameters.SysClockKhz,
+            EnableMotorTransport: false, EnableLedAutoControl: false);
+        var now = DateTimeOffset.UtcNow;
+        var pass = new ScanPassCapture(1, 0, true, 1, 0, pixels)
+        {
+            Provenance = new(Guid.NewGuid(), "White", null, null, parameters, 1, 1, now, now, 1) { IlluminationUncontrolled = true }
+        };
+        var result = new ScanWorkflowResult(1, [pass], 0, 0, parameters.ExposureTicks, parameters.SysClockKhz);
+        var images = new StatusChannelImages { PickSampleOutputFolder = async () =>
+            await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())) };
+        var draft = WhiteTestDraft(includeComposite: true).SwitchWhiteLightSource(WhiteLightSource.RgbComposite);
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, draft, connected: true,
+            workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)), channelImages: images,
+            previewPresenter: new StatusPreviewPresenter(succeed: true));
+        var vm = harness.ViewModel;
+        vm.IsPreviewEnabled = true;
+        await harness.SelectChannelAsync("White");
+        await InvokeRunWorkflowScanAsync(vm, request);
+        await harness.FlushAsync();
+        var source = "Prototype_TrialUncontrolledIllumination".GetLocalizedOrFallback("Uncontrolled lighting");
+        Assert.Contains(source, vm.ObservationFullSourceText);
+        Assert.Contains(source, vm.SampleOutputSourceText);
+
+        var owner = new object();
+        vm.OpenSampleOutput(owner);
+        await harness.SelectChannelAsync("Red");
+        await ExportPinnedSampleAsync(vm);
+        Assert.True(images.ExportedMetadata!.IlluminationUncontrolled);
+        Assert.Null(images.ExportedMetadata.WhiteLightSource);
+        var sample = images.ExportedSample!.Value;
+        Assert.Equal("White", sample.Role);
+        Assert.Equal(parameters.ExposureTicks, sample.Exposure);
+        Assert.Same(pixels, sample.Bytes);
+        Assert.Null(sample.Profile);
         vm.CloseSampleOutput(owner);
     }
 

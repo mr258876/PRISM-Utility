@@ -17,7 +17,7 @@ public partial class ScanDebugViewModel
     // can be reused and are never retained for DNG output.
     private abstract record SampleOutput(Guid Id, string Channels, int Rows, Task<ScanDngCaptureMetadata> Metadata);
     private sealed record MonochromeSample(Guid Id, string Channels, int Rows, byte[] Pixels, ushort ExposureTicks,
-        uint SysClockKhz, ScanChannelCalibrationProfile? Profile, Task<ScanDngCaptureMetadata> Metadata)
+        uint SysClockKhz, ScanChannelCalibrationProfile? Profile, Task<ScanDngCaptureMetadata> Metadata, bool IlluminationUncontrolled = false)
         : SampleOutput(Id, Channels, Rows, Metadata);
     private sealed record WorkflowSample(Guid Id, string Channels, ScanWorkflowResult Result,
         ScanChannelAssignment Assignment, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> Profiles, Task<ScanDngCaptureMetadata> Metadata)
@@ -32,9 +32,15 @@ public partial class ScanDebugViewModel
     private SampleOutput? VisibleSampleOutput => VisibleObservationCopy is { } copy ? copy.Output
         : PreviewFrame is null ? _completedSampleOutput : _displayedSampleOutput;
     private SampleOutput? SelectedSampleOutput => _sampleOutputPanelOwner is null ? VisibleSampleOutput : _pinnedSampleOutput;
+    private static string UncontrolledLightingText => "Prototype_TrialUncontrolledIllumination".GetLocalizedOrFallback("Uncontrolled lighting");
+    private static string GetCaptureRoleText(string role, bool illuminationUncontrolled)
+        => illuminationUncontrolled ? $"{role} · {UncontrolledLightingText}" : role;
+
     public string SampleOutputSourceText => SelectedSampleOutput is { } source
         ? "ScanDebug_SampleOutputSource".GetLocalizedFormatOrFallback("Capture #{0} · {1} · {2:N0} rows",
-            source.Id.ToString("N")[..8], source is MonochromeSample ? GetCalibrationChannelDisplayName(source.Channels) : source.Channels, source.Rows)
+            source.Id.ToString("N")[..8], source is MonochromeSample mono
+                ? GetCaptureRoleText(GetCalibrationChannelDisplayName(mono.Channels), mono.IlluminationUncontrolled)
+                : source.Channels, source.Rows)
         : "ScanDebug_SampleOutputUnavailable".GetLocalizedOrFallback("Open this panel on a completed capture to export it.");
 
     internal void OpenSampleOutput(object owner)
@@ -82,9 +88,10 @@ public partial class ScanDebugViewModel
         if (roles.Length == 1 && result.Passes.FirstOrDefault() is { } pass)
         {
             var parameters = pass.Provenance?.SubmittedParameters;
+            var uncontrolled = pass.Provenance?.IlluminationUncontrolled == true || _displayedCaptureEvidence?.IlluminationUncontrolled == true;
             return new MonochromeSample(id, roles[0], pass.Rows, pass.ImageBytes,
                 parameters?.ExposureTicks ?? result.ExposureTicks, parameters?.SysClockKhz ?? result.SysClockKhz,
-                profiles.GetValueOrDefault(roles[0]), GetSampleDngMetadataAsync(roles[0], pass.Provenance));
+                uncontrolled ? null : profiles.GetValueOrDefault(roles[0]), GetSampleDngMetadataAsync(roles[0], pass.Provenance), uncontrolled);
         }
 
         return roles.Length is >= 2 and <= 5 && result.Passes.Count > 0
@@ -97,10 +104,11 @@ public partial class ScanDebugViewModel
     {
         var evidence = _displayedCaptureEvidence;
         var captureTime = pass?.RequestedAtUtc ?? evidence?.RequestedAtUtc ?? DateTimeOffset.UtcNow;
-        var whiteSource = string.Equals(monochromeRole, "White", StringComparison.OrdinalIgnoreCase)
+        var uncontrolled = pass?.IlluminationUncontrolled == true || evidence?.IlluminationUncontrolled == true;
+        var whiteSource = !uncontrolled && string.Equals(monochromeRole, "White", StringComparison.OrdinalIgnoreCase)
             ? pass?.WhiteLightSource ?? evidence?.WhiteLightSource ?? SelectedWhiteLightSource : (WhiteLightSource?)null;
         var geometry = await (evidence?.DngGeometry ?? _channelImages.SnapshotDngGeometryAsync());
-        return new(captureTime, geometry, whiteSource);
+        return new(captureTime, geometry, whiteSource) { IlluminationUncontrolled = uncontrolled };
     }
 
     private ObservationCopy? _frozenObservation;
@@ -293,13 +301,23 @@ public partial class ScanDebugViewModel
     public string ObservationBaselineActionText => (_isShowingBaseline ? "ScanDebug_ShowCurrentObservation"
         : "ScanDebug_ShowBaselineObservation").GetLocalized();
 
-    public string ObservationSourceSummaryText => !HasObservationSample ? string.Empty : VisibleObservationEvidence is { } capture
-        ? "ScanDebug_ObservationSourceSummary".GetLocalizedFormat(capture.Id.ToString("N")[..8],
-            IsCompositeObservation(capture) ? "ScanDebug_ObservationCompositeRole".GetLocalizedFormat(capture.Role) : capture.Role,
-            capture.LedChannelIndex?.ToString() ?? "ScanDebug_CaptureUnknown".GetLocalized(), capture.CompletedRows,
-            (capture.CompletedAtUtc ?? capture.RequestedAtUtc)?.ToLocalTime().ToString("HH:mm:ss")
-                ?? "ScanDebug_CaptureUnknown".GetLocalized())
-        : "ScanDebug_ObservationSourceUnconfirmed".GetLocalized();
+    public string ObservationSourceSummaryText
+    {
+        get
+        {
+            if (!HasObservationSample) return string.Empty;
+            if (VisibleObservationEvidence is not { } capture) return "ScanDebug_ObservationSourceUnconfirmed".GetLocalized();
+            var id = capture.Id.ToString("N")[..8];
+            if (capture.IlluminationUncontrolled)
+                return "ScanDebug_SampleOutputSource".GetLocalizedFormatOrFallback("Capture #{0} · {1} · {2:N0} rows", id,
+                    GetCaptureRoleText(GetCalibrationChannelDisplayName(capture.Role), true), capture.CompletedRows);
+            return "ScanDebug_ObservationSourceSummary".GetLocalizedFormat(id,
+                IsCompositeObservation(capture) ? "ScanDebug_ObservationCompositeRole".GetLocalizedFormat(capture.Role) : capture.Role,
+                capture.LedChannelIndex?.ToString() ?? "ScanDebug_CaptureUnknown".GetLocalized(), capture.CompletedRows,
+                (capture.CompletedAtUtc ?? capture.RequestedAtUtc)?.ToLocalTime().ToString("HH:mm:ss")
+                    ?? "ScanDebug_CaptureUnknown".GetLocalized());
+        }
+    }
 
     public string ObservationFullSourceText => BuildCaptureSourceText(VisibleObservationEvidence);
     private static bool IsCompositeObservation(CaptureEvidence capture)
@@ -332,7 +350,7 @@ public partial class ScanDebugViewModel
         ? string.Empty
         : "ScanDebug_ObservationBaselineSummary".GetLocalizedFormat(
             baseline.Evidence?.Id.ToString("N")[..8] ?? "ScanDebug_CaptureUnknown".GetLocalized(),
-            baseline.Evidence?.Role ?? "ScanDebug_CaptureUnknown".GetLocalized(),
+            baseline.Evidence is { } evidence ? GetCaptureRoleText(evidence.Role, evidence.IlluminationUncontrolled) : "ScanDebug_CaptureUnknown".GetLocalized(),
             baseline.Data.Signal?.Mean.ToString("F2") ?? "ScanDebug_CaptureUnknown".GetLocalized(),
             baseline.RawRole ?? "ScanDebug_CaptureUnknown".GetLocalized());
 

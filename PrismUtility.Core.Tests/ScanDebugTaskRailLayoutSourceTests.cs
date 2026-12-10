@@ -488,6 +488,20 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("ViewModel.TrialChannels", sampling.ToString(), StringComparison.Ordinal);
         Assert.Contains("ViewModel.StartTrialSampleCommand", sampling.ToString(), StringComparison.Ordinal);
         Assert.Contains("ViewModel.StopTrialSampleCommand", sampling.ToString(), StringComparison.Ordinal);
+        foreach (var option in new[] { "TrialSkipIllumination", "TrialSkipMotor" })
+        {
+            var checkBox = Named(xaml, option + "CheckBox");
+            Assert.Contains(checkBox, sampling.Descendants());
+            Assert.Equal($"{{x:Bind ViewModel.{option}, Mode=TwoWay}}", (string?)checkBox.Attribute("IsChecked"));
+            Assert.Equal("{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}", (string?)checkBox.Attribute("IsEnabled"));
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var uid = (string?)checkBox.Attribute(x + "Uid");
+            foreach (var locale in new[] { "en-us", "zh-CN" })
+            {
+                Assert.False(string.IsNullOrWhiteSpace(Resource(locale, uid + ".Content")));
+                Assert.False(string.IsNullOrWhiteSpace(Resource(locale, uid + ".[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText")));
+            }
+        }
         Assert.Contains("UpdatePrototypeSamplingPlacement(layout.IsPreviewVisible", page, StringComparison.Ordinal);
         Assert.Contains("previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid", composition, StringComparison.Ordinal);
         Assert.Equal("Collapsed", (string?)Named(xaml, "WorkbenchRunBar").Attribute("Visibility"));

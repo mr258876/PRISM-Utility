@@ -2237,6 +2237,9 @@
   <data name="Scan_Runtime_WorkflowCaptureRows" xml:space="preserve">
     <value>第 {0}/{1} 轮：LED{2} 已激活，正在采集 {3} 行...</value>
   </data>
+  <data name="Scan_ProgressUncontrolledLighting" xml:space="preserve">
+    <value>第 {0}/{1} 趟：未控制照明，正在采集 {2} 行…</value>
+  </data>
   <data name="Scan_Runtime_WorkflowReturnMotor" xml:space="preserve">
     <value>第 {0}/{1} 轮：正在将 Motor{2} 返回起始位置，以便进行下一通道扫描...</value>
   </data>
@@ -5390,6 +5393,16 @@
   <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>指定通道</value></data>
   <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>采样行数</value></data>
   <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>采样模式</value></data>
+  <data name="Prototype_TrialSkipIllumination.Content" xml:space="preserve"><value>跳过内置照明</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>保留当前灯光状态，在一个通道上采样。可使用外部光源或遮光采暗场。</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>保留当前灯光状态，在一个通道上采样。可使用外部光源或遮光采暗场。</value></data>
+  <data name="Prototype_TrialSkipMotor.Content" xml:space="preserve"><value>跳过电机</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>在当前位置进行单次或连续采样。传送扫描需要电机。</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>在当前位置进行单次或连续采样。传送扫描需要电机。</value></data>
+  <data name="Prototype_TrialUncontrolledSingleChannel" xml:space="preserve"><value>跳过内置照明时，请只选择一个采样通道。</value></data>
+  <data name="Prototype_TrialMotionNotStopped" xml:space="preserve"><value>请先确认电机已停止，再进行采样。</value></data>
+  <data name="Prototype_TrialMotorRequired" xml:space="preserve"><value>跳过电机时，请选择单次采样或连续采样。</value></data>
+  <data name="Prototype_TrialUncontrolledIllumination" xml:space="preserve"><value>未控制照明</value></data>
   <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>停止采样</value></data>
   <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>样张输出</value></data>
   <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>关闭</value></data>
@@ -5405,7 +5418,7 @@
   <data name="Prototype_CurrentTrialChannel" xml:space="preserve"><value>当前通道 {0}</value></data>
   <data name="Prototype_SelectedTrialChannels" xml:space="preserve"><value>已选 {0}</value></data>
   <data name="Prototype_StartTrialSample" xml:space="preserve"><value>应用并采样 {0}</value></data>
-  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>试采样的行数和通道选择仅用于本次调校。</value></data>
+  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>采样通道、行数、模式和硬件选项仅用于调校试采。</value></data>
   <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>请输入有效的正整数行数。</value></data>
   <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>请至少选择一个采样通道。</value></data>
   <data name="Prototype_TrialTransportPlan" xml:space="preserve"><value>{0} {1}/行 · {2} · {3}</value></data>

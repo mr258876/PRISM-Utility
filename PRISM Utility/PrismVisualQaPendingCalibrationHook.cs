@@ -195,7 +195,7 @@ internal static class PrismVisualQaPendingCalibrationHook
         typeof(ScanDebugViewModel).GetMethod("BeginRawCapture", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(viewModel, null);
         var evidence = typeof(ScanDebugViewModel).GetMethod("CreateCaptureEvidence", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(viewModel, [rows, "Offline fixture", "Red", "Synthetic RAW"] )!;
+            .Invoke(viewModel, [rows, "Offline fixture", "Red", "Synthetic RAW", false])!;
         evidence.GetType().GetProperty("CompletedRows")!.SetValue(evidence, rows);
         evidence.GetType().GetProperty("CompletedAtUtc")!.SetValue(evidence, DateTimeOffset.UtcNow);
         typeof(ScanDebugViewModel).GetField("_displayedCaptureEvidence", BindingFlags.Instance | BindingFlags.NonPublic)!

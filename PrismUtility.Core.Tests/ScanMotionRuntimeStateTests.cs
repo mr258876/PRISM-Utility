@@ -56,6 +56,57 @@ public sealed class ScanMotionRuntimeStateTests
     }
 
     [Fact]
+    public void MissingMotorRead_BlocksMotorCommandsButAllowsAStationaryTrial()
+    {
+        using var state = new ScanMotionRuntimeState();
+        Assert.True(state.TryMarkReadUnavailable(state.CaptureRead()));
+
+        Assert.True(state.RequiresRead);
+        Assert.True(state.CanSampleWithoutMotor);
+
+        state.MarkReadRequired();
+        Assert.True(state.TryMarkReadUnavailable(state.CaptureRead()));
+        Assert.False(state.CanSampleWithoutMotor);
+        Assert.True(state.TryAcceptCompleteRead(state.CaptureRead(), CreateCompleteStates()));
+        Assert.True(state.CanSampleWithoutMotor);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void RunningOrArmedMotor_BlocksStationaryOverrideUntilACompleteIdleRead(bool running, int remainingSteps)
+    {
+        using var state = new ScanMotionRuntimeState();
+        var moving = CreateCompleteStates();
+        moving[0] = moving[0] with { Running = running, RemainingSteps = (uint)remainingSteps };
+        Assert.False(state.TryAcceptCompleteRead(state.CaptureRead(), moving[..1]));
+        Assert.False(state.CanSampleWithoutMotor);
+        Assert.True(state.TryAcceptCompleteRead(state.CaptureRead(), moving));
+        Assert.False(state.RequiresRead);
+        Assert.False(state.CanSampleWithoutMotor);
+
+        Assert.True(state.TryMarkReadUnavailable(state.CaptureRead()));
+        Assert.False(state.CanSampleWithoutMotor);
+        Assert.True(state.TryAcceptCompleteRead(state.CaptureRead(), CreateCompleteStates()));
+        Assert.True(state.CanSampleWithoutMotor);
+    }
+
+    [Fact]
+    public void DelayedReadFailureCannotOverwriteStopOrNewSession()
+    {
+        using var state = new ScanMotionRuntimeState();
+        var staleRead = state.CaptureRead();
+        state.AdvanceSession();
+        Assert.False(state.TryMarkReadUnavailable(staleRead, motionMayBeActive: true));
+        Assert.True(state.CanSampleWithoutMotor);
+
+        staleRead = state.CaptureRead();
+        state.MarkReadRequired();
+        Assert.False(state.TryMarkReadUnavailable(staleRead));
+        Assert.False(state.CanSampleWithoutMotor);
+    }
+
+    [Fact]
     public void SessionChange_PreventsPriorSessionReadFromChangingFreshness()
     {
         using var state = new ScanMotionRuntimeState();

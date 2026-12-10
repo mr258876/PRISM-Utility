@@ -147,7 +147,9 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 }
 
                 onProgress?.Invoke(CreateProgress(directionPositive, "Scanning"));
-                onStatus?.Invoke(isWhiteSource
+                onStatus?.Invoke(passAcquisitionSettings is null
+                    ? $"Pass {activePassIndex + 1}/{totalPasses}: uncontrolled lighting, capturing {executionRequest.Rows} rows..."
+                    : isWhiteSource
                     ? $"Pass {activePassIndex + 1}/{totalPasses}: White ({whiteSource}) active, capturing {executionRequest.Rows} row(s)..."
                     : $"Pass {activePassIndex + 1}/{totalPasses}: LED{ledIndex + 1} active, capturing {executionRequest.Rows} row(s)...");
 
@@ -263,7 +265,8 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                         1)
                     {
                         WhiteLightSource = whiteSource,
-                        SubmittedIllumination = illuminationState
+                        SubmittedIllumination = illuminationState,
+                        IlluminationUncontrolled = !executionRequest.EnableLedAutoControl
                     }
                 });
 
@@ -343,7 +346,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 }
                 catch (Exception ex)
                 {
-                    cleanupFailures.Add(ex);
+                    cleanupFailures.Add(new ScanMotorIdleUnconfirmedException(ex));
                     ReportCleanupDiagnostic(onDiagnostic, $"Scan workflow motor idle cleanup failed: {ex.Message}");
                 }
             }

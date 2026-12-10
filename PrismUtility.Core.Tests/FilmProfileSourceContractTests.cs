@@ -272,6 +272,8 @@ public sealed class FilmProfileSourceContractTests
         "StartTrialSampleButton",
         "TrialRowsComboBox",
         "TrialTargetComboBox",
+        "TrialSkipIlluminationCheckBox",
+        "TrialSkipMotorCheckBox",
         "WorkbenchFeedbackButton",
         "AdcShieldRoiEndTextBox",
         "AdcShieldRoiStartTextBox",

@@ -105,6 +105,9 @@ public sealed partial class ScanDebugPage
                 SelectWorkbenchTask(0);
                 OpticalReferenceDetails.IsExpanded = true;
                 break;
+            case "trialHardwareOverrides":
+                VerifyTrialHardwareOverrides();
+                break;
             case "fluentBlackWhite": SelectWorkbenchTask(1); break;
             case "fluentFocus": SelectWorkbenchTask(2); break;
             case "fluentMotion": SelectWorkbenchTask(3); break;
@@ -354,6 +357,34 @@ public sealed partial class ScanDebugPage
         }
     }
 
+    private void VerifyTrialHardwareOverrides()
+    {
+        var workspace = GetWorkbenchVisualQaWorkspace();
+        var wasDirty = workspace.Snapshot.IsDirty;
+        if (TrialSkipIlluminationCheckBox.IsChecked != false || TrialSkipMotorCheckBox.IsChecked != false)
+            throw new InvalidOperationException("Trial hardware overrides must default to off.");
+
+        static void Toggle(CheckBox box)
+        {
+            var peer = FrameworkElementAutomationPeer.CreatePeerForElement(box) ?? new CheckBoxAutomationPeer(box);
+            if (!box.IsEnabled || peer.GetPattern(PatternInterface.Toggle) is not IToggleProvider toggle)
+                throw new InvalidOperationException($"The trial option {box.Name} cannot be toggled.");
+            toggle.Toggle();
+        }
+
+        Toggle(TrialSkipIlluminationCheckBox);
+        if (!ViewModel.TrialSkipIllumination || ViewModel.TrialSkipMotor)
+            throw new InvalidOperationException("The illumination checkbox must change only illumination.");
+        Toggle(TrialSkipMotorCheckBox);
+        if (!ViewModel.TrialSkipIllumination || !ViewModel.TrialSkipMotor || ViewModel.StartTrialSampleCommand.CanExecute(null))
+            throw new InvalidOperationException("Both overrides must be independently selectable with sampling still gated offline.");
+        ViewModel.TrialSkipIllumination = false;
+        ViewModel.TrialSkipMotor = false;
+        if (TrialSkipIlluminationCheckBox.IsChecked != false || TrialSkipMotorCheckBox.IsChecked != false
+            || workspace.Snapshot.IsDirty != wasDirty)
+            throw new InvalidOperationException("The checkboxes must follow the trial settings without editing the saved plan.");
+    }
+
     private async Task<string> CaptureWorkbenchVisualQaPopupAsync(FrameworkElement target, string name)
     {
         var directory = Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_REQUEST_DIRECTORY")
@@ -454,7 +485,8 @@ public sealed partial class ScanDebugPage
             "SaveFilmProfileDraftButton", "LoadFilmProfileDraftButton", "PreviewConnectionAction",
             "PreviewStartSamplingAction", "RunActionPanel", "CurrentFilmProfileValidationInspector",
             "CloseValidationReviewButton", "PreviewEmptyStateGrid", "PrototypeSamplingBar", "TrialRowsComboBox",
-            "StartTrialSampleButton", "TrialTargetComboBox", "SelectedMotorLabel", "ExposureMicrosecondsTextBox",
+            "StartTrialSampleButton", "TrialTargetComboBox", "TrialSkipIlluminationCheckBox", "TrialSkipMotorCheckBox",
+            "SelectedMotorLabel", "ExposureMicrosecondsTextBox",
             "PrototypeAxisStatusPanel", "PrototypeMotor1Select", "PrototypeMotor2Select", "PrototypeMotor3Select",
             "ExposureTaskSection", "ExposureScrollViewer", "BlackWhiteExposureContext", "CalibrationModeComboBox",
             "AdcRoiEditorCard", "AutoCalibrationActions", "OpticalAdcGrid", "OpticalReferenceDetails", "ManualReferenceLevelsCard"];

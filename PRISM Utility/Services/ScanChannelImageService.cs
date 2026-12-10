@@ -256,7 +256,11 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         var outputTime = DateTimeOffset.Now;
         var captureTime = captureMetadata?.CaptureTime ?? outputTime;
         var timestamp = outputTime.ToString("yyyyMMdd_HHmmss");
-        var targetPath = Path.Combine(folder.Path, $"scan_{timestamp}_{channelLabel.ToLowerInvariant()}.dng");
+        var uncontrolled = captureMetadata?.IlluminationUncontrolled == true;
+        var fileLabel = uncontrolled ? $"{channelLabel.ToLowerInvariant()}_uncontrolled" : channelLabel.ToLowerInvariant();
+        var modelLabel = uncontrolled ? $"{channelLabel} profile (uncontrolled lighting)"
+            : channelLabel + WhiteLightModelSuffix(captureMetadata?.WhiteLightSource);
+        var targetPath = Path.Combine(folder.Path, $"scan_{timestamp}_{fileLabel}.dng");
         using var transaction = new ScanOutputFileTransaction(targetPath);
         var outputPath = transaction.TemporaryPath;
         try
@@ -280,7 +284,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
                     DngPixelLayout.MonochromeRaw,
                     DngCfaPattern.Unknown,
                     Make: ScannerMake,
-                    Model: $"{ScannerModel} {channelLabel}{WhiteLightModelSuffix(captureMetadata?.WhiteLightSource)}",
+                    Model: $"{ScannerModel} {modelLabel}",
                     Software: ScannerSoftware,
                     ExposureTime: exposureTime,
                     WhiteLevel: profile?.WhiteLevel ?? ushort.MaxValue,

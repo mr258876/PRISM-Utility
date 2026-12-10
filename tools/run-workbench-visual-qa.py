@@ -259,7 +259,8 @@ def main():
                     assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
                     state = scenario("rowsPreset")
                     assert state["trialRowsEditorMatches"] and state["trialRows"] == state["trialRowsEditorSelection"] == "128", state
-                    for name in ["TrialRowsComboBox", "TrialTargetComboBox", "StartTrialSampleButton"]:
+                    for name in ["TrialRowsComboBox", "TrialTargetComboBox", "TrialSkipIlluminationCheckBox",
+                                 "TrialSkipMotorCheckBox", "StartTrialSampleButton"]:
                         bounded(state, name)
                     results.append({"scenario": prefix + "-sampling", "state": state})
                     if width in [760, 977]:
@@ -369,7 +370,8 @@ def main():
                         else:
                             bounded(state, "StartTrialSampleButton")
                         if name == "alignmentSampling":
-                            for control in ["TrialTargetComboBox", "TrialRowsComboBox", "PrototypeSamplingBar"]:
+                            for control in ["TrialTargetComboBox", "TrialRowsComboBox", "TrialSkipIlluminationCheckBox",
+                                            "TrialSkipMotorCheckBox", "PrototypeSamplingBar"]:
                                 bounded(state, control)
                             assert state["trialRowsEditorMatches"], state
                         for left_name, right_name in pairs.get(name, []):

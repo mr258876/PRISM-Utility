@@ -5143,6 +5143,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         vm.TrialRows = "64";
         vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
         Assert.Equal(0, vm.TrialTargetModeIndex);
+        Assert.False(vm.TrialSkipIllumination);
+        Assert.False(vm.TrialSkipMotor);
         Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
         Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
         await vm.StartTrialSampleCommand.ExecuteAsync(null);
@@ -5152,6 +5154,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(64, request.Rows);
         Assert.Equal(["Unused", "Green", "Unused", "Unused"], request.PassChannelRoles);
         Assert.False(request.EnableMotorTransport);
+        Assert.True(request.EnableLedAutoControl);
         Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
         Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
         Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
@@ -5207,6 +5210,20 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(ScanDebugCaptureMode.Single, vm.SelectedCaptureMode);
         Assert.Equal(interval, vm.MotorIntervalUs);
         Assert.True(before.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+
+        vm.TrialSkipIllumination = true;
+        request = null;
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.True(request.EnableMotorTransport);
+        Assert.False(request.EnableLedAutoControl);
+        Assert.Equal(2.5, request.LinePitchInput!.TargetLinePitchMicrometers);
+
+        vm.TrialSkipMotor = true;
+        Assert.Equal(ScanDebugCaptureMode.Transport, vm.TrialCaptureMode);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(2, workflow.ExecuteCount);
     }
 
     [Fact]
@@ -5246,8 +5263,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
     }
 
-    [Fact]
-    public async Task PrototypeTrialSampling_StopClearsTemporaryContextAndCanStartAgain()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrototypeTrialSampling_StopClearsTemporaryContextAndCanStartAgain(bool skipPeripherals)
     {
         var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
@@ -5270,6 +5289,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var formalMode = vm.SelectedCaptureMode;
         var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
         vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        vm.TrialSkipIllumination = skipPeripherals;
+        vm.TrialSkipMotor = skipPeripherals;
+        if (skipPeripherals)
+            await vm.RefreshMotionCommand.ExecuteAsync(null);
         vm.IsRunning = true;
         Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
         Assert.Equal(Visibility.Collapsed, vm.TrialStopVisibility);
@@ -5279,6 +5302,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(vm.IsRunning);
         Assert.False(vm.CanEditTrialSampling);
+        vm.TrialSkipIllumination = !skipPeripherals;
+        vm.TrialSkipMotor = !skipPeripherals;
+        Assert.Equal(skipPeripherals, vm.TrialSkipIllumination);
+        Assert.Equal(skipPeripherals, vm.TrialSkipMotor);
         Assert.True(vm.StopActiveWorkbenchOperationCommand.CanExecute(null));
 
         Assert.True(vm.StopTrialSampleCommand.CanExecute(null));
@@ -5389,6 +5416,81 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.True(ScanFilmProfileDraft.FromDocument(savedProfile).Draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
     }
 
+    [Theory]
+    [InlineData("Red")]
+    [InlineData("White")]
+    public async Task TrialSkipIllumination_CapturesOneUnmappedProfileWithoutDependingOnLedInputs(string role)
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        if (role == "Red")
+            await ConfigureDeviceChannelRolesAsync(harness, "White", "Green", "Blue", "IR");
+        await harness.SelectChannelAsync(role);
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+
+        vm.Led1Level = "invalid";
+        vm.TrialSkipIllumination = true;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null), vm.TrialSamplingValidationText);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.Equal(role, Assert.Single(request.PassChannelRoles.Where(item => item != "Unused")));
+        Assert.False(request.EnableLedAutoControl);
+        Assert.Null(request.AcquisitionSettings);
+
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Green";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(1, workflow.ExecuteCount);
+    }
+
+    [Fact]
+    public async Task TrialSkipMotor_AllowsAnUnavailableMotorButPreservesCaptureAndStopGuards()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        await vm.RefreshMotionCommand.ExecuteAsync(null);
+        Assert.True(vm.IsMotionStateReadRequired);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialSkipMotor = true;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.False(request.EnableMotorTransport);
+        Assert.True(request.EnableLedAutoControl);
+        Assert.False(vm.StartScanCommand.CanExecute(null));
+        Assert.True(vm.IsMotionStateReadRequired);
+
+        vm.TrialSkipIllumination = true;
+        vm.IsApplyingParameters = true;
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.IsApplyingParameters = false;
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown, ["Red"]));
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StopMotorCommand.ExecuteAsync("1");
+        await vm.RefreshMotionCommand.ExecuteAsync(null);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(1, workflow.ExecuteCount);
+    }
+
     private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow)
     {
         var profiles = CreateKnownRoleProfiles();
@@ -5423,6 +5525,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.AcquisitionChannels[0].IsSelected = true;
         harness.ViewModel.AcquisitionChannels[2].IsSelected = true;
         SetCaptureModeByName(harness.ViewModel, "Single");
+        harness.ViewModel.TrialSkipIllumination = true;
+        harness.ViewModel.TrialSkipMotor = true;
         await harness.FlushAsync();
 
         Assert.True(harness.ViewModel.StartScanCommand.CanExecute(null));
@@ -5430,6 +5534,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await harness.FlushAsync();
 
         Assert.NotNull(capturedRequest);
+        Assert.True(capturedRequest.EnableLedAutoControl);
         Assert.False(capturedRequest.EnableMotorTransport);
         Assert.Null(capturedRequest.LinePitchInput);
         Assert.Equal(["Red", "Unused", "Blue", "Unused"], capturedRequest.PassChannelRoles);

@@ -30,6 +30,8 @@ public partial class ScanDebugViewModel
     private string _trialRows = "128";
     private int _trialTargetModeIndex;
     private ScanDebugCaptureMode _trialCaptureMode = ScanDebugCaptureMode.Single;
+    private bool _trialSkipIllumination;
+    private bool _trialSkipMotor;
     private TrialCaptureContext? _trialCaptureContext;
     public ObservableCollection<ScanDebugTrialChannel> TrialChannels { get; } = new();
     public IReadOnlyList<ScanDebugCaptureMode> TrialCaptureModeOptions => CaptureModeOptions;
@@ -53,11 +55,21 @@ public partial class ScanDebugViewModel
         }
     }
     public bool CanEditTrialSampling => AreScanAcquisitionSettingsEditable && _trialCaptureContext is null;
+    public bool TrialSkipIllumination
+    {
+        get => _trialSkipIllumination;
+        set { if (CanEditTrialSampling && SetProperty(ref _trialSkipIllumination, value)) NotifyTrialSamplingState(); }
+    }
+    public bool TrialSkipMotor
+    {
+        get => _trialSkipMotor;
+        set { if (CanEditTrialSampling && SetProperty(ref _trialSkipMotor, value)) NotifyTrialSamplingState(); }
+    }
     public Visibility TrialChannelSelectionVisibility => TrialTargetModeIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility TrialStopVisibility => _trialCaptureContext is not null && IsRunning ? Visibility.Visible : Visibility.Collapsed;
     public string TrialSampleActionText => "Prototype_StartTrialSample".GetLocalizedFormatOrFallback("Apply and sample {0}",
         string.Join(" / ", GetTrialSelectedRoles().Select(GetCalibrationChannelDisplayName)));
-    public string TrialSamplingScopeText => "Prototype_TrialSamplingScope".GetLocalizedOrFallback("Trial rows and channel selection do not change the saved scan plan.");
+    public string TrialSamplingScopeText => "Prototype_TrialSamplingScope".GetLocalizedOrFallback("The selected channels, row count, mode and hardware options apply only to tuning samples.");
     public string TrialTransportSummary => TrialCaptureMode == ScanDebugCaptureMode.Transport && !string.IsNullOrWhiteSpace(MotorDistancePerLineValue)
         ? "Prototype_TrialTransportPlan".GetLocalizedFormatOrFallback("{0} {1}/line · {2} · {3}",
             MotorDistancePerLineValue, ScanSelectorDisplayNameConverter.GetMotorUnitDisplayName(MotorDistancePerLineUnit),
@@ -73,10 +85,16 @@ public partial class ScanDebugViewModel
             var roles = GetTrialSelectedRoles();
             if (roles.Length == 0)
                 return "Prototype_TrialChannelRequired".GetLocalizedOrFallback("Select at least one channel.");
+            if (TrialSkipIllumination && roles.Length != 1)
+                return "Prototype_TrialUncontrolledSingleChannel".GetLocalizedOrFallback("Select one sample channel when skipping the built-in lighting.");
             if (TrialCaptureMode == ScanDebugCaptureMode.Continuous && roles.Length != 1)
                 return "ScanDebug_Runtime_ErrorContinuousRequiresSingleChannel".GetLocalized();
-            if (roles.Any(role => !IsTrialRoleMapped(role)))
+            if (TrialSkipMotor && TrialCaptureMode == ScanDebugCaptureMode.Transport)
+                return "Prototype_TrialMotorRequired".GetLocalizedOrFallback("With the motor skipped, select single or continuous sampling.");
+            if (!TrialSkipIllumination && roles.Any(role => !IsTrialRoleMapped(role)))
                 return "Prototype_TrialMappingRequired".GetLocalizedOrFallback("Configure an LED mapping for every trial channel.");
+            if (TrialSkipMotor && !_motionRuntimeState.CanSampleWithoutMotor)
+                return "Prototype_TrialMotionNotStopped".GetLocalizedOrFallback("Confirm that the motor has stopped before sampling.");
             if (TrialCaptureMode == ScanDebugCaptureMode.Transport)
             {
                 if (!_parameters.TryParseInput(ExposureMicroseconds, Adc1Offset, Adc1Gain, Adc2Offset, Adc2Gain, SysClockMhz, out var exposure, out var error)
@@ -111,7 +129,7 @@ public partial class ScanDebugViewModel
     }
 
     private string[] GetTrialSelectedRoles() => TrialTargetModeIndex == 0
-        ? string.IsNullOrWhiteSpace(SelectedCalibrationChannel) ? [] : [SelectedCalibrationChannel]
+        ? CalibrationChannelOptions.Contains(SelectedCalibrationChannel, StringComparer.OrdinalIgnoreCase) ? [SelectedCalibrationChannel] : []
         : TrialChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
 
     private bool IsTrialRoleMapped(string role)
@@ -121,22 +139,13 @@ public partial class ScanDebugViewModel
 
     private bool CanStartTrialSample() => CanEditTrialSampling && IsConnected
         && string.IsNullOrEmpty(TrialSamplingValidationText)
-        && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.StartScan, GetTrialSelectedRoles());
+        && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.StartScan, GetTrialSelectedRoles(), skipTrialMotor: TrialSkipMotor);
 
     [RelayCommand(CanExecute = nameof(CanStartTrialSample))]
     private async Task StartTrialSample()
     {
         if (!CanStartTrialSample()) return;
-        var roles = GetTrialSelectedRoles();
-        var channels = roles.Select(role => AcquisitionChannels.FirstOrDefault(channel => string.Equals(channel.Role, role, StringComparison.OrdinalIgnoreCase)))
-            .ToArray();
-        if (channels.Any(channel => channel is null))
-        {
-            StatusText = "Prototype_TrialMappingRequired".GetLocalizedOrFallback("Configure an LED mapping for every trial channel.");
-            ReportOperationFailure("TrialSampling", StatusText);
-            return;
-        }
-        _trialCaptureContext = new(TrialRows, TrialCaptureMode, channels.Select(channel => channel!).ToArray());
+        _trialCaptureContext = new(TrialRows, TrialCaptureMode, GetTrialSelectedRoles(), TrialSkipIllumination, TrialSkipMotor);
         NotifyTrialSamplingState();
         try { await StartScan(); }
         finally
@@ -157,8 +166,13 @@ public partial class ScanDebugViewModel
     }
 
     private IEnumerable<ScanDebugAcquisitionChannelViewModel> CaptureChannels(bool useTrialCapture = true)
-        => useTrialCapture && _trialCaptureContext is { } trial ? trial.Channels
+        => useTrialCapture && _trialCaptureContext is { } trial
+            ? trial.Roles.Select(role => AcquisitionChannels.FirstOrDefault(channel =>
+                string.Equals(channel.Role, role, StringComparison.OrdinalIgnoreCase))).OfType<ScanDebugAcquisitionChannelViewModel>()
             : AcquisitionChannels.Where(channel => channel.IsSelected);
+
+    private IEnumerable<string> CaptureChannelRoles(bool useTrialCapture = true)
+        => useTrialCapture && _trialCaptureContext is { } trial ? trial.Roles : CaptureChannels(false).Select(channel => channel.Role);
     private ScanDebugCaptureMode EffectiveCaptureMode => _trialCaptureContext?.Mode ?? SelectedCaptureMode;
     private string EffectiveCaptureRows => _trialCaptureContext?.Rows ?? SelectedRows;
     private bool TryParseConfigurationRows(out int rows) => int.TryParse(SelectedRows, out rows) && rows > 0;
@@ -171,6 +185,5 @@ public partial class ScanDebugViewModel
         return TryGetCalibrationProfile(role, out profile!);
     }
 
-    private sealed record TrialCaptureContext(string Rows, ScanDebugCaptureMode Mode,
-        IReadOnlyList<ScanDebugAcquisitionChannelViewModel> Channels);
+    private sealed record TrialCaptureContext(string Rows, ScanDebugCaptureMode Mode, string[] Roles, bool SkipIllumination, bool SkipMotor);
 }

@@ -3509,6 +3509,14 @@
                                 </DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                                <CheckBox x:Name="TrialSkipIlluminationCheckBox" x:Uid="Prototype_TrialSkipIllumination"
+                                          AutomationProperties.AutomationId="TrialSkipIlluminationCheckBox"
+                                          IsEnabled="{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}"
+                                          IsChecked="{x:Bind ViewModel.TrialSkipIllumination, Mode=TwoWay}"/>
+                                <CheckBox x:Name="TrialSkipMotorCheckBox" x:Uid="Prototype_TrialSkipMotor"
+                                          AutomationProperties.AutomationId="TrialSkipMotorCheckBox"
+                                          IsEnabled="{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}"
+                                          IsChecked="{x:Bind ViewModel.TrialSkipMotor, Mode=TwoWay}"/>
                                 <Button x:Name="StartTrialSampleButton" AutomationProperties.AutomationId="StartTrialSampleButton"
                                         Content="{x:Bind ViewModel.TrialSampleActionText, Mode=OneWay}"
                                         Style="{ThemeResource WorkbenchAccentButtonStyle}"
