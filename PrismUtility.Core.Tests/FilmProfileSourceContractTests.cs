@@ -46,7 +46,6 @@ public sealed class FilmProfileSourceContractTests
         "WorkbenchAuxiliaryHeader",
         "WorkbenchAuxiliaryTitle",
         "PendingCalibrationCandidateReviewCard",
-        "ObservationContextPanel",
         "ObservationFeedbackPanel",
         "PendingCalibrationCandidateReviewEntry",
         "CalibrationCandidateReviewPanel",
@@ -202,7 +201,6 @@ public sealed class FilmProfileSourceContractTests
         "WorkbenchPreviewSeparatorColumn",
         "WorkbenchPreviewColumn",
         "WorkbenchPreviewColumnContent",
-        "WorkbenchPreviewInteractionHost",
         "BackToEditorButton",
         "PreviewSplitter",
         "PreviewGammaToggleSwitch",
@@ -237,13 +235,6 @@ public sealed class FilmProfileSourceContractTests
         "BlackWhiteTaskButton",
         "FocusTaskButton",
         "MotionTaskButton",
-        "InspectionToggleButton",
-        "InspectionCloseButton",
-        "InspectionEvidenceContent",
-        "InspectionDetailsButton",
-        "WorkbenchInspectionSeparatorColumn",
-        "WorkbenchInspectionColumn",
-        "WorkbenchInspectionRail",
         "WorkbenchValidationReviewColumn",
         "WorkbenchDataExportFlyout",
         "WorkbenchDataExportScrollViewer",
@@ -379,12 +370,9 @@ public sealed class FilmProfileSourceContractTests
             ["SelectionChanged=WorkbenchTaskSelectorBar_SelectionChanged"] = 1,
             ["SelectionChanged=WorkbenchTaskComboBox_SelectionChanged"] = 1,
             ["Click=OpenBlackWhiteTaskButton_Click"] = 2,
-            ["Click=InspectionEditRoiButton_Click"] = 1,
             ["Click=OpenConfigurationButton_Click"] = 2,
             ["Click=ReturnToWorkbenchTaskButton_Click"] = 1,
             ["Click=CloseValidationReviewButton_Click"] = 1,
-            ["Click=InspectionToggleButton_Click"] = 2,
-            ["KeyDown=InspectionRail_KeyDown"] = 1,
             ["Click=BwIssueButton_Click"] = 1,
             ["Click=BwConfigureChannelButton_Click"] = 1,
             ["Click=BwReviewCandidateButton_Click"] = 1,
@@ -623,9 +611,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("x:Name=\"FilmProfileLifecycleHeader\"", header, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.CurrentProfileNameText, Mode=OneWay}\"", header, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.ProfileSaveStateText, Mode=OneWay}\"", header, StringComparison.Ordinal);
-        var inspection = xaml[xaml.IndexOf("x:Name=\"WorkbenchInspectionRail\"", StringComparison.Ordinal)..];
-        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.FilmProfileDeviceStatusText, Mode=OneWay}\"", inspection, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.DeviceEvidenceText, Mode=OneWay}\"", inspection, StringComparison.Ordinal);
         var feedback = GetNamedElement(ReadAppSource("Views", "ShellPage.xaml"), "FilmProfileOperationInfoBar");
         Assert.DoesNotContain("FilmProfileOperationInfoBar", xaml, StringComparison.Ordinal);
         Assert.Equal("{x:Bind ViewModel.Tuning.FilmProfileOperationMessage, Mode=OneWay}", (string?)feedback.Attribute("Message"));
@@ -697,7 +682,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("Right", (string?)details.Attribute("HorizontalAlignment"));
         Assert.Equal("Stretch", (string?)details.Attribute("VerticalAlignment"));
         Assert.Equal("0", (string?)details.Attribute("Grid.Row"));
-        Assert.Equal("5", (string?)details.Attribute("Grid.Column"));
+        Assert.Equal("3", (string?)details.Attribute("Grid.Column"));
         Assert.Equal("2", (string?)Named("WorkbenchContentSplitGrid").Attribute("Grid.Row"));
         Assert.Contains(Named("FilmProfileWorkflowGuide"), Named("WorkbenchProfileSummaryGrid").Descendants());
         Assert.DoesNotContain(Named("FilmProfileWorkflowGuide"), Named("ConfigurationFileFlyout").Descendants());
@@ -898,7 +883,7 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage01SourceContract_FixedRowsOwnRunControlsAndSinglePreviewWithIndependentInspection()
+    public void Stage01SourceContract_FixedRowsOwnRunControlsAndSinglePreview()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var document = XDocument.Parse(xaml);
@@ -910,7 +895,6 @@ public sealed class FilmProfileSourceContractTests
         var run = Named("WorkbenchRunBar");
         var work = Named("WorkbenchContentSplitGrid");
         var preview = Named("WorkbenchPreviewColumnContent");
-        var inspection = Named("WorkbenchInspectionRail");
         var workspace = Named("WorkbenchWorkspaceGrid");
         var footer = Assert.Single(root.Elements(), element => element.Name.LocalName == "Border" && (string?)element.Attribute("Grid.Row") == "2");
 
@@ -925,7 +909,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("{x:Bind ViewModel.ObservationFooterVisibility, Mode=OneWay}", (string?)footer.Attribute("Visibility"));
         var observation = Assert.Single(footer.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}");
         Assert.Equal("{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}", (string?)observation.Attribute("Text"));
-        Assert.Equal("{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}", (string?)observation.Attribute("ToolTipService.ToolTip"));
         Assert.DoesNotContain(footer.Descendants(), element => ((string?)element.Attribute("Text"))?.Contains("ViewModel.StatusText", StringComparison.Ordinal) == true);
         var runStatus = Named("RunStatusPanel");
         Assert.Contains(runStatus, run.Descendants());
@@ -939,7 +922,6 @@ public sealed class FilmProfileSourceContractTests
         var diagnostic = Assert.Single(runStatus.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.CurrentDiagnosticText, Mode=OneWay}");
         Assert.Equal("{x:Bind OperationLatestMessageLabel}", (string?)diagnostic.Attribute("AutomationProperties.LabeledBy"));
         Assert.Equal("2", (string?)work.Attribute("Grid.Row"));
-        Assert.Equal("4", (string?)inspection.Attribute("Grid.Column"));
         foreach (var (section, scrollOwner) in new[]
         {
             ("ChannelCalibrationSection", "ChannelCalibrationScrollViewer"),
@@ -973,16 +955,11 @@ public sealed class FilmProfileSourceContractTests
 
         var imageViewport = Named("PreviewScrollViewer");
         var rawViewport = Named("RawSignalProfileScrollViewer");
-        var previewInteraction = Named("WorkbenchPreviewInteractionHost");
-        Assert.Equal("ContentControl", previewInteraction.Name.LocalName);
-        Assert.Equal("False", (string?)previewInteraction.Attribute("IsTabStop"));
-        Assert.Same(preview, previewInteraction.Parent!.Parent);
-        Assert.Same(previewInteraction.Parent, sampling.Parent);
-        Assert.Equal("0", (string?)previewInteraction.Attribute("Grid.Row") ?? "0");
+        var previewSurface = Named("PreviewHeaderGrid").Parent!;
+        Assert.Same(previewSurface.Parent, sampling.Parent);
         Assert.Equal("1", (string?)sampling.Attribute("Grid.Row"));
-        Assert.DoesNotContain(sampling, previewInteraction.Descendants());
-        Assert.Contains(imageViewport, previewInteraction.Descendants());
-        Assert.Contains(rawViewport, previewInteraction.Descendants());
+        Assert.Contains(imageViewport, previewSurface.Descendants());
+        Assert.Contains(rawViewport, previewSurface.Descendants());
         Assert.Contains(imageViewport, preview.Descendants());
         Assert.Contains(rawViewport, preview.Descendants());
         Assert.Single(imageViewport.Descendants(), element => element.Name.LocalName == "CanvasControl");
@@ -990,11 +967,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal(2, document.Descendants().Count(element => element.Name.LocalName == "CanvasControl"));
         Assert.Contains(Named("PreviewCanvasControl"), imageViewport.Descendants());
         Assert.Contains(Named("RawSignalCanvasControl"), rawViewport.Descendants());
-        Assert.DoesNotContain(inspection.Descendants(), element => element.Name.LocalName is "TextBox" or "CanvasControl");
-        Assert.Contains(inspection.Descendants(), element => ((string?)element.Attribute("Text"))?.Contains("ViewModel.ColumnSampleStatusText", StringComparison.Ordinal) == true);
-        Assert.Contains(inspection.Descendants(), element => ((string?)element.Attribute("Text"))?.Contains("ViewModel.RoiStatusText", StringComparison.Ordinal) == true);
-        var roiEntry = Assert.Single(inspection.Descendants(), element => (string?)element.Attribute(x + "Uid") == "ScanDebug_WorkbenchInspectionEditButton");
-        Assert.Equal("InspectionEditRoiButton_Click", (string?)roiEntry.Attribute("Click"));
     }
 
     [Fact]
@@ -1017,7 +989,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("0", (string?)workspace.Attribute("Grid.Row"));
         Assert.Contains(Named("WorkbenchTaskSelectorBar"), workspace.Descendants());
         Assert.Contains(Named("WorkbenchTaskComboBox"), workspace.Descendants());
-        Assert.Contains(Named("InspectionToggleButton"), Named("PreviewToolbar").Descendants());
         Assert.Contains(Named("ReturnToWorkbenchTaskButton"), Named("WorkbenchAuxiliaryHeader").Descendants());
         Assert.Contains(Named("RawSignalModeSelector"), preview.Descendants());
         Assert.Contains(Named("PreviewToolbar"), preview.Descendants());
@@ -1220,7 +1191,7 @@ public sealed class FilmProfileSourceContractTests
             < responsiveLayout.IndexOf("WorkbenchTaskSelectorBar.Visibility =", StringComparison.Ordinal));
         Assert.True(responsiveLayout.IndexOf("ManualFocusNegativeButton.ReleasePointerCaptures();", StringComparison.Ordinal)
             < responsiveLayout.IndexOf("WorkbenchEditorColumnContent.Visibility = ToVisibility", StringComparison.Ordinal));
-        Assert.True(responsiveLayout.IndexOf("WorkbenchInspectionRail.Visibility =", StringComparison.Ordinal)
+        Assert.True(responsiveLayout.IndexOf("WorkbenchPreviewColumnContent.Visibility =", StringComparison.Ordinal)
             < responsiveLayout.IndexOf("DispatcherQueue.TryEnqueue(() =>", StringComparison.Ordinal));
         Assert.Contains("var focusHandoffVersion = ++_workbenchFocusHandoffVersion;", responsiveLayout, StringComparison.Ordinal);
         Assert.Contains("focusHandoffVersion != _workbenchFocusHandoffVersion", responsiveLayout, StringComparison.Ordinal);
@@ -1235,15 +1206,9 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, RawSignalModeSelector)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, PreviewToolbar)", handoff, StringComparison.Ordinal);
-        Assert.Contains("layout.IsInspectionVisible ? InspectionCloseButton", handoff, StringComparison.Ordinal);
         Assert.Contains("layout.IsBackToEditorButtonVisible ? BackToEditorButton : PreviewToggleButton", handoff, StringComparison.Ordinal);
-        Assert.Contains("layout.IsPreviewVisible ? InspectionToggleButton : PreviewToggleButton", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent)", handoff, StringComparison.Ordinal);
-        Assert.Contains("layout.IsInspectionOverlay && IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent)", handoff, StringComparison.Ordinal);
-        Assert.Contains("return InspectionCloseButton;", handoff, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchPreviewInteractionHost.IsEnabled = !layout.IsInspectionOverlay;", responsiveLayout, StringComparison.Ordinal);
         Assert.Contains("return PreviewToggleButton;", handoff, StringComparison.Ordinal);
-        Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchInspectionRail)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, PreviewSplitter)", handoff, StringComparison.Ordinal);
         Assert.Contains("VisualTreeHelper.GetParent(current)", containment, StringComparison.Ordinal);
         var visibleFocus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "IsVisibleInTree");
@@ -1252,9 +1217,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("StartScanCommand", responsiveLayout + handoff, StringComparison.Ordinal);
 
         var openPreview = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "OpenPreviewButton_Click");
-        Assert.Contains("WorkbenchInspectionRail.Visibility == Visibility.Visible", openPreview, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchPreviewColumnContent.Visibility != Visibility.Visible", openPreview, StringComparison.Ordinal);
-        Assert.Contains("_inspectionOpenOverride = false;", openPreview, StringComparison.Ordinal);
+        Assert.Contains("_isNarrowPreviewOpen = true;", openPreview, StringComparison.Ordinal);
         Assert.Contains("PreviewToggleButton.Focus(FocusState.Programmatic)", openPreview, StringComparison.Ordinal);
         var review = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "UpdateWorkbenchReviewEntry");
         Assert.Contains("if (hasPendingReview)", review, StringComparison.Ordinal);
@@ -1285,7 +1248,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("Command.Execute", task, StringComparison.Ordinal);
         Assert.Contains("_isAuxiliaryPanelOpen = sectionIndex == 0", currentIssue, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(sectionIndex);", currentIssue, StringComparison.Ordinal);
-        Assert.Contains("_inspectionOpenOverride = false;", roiIssue, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(sectionIndex);", roiIssue, StringComparison.Ordinal);
     }
 
@@ -1685,41 +1647,18 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void ObservationEvidenceStaysInsidePreviewAndInspectionKeepsDeviceEvidence()
+    public void SampleStateUsesOneFooterWithDetailsOnDemand()
     {
         var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var inspection = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "WorkbenchInspectionRail");
-        var evidence = Assert.Single(inspection.Descendants(), element =>
-            (string?)element.Attribute("AutomationProperties.AutomationId") == "InspectionDiagnosticsPanel");
-        Assert.Single(inspection.Descendants(), element => element.Name.LocalName == "ScrollViewer"
-            && !element.Ancestors().Any(parent => parent.Name.LocalName == "Flyout"));
-        var details = Assert.Single(inspection.Descendants(), element => (string?)element.Attribute(x + "Name") == "InspectionDetailsButton");
-        Assert.Contains(evidence, details.Descendants());
-        Assert.Single(evidence.Ancestors(), element => element.Name.LocalName == "Flyout");
-        Assert.DoesNotContain(evidence.Ancestors(), element => element.Name.LocalName == "Expander");
-        Assert.DoesNotContain(inspection.Descendants(), element =>
-            (string?)element.Attribute("Text") == "{x:Bind ViewModel.FilmProfileHardwareUnavailableReasonText, Mode=OneWay}"
-            || (string?)element.Attribute("Text") == "{x:Bind ViewModel.ObservationSourceSummaryText, Mode=OneWay}");
-        var comparison = Assert.Single(document.Descendants(), element =>
-            (string?)element.Attribute("AutomationProperties.AutomationId") == "CaptureComparisonText");
-
-        var context = document.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "ObservationContextPanel");
-        Assert.Contains(comparison, context.Descendants());
-        Assert.Equal("0", (string?)context.Attribute("Grid.Row"));
-        Assert.Contains(context.Parent!.Elements(), element => (string?)element.Attribute(x + "Name") == "PreviewScrollViewer"
-            && (string?)element.Attribute("Grid.Row") == "1");
-        Assert.Contains(context.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.ObservationEvidenceStatusText, Mode=OneWay}");
-        Assert.Contains(context.Descendants(), element => (string?)element.Attribute("Visibility") == "{x:Bind ViewModel.ObservationEvidenceSourceVisibility, Mode=OneWay}");
-        Assert.DoesNotContain(comparison, inspection.Descendants());
-        Assert.Equal("{x:Bind ViewModel.ObservationComparisonText, Mode=OneWay}", (string?)context.Attribute("ToolTipService.ToolTip"));
-        Assert.Equal("{x:Bind ViewModel.ObservationEvidenceHintText, Mode=OneWay}", (string?)comparison.Attribute("Text"));
-        Assert.Equal((string?)comparison.Attribute("Text"), (string?)comparison.Attribute("AutomationProperties.Name"));
-        Assert.Equal("WrapWholeWords", (string?)comparison.Attribute("TextWrapping"));
-        Assert.Null(comparison.Attribute("MaxLines"));
-        Assert.Null(comparison.Attribute("TextTrimming"));
-        Assert.Contains(evidence.Descendants(), element =>
-            (string?)element.Attribute("AutomationProperties.AutomationId") == "DeviceEvidenceText");
+        var footer = Assert.Single(document.Descendants(), element =>
+            (string?)element.Attribute("Visibility") == "{x:Bind ViewModel.ObservationFooterVisibility, Mode=OneWay}");
+        var text = footer.Descendants().Where(element => element.Name.LocalName == "TextBlock").ToArray();
+        Assert.Equal(new[] { "ObservationModeText", "ObservationFooterText" },
+            text.Select(element => (string?)element.Attribute("AutomationProperties.AutomationId")));
+        Assert.Contains(footer.DescendantsAndSelf(), element =>
+            (string?)element.Attribute("ToolTipService.ToolTip") == "{x:Bind ViewModel.ObservationFullSourceText, Mode=OneWay}");
+        Assert.DoesNotContain(document.Descendants(), element =>
+            (string?)element.Attribute("AutomationProperties.AutomationId") is "CaptureComparisonText" or "InspectionDetailsButton");
     }
 
     [Fact]
@@ -1928,7 +1867,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("MotionTaskSection.Visibility = index == 5 && !_isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(_lastWorkbenchTaskSectionIndex);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("ManualFocusNegativeButton.ReleasePointerCaptures();", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("_inspectionOpenOverride = false;", codeBehind, StringComparison.Ordinal);
 
         Assert.DoesNotContain("<AdaptiveTrigger", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("<VisualStateManager.VisualStateGroups>", xaml, StringComparison.Ordinal);
@@ -1939,7 +1877,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
         var normalizedXaml = xaml.Replace("\r\n", "\n", StringComparison.Ordinal);
         var splitGridStart = normalizedXaml.IndexOf("x:Name=\"WorkbenchContentSplitGrid\"", StringComparison.Ordinal);
-        Assert.True(splitGridStart >= 0, "The task/preview/inspection split must be hosted by the bounded work row.");
+        Assert.True(splitGridStart >= 0, "The task/preview split must be hosted by the bounded work row.");
         var categories = GetNamedElement(xaml, "ReturnToWorkbenchTaskButton");
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         Assert.Contains(categories.Ancestors(), element => (string?)element.Attribute(x + "Name") == "WorkbenchAuxiliaryHeader");
@@ -1948,7 +1886,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("WorkbenchAuxiliaryHeader.Visibility = ToVisibility(_isAuxiliaryPanelOpen);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskSelectorBar.Visibility = ToVisibility(isTaskSelectorBarAvailable);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskComboBox.Visibility = ToVisibility(!_isAuxiliaryPanelOpen && !isTaskSelectorBarAvailable);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchInspectionRail.Visibility = ToVisibility(layout.IsInspectionVisible);", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("<NavigationView", xaml[xaml.IndexOf("Grid.Row=\"1\"", StringComparison.Ordinal)..], StringComparison.Ordinal);
         Assert.DoesNotContain("<TabView", xaml, StringComparison.Ordinal);
     }
@@ -1982,7 +1919,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("IsPreviewCollapsed: _previewCollapsedOverride ?? false", codeBehind, StringComparison.Ordinal);
         Assert.Contains("HasImage: HasValidPreviewFrame()", codeBehind, StringComparison.Ordinal);
         Assert.Contains("_isAuxiliaryPanelOpen ? _auxiliaryPanelEditorRatio : _workbenchPreviewEditorRatio,", codeBehind, StringComparison.Ordinal);
-        Assert.DoesNotContain("inspectionOpen, _isAuxiliaryPanelOpen", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchEditorRow.Height = new GridLength(1, GridUnitType.Star);", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchPreviewRow", xaml + codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("SetWorkbenchContentSplitMode", codeBehind, StringComparison.Ordinal);
@@ -1998,10 +1934,6 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("private static readonly int[] WorkbenchTaskSectionIndices = [1, 2, 3, 5];", codeBehind, StringComparison.Ordinal);
         Assert.Contains("? WorkbenchTaskComboBox : WorkbenchTaskSelectorBar.SelectedItem ?? (Control)WorkbenchTaskSelectorBar", codeBehind, StringComparison.Ordinal);
         Assert.Contains("PreviewSplitter.Visibility = ToVisibility(layout.IsSplitterVisible);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchInspectionColumn.Width = new GridLength(layout.InspectionWidth);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchInspectionSeparatorColumn.Width = new GridLength(layout.InspectionGapWidth);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"WorkbenchInspectionRail\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"InspectionToggleButton\"", xaml, StringComparison.Ordinal);
         var scan = ReadAppSource("Views", "ScanPage.xaml");
         Assert.Contains("x:Name=\"ScanPassList\"", scan, StringComparison.Ordinal);
         Assert.Contains("x:Uid=\"ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription\"", xaml, StringComparison.Ordinal);
@@ -2334,7 +2266,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Null(details.Attribute("MaxHeight"));
         Assert.Same(Named("WorkbenchContentSplitGrid"), details.Parent);
         Assert.Equal("0", (string?)details.Attribute("Grid.Row"));
-        Assert.Equal("5", (string?)details.Attribute("Grid.Column"));
+        Assert.Equal("3", (string?)details.Attribute("Grid.Column"));
         Assert.Contains("Visibility=\"Collapsed\"", detailsScroll, StringComparison.Ordinal);
         Assert.Equal("240", Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Key") == "ScanDebugReviewMaximumHeight").Value);
         Assert.Equal("ItemsControl", currentIssues.Name.LocalName);

@@ -5,10 +5,8 @@ public enum ScanWorkbenchPreviewLayoutMode
     WideCompact,
     WideImage,
     MediumImage,
-    MediumInspection,
     NarrowEditor,
     NarrowPreview,
-    NarrowInspection,
     ConfigurationEditor,
     PreviewCollapsed,
     ReviewOnly
@@ -19,8 +17,6 @@ public static class ScanWorkbenchPreviewLayout
     public const double WideThreshold = 1280;
     public const double CompactThreshold = 900;
     public const double TaskRailWidth = 300;
-    public const double InspectionRailWidth = 260;
-    public const double WideGapWidth = 12;
     public const double SplitterWidth = 12;
     public const double EditorMinimumWidth = TaskRailWidth;
     public const double EmptyPreviewEditorMinimumWidth = 360;
@@ -72,30 +68,21 @@ public static class ScanWorkbenchPreviewLayout
                 input.AvailableWidth, 0, 0, true, false, false, false, false, false, 1);
 
         if (input.AvailableWidth < CompactThreshold)
-            return input.IsInspectionOpen ? NarrowInspection(input.AvailableWidth)
-                : input.IsNarrowPreviewOpen && !input.IsPreviewCollapsed ? NarrowPreview(input.AvailableWidth) : NarrowEditor(input.AvailableWidth);
+            return input.IsNarrowPreviewOpen && !input.IsPreviewCollapsed
+                ? NarrowPreview(input.AvailableWidth)
+                : NarrowEditor(input.AvailableWidth);
 
         if (input.IsPreviewCollapsed)
             return new ScanWorkbenchPreviewLayoutResult(ScanWorkbenchPreviewLayoutMode.PreviewCollapsed,
-                input.AvailableWidth - (input.IsInspectionOpen ? InspectionRailWidth + WideGapWidth : 0), 0, 0,
-                true, false, false, true, false, true, 1,
-                InspectionWidth: input.IsInspectionOpen ? InspectionRailWidth : 0,
-                InspectionGapWidth: input.IsInspectionOpen ? WideGapWidth : 0,
-                IsInspectionVisible: input.IsInspectionOpen);
+                input.AvailableWidth, 0, 0, true, false, false, true, false, true, 1);
 
-        var showInspection = input.AvailableWidth >= WideThreshold && input.IsInspectionOpen;
-        var overlayInspection = input.AvailableWidth < WideThreshold && input.IsInspectionOpen;
-        var split = CalculateWideImageSplit(input.AvailableWidth, input.EditorRatio, showInspection, input.HasImage);
+        var split = CalculateWideImageSplit(input.AvailableWidth, input.EditorRatio, input.HasImage);
         return new ScanWorkbenchPreviewLayoutResult(
             input.AvailableWidth >= WideThreshold
                 ? input.HasImage ? ScanWorkbenchPreviewLayoutMode.WideImage : ScanWorkbenchPreviewLayoutMode.WideCompact
-                : overlayInspection ? ScanWorkbenchPreviewLayoutMode.MediumInspection : ScanWorkbenchPreviewLayoutMode.MediumImage,
+                : ScanWorkbenchPreviewLayoutMode.MediumImage,
             split.EditorWidth, split.PreviewWidth, SplitterWidth,
-            true, true, true, false, false, false, 1,
-            InspectionWidth: showInspection ? InspectionRailWidth : 0,
-            InspectionGapWidth: showInspection ? WideGapWidth : 0,
-            IsInspectionVisible: showInspection || overlayInspection,
-            IsInspectionOverlay: overlayInspection);
+            true, true, true, false, false, false, 1);
     }
 
     public static ScanWorkbenchPreviewSplit ResizeWideImageSplit(ScanWorkbenchPreviewResizeInput input)
@@ -104,8 +91,7 @@ public static class ScanWorkbenchPreviewLayout
         if (!double.IsFinite(input.EditorDelta))
             throw new ArgumentOutOfRangeException(nameof(input), input.EditorDelta, "Editor delta must be finite.");
 
-        var current = CalculateWideImageSplit(input.AvailableWidth, input.EditorRatio,
-            input.IsInspectionOpen && input.AvailableWidth >= WideThreshold, input.HasImage);
+        var current = CalculateWideImageSplit(input.AvailableWidth, input.EditorRatio, input.HasImage);
         if (current.UsableWidth <= 0)
             return new ScanWorkbenchPreviewSplit(0, 0, GetDefaultEditorRatio(input.HasImage));
 
@@ -141,23 +127,9 @@ public static class ScanWorkbenchPreviewLayout
         HideThumbnail: false,
         ContentRowCount: 1);
 
-    private static ScanWorkbenchPreviewLayoutResult NarrowInspection(double availableWidth) => new(
-        ScanWorkbenchPreviewLayoutMode.NarrowInspection,
-        0, 0, 0,
-        IsEditorVisible: false,
-        IsPreviewVisible: false,
-        IsSplitterVisible: false,
-        IsPreviewOpenButtonVisible: false,
-        IsBackToEditorButtonVisible: false,
-        HideThumbnail: false,
-        ContentRowCount: 1,
-        InspectionWidth: availableWidth,
-        IsInspectionVisible: true);
-
-    private static SplitCalculation CalculateWideImageSplit(double availableWidth, double editorRatio, bool showInspection, bool hasImage)
+    private static SplitCalculation CalculateWideImageSplit(double availableWidth, double editorRatio, bool hasImage)
     {
-        var inspectionWidth = showInspection ? InspectionRailWidth + WideGapWidth : 0;
-        var usableWidth = Math.Max(0, availableWidth - SplitterWidth - inspectionWidth);
+        var usableWidth = Math.Max(0, availableWidth - SplitterWidth);
         if (usableWidth <= 0)
             return new SplitCalculation(0, 0, 0);
 
@@ -195,7 +167,6 @@ public readonly record struct ScanWorkbenchPreviewLayoutInput(
     bool HasImage,
     bool IsNarrowPreviewOpen,
     double EditorRatio = double.NaN,
-    bool IsInspectionOpen = false,
     bool IsConfigurationOpen = false,
     bool IsPreviewCollapsed = false,
     bool IsReviewOpen = false);
@@ -212,20 +183,15 @@ public readonly record struct ScanWorkbenchPreviewLayoutResult(
     bool IsBackToEditorButtonVisible,
     bool HideThumbnail,
     int ContentRowCount,
-    double InspectionWidth = 0,
-    double InspectionGapWidth = 0,
-    bool IsInspectionVisible = false,
     double ReviewWidth = 0,
     double ReviewGapWidth = 0,
     bool IsReviewVisible = false,
-    bool IsReviewFullWidth = false,
-    bool IsInspectionOverlay = false);
+    bool IsReviewFullWidth = false);
 
 public readonly record struct ScanWorkbenchPreviewResizeInput(
     double AvailableWidth,
     double EditorRatio,
     double EditorDelta,
-    bool IsInspectionOpen = false,
     bool HasImage = true);
 
 public readonly record struct ScanWorkbenchPreviewSplit(

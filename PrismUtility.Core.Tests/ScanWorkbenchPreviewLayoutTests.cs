@@ -10,7 +10,7 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     {
         var compact = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(899, HasImage: false, IsNarrowPreviewOpen: false));
         var medium = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(900, HasImage: false, IsNarrowPreviewOpen: false));
-        var wide = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: false, IsNarrowPreviewOpen: false, IsInspectionOpen: true));
+        var wide = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: false, IsNarrowPreviewOpen: false));
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.NarrowEditor, compact.Mode);
         Assert.Equal(899, compact.EditorWidth);
@@ -20,28 +20,23 @@ public sealed class ScanWorkbenchPreviewLayoutTests
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.MediumImage, medium.Mode);
         Assert.Equal(426.24, medium.EditorWidth, 6);
         Assert.Equal(461.76, medium.PreviewWidth, 6);
-        Assert.False(medium.IsInspectionVisible);
         Assert.True(medium.IsPreviewVisible);
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.WideCompact, wide.Mode);
-        Assert.Equal(478.08, wide.EditorWidth, 6);
-        Assert.Equal(517.92, wide.PreviewWidth, 6);
-        Assert.Equal(260, wide.InspectionWidth);
-        Assert.Equal(12, wide.InspectionGapWidth);
-        Assert.True(wide.IsInspectionVisible);
-        Assert.False(wide.IsInspectionOverlay);
+        Assert.Equal(608.64, wide.EditorWidth, 6);
+        Assert.Equal(659.36, wide.PreviewWidth, 6);
         Assert.True(wide.IsPreviewVisible);
-        Assert.Equal(1280, wide.EditorWidth + wide.SeparatorWidth + wide.PreviewWidth + wide.InspectionGapWidth + wide.InspectionWidth);
+        Assert.Equal(1280, wide.EditorWidth + wide.SeparatorWidth + wide.PreviewWidth);
     }
 
     [Fact]
     public void Calculate_WithoutImageBalancesEditingSpaceAndKeepsPreviewResizable()
     {
-        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: false, IsNarrowPreviewOpen: false, IsInspectionOpen: true));
+        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: false, IsNarrowPreviewOpen: false));
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.WideCompact, layout.Mode);
-        Assert.Equal(478.08, layout.EditorWidth, 6);
-        Assert.Equal(517.92, layout.PreviewWidth, 6);
+        Assert.Equal(608.64, layout.EditorWidth, 6);
+        Assert.Equal(659.36, layout.PreviewWidth, 6);
         Assert.Equal(12, layout.SeparatorWidth);
         Assert.True(layout.IsSplitterVisible);
         Assert.False(layout.HideThumbnail);
@@ -74,36 +69,33 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     [InlineData(1280, true)]
     [InlineData(3840, false)]
     [InlineData(3840, true)]
-    public void Calculate_ImageAndEmptyPreviewAccountForAllAvailableWidth(double availableWidth, bool inspectionOpen)
+    public void Calculate_ImageAndEmptyPreviewAccountForAllAvailableWidth(double availableWidth, bool hasImage)
     {
-        foreach (var hasImage in new[] { false, true })
-        {
-            var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-                availableWidth, hasImage, IsNarrowPreviewOpen: false, IsInspectionOpen: inspectionOpen));
+        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
+            availableWidth, hasImage, IsNarrowPreviewOpen: false));
 
-            Assert.Equal(availableWidth,
-                layout.EditorWidth + layout.SeparatorWidth + layout.PreviewWidth + layout.InspectionGapWidth + layout.InspectionWidth, 9);
-            Assert.True(layout.PreviewWidth >= (hasImage
-                ? ScanWorkbenchPreviewLayout.PreviewMinimumWidth : ScanWorkbenchPreviewLayout.EmptyPreviewMinimumWidth));
-            Assert.True(layout.EditorWidth >= 0);
-        }
+        Assert.Equal(availableWidth,
+            layout.EditorWidth + layout.SeparatorWidth + layout.PreviewWidth, 9);
+        Assert.True(layout.PreviewWidth >= (hasImage
+            ? ScanWorkbenchPreviewLayout.PreviewMinimumWidth : ScanWorkbenchPreviewLayout.EmptyPreviewMinimumWidth));
+        Assert.True(layout.EditorWidth >= 0);
     }
 
     [Fact]
-    public void Calculate_WideImageAllocatesPreviewBeforeInspectionAndOneContentRow()
+    public void Calculate_WideImageAllocatesEditorAndPreviewInOneContentRow()
     {
-        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false, IsInspectionOpen: true));
+        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false));
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.WideImage, layout.Mode);
-        Assert.Equal(300, layout.EditorWidth);
-        Assert.Equal(696, layout.PreviewWidth);
+        Assert.Equal(317, layout.EditorWidth);
+        Assert.Equal(951, layout.PreviewWidth);
         Assert.Equal(12, layout.SeparatorWidth);
         Assert.Equal(1, layout.ContentRowCount);
         Assert.True(layout.IsEditorVisible);
         Assert.True(layout.IsPreviewVisible);
         Assert.True(layout.IsSplitterVisible);
         Assert.False(layout.HideThumbnail);
-        Assert.Equal(1280, layout.EditorWidth + layout.SeparatorWidth + layout.PreviewWidth + layout.InspectionGapWidth + layout.InspectionWidth);
+        Assert.Equal(1280, layout.EditorWidth + layout.SeparatorWidth + layout.PreviewWidth);
     }
 
     [Fact]
@@ -131,55 +123,22 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     }
 
     [Theory]
-    [InlineData(900, false)]
-    [InlineData(900, true)]
-    [InlineData(1100, false)]
-    [InlineData(1100, true)]
-    [InlineData(1279, false)]
-    [InlineData(1279, true)]
-    public void Calculate_InspectionOnMediumPreservesEditorAndPreviewWidths(double availableWidth, bool hasImage)
-    {
-        var input = new ScanWorkbenchPreviewLayoutInput(
-            availableWidth, hasImage, IsNarrowPreviewOpen: false, EditorRatio: 0.4);
-        var closed = ScanWorkbenchPreviewLayout.Calculate(input);
-        var opened = ScanWorkbenchPreviewLayout.Calculate(input with { IsInspectionOpen = true });
-
-        Assert.Equal(ScanWorkbenchPreviewLayoutMode.MediumInspection, opened.Mode);
-        Assert.Equal(closed.EditorWidth, opened.EditorWidth);
-        Assert.Equal(closed.PreviewWidth, opened.PreviewWidth);
-        Assert.Equal(closed.SeparatorWidth, opened.SeparatorWidth);
-        Assert.True(opened.IsEditorVisible);
-        Assert.True(opened.IsPreviewVisible);
-        Assert.True(opened.IsSplitterVisible);
-        Assert.True(opened.IsInspectionVisible);
-        Assert.True(opened.IsInspectionOverlay);
-        Assert.False(closed.IsInspectionOverlay);
-        Assert.Equal(0, opened.InspectionWidth);
-        Assert.Equal(0, opened.InspectionGapWidth);
-        Assert.Equal(availableWidth,
-            opened.EditorWidth + opened.SeparatorWidth + opened.PreviewWidth + opened.InspectionGapWidth + opened.InspectionWidth, 9);
-    }
-
-    [Theory]
     [InlineData(900, false, -10000)]
     [InlineData(900, true, 10000)]
     [InlineData(1100, false, 80)]
     [InlineData(1100, true, -80)]
     [InlineData(1279, false, 10000)]
     [InlineData(1279, true, -10000)]
-    public void ResizeWideImageSplit_MediumInspectionPreservesResizeBehavior(
+    public void ResizeWideImageSplit_MediumLayoutPreservesResizedDimensions(
         double availableWidth, bool hasImage, double editorDelta)
     {
         var input = new ScanWorkbenchPreviewResizeInput(availableWidth, 0.4, editorDelta, HasImage: hasImage);
-        var closed = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input);
-        var opened = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input with { IsInspectionOpen = true });
+        var resized = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input);
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-            availableWidth, hasImage, IsNarrowPreviewOpen: false, EditorRatio: opened.EditorRatio, IsInspectionOpen: true));
+            availableWidth, hasImage, IsNarrowPreviewOpen: false, EditorRatio: resized.EditorRatio));
 
-        Assert.Equal(closed, opened);
-        Assert.Equal(opened.EditorWidth, layout.EditorWidth, 9);
-        Assert.Equal(opened.PreviewWidth, layout.PreviewWidth, 9);
-        Assert.True(layout.IsInspectionOverlay);
+        Assert.Equal(resized.EditorWidth, layout.EditorWidth, 9);
+        Assert.Equal(resized.PreviewWidth, layout.PreviewWidth, 9);
         Assert.True(layout.EditorWidth >= (hasImage
             ? ScanWorkbenchPreviewLayout.EditorMinimumWidth : ScanWorkbenchPreviewLayout.EmptyPreviewEditorMinimumWidth));
         Assert.True(layout.PreviewWidth >= (hasImage
@@ -188,27 +147,13 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     }
 
     [Fact]
-    public void Calculate_InspectionOnCompactReusesOneRail()
-    {
-        var compact = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(720, HasImage: true, IsNarrowPreviewOpen: true, IsInspectionOpen: true));
-
-        Assert.Equal(ScanWorkbenchPreviewLayoutMode.NarrowInspection, compact.Mode);
-        Assert.Equal(720, compact.InspectionWidth);
-        Assert.False(compact.IsPreviewVisible);
-        Assert.False(compact.IsEditorVisible);
-        Assert.True(compact.IsInspectionVisible);
-        Assert.False(compact.IsInspectionOverlay);
-    }
-
-    [Fact]
     public void Calculate_ConfigurationEditorTakesTheWorkAreaWithoutDuplicatingPreview()
     {
-        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(720, HasImage: true, IsNarrowPreviewOpen: true, IsInspectionOpen: true, IsConfigurationOpen: true));
+        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(720, HasImage: true, IsNarrowPreviewOpen: true, IsConfigurationOpen: true));
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.ConfigurationEditor, layout.Mode);
         Assert.Equal(720, layout.EditorWidth);
         Assert.Equal(0, layout.PreviewWidth);
-        Assert.Equal(0, layout.InspectionWidth);
         Assert.False(layout.IsPreviewOpenButtonVisible);
         Assert.True(layout.IsEditorVisible);
     }
@@ -234,40 +179,17 @@ public sealed class ScanWorkbenchPreviewLayoutTests
         Assert.True(layout.HideThumbnail);
     }
 
-    [Theory]
-    [InlineData(900)]
-    [InlineData(1280)]
-    public void Calculate_CollapsedPreviewKeepsExplicitInspectionAndAccountsForItsWidth(double availableWidth)
-    {
-        var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-            availableWidth, HasImage: false, IsNarrowPreviewOpen: false, IsInspectionOpen: true, IsPreviewCollapsed: true));
-
-        Assert.Equal(ScanWorkbenchPreviewLayoutMode.PreviewCollapsed, layout.Mode);
-        Assert.Equal(availableWidth - 272, layout.EditorWidth);
-        Assert.Equal(260, layout.InspectionWidth);
-        Assert.Equal(12, layout.InspectionGapWidth);
-        Assert.True(layout.IsEditorVisible);
-        Assert.True(layout.IsInspectionVisible);
-        Assert.False(layout.IsInspectionOverlay);
-        Assert.Equal(availableWidth,
-            layout.EditorWidth + layout.SeparatorWidth + layout.PreviewWidth + layout.InspectionGapWidth + layout.InspectionWidth);
-    }
-
     [Fact]
-    public void Calculate_CollapsedPreviewOverridesNarrowPreviewRequestButKeepsInspectionReachable()
+    public void Calculate_CollapsedPreviewOverridesNarrowPreviewRequest()
     {
         var input = new ScanWorkbenchPreviewLayoutInput(
             720, HasImage: false, IsNarrowPreviewOpen: true, IsPreviewCollapsed: true);
         var editor = ScanWorkbenchPreviewLayout.Calculate(input);
-        var inspection = ScanWorkbenchPreviewLayout.Calculate(input with { IsInspectionOpen = true });
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.NarrowEditor, editor.Mode);
         Assert.Equal(720, editor.EditorWidth);
         Assert.True(editor.IsPreviewOpenButtonVisible);
         Assert.False(editor.IsPreviewVisible);
-        Assert.Equal(ScanWorkbenchPreviewLayoutMode.NarrowInspection, inspection.Mode);
-        Assert.Equal(720, inspection.InspectionWidth);
-        Assert.False(inspection.IsPreviewVisible);
     }
 
     [Fact]
@@ -306,10 +228,9 @@ public sealed class ScanWorkbenchPreviewLayoutTests
         {
             input,
             input with { IsNarrowPreviewOpen = true },
-            input with { IsInspectionOpen = true },
-            input with { IsConfigurationOpen = true, IsInspectionOpen = true, IsNarrowPreviewOpen = true },
+            input with { IsConfigurationOpen = true, IsNarrowPreviewOpen = true },
             input with { IsPreviewCollapsed = true, IsNarrowPreviewOpen = true },
-            input with { IsPreviewCollapsed = true, IsInspectionOpen = true }
+            input with { IsPreviewCollapsed = true }
         };
 
         foreach (var state in states)
@@ -318,7 +239,6 @@ public sealed class ScanWorkbenchPreviewLayoutTests
             var widths = new[]
             {
                 layout.EditorWidth, layout.PreviewWidth, layout.SeparatorWidth,
-                layout.InspectionWidth, layout.InspectionGapWidth,
                 layout.ReviewWidth, layout.ReviewGapWidth
             };
 
@@ -331,8 +251,6 @@ public sealed class ScanWorkbenchPreviewLayoutTests
                 Assert.Equal(0, layout.EditorWidth);
             if (!layout.IsPreviewVisible)
                 Assert.Equal(0, layout.PreviewWidth);
-            if (!layout.IsInspectionVisible)
-                Assert.Equal(0, layout.InspectionWidth);
             if (!layout.IsSplitterVisible)
                 Assert.Equal(0, layout.SeparatorWidth);
             if (layout.IsEditorVisible && layout.IsPreviewVisible)
@@ -350,7 +268,7 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     {
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
             availableWidth, HasImage: true, IsNarrowPreviewOpen: true,
-            IsInspectionOpen: true, IsConfigurationOpen: true, IsReviewOpen: true));
+            IsConfigurationOpen: true, IsReviewOpen: true));
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.ReviewOnly, layout.Mode);
         Assert.True(layout.IsReviewFullWidth);
@@ -359,7 +277,6 @@ public sealed class ScanWorkbenchPreviewLayoutTests
         Assert.Equal(0, layout.ReviewGapWidth);
         Assert.False(layout.IsEditorVisible);
         Assert.False(layout.IsPreviewVisible);
-        Assert.False(layout.IsInspectionVisible);
         Assert.False(layout.IsSplitterVisible);
         Assert.False(layout.IsPreviewOpenButtonVisible);
         Assert.False(layout.IsBackToEditorButtonVisible);
@@ -393,18 +310,13 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     {
         var input = new ScanWorkbenchPreviewLayoutInput(
             1280, HasImage: true, IsNarrowPreviewOpen: true, IsReviewOpen: true);
-        var properties = ScanWorkbenchPreviewLayout.Calculate(input with
-        {
-            IsConfigurationOpen = true,
-            IsInspectionOpen = true
-        });
+        var properties = ScanWorkbenchPreviewLayout.Calculate(input with { IsConfigurationOpen = true });
         var collapsed = ScanWorkbenchPreviewLayout.Calculate(input with { IsPreviewCollapsed = true });
         var restored = ScanWorkbenchPreviewLayout.Calculate(input);
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.ConfigurationEditor, properties.Mode);
         Assert.Equal(948, properties.EditorWidth);
         Assert.False(properties.IsPreviewVisible);
-        Assert.False(properties.IsInspectionVisible);
         Assert.False(properties.IsPreviewOpenButtonVisible);
 
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.PreviewCollapsed, collapsed.Mode);
@@ -421,7 +333,7 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     public void Calculate_ClosedReviewReservesNoWidthAndLeavesExistingLayoutAvailable()
     {
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-            1280, HasImage: true, IsNarrowPreviewOpen: false, IsInspectionOpen: true));
+            1280, HasImage: true, IsNarrowPreviewOpen: false));
 
         Assert.False(layout.IsReviewVisible);
         Assert.False(layout.IsReviewFullWidth);
@@ -430,83 +342,80 @@ public sealed class ScanWorkbenchPreviewLayoutTests
         Assert.Equal(ScanWorkbenchPreviewLayoutMode.WideImage, layout.Mode);
         Assert.True(layout.IsEditorVisible);
         Assert.True(layout.IsPreviewVisible);
-        Assert.True(layout.IsInspectionVisible);
-        Assert.Equal(1280,
-            layout.EditorWidth + layout.PreviewWidth + layout.SeparatorWidth
-            + layout.InspectionWidth + layout.InspectionGapWidth);
+        Assert.Equal(1280, layout.EditorWidth + layout.PreviewWidth + layout.SeparatorWidth);
     }
 
     [Fact]
     public void Calculate_WideImageClampsTaskRailAndPreviewMinimums()
     {
-        var lowRatio = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false, EditorRatio: 0.01, IsInspectionOpen: true));
-        var highRatio = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false, EditorRatio: 0.99, IsInspectionOpen: true));
+        var lowRatio = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false, EditorRatio: 0.01));
+        var highRatio = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(1280, HasImage: true, IsNarrowPreviewOpen: false, EditorRatio: 0.99));
 
         Assert.Equal(300, lowRatio.EditorWidth);
-        Assert.Equal(696, lowRatio.PreviewWidth);
-        Assert.Equal(516, highRatio.EditorWidth);
+        Assert.Equal(968, lowRatio.PreviewWidth);
+        Assert.Equal(788, highRatio.EditorWidth);
         Assert.Equal(480, highRatio.PreviewWidth);
-        Assert.Equal(1280, highRatio.EditorWidth + highRatio.SeparatorWidth + highRatio.PreviewWidth + highRatio.InspectionGapWidth + highRatio.InspectionWidth);
+        Assert.Equal(1280, highRatio.EditorWidth + highRatio.SeparatorWidth + highRatio.PreviewWidth);
     }
 
     [Fact]
     public void ResizeWideImageSplit_AppliesKeyboardEquivalentDeltasFromRatioAuthority()
     {
-        var current = new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, ScanWorkbenchPreviewLayout.KeyboardResizeDelta, IsInspectionOpen: true);
+        var current = new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, ScanWorkbenchPreviewLayout.KeyboardResizeDelta);
         var expanded = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(current);
         var contracted = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(current with { EditorDelta = -ScanWorkbenchPreviewLayout.KeyboardResizeDelta });
 
-        Assert.Equal(308, expanded.EditorWidth);
-        Assert.Equal(688, expanded.PreviewWidth);
-        Assert.Equal(308d / 996d, expanded.EditorRatio, 12);
+        Assert.Equal(325, expanded.EditorWidth);
+        Assert.Equal(943, expanded.PreviewWidth);
+        Assert.Equal(325d / 1268d, expanded.EditorRatio, 12);
 
-        Assert.Equal(300, contracted.EditorWidth);
-        Assert.Equal(696, contracted.PreviewWidth);
-        Assert.Equal(300d / 996d, contracted.EditorRatio, 12);
+        Assert.Equal(309, contracted.EditorWidth);
+        Assert.Equal(959, contracted.PreviewWidth);
+        Assert.Equal(309d / 1268d, contracted.EditorRatio, 12);
     }
 
     [Fact]
     public void ResizeWideImageSplit_ClampsLargePointerDeltasToValidWidths()
     {
-        var expanded = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, 10_000, IsInspectionOpen: true));
-        var contracted = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, -10_000, IsInspectionOpen: true));
+        var expanded = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, 10_000));
+        var contracted = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(new ScanWorkbenchPreviewResizeInput(1280, ScanWorkbenchPreviewLayout.DefaultEditorRatio, -10_000));
 
-        Assert.Equal(516, expanded.EditorWidth);
+        Assert.Equal(788, expanded.EditorWidth);
         Assert.Equal(480, expanded.PreviewWidth);
-        Assert.Equal(516d / 996d, expanded.EditorRatio, 12);
+        Assert.Equal(788d / 1268d, expanded.EditorRatio, 12);
 
         Assert.Equal(300, contracted.EditorWidth);
-        Assert.Equal(696, contracted.PreviewWidth);
-        Assert.Equal(300d / 996d, contracted.EditorRatio, 12);
+        Assert.Equal(968, contracted.PreviewWidth);
+        Assert.Equal(300d / 1268d, contracted.EditorRatio, 12);
     }
 
     [Fact]
     public void ResizeWideImageSplit_EmptyPreviewUsesItsDefaultAndRetainsDraggedWidth()
     {
         var input = new ScanWorkbenchPreviewResizeInput(
-            1280, double.NaN, ScanWorkbenchPreviewLayout.KeyboardResizeDelta, IsInspectionOpen: true, HasImage: false);
+            1280, double.NaN, ScanWorkbenchPreviewLayout.KeyboardResizeDelta, HasImage: false);
         var expanded = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input);
         var contracted = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input with { EditorDelta = -ScanWorkbenchPreviewLayout.KeyboardResizeDelta });
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-            1280, HasImage: false, IsNarrowPreviewOpen: false, EditorRatio: expanded.EditorRatio, IsInspectionOpen: true));
+            1280, HasImage: false, IsNarrowPreviewOpen: false, EditorRatio: expanded.EditorRatio));
 
-        Assert.Equal(486.08, expanded.EditorWidth, 6);
-        Assert.Equal(509.92, expanded.PreviewWidth, 6);
-        Assert.Equal(470.08, contracted.EditorWidth, 6);
-        Assert.Equal(525.92, contracted.PreviewWidth, 6);
+        Assert.Equal(616.64, expanded.EditorWidth, 6);
+        Assert.Equal(651.36, expanded.PreviewWidth, 6);
+        Assert.Equal(600.64, contracted.EditorWidth, 6);
+        Assert.Equal(667.36, contracted.PreviewWidth, 6);
         Assert.Equal(expanded.EditorWidth, layout.EditorWidth, 9);
         Assert.Equal(expanded.PreviewWidth, layout.PreviewWidth, 9);
-        Assert.Equal(1280, expanded.EditorWidth + expanded.PreviewWidth + 12 + 12 + 260, 9);
+        Assert.Equal(1280, expanded.EditorWidth + expanded.PreviewWidth + 12, 9);
     }
 
     [Theory]
-    [InlineData(900, false, 468, 420, 360, 528)]
-    [InlineData(1280, true, 576, 420, 360, 636)]
+    [InlineData(900, 468, 420, 360, 528)]
+    [InlineData(1280, 848, 420, 360, 908)]
     public void ResizeWideImageSplit_EmptyPreviewClampsToEditorAndPreviewMinimums(
-        double availableWidth, bool inspectionOpen, double maximumEditor, double minimumPreview, double minimumEditor, double maximumPreview)
+        double availableWidth, double maximumEditor, double minimumPreview, double minimumEditor, double maximumPreview)
     {
         var input = new ScanWorkbenchPreviewResizeInput(
-            availableWidth, double.NaN, 10_000, IsInspectionOpen: inspectionOpen, HasImage: false);
+            availableWidth, double.NaN, 10_000, HasImage: false);
         var expanded = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input);
         var contracted = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(input with { EditorDelta = -10_000 });
 

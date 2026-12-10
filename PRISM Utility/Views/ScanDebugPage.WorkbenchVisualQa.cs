@@ -461,12 +461,13 @@ public sealed partial class ScanDebugPage
 
     internal object GetWorkbenchVisualQaState()
     {
+        var observationMode = FindVisualQaElement(this, "ObservationModeText") as TextBlock;
         var windowRoot = (FrameworkElement)App.MainWindow.Content;
         var rootOrigin = ScanDebugRootGrid.TransformToVisual(windowRoot).TransformPoint(default);
         var windowScreenBounds = GetVisualQaScreenBounds(windowRoot);
         var menuPresenter = GetVisualQaConfigurationMenuPresenter();
         string[] names = ["RunStatusPanel", "RunStatusTextPanel", "RunRecoveryActionsPanel", "FilmProfileLifecycleHeader", "FilmProfileLifecycleActionsPanel", "WorkbenchWorkspaceHeader", "WorkspacePreviewToolbar", "PreviewToggleButton", "PreviewToolbar", "RawSignalModeSelector", "ConfigurationFileMenuButton", "SaveConfigurationFileButton", "WorkbenchConfigurationButton", "WorkbenchValidationButton", "ObservationCompareContent", "OperationFeedbackButton", "FreezeObservationButton", "ZoomScaleComboBox", "PreviewAuxiliaryToolsButton", "FilmProfileLifecycleDetailsScrollViewer", "ScanDebugRootGrid", "WorkbenchRunBar", "StartScanButton", "StopScanButton", "StopAllMotorsButton",
-            "WorkbenchPreviewColumnContent", "PreviewScrollViewer", "ObservationContextPanel", "ObservationSelectionContent",
+            "WorkbenchPreviewColumnContent", "PreviewScrollViewer", "ObservationSelectionContent",
             "ChannelCalibrationRail", "CalibrationCandidateReviewPanel", "CandidateReturnToParametersButton",
             "PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
             "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton", "CalibrationChannelFallbackComboBox",
@@ -614,10 +615,8 @@ public sealed partial class ScanDebugPage
             clockDraftStatus = ViewModel.ClockDraftStatusText,
             exposureRange = ViewModel.ExposureInputRangeText,
             ViewModel.HasObservationSample, ViewModel.HasObservationBaseline, ViewModel.IsObservationSnapshotVisible,
-            ViewModel.ObservationModeText,
-            summaryVisibility = ViewModel.ObservationSummaryVisibility.ToString(),
-            warningVisibility = ViewModel.ObservationWarningVisibility.ToString(),
-            ViewModel.ObservationSourceSummaryText, ViewModel.ObservationComparisonText,
+            visibleObservationLabel = observationMode is { IsLoaded: true } && IsVisibleInTree(observationMode) ? observationMode.Text : null,
+            footerVisibility = ViewModel.ObservationFooterVisibility.ToString(),
             elements
         };
     }

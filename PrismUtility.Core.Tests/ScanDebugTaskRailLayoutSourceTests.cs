@@ -384,7 +384,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var status = Named(shellXaml, "FilmProfileOperationInfoBar");
         Assert.Same(split, review.Parent);
         Assert.Equal("0", (string?)review.Attribute("Grid.Row"));
-        Assert.Equal("5", (string?)review.Attribute("Grid.Column"));
+        Assert.Equal("3", (string?)review.Attribute("Grid.Column"));
         Assert.Contains(Named(xaml, "WorkbenchValidationReviewColumn"), split.Descendants());
         Assert.Contains(status, Named(shellXaml, "PageContentHost").Descendants());
         Assert.DoesNotContain(xaml.Descendants(), element => element.Attribute("AutomationProperties.AutomationId")?.Value == "FilmProfileOperationInfoBar");
@@ -521,7 +521,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("ViewModel.StopAllMotorsCommand", Named(xaml, "MotorActionGrid").ToString(), StringComparison.Ordinal);
         Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer", composition, StringComparison.Ordinal);
         Assert.Contains("SampleOutputButton.Flyout = null", composition, StringComparison.Ordinal);
-        Assert.Equal("5", (string?)Named(xaml, "PrototypeSampleOutputPane").Attribute("Grid.Column"));
+        Assert.Equal("3", (string?)Named(xaml, "PrototypeSampleOutputPane").Attribute("Grid.Column"));
     }
 
     [Fact]
@@ -576,16 +576,14 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     }
 
     [Theory]
-    [InlineData(false, false, ScanWorkbenchPreviewLayoutMode.NarrowEditor, false, true, false)]
-    [InlineData(true, false, ScanWorkbenchPreviewLayoutMode.NarrowPreview, true, false, true)]
-    [InlineData(false, true, ScanWorkbenchPreviewLayoutMode.NarrowInspection, false, false, false)]
-    [InlineData(true, true, ScanWorkbenchPreviewLayoutMode.NarrowInspection, false, false, false)]
+    [InlineData(false, ScanWorkbenchPreviewLayoutMode.NarrowEditor, false, true, false)]
+    [InlineData(true, ScanWorkbenchPreviewLayoutMode.NarrowPreview, true, false, true)]
     public void CompactPane_KeepsImageToolsBesideThePreviewAndPreservesTaskNavigation(
-        bool previewOpen, bool inspectionOpen, ScanWorkbenchPreviewLayoutMode mode,
+        bool previewOpen, ScanWorkbenchPreviewLayoutMode mode,
         bool showPreviewTools, bool showPreviewEntry, bool showBackButton)
     {
         var state = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-            800, HasImage: true, IsNarrowPreviewOpen: previewOpen, IsInspectionOpen: inspectionOpen));
+            800, HasImage: true, IsNarrowPreviewOpen: previewOpen));
         Assert.Equal(mode, state.Mode);
         Assert.Equal(showPreviewTools, state.IsPreviewVisible);
         Assert.Equal(showPreviewEntry, state.IsPreviewOpenButtonVisible);
@@ -603,7 +601,6 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
 
         Assert.Contains("PreviewToolbar.Visibility = ToVisibility(layout.IsPreviewVisible);", layout, StringComparison.Ordinal);
         Assert.Contains("RawSignalModeSelector.Visibility = ToVisibility(layout.IsPreviewVisible);", layout, StringComparison.Ordinal);
-        Assert.Contains("InspectionToggleButton.Visibility = Visibility.Visible;", layout, StringComparison.Ordinal);
         Assert.Contains("PreviewToggleButton.Content = previewActionLabel;", layout, StringComparison.Ordinal);
         Assert.Contains("layout.IsPreviewVisible ? _hidePreviewActionLabel : _openPreviewActionLabel", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("PreviewToggleButton.Visibility = ToVisibility", layout, StringComparison.Ordinal);
@@ -619,10 +616,6 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("return PreviewToggleButton;", focus, StringComparison.Ordinal);
         Assert.Contains("focusHandoffVersion != _workbenchFocusHandoffVersion", layout, StringComparison.Ordinal);
         Assert.Contains("!IsCurrentActivation(activationEpoch)", layout, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(InspectionToggleButton, inspectionActionLabel", layout, StringComparison.Ordinal);
-        Assert.Contains("if (!Equals(InspectionToggleButton.Content, inspectionActionLabel))", layout, StringComparison.Ordinal);
-        Assert.Contains("? (_isNarrowPreviewOpen ? _openPreviewActionLabel : BackToEditorButton.Content)", layout, StringComparison.Ordinal);
-        Assert.Same(Named(xaml, "PreviewToolbar"), Named(xaml, "InspectionToggleButton").Parent);
         Assert.Same(Named(xaml, "PreviewHeaderGrid"), Named(xaml, "RawSignalModeSelector").Parent);
         Assert.Same(Named(xaml, "PreviewHeaderGrid"), Named(xaml, "PreviewToolbar").Parent);
         Assert.Contains(Named(xaml, "RawSignalModeSelector"), Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
@@ -636,7 +629,6 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
         Assert.Equal("1", (string?)toolbar.Attribute("Grid.Column"));
         Assert.Equal("Right", (string?)toolbar.Attribute("HorizontalAlignment"));
-        Assert.Equal("ScanDebug_WorkbenchInspectionButton", (string?)Named(xaml, "InspectionToggleButton").Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")));
     }
 
     [Theory]
@@ -653,43 +645,6 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("_hidePreviewActionLabel = \"ScanDebug_PreviewHideAction\".GetLocalized();", page, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ScanDebug_OpenPreviewButton.Content\".GetLocalized()", page, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ScanDebug_HidePreviewButton.Content\".GetLocalized()", page, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("en-us", "Inspect", "Open preview", "Back to editor")]
-    [InlineData("zh-CN", "信号检查", "打开预览", "返回编辑器")]
-    public void InspectionToggle_RestoresItsLocalizedLabelAfterCompactInspection(
-        string locale, string inspectionText, string previewText, string editorText)
-    {
-        var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        var layoutStart = page.IndexOf("private void UpdateWorkbenchPreviewLayout(double availableWidth)", StringComparison.Ordinal);
-        var layoutEnd = page.IndexOf("private Control? FindWorkbenchFocusReplacement(", layoutStart, StringComparison.Ordinal);
-        var layout = page[layoutStart..layoutEnd];
-
-        Assert.Equal(inspectionText, Resource(locale, "ScanDebug_WorkbenchInspectionButton.Content"));
-        Assert.Equal(previewText, Resource(locale, "ScanDebug_OpenPreviewButton.Content"));
-        Assert.Equal(editorText, Resource(locale, "ScanDebug_BackToEditorButton.Content"));
-        Assert.Contains("InitializeComponent();\n        _inspectionActionLabel = (string)InspectionToggleButton.Content;",
-            page.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Contains("? (_isNarrowPreviewOpen ? _openPreviewActionLabel : BackToEditorButton.Content)\n            : _inspectionActionLabel;",
-            layout.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.DoesNotContain("\"ScanDebug_WorkbenchInspectionButton.Content\".GetLocalized()", page, StringComparison.Ordinal);
-        Assert.Contains("InspectionToggleButton.Content = inspectionActionLabel;", layout, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(InspectionToggleButton, inspectionActionLabel?.ToString() ?? string.Empty);", layout, StringComparison.Ordinal);
-
-        string LabelFor(bool previewOpen, bool inspectionOpen)
-        {
-            var mode = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
-                800, HasImage: true, IsNarrowPreviewOpen: previewOpen, IsInspectionOpen: inspectionOpen)).Mode;
-            return mode == ScanWorkbenchPreviewLayoutMode.NarrowInspection
-                ? (previewOpen ? previewText : editorText)
-                : inspectionText;
-        }
-
-        Assert.Equal(new[] { inspectionText, editorText, inspectionText },
-            new[] { LabelFor(false, false), LabelFor(false, true), LabelFor(false, false) });
-        Assert.Equal(new[] { inspectionText, previewText, inspectionText },
-            new[] { LabelFor(true, false), LabelFor(true, true), LabelFor(true, false) });
     }
 
     [Fact]

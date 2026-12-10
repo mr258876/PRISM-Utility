@@ -804,8 +804,6 @@
                 <ColumnDefinition x:Name="WorkbenchPreviewSeparatorColumn"
                                   Width="12"/>
                 <ColumnDefinition x:Name="WorkbenchEditorColumn" Width="5*"/>
-                <ColumnDefinition x:Name="WorkbenchInspectionSeparatorColumn" Width="0"/>
-                <ColumnDefinition x:Name="WorkbenchInspectionColumn" Width="0"/>
                 <ColumnDefinition x:Name="WorkbenchValidationReviewColumn" Width="0"/>
             </Grid.ColumnDefinitions>
 
@@ -2904,10 +2902,6 @@
                 Padding="{StaticResource ScanDebugCompactCardPadding}"
                 Style="{ThemeResource WorkbenchSurfaceStyle}">
                 <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<ContentControl x:Name="WorkbenchPreviewInteractionHost"
-                    IsTabStop="False"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -2941,11 +2935,6 @@
                              Orientation="Horizontal"
                              HorizontalSpacing="{StaticResource ScanDebugInlineSpacing}"
                              VerticalSpacing="{StaticResource ScanDebugInlineSpacing}">
-                            <Button x:Name="InspectionToggleButton"
-                                x:Uid="ScanDebug_WorkbenchInspectionButton"
-                                AutomationProperties.AutomationId="WorkbenchInspectionButton"
-                                Click="InspectionToggleButton_Click"
-                                Visibility="Collapsed"/>
                             <Button x:Name="BackToEditorButton"
                                     x:Uid="ScanDebug_BackToEditorButton"
                                     AutomationProperties.AutomationId="BackToEditorButton"
@@ -3250,34 +3239,10 @@
                         CornerRadius="{StaticResource ScanDebugCardCornerRadius}"
                         Padding="{StaticResource ScanDebugPreviewPadding}">
                          <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="LineProfileImageRow" Height="*"/><RowDefinition x:Name="LineProfileChartRow" Height="0"/></Grid.RowDefinitions>
-                            <StackPanel x:Name="ObservationContextPanel"
-                                Grid.Row="0"
-                                AutomationProperties.AutomationId="ObservationContextPanel"
-                                Visibility="Collapsed"
-                                Spacing="4"
-                                Margin="10,8"
-                                ToolTipService.ToolTip="{x:Bind ViewModel.ObservationComparisonText, Mode=OneWay}">
-                                <controls:WrapPanel HorizontalSpacing="12" VerticalSpacing="4">
-                                    <TextBlock AutomationProperties.AutomationId="ObservationEvidenceStatusText"
-                                        Text="{x:Bind ViewModel.ObservationEvidenceStatusText, Mode=OneWay}"
-                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                        TextWrapping="WrapWholeWords"/>
-                                    <TextBlock Text="{x:Bind ViewModel.ObservationSourceSummaryText, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.ObservationEvidenceSourceVisibility, Mode=OneWay}"
-                                        ToolTipService.ToolTip="{x:Bind ViewModel.ObservationFullSourceText, Mode=OneWay}"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource ScanDebugMetadataStyle}"/>
-                                </controls:WrapPanel>
-                                <TextBlock AutomationProperties.AutomationId="CaptureComparisonText"
-                                    AutomationProperties.Name="{x:Bind ViewModel.ObservationEvidenceHintText, Mode=OneWay}"
-                                    Text="{x:Bind ViewModel.ObservationEvidenceHintText, Mode=OneWay}"
-                                    Style="{StaticResource ScanDebugMetadataStyle}"
-                                    TextWrapping="WrapWholeWords"/>
-                            </StackPanel>
+                            <Grid.RowDefinitions><RowDefinition x:Name="LineProfileImageRow" Height="*"/><RowDefinition x:Name="LineProfileChartRow" Height="0"/></Grid.RowDefinitions>
                             <ScrollViewer
                                 x:Name="PreviewScrollViewer"
-                                Grid.Row="1"
+                                Grid.Row="0"
                                 IsTabStop="True"
                                 PreviewKeyDown="LineProfilePreview_KeyDown"
                                 AutomationProperties.AutomationId="PreviewScrollViewer"
@@ -3318,7 +3283,7 @@
                             </ScrollViewer>
                             <Grid
                                 x:Name="PreviewEmptyStateGrid"
-                                Grid.Row="1"
+                                Grid.Row="0"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
@@ -3354,7 +3319,7 @@
                                 </StackPanel>
                             </Grid>
                              <ScrollViewer x:Name="RawSignalProfileScrollViewer"
-                                           Grid.Row="2"
+                                           Grid.Row="1"
                                            AutomationProperties.AutomationId="RawSignalProfileScrollViewer"
                                            Visibility="Collapsed"
                                            SizeChanged="RawSignalProfileScrollViewer_SizeChanged"
@@ -3423,12 +3388,17 @@
                                                 VerticalScrollBarVisibility="Auto"
                                                 HorizontalScrollBarVisibility="Disabled">
                                                 <StackPanel Spacing="{StaticResource ScanDebugInlineSpacing}">
-<StackPanel Spacing="4">
-                                            <TextBlock AutomationProperties.AutomationId="RawSignalStatisticsText"
-                                                Text="{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}"
-                                                TextWrapping="WrapWholeWords"/>
-                                            <TextBlock Text="{x:Bind ViewModel.ObservationRawContextText, Mode=OneWay}" Style="{StaticResource ScanDebugMetadataStyle}" TextWrapping="WrapWholeWords"/>
-                                        </StackPanel>
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock AutomationProperties.AutomationId="RawSignalStatisticsText"
+                                                            Text="{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}"
+                                                            TextWrapping="WrapWholeWords"/>
+                                                        <TextBlock Text="{x:Bind ViewModel.ObservationRawContextText, Mode=OneWay}"
+                                                            Style="{StaticResource ScanDebugMetadataStyle}" TextWrapping="WrapWholeWords"/>
+                                                        <TextBlock AutomationProperties.AutomationId="RawSignalSourceText"
+                                                            Text="{x:Bind ViewModel.ObservationRawSourceText, Mode=OneWay}"
+                                                            Visibility="{x:Bind ViewModel.ObservationRawSourceVisibility, Mode=OneWay}"
+                                                            Style="{StaticResource ScanDebugMetadataStyle}" TextWrapping="WrapWholeWords"/>
+                                                    </StackPanel>
                                                     <TextBlock x:Uid="ScanDebug_RawSignalProfileAxis" TextWrapping="WrapWholeWords"/>
                                                     <TextBlock x:Uid="ScanDebug_RawSignalHistogramAxis" TextWrapping="WrapWholeWords"/>
                                                 </StackPanel>
@@ -3450,7 +3420,7 @@
                                  </Grid>
                              </ScrollViewer>
                              <Border x:Name="CursorReadoutBorder"
-                                     Grid.Row="1"
+                                     Grid.Row="0"
                                      Visibility="Collapsed"
                                      HorizontalAlignment="Left"
                                      VerticalAlignment="Top"
@@ -3469,7 +3439,6 @@
                     </Border>
 
                 </Grid>
-                </ContentControl>
                     <Border x:Name="PrototypeSamplingBar" Grid.Row="1" Margin="0,12,0,0"
                             Padding="12" BorderThickness="0,1,0,0"
                             BorderBrush="{ThemeResource WorkbenchBorderBrush}"
@@ -3536,90 +3505,8 @@
 
 </Grid>
             </Border>
-            <Border x:Name="WorkbenchInspectionRail"
-                Grid.Row="0"
-                Grid.Column="4"
-                AutomationProperties.AutomationId="WorkbenchInspectionRail"
-                AutomationProperties.AccessibilityView="Control"
-                Style="{StaticResource ScanDebugSectionCardStyle}"
-                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
-                Canvas.ZIndex="10"
-                KeyDown="InspectionRail_KeyDown"
-                Visibility="Collapsed">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                    VerticalScrollMode="Auto"
-                    HorizontalScrollBarVisibility="Disabled"
-                    HorizontalScrollMode="Disabled">
-                    <StackPanel Spacing="{StaticResource ScanDebugSectionSpacing}">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Uid="ScanDebug_WorkbenchInspectionTitle"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource ScanDebugPanelTitleStyle}"/>
-                            <Button x:Name="InspectionCloseButton" Grid.Column="1"
-                                x:Uid="ScanDebug_InspectionCloseButton"
-                                AutomationProperties.AutomationId="InspectionCloseButton"
-                                Click="InspectionToggleButton_Click">
-                                <FontIcon Glyph="&#xE711;" FontSize="12"/>
-                            </Button>
-                        </Grid>
-
-                        <TextBlock x:Uid="ScanDebug_WorkbenchInspectionRoiTitle"
-                            Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                        <TextBlock Text="{x:Bind ViewModel.RoiStatusText, Mode=OneWay}"
-                            Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                        <Button x:Uid="ScanDebug_WorkbenchInspectionEditButton"
-                            HorizontalAlignment="Left"
-                            Click="InspectionEditRoiButton_Click"/>
-                        <TextBlock x:Uid="ScanDebug_InspectionAwaitingSample"
-                            Visibility="{x:Bind ViewModel.ObservationEmptyVisibility, Mode=OneWay}"
-                            Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.ObservationSummaryVisibility, Mode=OneWay}">
-                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.ObservationLiveToolsVisibility, Mode=OneWay}">
-                                <TextBlock x:Uid="ScanDebug_WorkbenchInspectionColumnTitle"
-                                    Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                                <TextBlock Text="{x:Bind ViewModel.ColumnSampleStatusText, Mode=OneWay}"
-                                    Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <Button x:Name="InspectionDetailsButton" x:Uid="ScanDebug_InspectionDetailsButton" AutomationProperties.AutomationId="InspectionDetailsButton" HorizontalAlignment="Left">
-                            <Button.Flyout>
-                                <Flyout FlyoutPresenterStyle="{StaticResource ScanDebugLocalFlyoutPresenterBaseStyle}">
-                                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-                                        <StackPanel x:Name="InspectionEvidenceContent" Spacing="12" MaxWidth="360"
-                                            AutomationProperties.AutomationId="InspectionDiagnosticsPanel">
-                                            <StackPanel Spacing="4">
-                                                <TextBlock x:Uid="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel"
-                                                    Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                                                <TextBlock AutomationProperties.AutomationId="DeviceEvidenceText"
-                                                    Text="{x:Bind ViewModel.DeviceEvidenceText, Mode=OneWay}"
-                                                    TextWrapping="WrapWholeWords"/>
-                                            </StackPanel>
-                                            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.ObservationSummaryVisibility, Mode=OneWay}">
-                                                <TextBlock x:Uid="ScanDebug_WorkbenchInspectionCaptureSourceLabel"
-                                                    Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                                                <TextBlock Text="{x:Bind ViewModel.ObservationFullSourceText, Mode=OneWay}"
-                                                    TextWrapping="WrapWholeWords"/>
-                                                <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.ObservationRawSourceVisibility, Mode=OneWay}">
-                                                    <TextBlock x:Uid="ScanDebug_RawSignalSourceLabel" Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                                                    <TextBlock AutomationProperties.AutomationId="RawSignalSourceText"
-                                                        Text="{x:Bind ViewModel.ObservationRawSourceText, Mode=OneWay}"
-                                                        TextWrapping="WrapWholeWords"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </ScrollViewer>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
                 <ScrollViewer x:Name="FilmProfileLifecycleDetailsScrollViewer"
-                              Grid.Row="0" Grid.Column="5" Canvas.ZIndex="10"
+                              Grid.Row="0" Grid.Column="3" Canvas.ZIndex="10"
                               Margin="0"
                               Width="320"
                               HorizontalAlignment="Right"
@@ -3756,7 +3643,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-             <Border x:Name="PrototypeSampleOutputPane" Grid.Row="0" Grid.Column="5"
+             <Border x:Name="PrototypeSampleOutputPane" Grid.Row="0" Grid.Column="3"
                      Visibility="Collapsed" Style="{ThemeResource WorkbenchSurfaceStyle}"
                      AutomationProperties.AutomationId="PrototypeSampleOutputPane">
                  <Grid RowSpacing="12">
@@ -3776,13 +3663,14 @@
                   Padding="{StaticResource ScanDebugStatusPadding}"
                   Style="{StaticResource ScanDebugSectionCardStyle}"
                   Visibility="{x:Bind ViewModel.ObservationFooterVisibility, Mode=OneWay}">
-            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="4">
-                <TextBlock Text="{x:Bind ViewModel.ObservationModeText, Mode=OneWay}" Style="{StaticResource ScanDebugGroupTitleStyle}"/>
-                <TextBlock AutomationProperties.AutomationId="ObservationSourceSummaryText"
-                    Text="{x:Bind ViewModel.ObservationSourceSummaryText, Mode=OneWay}"
-                    Style="{StaticResource ScanDebugMetadataStyle}"/>
-                <TextBlock Text="{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}"
+            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="4"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ObservationFullSourceText, Mode=OneWay}">
+                <TextBlock AutomationProperties.AutomationId="ObservationModeText"
+                    Text="{x:Bind ViewModel.ObservationModeText, Mode=OneWay}"
+                    Visibility="{x:Bind RunContextVisibility(ViewModel.ObservationModeText), Mode=OneWay}"
+                    Style="{StaticResource ScanDebugGroupTitleStyle}"/>
+                <TextBlock AutomationProperties.AutomationId="ObservationFooterText"
+                    Text="{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}"
                     AutomationProperties.LiveSetting="Polite"
                     Style="{StaticResource ScanDebugQuietTextBlockStyle}"/>
             </controls:WrapPanel>

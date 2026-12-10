@@ -210,7 +210,6 @@ public partial class ScanDebugViewModel
             _observationFeedback = FormatRoiEditIssue(issue);
             OnPropertyChanged(nameof(ObservationFeedbackText));
             OnPropertyChanged(nameof(ObservationFeedbackVisibility));
-            OnPropertyChanged(nameof(ObservationNoticeVisibility));
             return;
         }
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ApplySelectedRoiInputs, out var runtimeClaim))
@@ -227,7 +226,6 @@ public partial class ScanDebugViewModel
             _observationFeedback = "ScanDebug_ObservationSelectionCopied".GetLocalizedFormat(GetRoiSelectionDisplayName(SelectedRoiSelection));
             OnPropertyChanged(nameof(ObservationFeedbackText));
             OnPropertyChanged(nameof(ObservationFeedbackVisibility));
-            OnPropertyChanged(nameof(ObservationNoticeVisibility));
         }
     }
 
@@ -239,49 +237,11 @@ public partial class ScanDebugViewModel
     public bool IsObservationSnapshotVisible => VisibleObservationCopy is not null;
     public bool IsObservationLive => !IsObservationSnapshotVisible;
     public bool CanEditObservationGamma => IsObservationLive && IsGammaCorrectionEnabled;
-    public Visibility ObservationLiveToolsVisibility => IsObservationLive ? Visibility.Visible : Visibility.Collapsed;
     public bool HasObservationBaseline => _baselineObservation is not null;
     public bool HasObservationSample => ObservationFrame is { Width: > 0, Height: > 0 };
-    public Visibility ObservationSummaryVisibility => HasObservationSample ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility ObservationEmptyVisibility => HasObservationSample ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ObservationRawSourceVisibility => HasObservationSample && !string.IsNullOrWhiteSpace(ObservationRawSourceText)
         ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility ObservationEvidenceSourceVisibility => HasObservationSample && VisibleObservationEvidence is not null
-        ? Visibility.Visible : Visibility.Collapsed;
-    public string ObservationEvidenceStatusText
-    {
-        get
-        {
-            if (!HasObservationSample)
-                return string.Empty;
-            if (VisibleObservationEvidence is not { } capture)
-                return "ScanDebug_ObservationEvidenceUnconfirmed".GetLocalized();
-            if (capture.DeviceParameterCommandGeneration != _deviceParameterCommandGeneration)
-                return "ScanDebug_ObservationEvidenceParametersChanged".GetLocalized();
-            if (!IsConnected || capture.SessionGeneration != _calibrationDeviceSessionGeneration
-                || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId, StringComparison.Ordinal))
-                return "ScanDebug_ObservationEvidenceHistorical".GetLocalized();
-            if (!IsCompositeObservation(capture)
-                && !string.Equals(capture.Role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
-                return "ScanDebug_ObservationEvidenceOtherChannel".GetLocalized();
-            return "ScanDebug_ObservationEvidenceRecorded".GetLocalized();
-        }
-    }
-    public string ObservationEvidenceHintText => !HasObservationSample ? string.Empty
-        : !IsConnected ? "ScanDebug_ObservationEvidenceConnectNext".GetLocalized()
-        : IsObservationSnapshotVisible ? "ScanDebug_ObservationEvidenceResumeNext".GetLocalized()
-        : IsAcquisitionRunning ? "ScanDebug_ObservationEvidenceAcquiring".GetLocalized()
-        : ObservationWarningVisibility == Visibility.Visible ? "ScanDebug_ObservationEvidenceSampleNext".GetLocalized()
-        : "ScanDebug_ObservationEvidenceComparisonPending".GetLocalized();
-    public Visibility ObservationWarningVisibility => HasObservationSample && (VisibleObservationEvidence is not { } capture
-        || capture.DeviceParameterCommandGeneration != _deviceParameterCommandGeneration
-        || !IsConnected || capture.SessionGeneration != _calibrationDeviceSessionGeneration
-        || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId, StringComparison.Ordinal)
-        || !IsCompositeObservation(capture) && !string.Equals(capture.Role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
-        ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ObservationFeedbackVisibility => string.IsNullOrWhiteSpace(_observationFeedback) ? Visibility.Collapsed : Visibility.Visible;
-    public Visibility ObservationNoticeVisibility => ObservationWarningVisibility == Visibility.Visible || ObservationFeedbackVisibility == Visibility.Visible
-        ? Visibility.Visible : Visibility.Collapsed;
     public ScanPreviewFrame? ObservationFrame => VisibleObservationCopy?.Data.Frame ?? PreviewFrame;
     public ScanRawSignalResult? ObservationRawSignalResult => VisibleObservationCopy is { } copy ? copy.Data.Signal : RawSignalResult;
     public string ObservationRawStatusText => VisibleObservationCopy?.RawStatus ?? RawSignalStatusText;
@@ -292,60 +252,30 @@ public partial class ScanDebugViewModel
             raw.ProfileRow, raw.Columns.Start, raw.Columns.EndInclusive)
         : string.Empty);
     public string ObservationFeedbackText => _observationFeedback;
-    public string ObservationModeText => (_isShowingBaseline ? "ScanDebug_ObservationBaseline"
-        : _frozenObservation is not null ? "ScanDebug_ObservationFrozen"
-        : !HasObservationSample ? "ScanDebug_ObservationEmpty"
-        : IsAcquisitionRunning && IsPreviewEnabledForCurrentRows ? "ScanDebug_ObservationUpdating" : "ScanDebug_ObservationLatest").GetLocalized();
+    public string ObservationModeText
+    {
+        get
+        {
+            if (!HasObservationSample) return string.Empty;
+            var capture = VisibleObservationEvidence;
+            if (!IsConnected || capture is not null && (
+                capture.SessionGeneration != _calibrationDeviceSessionGeneration
+                || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId ?? _sessionCoordinator.Snapshot.DeviceId, StringComparison.Ordinal)
+                || capture.DeviceParameterCommandGeneration != _deviceParameterCommandGeneration
+                || _pendingCaptureEvidence is { } latest && latest.RequestId != capture.RequestId))
+                return "ScanDebug_ObservationHistorical".GetLocalized();
+            if (_isShowingBaseline) return "ScanDebug_ObservationBaseline".GetLocalized();
+            if (_frozenObservation is not null) return "ScanDebug_ObservationFrozen".GetLocalized();
+            return IsAcquisitionRunning && IsPreviewEnabledForCurrentRows
+                ? "ScanDebug_ObservationUpdating".GetLocalized() : string.Empty;
+        }
+    }
     public string ObservationFreezeActionText => (_frozenObservation is null ? "ScanDebug_FreezeObservation"
         : "ScanDebug_ResumeObservation").GetLocalized();
     public string ObservationBaselineActionText => (_isShowingBaseline ? "ScanDebug_ShowCurrentObservation"
         : "ScanDebug_ShowBaselineObservation").GetLocalized();
 
-    public string ObservationSourceSummaryText
-    {
-        get
-        {
-            if (!HasObservationSample) return string.Empty;
-            if (VisibleObservationEvidence is not { } capture) return "ScanDebug_ObservationSourceUnconfirmed".GetLocalized();
-            var id = capture.Id.ToString("N")[..8];
-            if (capture.IlluminationUncontrolled)
-                return "ScanDebug_SampleOutputSource".GetLocalizedFormatOrFallback("Capture #{0} · {1} · {2:N0} rows", id,
-                    GetCaptureRoleText(GetCalibrationChannelDisplayName(capture.Role), true), capture.CompletedRows);
-            return "ScanDebug_ObservationSourceSummary".GetLocalizedFormat(id,
-                IsCompositeObservation(capture) ? "ScanDebug_ObservationCompositeRole".GetLocalizedFormat(capture.Role) : capture.Role,
-                capture.LedChannelIndex?.ToString() ?? "ScanDebug_CaptureUnknown".GetLocalized(), capture.CompletedRows,
-                (capture.CompletedAtUtc ?? capture.RequestedAtUtc)?.ToLocalTime().ToString("HH:mm:ss")
-                    ?? "ScanDebug_CaptureUnknown".GetLocalized());
-        }
-    }
-
     public string ObservationFullSourceText => BuildCaptureSourceText(VisibleObservationEvidence);
-    private static bool IsCompositeObservation(CaptureEvidence capture)
-        => capture.IsComposite;
-    public string ObservationComparisonText
-    {
-        get
-        {
-            if (VisibleObservationEvidence is not { } capture)
-                return HasObservationSample ? "ScanDebug_ObservationSourceUnknown".GetLocalized() : string.Empty;
-            if (capture.DeviceParameterCommandGeneration != _deviceParameterCommandGeneration)
-                return "ScanDebug_ObservationParametersChanged".GetLocalized();
-            if (IsCompositeObservation(capture))
-                return !IsConnected || capture.SessionGeneration != _calibrationDeviceSessionGeneration
-                    || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId, StringComparison.Ordinal)
-                    ? "ScanDebug_CaptureHistorical".GetLocalized()
-                    : "ScanDebug_ObservationCompositeComparison".GetLocalized();
-            if (!string.Equals(capture.Role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
-                return "ScanDebug_ObservationChannelMismatch".GetLocalizedFormat(capture.Role, SelectedCalibrationChannel);
-            if (!IsConnected || capture.SessionGeneration != _calibrationDeviceSessionGeneration
-                || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId, StringComparison.Ordinal))
-                return "ScanDebug_CaptureHistorical".GetLocalized();
-            return !capture.HasSubmittedParameters || _deviceTimingState.StateKind != ScanDeviceClockStateKind.DeviceKnown
-                ? "ScanDebug_CaptureComparisonUnknown".GetLocalized()
-                : "ScanDebug_CaptureComparisonSubmittedNotReadback".GetLocalized();
-        }
-    }
-
     public string ObservationBaselineSummaryText => _baselineObservation is not { } baseline
         ? string.Empty
         : "ScanDebug_ObservationBaselineSummary".GetLocalizedFormat(
@@ -415,7 +345,6 @@ public partial class ScanDebugViewModel
             _observationFeedback = "ScanDebug_ObservationCopyUnavailable".GetLocalized();
             OnPropertyChanged(nameof(ObservationFeedbackText));
             OnPropertyChanged(nameof(ObservationFeedbackVisibility));
-            OnPropertyChanged(nameof(ObservationNoticeVisibility));
             return false;
         }
         copy = new ObservationCopy(data!, VisibleObservationEvidence,
@@ -444,16 +373,10 @@ public partial class ScanDebugViewModel
             nameof(ObservationRawContextText),
             nameof(ObservationRawRowInput), nameof(ObservationStartInput), nameof(ObservationEndInput),
             nameof(ObservationSelectionStatusText), nameof(ObservationFooterText), nameof(ObservationFooterVisibility),
-            nameof(ObservationSourceSummaryText), nameof(ObservationFullSourceText), nameof(ObservationComparisonText),
-            nameof(ObservationModeText), nameof(ObservationFreezeActionText), nameof(ObservationBaselineActionText),
-            nameof(HasObservationSample), nameof(ObservationSummaryVisibility), nameof(ObservationWarningVisibility),
-            nameof(ObservationEmptyVisibility), nameof(ObservationRawSourceVisibility),
-            nameof(ObservationEvidenceSourceVisibility), nameof(ObservationEvidenceStatusText), nameof(ObservationEvidenceHintText),
-            nameof(ObservationFeedbackVisibility),
-            nameof(ObservationNoticeVisibility),
-            nameof(ObservationBaselineSummaryText), nameof(ObservationFeedbackText), nameof(HasObservationBaseline),
-            nameof(IsObservationLive), nameof(CanEditObservationGamma), nameof(CanEditRoiSelection),
-            nameof(ObservationLiveToolsVisibility),
+            nameof(ObservationFullSourceText), nameof(ObservationModeText), nameof(ObservationFreezeActionText),
+            nameof(ObservationBaselineActionText), nameof(HasObservationSample), nameof(ObservationRawSourceVisibility),
+            nameof(ObservationFeedbackVisibility), nameof(ObservationBaselineSummaryText), nameof(ObservationFeedbackText),
+            nameof(HasObservationBaseline), nameof(IsObservationLive), nameof(CanEditObservationGamma), nameof(CanEditRoiSelection),
             nameof(CanEditColumnSampleSelection), nameof(CanMutateRoiFromPreview), nameof(CanMutateColumnSampleFromPreview),
             nameof(CanEditObservationFromPreview), nameof(CanMutateObservationFromPreview) })
             OnPropertyChanged(property);

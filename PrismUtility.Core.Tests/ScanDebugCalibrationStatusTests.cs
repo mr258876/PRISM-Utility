@@ -1417,48 +1417,25 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task Observation_EmptyAndIdleSamplesDoNotClaimLiveAcquisition()
+    public async Task Observation_EmptyAndOfflineSamplesDoNotPromptForParameterVerification()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
         var vm = harness.ViewModel;
         Assert.False(vm.HasObservationSample);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationSummaryVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationEmptyVisibility);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationRawSourceVisibility);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationWarningVisibility);
-        Assert.Empty(vm.ObservationComparisonText);
-        Assert.Empty(vm.ObservationSourceSummaryText);
+        Assert.Empty(vm.ObservationModeText);
+        Assert.Empty(vm.ObservationFullSourceText);
         Assert.Empty(vm.ObservationBaselineSummaryText);
-        Assert.Empty(vm.ObservationEvidenceStatusText);
-        Assert.Empty(vm.ObservationEvidenceHintText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEvidenceSourceVisibility);
 
-        vm.IsPreviewEnabled = true;
         vm.PreviewFrame = new([1, 2, 3, 255], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, 1);
-        Assert.Equal("ScanDebug_ObservationLatest".GetLocalized(), vm.ObservationModeText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEmptyVisibility);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
+        Assert.Empty(vm.ObservationFullSourceText);
         Assert.Equal(Visibility.Collapsed, vm.ObservationRawSourceVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationWarningVisibility);
-        Assert.Equal("ScanDebug_ObservationEvidenceUnconfirmed".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceConnectNext".GetLocalized(), vm.ObservationEvidenceHintText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEvidenceSourceVisibility);
-        vm.IsRunning = true;
-        Assert.Equal("ScanDebug_ObservationUpdating".GetLocalized(), vm.ObservationModeText);
-        vm.ToggleObservationFreezeCommand.Execute(null);
-        Assert.True(vm.IsRunning);
-        Assert.Equal("ScanDebug_ObservationFrozen".GetLocalized(), vm.ObservationModeText);
-        vm.ToggleObservationFreezeCommand.Execute(null);
-        vm.IsRunning = false;
-        Assert.Equal("ScanDebug_ObservationLatest".GetLocalized(), vm.ObservationModeText);
-        await harness.ViewModel.DeactivateAsync();
-        Assert.Equal(Visibility.Collapsed, vm.ObservationSummaryVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationEmptyVisibility);
-        Assert.Empty(vm.ObservationEvidenceStatusText);
-        Assert.Empty(vm.ObservationEvidenceHintText);
+        await vm.DeactivateAsync();
+        Assert.Empty(vm.ObservationModeText);
     }
 
     [Fact]
-    public async Task ObservationEvidence_KeepsRecordedSourceWhenDeviceDisconnectsWithoutClaimingVerification()
+    public async Task Observation_UsesOneHistoricalLabelAndKeepsCapturedReadbackAfterDisconnect()
     {
         var captureId = Guid.NewGuid();
         var capturedAt = new DateTimeOffset(2026, 10, 13, 4, 20, 30, TimeSpan.Zero);
@@ -1469,6 +1446,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             {
                 Provenance = new ScanPassCaptureProvenance(captureId, "Blue", 0, 1,
                     CreateProfile(1000).Parameters, 1, 1, capturedAt, capturedAt, 1)
+                { DeviceReadbackParameters = CreateProfile(1000).Parameters }
             }],
             CaptureId = captureId
         };
@@ -1485,22 +1463,51 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await harness.FlushAsync();
 
         Assert.True(vm.HasObservationSample);
-        Assert.Equal(Visibility.Visible, vm.ObservationEvidenceSourceVisibility);
-        Assert.Equal("ScanDebug_ObservationEvidenceRecorded".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceComparisonPending".GetLocalized(), vm.ObservationEvidenceHintText);
-        // The test host has no application resource loader. The full source has a fallback
-        // and exposes the same captured evidence without relying on a localized summary.
+        Assert.Empty(vm.ObservationModeText);
         var source = vm.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
+        Assert.Contains("device readback", source);
         Assert.Contains(capturedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture), source);
 
         vm.ToggleObservationFreezeCommand.Execute(null);
+        Assert.Equal("ScanDebug_ObservationFrozen".GetLocalized(), vm.ObservationModeText);
         vm.IsConnected = false;
 
         Assert.Equal(source, vm.ObservationFullSourceText);
-        Assert.Equal("ScanDebug_ObservationEvidenceHistorical".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceConnectNext".GetLocalized(), vm.ObservationEvidenceHintText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
         await vm.DeactivateAsync();
+    }
+
+    [Fact]
+    public async Task Observation_RetainedFrameStaysHistoricalAfterRetryUntilNewFrameArrives()
+    {
+        var pass = 0;
+        var session = new StatusSession(isConnected: true);
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
+            scanSession: session, sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
+            workflow: new StatusWorkflow((_, _, _) => ++pass == 2
+                ? Task.FromException<ScanWorkflowResult>(new IOException("Sensor readback failed"))
+                : Task.FromResult(CreateStreamingPreviewFinalResult() with { CaptureId = Guid.NewGuid() })));
+        var vm = harness.ViewModel;
+        vm.IsPreviewEnabled = true;
+        var request = CreateStreamingPreviewRequest();
+
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.True(vm.HasObservationSample);
+        Assert.Empty(vm.ObservationModeText);
+        var source = vm.ObservationFullSourceText;
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.Equal(source, vm.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
+
+        vm.SetObservationBaselineCommand.Execute(null);
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.NotEqual(source, vm.ObservationFullSourceText);
+        Assert.Empty(vm.ObservationModeText);
+        vm.ToggleObservationBaselineCommand.Execute(null);
+        Assert.Equal(source, vm.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
     }
 
     [Fact]
@@ -2466,10 +2473,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         };
         var parameters = new StatusParameters();
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)), parameters: parameters);
+        harness.ViewModel.IsPreviewEnabled = true;
         var request = CreateStreamingPreviewRequest();
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains("Red", source);
         Assert.Contains("1000", source);
@@ -2479,17 +2488,18 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         harness.ViewModel.IsGammaCorrectionEnabled = !harness.ViewModel.IsGammaCorrectionEnabled;
         await harness.FlushAsync();
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.Equal(0, parameters.ChannelApplyCount);
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         harness.ViewModel.IsWhiteLevelPreviewEnabled = !harness.ViewModel.IsWhiteLevelPreviewEnabled;
         await harness.FlushAsync();
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.Equal(0, parameters.ChannelApplyCount);
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         await harness.SelectChannelAsync("Green");
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.True(harness.ViewModel.HasObservationSample);
+        Assert.Empty(harness.ViewModel.ObservationModeText);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
     }
 
@@ -2512,14 +2522,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var session = new StatusSession(isConnected: true);
         var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
-            scanSession: session, sessionCoordinator: coordinator,
+            scanSession: session, sessionCoordinator: coordinator, previewPresenter: new StatusPreviewPresenter(succeed: true),
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)));
+        harness.ViewModel.IsPreviewEnabled = true;
         var oldSnapshot = new ScannerDeviceSessionSnapshot(ScannerSessionState.Connected, "old-device", null, null,
             ScannerReconnectPromptState.None, DateTimeOffset.UtcNow);
         coordinator.PublishSnapshot(oldSnapshot);
         await harness.FlushAsync();
         await InvokeRunWorkflowScanAsync(harness.ViewModel, CreateStreamingPreviewRequest());
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains("old-device", source);
 
@@ -2537,17 +2548,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Same(currentSnapshot, coordinator.Snapshot);
         Assert.Equal(reconnect, harness.ViewModel.IsConnected);
-        if (reconnect)
-        {
-            Assert.Contains("new-device", harness.ViewModel.DeviceEvidenceText);
-            Assert.DoesNotContain("old-device", harness.ViewModel.DeviceEvidenceText);
-        }
-        else
-        {
-            Assert.Equal("ScanDebug_DeviceEvidenceUnknown".GetLocalized(), harness.ViewModel.DeviceEvidenceText);
-        }
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(reconnect ? "new-device" : null, coordinator.Snapshot.DeviceId);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), harness.ViewModel.ObservationModeText);
     }
 
     [Fact]
@@ -2569,8 +2572,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
 
-        Assert.Contains("Scan_Runtime_PreviewModeRgbComposite".GetLocalized(), harness.ViewModel.CaptureSourceText);
-        Assert.DoesNotContain("ScanDebug_CaptureAlignedChannelStage".GetLocalized(), harness.ViewModel.CaptureSourceText);
+        Assert.Contains("Scan_Runtime_PreviewModeRgbComposite".GetLocalized(), harness.ViewModel.ObservationFullSourceText);
+        Assert.DoesNotContain("ScanDebug_CaptureAlignedChannelStage".GetLocalized(), harness.ViewModel.ObservationFullSourceText);
     }
 
     [Fact]
@@ -2586,18 +2589,18 @@ public sealed partial class ScanDebugCalibrationStatusTests
             channel.IsSelected = string.Equals(channel.Role, "Red", StringComparison.OrdinalIgnoreCase);
         harness.ViewModel.IsPreviewEnabled = true;
         await InvokeRunSingleScanAsync(harness.ViewModel, 1, CancellationToken.None);
-        var source = harness.ViewModel.CaptureSourceText;
-        var comparison = harness.ViewModel.CaptureComparisonText;
+        var source = harness.ViewModel.ObservationFullSourceText;
+        var comparison = harness.ViewModel.ObservationModeText;
         Assert.Contains("Red", source);
         Assert.Contains("ScanDebug_CaptureRawStage".GetLocalized(), source);
-        Assert.NotEqual("ScanDebug_CaptureHistorical".GetLocalized(), comparison);
+        Assert.NotEqual("ScanDebug_ObservationHistorical".GetLocalized(), comparison);
 
         harness.ViewModel.ManualBlackLevelInput = "25";
         harness.ViewModel.ApplyManualReferenceLevelsCommand.Execute(null);
 
         Assert.Equal((ushort)25, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].BlackLevel);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal(comparison, harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal(comparison, harness.ViewModel.ObservationModeText);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
     }
 
@@ -2613,28 +2616,30 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var session = new StatusSession(isConnected: true);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)),
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
             scanSession: session,
             sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
             parameters: parameters);
         await harness.SelectChannelAsync("Blue");
+        harness.ViewModel.IsPreviewEnabled = true;
 
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains(request.PassParameterProfiles[0].ToString(), source);
         await SetValidParameterInputsAsync(harness, "125");
         InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
         var workspaceBeforeApply = harness.Workspace.Snapshot;
-        var comparisonBeforeApply = harness.ViewModel.CaptureComparisonText;
+        var comparisonBeforeApply = harness.ViewModel.ObservationModeText;
         var loadCountBeforeApply = parameters.LoadCount;
-        Assert.Equal("ScanDebug_CaptureComparisonSubmittedNotReadback".GetLocalized(), comparisonBeforeApply);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Empty(comparisonBeforeApply);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.True(harness.ViewModel.ApplyParametersCommand.CanExecute(null));
 
         var applyTask = harness.ViewModel.ApplyParametersCommand.ExecuteAsync(null);
         await applyEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(comparisonBeforeApply, harness.ViewModel.CaptureComparisonText);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(comparisonBeforeApply, harness.ViewModel.ObservationModeText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.NotEqual("ScanDebug_Runtime_StatusParametersUpdated".GetLocalized(), harness.ViewModel.StatusText);
         releaseApply.TrySetResult(null);
         await applyTask;
@@ -2648,8 +2653,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Empty(harness.Repository.Snapshot.Profiles);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), harness.ViewModel.ObservationModeText);
         Assert.Equal("ScanDebug_Runtime_StatusParametersUpdated".GetLocalized(), harness.ViewModel.StatusText);
     }
 
@@ -2680,7 +2685,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
         Assert.Equal(Visibility.Visible, harness.ViewModel.ManualReferenceSampleSourceVisibility);
         Assert.Contains("Red", harness.ViewModel.ManualReferenceSourceText);
-        var captureId = Regex.Match(harness.ViewModel.CaptureSourceText,
+        var captureId = Regex.Match(harness.ViewModel.ObservationFullSourceText,
             @"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").Value;
         Assert.True(Guid.TryParse(captureId, out _));
         Assert.Contains(captureId, harness.ViewModel.ManualReferenceSourceText);

@@ -322,6 +322,8 @@ def main():
             # The page is still in its empty startup state, without a seeded scan or scheme.
             if args.page == "ScanDebug":
                 initial = scenario("fluentSampling")
+                if initial["footerVisibility"] != "Collapsed" or initial["visibleObservationLabel"] is not None:
+                    raise RuntimeError("Empty tuning preview shows a sample label.")
                 scenario("trialHardwareOverrides")
                 check_preview_buttons("header", ("PreviewToggleButton", "WorkspaceMoreButton"))
                 capture_pair("initial-exposure")
@@ -351,6 +353,10 @@ def main():
                 check_preview_buttons("zoom", ("FitPreviewButton", "ActualSizePreviewButton"),
                                       ("ZoomOutButton", "ZoomInButton"), allow_wrap=True)
                 capture("preview-zoom-tools", "PreviewToolbar")
+                history = scenario("rawInteractive")
+                expected_label = "历史样本" if args.language == "zh-CN" else "Historical sample"
+                if history["footerVisibility"] != "Visible" or history["visibleObservationLabel"] != expected_label:
+                    raise RuntimeError(f"Unexpected historical sample label: {history['visibleObservationLabel']!r}")
             elif args.page == "Scan":
                 def check_rows(state, expected):
                     if state["selectedRows"] != expected or state["displayedRows"] != expected:

@@ -4494,24 +4494,6 @@
   <data name="ScanDebug_FocusEvaluationScope.Text" xml:space="preserve"><value>自动对焦评估本通道的对焦 ROI（整体、左、右）；摘要仅显示所选编辑范围。</value></data>
   <data name="ScanDebug_PreviewSelectionLabel.Text" xml:space="preserve"><value>预览选区（全局）</value></data>
   <data name="ScanDebug_RawSignalDetailsTitle.Text" xml:space="preserve"><value>读数说明</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRawReadoutsTitle.Text" xml:space="preserve"><value>RAW 行读数</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEvidenceTitle.Text" xml:space="preserve"><value>诊断信息</value></data>
-  <data name="ScanDebug_InspectionCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>关闭信号检查</value></data>
-  <data name="ScanDebug_InspectionCloseButton.ToolTipService.ToolTip" xml:space="preserve"><value>关闭信号检查</value></data>
-  <data name="ScanDebug_InspectionAwaitingSample.Text" xml:space="preserve"><value>采样后显示列读数和数据来源。</value></data>
-  <data name="ScanDebug_InspectionMeanReadout" xml:space="preserve"><value>均值：{0} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionRangeReadout" xml:space="preserve"><value>范围：{0}–{1} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionSamplesReadout" xml:space="preserve"><value>样本 {0} · 饱和 {1}</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.Content" xml:space="preserve"><value>信号检查</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>显示或收起已有 ROI 和列采样状态。再次按下可收起。</value></data>
-  <data name="ScanDebug_WorkbenchInspectionTitle.Text" xml:space="preserve"><value>信号检查</value></data>
-  <data name="ScanDebug_WorkbenchInspectionSource.Text" xml:space="preserve"><value>仅显示已有设备、ROI 和列采样状态。不可用表示尚未测量，不代表零。</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>采集来源</value></data>
-  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>设备</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureComparisonLabel.Text" xml:space="preserve"><value>采集 / 设备 / 草稿对比</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>黑白场 ROI</value></data>
-  <data name="ScanDebug_WorkbenchInspectionColumnTitle.Text" xml:space="preserve"><value>列采样</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEditButton.Content" xml:space="preserve"><value>编辑黑白场 ROI</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>审查状态</value></data>
   <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>操作记录</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.Content" xml:space="preserve"><value>查看连接</value></data>
@@ -4575,24 +4557,19 @@
   <data name="ScanDebug_CaptureSourceDetails" xml:space="preserve"><value>&#10;设备 ID：{0}；应用会话代际：{1}；提交的 LED 通道索引：{2}；原始 LED level：{3}。&#10;请求准备时间（UTC）：{4}；结果记录时间（UTC）：{5}。&#10;配置标识：{6}；校准标识：{7}；结果版本：{8}。</value></data>
   <data name="ScanDebug_CaptureUnknown" xml:space="preserve"><value>未知</value></data>
   <data name="ScanDebug_CaptureParametersUnknown" xml:space="preserve"><value>原采集参数未记录</value></data>
-  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>请求时提交的参数快照 {0}（非设备读回值）</value></data>
+  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>提交参数 {0}</value></data>
+  <data name="ScanDebug_CaptureReadbackParameters" xml:space="preserve"><value>设备回读 {0}</value></data>
   <data name="ScanDebug_CaptureRawStage" xml:space="preserve"><value>设备采样缓冲区（显示处理前）</value></data>
   <data name="ScanDebug_CaptureAlignedChannelStage" xml:space="preserve"><value>几何对齐后的通道数据（非设备 RAW）</value></data>
   <data name="ScanDebug_CaptureSingleMode" xml:space="preserve"><value>单次采集</value></data>
   <data name="ScanDebug_CaptureContinuousMode" xml:space="preserve"><value>连续采集</value></data>
   <data name="ScanDebug_CaptureWorkflowMode" xml:space="preserve"><value>多通道工作流</value></data>
-  <data name="ScanDebug_CaptureComparisonUnknown" xml:space="preserve"><value>无法比较当前采集与设备/草稿：采集参数或当前设备依据不足。</value></data>
-  <data name="ScanDebug_CaptureHistorical" xml:space="preserve"><value>当前会话或通道无法与此图像对应，断开设备时也应将其视为历史采集；不能将当前设备或草稿参数套用到图像上。</value></data>
-  <data name="ScanDebug_CaptureComparisonSubmittedNotReadback" xml:space="preserve"><value>当前会话及通道的采集请求记录了已提交参数，但未读回设备参数；与当前草稿或文件是否相同尚未确认。</value></data>
-  <data name="ScanDebug_DeviceEvidenceConnected" xml:space="preserve"><value>扫描仪控制链路已连接；设备 ID：{0}；应用会话代际：{1}；时序状态代码：{2}。连接及此状态不代表设备参数已读回。</value></data>
-  <data name="ScanDebug_DeviceEvidenceUnknown" xml:space="preserve"><value>控制链路未连接；当前设备参数与外设可达性未知。</value></data>
   <data name="ScanDebug_ImagePreviewModeItem.Text" xml:space="preserve"><value>图像</value></data>
   <data name="ScanDebug_RawSignalProfileModeItem.Text" xml:space="preserve"><value>线剖面</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.Header" xml:space="preserve"><value>行位置</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>第 1 行起</value></data>
   <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>完整解码行 | 横轴：解码列号 | 纵轴：0-65535 RAW ADU</value></data>
   <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>列 ROI 直方图 | 256 箱 | 横轴：0-65535 RAW ADU | 纵轴：相对样本数</value></data>
-  <data name="ScanDebug_RawSignalSourceLabel.Text" xml:space="preserve"><value>RAW 采集来源</value></data>
   <data name="ScanDebug_RawSignalStatisticsLabel.Text" xml:space="preserve"><value>列 ROI 统计</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>暂无 RAW 样本。请采集对应通道的原始帧后查看信号。</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>正在计算所选已完成原始行及列 ROI 的信号。</value></data>
@@ -4619,10 +4596,6 @@
   <data name="ScanDebug_SetObservationBaselineButton.Content" xml:space="preserve"><value>设为基线 A</value></data>
   <data name="ScanDebug_SetObservationBaselineButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>复制当前显示及其来源，替换唯一的基线 A。</value></data>
   <data name="ScanDebug_ClearObservationBaselineButton.Content" xml:space="preserve"><value>清除基线</value></data>
-  <data name="ScanDebug_ObservationSourceSummary" xml:space="preserve"><value>{1} / LED 索引 {2} · #{0} · {4}</value></data>
-  <data name="ScanDebug_ObservationSourceUnknown" xml:space="preserve"><value>尚无可信采样来源；图像不能证明当前参数已验证。</value></data>
-  <data name="ScanDebug_ObservationChannelMismatch" xml:space="preserve"><value>画面来自 {0}，正在编辑 {1}。重新采样后再验证当前通道。</value></data>
-  <data name="ScanDebug_ObservationParametersChanged" xml:space="preserve"><value>设备参数写入记录已变化；这张画面仍来自旧采样，请重新采样验证。</value></data>
   <data name="ScanDebug_ObservationBaselineEmpty" xml:space="preserve"><value>尚未设置基线 A。冻结和基线只影响显示。</value></data>
   <data name="ScanDebug_ObservationBaselineSummary" xml:space="preserve"><value>基线 A：样本 {0} · 图像来源 {1} · RAW {3} 均值 {2} ADU；按各自来源比较。</value></data>
   <data name="ScanDebug_ObservationCopyUnavailable" xml:space="preserve"><value>无法复制此画面：缺少有效图像或显示缓冲超过 64 MiB。采集未停止。</value></data>
@@ -4646,22 +4619,8 @@
   <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW 测量：{0} · 第 {1} 行 · 列 {2}–{3}；不是显示像素值。</value></data>
   <data name="ScanDebug_ObservationSelectionSnapshot" xml:space="preserve"><value>快照选区：RAW 列 {0}–{1}。恢复当前显示后可编辑。</value></data>
   <data name="ScanDebug_ObservationDisplaySettingsScope.Text" xml:space="preserve"><value>Gamma 和白点设置用于实时画面；冻结与基线保留创建时的显示像素。显示反相可单独切换。</value></data>
-  <data name="ScanDebug_ObservationCompositeRole" xml:space="preserve"><value>参考遍次 {0}（合成图）</value></data>
-  <data name="ScanDebug_ObservationCompositeComparison" xml:space="preserve"><value>这是一幅通道合成图；RAW 测量来自独立通道与原始遍次坐标，请按各自来源验证。</value></data>
-  <data name="ScanDebug_ObservationEmpty" xml:space="preserve"><value>尚未采样</value></data>
-  <data name="ScanDebug_ObservationLatest" xml:space="preserve"><value>最近样本</value></data>
   <data name="ScanDebug_ObservationUpdating" xml:space="preserve"><value>采样更新中</value></data>
-  <data name="ScanDebug_ObservationSourceUnconfirmed" xml:space="preserve"><value>来源未确认</value></data>
-  <data name="ScanDebug_ObservationEvidenceUnconfirmed" xml:space="preserve"><value>来源未确认 · 参数未验证</value></data>
-  <data name="ScanDebug_ObservationEvidenceParametersChanged" xml:space="preserve"><value>旧参数样本 · 需要重新采样</value></data>
-  <data name="ScanDebug_ObservationEvidenceHistorical" xml:space="preserve"><value>历史样本 · 当前设备未验证</value></data>
-  <data name="ScanDebug_ObservationEvidenceOtherChannel" xml:space="preserve"><value>其他通道样本 · 当前通道未验证</value></data>
-  <data name="ScanDebug_ObservationEvidenceRecorded" xml:space="preserve"><value>来源已记录 · 参数待核对</value></data>
-  <data name="ScanDebug_ObservationEvidenceConnectNext" xml:space="preserve"><value>连接扫描仪后，从顶部重新采样。</value></data>
-  <data name="ScanDebug_ObservationEvidenceResumeNext" xml:space="preserve"><value>恢复当前显示后，可重新采样以更新来源。</value></data>
-  <data name="ScanDebug_ObservationEvidenceAcquiring" xml:space="preserve"><value>采样正在进行；等待完成后检查结果。</value></data>
-  <data name="ScanDebug_ObservationEvidenceSampleNext" xml:space="preserve"><value>从顶部重新采样，更新当前设备、通道与参数的样本记录。</value></data>
-  <data name="ScanDebug_ObservationEvidenceComparisonPending" xml:space="preserve"><value>参数与当前草稿是否一致尚未确认。</value></data>
+  <data name="ScanDebug_ObservationHistorical" xml:space="preserve"><value>历史样本</value></data>
   <data name="ScanDebug_AllRoiLabelsCheckBox.Content" xml:space="preserve"><value>显示所有范围标签</value></data>
   <data name="ScanDebug_ObservationCompareButton.Content" xml:space="preserve"><value>对照</value></data>
   <data name="ScanDebug_ObservationCompareScope.Text" xml:space="preserve"><value>基线 A 保存当前显示的副本。冻结和基线只影响显示。</value></data>
@@ -5299,7 +5258,6 @@
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>启用</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>禁用</value></data>
   <data name="ScanDebug_MotorApplyConfigButton.Content" xml:space="preserve"><value>应用设备配置并刷新</value></data>
-  <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>来源与设备详情</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>对焦范围</value></data>
   <data name="Shell_Results.Content" xml:space="preserve"><value>结果</value></data>
   <data name="PrototypeShell_Logs.Content" xml:space="preserve"><value>日志</value></data>

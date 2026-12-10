@@ -292,7 +292,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         var codeBehind = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
         var owner = ExtractMemberBodyAtDeclaration(codeBehind, "private void UpdateWorkbenchPreviewLayout(double availableWidth)");
 
-        Assert.Contains("if (!layout.IsPreviewVisible || layout.IsInspectionOverlay)", owner, StringComparison.Ordinal);
+        Assert.Contains("if (!layout.IsPreviewVisible)", owner, StringComparison.Ordinal);
         Assert.Contains("CancelPreviewVisualInteraction();", owner, StringComparison.Ordinal);
         Assert.True(
             owner.IndexOf("CancelPreviewVisualInteraction();", StringComparison.Ordinal)

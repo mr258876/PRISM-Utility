@@ -4491,21 +4491,6 @@
   <data name="ScanDebug_FocusEvaluationScope.Text" xml:space="preserve"><value>Autofocus evaluates this channel's overall, left and right focus ROIs; the summary shows only the selected editor range.</value></data>
   <data name="ScanDebug_PreviewSelectionLabel.Text" xml:space="preserve"><value>Preview selection (global)</value></data>
   <data name="ScanDebug_RawSignalDetailsTitle.Text" xml:space="preserve"><value>Reading guide</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRawReadoutsTitle.Text" xml:space="preserve"><value>RAW row readout</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEvidenceTitle.Text" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="ScanDebug_InspectionMeanReadout" xml:space="preserve"><value>Mean: {0} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionRangeReadout" xml:space="preserve"><value>Range: {0}–{1} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionSamplesReadout" xml:space="preserve"><value>{0} samples · saturated {1}</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.Content" xml:space="preserve"><value>Inspect</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Show or hide existing ROI and sample status. Press again to close.</value></data>
-  <data name="ScanDebug_WorkbenchInspectionTitle.Text" xml:space="preserve"><value>Signal inspection</value></data>
-  <data name="ScanDebug_WorkbenchInspectionSource.Text" xml:space="preserve"><value>These are existing device, ROI and column-sample states. Unavailable means not measured, not zero.</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>Capture source</value></data>
-  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>Device</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureComparisonLabel.Text" xml:space="preserve"><value>Capture / device / draft comparison</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>Black / white ROI</value></data>
-  <data name="ScanDebug_WorkbenchInspectionColumnTitle.Text" xml:space="preserve"><value>Column sample</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEditButton.Content" xml:space="preserve"><value>Edit black / white ROI</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>Review status</value></data>
   <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>Operation history</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.Content" xml:space="preserve"><value>View connection</value></data>
@@ -4569,24 +4554,19 @@
   <data name="ScanDebug_CaptureSourceDetails" xml:space="preserve"><value>&#10;Device ID: {0}; app session generation: {1}; submitted LED index: {2}; raw LED level: {3}.&#10;Request prepared (UTC): {4}; result recorded (UTC): {5}.&#10;Configuration ID: {6}; calibration ID: {7}; result version: {8}.</value></data>
   <data name="ScanDebug_CaptureUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="ScanDebug_CaptureParametersUnknown" xml:space="preserve"><value>original capture parameters not recorded</value></data>
-  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>submitted request snapshot {0} (not device readback)</value></data>
+  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>submitted parameters {0}</value></data>
+  <data name="ScanDebug_CaptureReadbackParameters" xml:space="preserve"><value>device readback {0}</value></data>
   <data name="ScanDebug_CaptureRawStage" xml:space="preserve"><value>device sample buffer before display processing</value></data>
   <data name="ScanDebug_CaptureAlignedChannelStage" xml:space="preserve"><value>geometry-aligned channel data (not device RAW)</value></data>
   <data name="ScanDebug_CaptureSingleMode" xml:space="preserve"><value>single capture</value></data>
   <data name="ScanDebug_CaptureContinuousMode" xml:space="preserve"><value>continuous capture</value></data>
   <data name="ScanDebug_CaptureWorkflowMode" xml:space="preserve"><value>multichannel workflow</value></data>
-  <data name="ScanDebug_CaptureComparisonUnknown" xml:space="preserve"><value>Capture-to-current comparison unavailable: capture parameters or current device evidence are insufficient.</value></data>
-  <data name="ScanDebug_CaptureHistorical" xml:space="preserve"><value>The current session or channel cannot be confirmed for this image, including when disconnected. Treat its capture context as historical; do not attribute current device or draft values to it.</value></data>
-  <data name="ScanDebug_CaptureComparisonSubmittedNotReadback" xml:space="preserve"><value>The capture request records submitted parameters for the current session and channel. There is no device parameter readback; equality with the current draft or file is unverified.</value></data>
-  <data name="ScanDebug_DeviceEvidenceConnected" xml:space="preserve"><value>Scanner control link connected; device ID {0}; app session generation {1}; timing state code {2}. Connection and this state do not prove parameter readback.</value></data>
-  <data name="ScanDebug_DeviceEvidenceUnknown" xml:space="preserve"><value>No connected control session. Current device parameters and peripheral reachability are unknown.</value></data>
   <data name="ScanDebug_ImagePreviewModeItem.Text" xml:space="preserve"><value>Image</value></data>
   <data name="ScanDebug_RawSignalProfileModeItem.Text" xml:space="preserve"><value>Line profile</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.Header" xml:space="preserve"><value>Row position</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>Starts at row 1</value></data>
   <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>Full decoded row | X: decoded column | Y: 0-65535 RAW ADU</value></data>
   <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>ROI histogram | 256 bins | X: 0-65535 RAW ADU | Y: relative sample count</value></data>
-  <data name="ScanDebug_RawSignalSourceLabel.Text" xml:space="preserve"><value>RAW capture source</value></data>
   <data name="ScanDebug_RawSignalStatisticsLabel.Text" xml:space="preserve"><value>ROI statistics</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>No RAW sample is available. Capture a matching single-channel frame to inspect its signal.</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>Calculating RAW signal for the selected completed row and column ROI.</value></data>
@@ -4613,10 +4593,6 @@
   <data name="ScanDebug_SetObservationBaselineButton.Content" xml:space="preserve"><value>Set baseline A</value></data>
   <data name="ScanDebug_SetObservationBaselineButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy the displayed sample and its source, replacing baseline A.</value></data>
   <data name="ScanDebug_ClearObservationBaselineButton.Content" xml:space="preserve"><value>Clear baseline</value></data>
-  <data name="ScanDebug_ObservationSourceSummary" xml:space="preserve"><value>{1} / LED index {2} · #{0} · {4}</value></data>
-  <data name="ScanDebug_ObservationSourceUnknown" xml:space="preserve"><value>No verified capture source; the image cannot validate current parameters.</value></data>
-  <data name="ScanDebug_ObservationChannelMismatch" xml:space="preserve"><value>The display is from {0}; editing {1}. Resample to validate the selected channel.</value></data>
-  <data name="ScanDebug_ObservationParametersChanged" xml:space="preserve"><value>Device parameter command history has changed. This image is from an earlier capture; resample to verify.</value></data>
   <data name="ScanDebug_ObservationBaselineEmpty" xml:space="preserve"><value>Baseline A is empty. Freeze and baseline affect display only.</value></data>
   <data name="ScanDebug_ObservationBaselineSummary" xml:space="preserve"><value>Baseline A: sample {0} · image source {1} · RAW {3} mean {2} ADU; compare each sample with its own source.</value></data>
   <data name="ScanDebug_ObservationCopyUnavailable" xml:space="preserve"><value>Cannot copy this display: no valid image or its buffer exceeds 64 MiB. Acquisition was not stopped.</value></data>
@@ -4640,22 +4616,8 @@
   <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW measurement: {0} · row {1} · columns {2}–{3}; not display pixel values.</value></data>
   <data name="ScanDebug_ObservationSelectionSnapshot" xml:space="preserve"><value>Snapshot selection: RAW columns {0}–{1}. Resume the current display to edit.</value></data>
   <data name="ScanDebug_ObservationDisplaySettingsScope.Text" xml:space="preserve"><value>Gamma and white-level settings apply to the live display. Frozen frames and baselines retain their original display pixels. Inversion can be toggled separately.</value></data>
-  <data name="ScanDebug_ObservationCompositeRole" xml:space="preserve"><value>reference pass {0} (composite)</value></data>
-  <data name="ScanDebug_ObservationCompositeComparison" xml:space="preserve"><value>This is a channel composite. RAW measurements use a separate channel and original pass coordinates; verify each source individually.</value></data>
-  <data name="ScanDebug_ObservationEmpty" xml:space="preserve"><value>No sample yet</value></data>
-  <data name="ScanDebug_ObservationLatest" xml:space="preserve"><value>Latest sample</value></data>
   <data name="ScanDebug_ObservationUpdating" xml:space="preserve"><value>Updating sample</value></data>
-  <data name="ScanDebug_ObservationSourceUnconfirmed" xml:space="preserve"><value>Source unconfirmed</value></data>
-  <data name="ScanDebug_ObservationEvidenceUnconfirmed" xml:space="preserve"><value>Source unconfirmed · Parameters unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceParametersChanged" xml:space="preserve"><value>Previous parameters · New sample needed</value></data>
-  <data name="ScanDebug_ObservationEvidenceHistorical" xml:space="preserve"><value>Historical sample · Current device unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceOtherChannel" xml:space="preserve"><value>Other channel · Current channel unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceRecorded" xml:space="preserve"><value>Source recorded · Parameters need review</value></data>
-  <data name="ScanDebug_ObservationEvidenceConnectNext" xml:space="preserve"><value>Connect the scanner, then start a new sample from the top bar.</value></data>
-  <data name="ScanDebug_ObservationEvidenceResumeNext" xml:space="preserve"><value>Resume the current display to collect a new sample with updated source details.</value></data>
-  <data name="ScanDebug_ObservationEvidenceAcquiring" xml:space="preserve"><value>Sampling is in progress. Review the result when it finishes.</value></data>
-  <data name="ScanDebug_ObservationEvidenceSampleNext" xml:space="preserve"><value>Start a new sample from the top bar to record the current device, channel and parameters.</value></data>
-  <data name="ScanDebug_ObservationEvidenceComparisonPending" xml:space="preserve"><value>A match between the sample parameters and current draft has not been confirmed.</value></data>
+  <data name="ScanDebug_ObservationHistorical" xml:space="preserve"><value>Historical sample</value></data>
   <data name="ScanDebug_AllRoiLabelsCheckBox.Content" xml:space="preserve"><value>Show all region labels</value></data>
   <data name="ScanDebug_ObservationCompareButton.Content" xml:space="preserve"><value>Compare</value></data>
   <data name="ScanDebug_ObservationCompareScope.Text" xml:space="preserve"><value>Baseline A keeps a copy of the displayed sample. Freeze and baseline affect display only.</value></data>
@@ -5286,9 +5248,6 @@
     <value>Preview</value>
   </data>
   <data name="Scan_ConfigurationDetailsExpander.Header" xml:space="preserve"><value>Loaded configuration details</value></data>
-  <data name="ScanDebug_InspectionCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close signal inspection</value></data>
-  <data name="ScanDebug_InspectionCloseButton.ToolTipService.ToolTip" xml:space="preserve"><value>Close signal inspection</value></data>
-  <data name="ScanDebug_InspectionAwaitingSample.Text" xml:space="preserve"><value>Capture a sample to see column readings and data sources.</value></data>
   <data name="ScanDebug_Runtime_MotorMovePreview" xml:space="preserve"><value>Estimated {1}&#160;mm · {2} steps · {3}&#160;s&#10;Logical direction: {4}</value></data>
   <data name="ScanDebug_AcquisitionOrderLabel.Text" xml:space="preserve"><value>Order</value></data>
   <data name="ScanDebug_FocusRangeHeader.Text" xml:space="preserve"><value>Focus range</value></data>
@@ -5296,7 +5255,6 @@
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>Enable</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>Disable</value></data>
   <data name="ScanDebug_MotorApplyConfigButton.Content" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
-  <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>Source and device details</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Focus range</value></data>
   <data name="Shell_Results.Content" xml:space="preserve"><value>Results</value></data>
   <data name="PrototypeShell_Logs.Content" xml:space="preserve"><value>Logs</value></data>

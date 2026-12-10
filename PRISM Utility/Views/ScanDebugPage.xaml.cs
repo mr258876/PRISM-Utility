@@ -77,9 +77,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     private static readonly int[] WorkbenchTaskSectionIndices = [1, 2, 3, 5];
     private bool _isNarrowPreviewOpen;
     private bool _isAuxiliaryPanelOpen;
-    private bool? _inspectionOpenOverride;
     private bool? _previewCollapsedOverride;
-    private readonly string _inspectionActionLabel;
     private readonly string _openPreviewActionLabel;
     private readonly string _hidePreviewActionLabel;
     private double _workbenchPreviewEditorRatio = 0.38;
@@ -121,7 +119,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction started");
 #endif
         InitializeComponent();
-        _inspectionActionLabel = (string)InspectionToggleButton.Content;
 #if PRISM_VISUAL_QA
         PrismVisualQaCaptureService.RecordDiagnostic("Tuning XAML construction completed");
 #endif
@@ -356,8 +353,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         _isAuxiliaryPanelOpen = false;
         if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.ReviewDockThreshold)
             FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.WideThreshold)
-            _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(WorkbenchTaskSectionIndices[taskIndex]);
     }
 
@@ -369,7 +364,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if ((uint)index >= WorkbenchTaskSectionIndices.Length)
             return;
         _isAuxiliaryPanelOpen = false;
-        _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(WorkbenchTaskSectionIndices[index]);
     }
 
@@ -379,19 +373,8 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.ReviewDockThreshold)
             FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
         _isAuxiliaryPanelOpen = false;
-        _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(2);
         EnqueueForCurrentActivation(() => GetActiveWorkbenchTaskButton().Focus(FocusState.Programmatic));
-    }
-
-    private void InspectionEditRoiButton_Click(object sender, RoutedEventArgs e)
-    {
-        FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        _isAuxiliaryPanelOpen = false;
-        _inspectionOpenOverride = false;
-        SetActiveWorkbenchSection(2);
-
-        FocusAdcRoiEditor();
     }
 
     private void OpenConfigurationButton_Click(object sender, RoutedEventArgs e)
@@ -399,7 +382,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.ReviewDockThreshold)
             FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
         _isAuxiliaryPanelOpen = true;
-        _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(0);
         EnqueueForCurrentActivation(() => ProfileAlignmentModeComboBox.Focus(FocusState.Programmatic));
     }
@@ -419,7 +401,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.ReviewDockThreshold)
             FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
         _isAuxiliaryPanelOpen = true;
-        _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(5);
         EnqueueForCurrentActivation(() => ReturnToWorkbenchTaskButton.Focus(FocusState.Programmatic));
     }
@@ -439,8 +420,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         _isAuxiliaryPanelOpen = false;
-        if (ScanDebugRootGrid.ActualWidth < ScanWorkbenchPreviewLayout.WideThreshold)
-            _inspectionOpenOverride = false;
         SetActiveWorkbenchSection(_lastWorkbenchTaskSectionIndex);
         EnqueueForCurrentActivation(() => GetActiveWorkbenchTaskButton().Focus(FocusState.Programmatic));
     }
@@ -470,7 +449,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         }
 
         HideSampleOutputPanel();
-        _inspectionOpenOverride = false;
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Visible;
         FilmProfileLifecycleDetailsScrollViewer.ChangeView(null, 0, null);
         UpdateWorkbenchPreviewLayout();
@@ -674,33 +652,12 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             && topLeft.Y + target.ActualHeight <= viewport.ActualHeight;
     }
 
-    private void InspectionToggleButton_Click(object sender, RoutedEventArgs e)
-    {
-        FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        _inspectionOpenOverride = WorkbenchInspectionRail.Visibility != Visibility.Visible;
-        UpdateWorkbenchPreviewLayout();
-        EnqueueForCurrentActivation(() =>
-        {
-            var target = WorkbenchInspectionRail.Visibility == Visibility.Visible
-                ? InspectionCloseButton : IsVisibleInTree(InspectionToggleButton) ? InspectionToggleButton : PreviewToggleButton;
-            target.Focus(FocusState.Programmatic);
-        });
-    }
-
     private void ScanDebugRootGrid_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e)
     {
         if (!IsWorkbenchSectionUiReady())
             return;
 
         EnqueueForCurrentActivation(UpdateWorkbenchPreviewLayout);
-    }
-
-    private void InspectionRail_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
-    {
-        if (e.Key != Windows.System.VirtualKey.Escape)
-            return;
-        InspectionToggleButton_Click(sender, e);
-        e.Handled = true;
     }
 
     private void UpdateWorkbenchPreviewLayout()
@@ -746,13 +703,12 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         WorkbenchRunBar.Visibility = Visibility.Collapsed;
         UpdatePreviewActionVisibility();
 
-        var inspectionOpen = _inspectionOpenOverride ?? false;
         var hasImage = HasValidPreviewFrame();
         var reviewVisible = _isSampleOutputOpen || FilmProfileLifecycleDetailsScrollViewer.Visibility == Visibility.Visible;
         var layout = ScanWorkbenchPreviewLayout.Calculate(new ScanWorkbenchPreviewLayoutInput(
             availableWidth, hasImage, _isNarrowPreviewOpen,
             _isAuxiliaryPanelOpen ? _auxiliaryPanelEditorRatio : _workbenchPreviewEditorRatio,
-            inspectionOpen, IsConfigurationOpen: isPropertiesPanelOpen,
+            IsConfigurationOpen: isPropertiesPanelOpen,
             IsPreviewCollapsed: _previewCollapsedOverride ?? false, IsReviewOpen: reviewVisible));
         UpdatePrototypeSamplingPlacement(layout.IsPreviewVisible, isPropertiesPanelOpen, layout.IsReviewFullWidth);
         WorkbenchValidationReviewColumn.Width = new GridLength(layout.ReviewWidth + layout.ReviewGapWidth);
@@ -764,13 +720,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         PreviewToggleButton.Content = previewActionLabel;
         AutomationProperties.SetName(PreviewToggleButton, previewActionLabel);
         ToolTipService.SetToolTip(PreviewToggleButton, previewActionLabel);
-        var inspectionActionLabel = layout.Mode == ScanWorkbenchPreviewLayoutMode.NarrowInspection
-            ? (_isNarrowPreviewOpen ? _openPreviewActionLabel : BackToEditorButton.Content)
-            : _inspectionActionLabel;
-        if (!Equals(InspectionToggleButton.Content, inspectionActionLabel))
-            InspectionToggleButton.Content = inspectionActionLabel;
-        AutomationProperties.SetName(InspectionToggleButton, inspectionActionLabel?.ToString() ?? string.Empty);
-        InspectionToggleButton.Visibility = Visibility.Visible;
         var toolbarWidth = MeasureNaturalWidth(WorkspacePreviewToolbar);
         var taskSelectorWidth = MeasureNaturalWidth(WorkbenchTaskSelectorBar);
         // Keep the preview action at the right edge. Task navigation adapts first.
@@ -783,7 +732,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var focusReplacement = FindWorkbenchFocusReplacement(focusedElement, layout, isTaskSelectorBarAvailable);
         var focusHandoffVersion = ++_workbenchFocusHandoffVersion;
         var activationEpoch = _activationEpoch;
-        if (!layout.IsPreviewVisible || layout.IsInspectionOverlay)
+        if (!layout.IsPreviewVisible)
             CancelPreviewVisualInteraction();
         if (WorkbenchEditorColumnContent.Visibility == Visibility.Visible && !layout.IsEditorVisible && _activeWorkbenchSectionIndex == 3)
         {
@@ -820,23 +769,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         WorkbenchEditorColumn.Width = new GridLength(layout.EditorWidth);
         WorkbenchPreviewSeparatorColumn.Width = new GridLength(layout.SeparatorWidth);
         WorkbenchPreviewColumn.Width = new GridLength(layout.PreviewWidth);
-        WorkbenchInspectionSeparatorColumn.Width = new GridLength(layout.InspectionGapWidth);
-        WorkbenchInspectionColumn.Width = new GridLength(layout.InspectionWidth);
         WorkbenchEditorRow.Height = new GridLength(1, GridUnitType.Star);
         WorkbenchEditorColumnContent.Visibility = ToVisibility(layout.IsEditorVisible);
         WorkbenchPreviewColumnContent.Visibility = ToVisibility(layout.IsPreviewVisible);
-        WorkbenchInspectionRail.Visibility = ToVisibility(layout.IsInspectionVisible);
-        // In a medium window, inspect the signal without replacing the active
-        // parameter form or changing its width and scroll position.
-        Grid.SetColumn(WorkbenchInspectionRail, layout.IsInspectionOverlay ? 0 : 4);
-        Grid.SetColumnSpan(WorkbenchInspectionRail, 1);
-        WorkbenchInspectionRail.Width = layout.IsInspectionOverlay ? Math.Min(360, layout.PreviewWidth) : double.NaN;
-        WorkbenchInspectionRail.HorizontalAlignment = layout.IsInspectionOverlay
-            ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
-        if (layout.IsInspectionOverlay && ReferenceEquals(focusReplacement, InspectionCloseButton))
-            _ = InspectionCloseButton.Focus(FocusState.Programmatic);
-        WorkbenchPreviewInteractionHost.IsEnabled = !layout.IsInspectionOverlay;
-        InspectionToggleButton.Visibility = Visibility.Visible;
         BackToEditorButton.Visibility = ToVisibility(layout.IsBackToEditorButtonVisible);
         PreviewSplitter.Visibility = ToVisibility(layout.IsSplitterVisible);
         PreviewSplitter.IsTabStop = layout.IsSplitterVisible;
@@ -862,12 +797,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
     {
         if (focusedElement is null)
             return null;
-        if (layout.IsInspectionOverlay && IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent))
-            return InspectionCloseButton;
         if (layout.IsReviewFullWidth
             && (IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent)
                 || IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent)
-                || IsFocusedWithin(focusedElement, WorkbenchInspectionRail)
                 || IsFocusedWithin(focusedElement, PreviewSplitter)))
         {
             var reviewFocusTarget = ViewModel.HasPendingFilmProfileImportResult
@@ -886,8 +818,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return GetActiveWorkbenchTaskButton();
         if (WorkbenchEditorColumnContent.Visibility == Visibility.Visible && !layout.IsEditorVisible
             && IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent))
-            return layout.IsInspectionVisible ? InspectionCloseButton
-                : layout.IsBackToEditorButtonVisible ? BackToEditorButton : PreviewToggleButton;
+            return layout.IsBackToEditorButtonVisible ? BackToEditorButton : PreviewToggleButton;
         if (WorkbenchPreviewColumnContent.Visibility == Visibility.Visible && !layout.IsPreviewVisible
             && IsFocusedWithin(focusedElement, WorkbenchPreviewColumnContent))
             return PreviewToggleButton;
@@ -897,9 +828,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         if (BackToEditorButton.Visibility == Visibility.Visible && !layout.IsBackToEditorButtonVisible
             && IsFocusedWithin(focusedElement, BackToEditorButton))
             return PreviewToggleButton;
-        if (WorkbenchInspectionRail.Visibility == Visibility.Visible && !layout.IsInspectionVisible
-            && IsFocusedWithin(focusedElement, WorkbenchInspectionRail))
-            return layout.IsPreviewVisible ? InspectionToggleButton : PreviewToggleButton;
         if (PreviewSplitter.Visibility == Visibility.Visible && !layout.IsSplitterVisible
             && IsFocusedWithin(focusedElement, PreviewSplitter))
             return PreviewToggleButton;
@@ -962,10 +890,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
     private void OpenPreviewButton_Click(object sender, RoutedEventArgs e)
     {
-        if (WorkbenchInspectionRail.Visibility == Visibility.Visible
-            && WorkbenchEditorColumnContent.Visibility != Visibility.Visible
-            && WorkbenchPreviewColumnContent.Visibility != Visibility.Visible)
-            _inspectionOpenOverride = false;
         _previewCollapsedOverride = false;
         _isNarrowPreviewOpen = true;
         UpdateWorkbenchPreviewLayout();
@@ -1011,7 +935,7 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         var split = ScanWorkbenchPreviewLayout.ResizeWideImageSplit(new ScanWorkbenchPreviewResizeInput(
             ScanDebugRootGrid.ActualWidth - WorkbenchValidationReviewColumn.ActualWidth,
             _isAuxiliaryPanelOpen ? _auxiliaryPanelEditorRatio : _workbenchPreviewEditorRatio, editorDelta,
-            WorkbenchInspectionRail.Visibility == Visibility.Visible, HasImage: HasValidPreviewFrame()));
+            HasImage: HasValidPreviewFrame()));
         if (_isAuxiliaryPanelOpen)
             _auxiliaryPanelEditorRatio = split.EditorRatio;
         else
@@ -1029,13 +953,9 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             && WorkbenchPreviewColumn is not null
             && WorkbenchEditorRow is not null
             && WorkbenchPreviewColumnContent is not null
-            && WorkbenchInspectionRail is not null
-            && WorkbenchInspectionColumn is not null
-            && WorkbenchInspectionSeparatorColumn is not null
             && WorkbenchIdentityGrid is not null
             && WorkbenchTitleTextBlock is not null
             && WorkbenchProfileSummaryGrid is not null
-            && InspectionToggleButton is not null
             && SamplingTaskButton is not null
             && FocusTaskButton is not null
             && MotionTaskButton is not null
@@ -1413,7 +1333,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
 
         CloseCandidateReview(returnFocus: false);
         _isNarrowPreviewOpen = false;
-        _inspectionOpenOverride = false;
         _isAuxiliaryPanelOpen = sectionIndex == 0;
         SetActiveWorkbenchSection(sectionIndex);
         BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole, requireCurrentProfileValidation: true);
@@ -1585,7 +1504,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
             return;
 
         CloseCandidateReview(returnFocus: false);
-        _inspectionOpenOverride = false;
         _isAuxiliaryPanelOpen = false;
         SetActiveWorkbenchSection(sectionIndex);
         if (request.Target == ScanRoiEditorTarget.ImageReferenceColumn)
@@ -2122,8 +2040,6 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
         CursorReadoutBorder.Visibility = ToVisibility(hasPreviewFrame
             && !ReferenceEquals(RawSignalModeSelector.SelectedItem, RawSignalProfileModeItem));
         PreviewEmptyStateGrid.Visibility = ToVisibility(!hasPreviewFrame);
-        ObservationContextPanel.Visibility = ToVisibility(hasPreviewFrame
-            && !ReferenceEquals(RawSignalModeSelector.SelectedItem, RawSignalProfileModeItem));
     }
 
     private void PreviewScrollViewer_SizeChanged(object sender, Microsoft.UI.Xaml.SizeChangedEventArgs e)

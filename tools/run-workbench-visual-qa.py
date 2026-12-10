@@ -421,7 +421,7 @@ def main():
                     bounded(state, "StartTrialSampleButton")
                     bounded(state, "WorkbenchWorkspaceHeader")
                     if name == "empty":
-                        assert state["summaryVisibility"] == state["warningVisibility"] == "Collapsed"
+                        assert state["footerVisibility"] == "Collapsed"
                         bounded(state, "ExposureTaskSection")
                         if state["previewVisible"]:
                             bounded(state, "PreviewScrollViewer")

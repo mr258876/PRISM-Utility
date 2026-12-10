@@ -596,7 +596,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         public int? ResultVersion { get; init; }
         public string? ConfigurationIdentity { get; init; }
         public string? CalibrationIdentity { get; init; }
-        public bool HasSubmittedParameters { get; init; }
+        // A completed workflow may supply a device-side capture ID. Keep the original
+        // request identity so a retained frame can still be matched to its sampling attempt.
+        public Guid RequestId { get; } = Id;
         public bool IsComposite { get; init; }
         public bool IlluminationUncontrolled { get; init; }
         public int DeviceParameterCommandGeneration { get; init; }
@@ -819,8 +821,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         && string.Equals(evidence.Role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
         ? string.Empty : "ScanDebug_ManualReferenceSampleUnavailable".GetLocalized();
 
-    public string CaptureSourceText => BuildCaptureSourceText(_displayedCaptureEvidence);
-
     private string BuildCaptureSourceText(CaptureEvidence? evidence) => evidence is { } capture
         ? "ScanDebug_CaptureSource".GetLocalizedFormatOrFallback("Capture {0}; logical channel {1}; mode {2}; completed/requested rows {3}/{4}; data stage {5}; parameter evidence: {6}.", capture.Id, capture.Role, capture.Mode,
             capture.CompletedRows, capture.RequestedRows, capture.Stage, capture.Parameters)
@@ -835,34 +835,20 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 capture.CalibrationIdentity ?? "ScanDebug_CaptureUnknown".GetLocalized(),
                 capture.ResultVersion?.ToString(CultureInfo.InvariantCulture) ?? "ScanDebug_CaptureUnknown".GetLocalized())
             + (capture.IlluminationUncontrolled ? $"\n{UncontrolledLightingText}" : string.Empty)
-        : "ScanDebug_CaptureUnknown".GetLocalized();
-
-    public string DeviceEvidenceText => IsConnected
-        ? "ScanDebug_DeviceEvidenceConnected".GetLocalizedFormatOrFallback(
-            "Scanner control link connected; device ID {0}; app session generation {1}; timing state code {2}. Connection and this state do not prove parameter readback.",
-            _calibrationDeviceSessionId ?? _sessionCoordinator.Snapshot.DeviceId ?? "ScanDebug_CaptureUnknown".GetLocalized(),
-            _calibrationDeviceSessionGeneration, _deviceTimingState.StateKind)
-        : "ScanDebug_DeviceEvidenceUnknown".GetLocalized();
-
-    public string CaptureComparisonText => _displayedCaptureEvidence is not { } capture
-        ? "ScanDebug_CaptureComparisonUnknown".GetLocalized()
-        : !IsConnected || capture.SessionGeneration != _calibrationDeviceSessionGeneration
-            || capture.DeviceParameterCommandGeneration != _deviceParameterCommandGeneration
-            || !string.Equals(capture.DeviceId, _calibrationDeviceSessionId, StringComparison.Ordinal)
-            || !string.Equals(capture.Role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
-            ? "ScanDebug_CaptureHistorical".GetLocalized()
-            : !capture.HasSubmittedParameters || _deviceTimingState.StateKind != ScanDeviceClockStateKind.DeviceKnown
-                ? "ScanDebug_CaptureComparisonUnknown".GetLocalized()
-                : "ScanDebug_CaptureComparisonSubmittedNotReadback".GetLocalized();
+        : string.Empty;
 
     private void NotifyCaptureEvidenceChanged()
     {
-        OnPropertyChanged(nameof(CaptureSourceText));
         OnPropertyChanged(nameof(ObservationFooterText));
-        OnPropertyChanged(nameof(DeviceEvidenceText));
-        OnPropertyChanged(nameof(CaptureComparisonText));
         NotifyManualReferenceAvailabilityChanged();
         NotifyObservationChanged();
+    }
+
+    private void BeginCapture(CaptureEvidence capture)
+    {
+        _pendingCaptureEvidence = capture;
+        OnPropertyChanged(nameof(ObservationModeText));
+        BeginRawCapture();
     }
 
     private CaptureEvidence CreateCaptureEvidence(int rows, string mode, string role, string parameters, bool illuminationUncontrolled = false)
@@ -1866,7 +1852,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public string ObservationFooterText => ObservationFrame is { Width: > 0, Height: > 0 } frame
         ? VisibleObservationEvidence is { } capture
-            ? $"{frame.Width} × {frame.Height} · {capture.Mode} · {GetCaptureRoleText(capture.Role, capture.IlluminationUncontrolled)}"
+            ? $"{frame.Width} × {frame.Height} · {GetCaptureRoleText(capture.IsComposite ? capture.Stage : GetCalibrationChannelDisplayName(capture.Role), capture.IlluminationUncontrolled)}"
             : $"{frame.Width} × {frame.Height}"
         : string.Empty;
 
@@ -3529,7 +3515,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         NotifyScanAcquisitionSettingsEditabilityChanged();
         OnPropertyChanged(nameof(IsAcquisitionRunning));
         OnPropertyChanged(nameof(ObservationModeText));
-        OnPropertyChanged(nameof(ObservationEvidenceHintText));
         NotifyActionAvailabilityChanged();
         NotifyPreviewStatePropertiesChanged();
     }
@@ -6583,8 +6568,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         var capture = CreateCaptureEvidence(rows, "ScanDebug_CaptureSingleMode".GetLocalized(),
             GetSingleSelectedAcquisitionChannelRole() ?? SelectedCalibrationChannel,
             "ScanDebug_CaptureParametersUnknown".GetLocalized());
-        _pendingCaptureEvidence = capture;
-        BeginRawCapture();
+        BeginCapture(capture);
         ScanStartResult result;
         if (CanRunExtendedScan() || rows <= _session.SingleTransferMaxRows)
         {
@@ -6648,8 +6632,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             var capture = CreateCaptureEvidence(rows, "ScanDebug_CaptureContinuousMode".GetLocalized(),
                 GetSingleSelectedAcquisitionChannelRole() ?? SelectedCalibrationChannel,
                 "ScanDebug_CaptureParametersUnknown".GetLocalized());
-            _pendingCaptureEvidence = capture;
-            BeginRawCapture();
+            BeginCapture(capture);
             var result = await RunScanAsync(rows, ct);
             if (!IsRawPageCaptureCurrent())
                 return;
@@ -6811,13 +6794,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         var capture = CreateCaptureEvidence(request.Rows, "ScanDebug_CaptureWorkflowMode".GetLocalized(),
             firstPassIndex >= 0 ? request.PassChannelRoles[firstPassIndex] : "ScanDebug_CaptureUnknown".GetLocalized(),
             firstPassIndex >= 0 && firstPassIndex < request.PassParameterProfiles.Length
-                ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted request snapshot {0} (not device readback)", request.PassParameterProfiles[firstPassIndex])
-                : "ScanDebug_CaptureParametersUnknown".GetLocalized(), illuminationUncontrolled: !request.EnableLedAutoControl) with
-        {
-            HasSubmittedParameters = firstPassIndex >= 0 && firstPassIndex < request.PassParameterProfiles.Length
-        };
-        _pendingCaptureEvidence = capture;
-        BeginRawCapture();
+                ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted parameters {0}", request.PassParameterProfiles[firstPassIndex])
+                : "ScanDebug_CaptureParametersUnknown".GetLocalized(), illuminationUncontrolled: !request.EnableLedAutoControl);
+        BeginCapture(capture);
         var previewSessionVersion = BeginStreamingScanPreview(request.Rows);
         var pageEpoch = _rawPageEpoch;
         var requestAssignment = BuildResultChannelAssignment(request.PassChannelRoles);
@@ -6892,9 +6871,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 Id = provenance?.CaptureId ?? result.CaptureId ?? capture.Id,
                 Role = provenance?.ChannelRole ?? capture.Role,
                 CompletedRows = provenance?.CompletedRows ?? previewPass.Rows,
-                Parameters = provenance is null ? capture.Parameters
-                    : "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted request snapshot {0} (not device readback)", provenance.SubmittedParameters),
-                HasSubmittedParameters = provenance is not null || capture.HasSubmittedParameters,
+                Parameters = provenance?.DeviceReadbackParameters is { } readback
+                    ? "ScanDebug_CaptureReadbackParameters".GetLocalizedFormatOrFallback("device readback {0}", readback)
+                    : provenance is not null
+                        ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted parameters {0}", provenance.SubmittedParameters)
+                        : capture.Parameters,
                 LedChannelIndex = provenance?.SubmittedLedChannelIndex,
                 LedLevel = provenance?.SubmittedLedLevel,
                 RequestedAtUtc = provenance?.RequestedAtUtc ?? capture.RequestedAtUtc,
@@ -9189,10 +9170,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
                     CompletedRows = availableRows,
                     Parameters = workflowRequest is not null && passIndex >= 0
                         && passIndex < workflowRequest.PassParameterProfiles.Length
-                        ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted request snapshot {0} (not device readback)", workflowRequest.PassParameterProfiles[passIndex])
+                        ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted parameters {0}", workflowRequest.PassParameterProfiles[passIndex])
                         : capture.Parameters,
-                    HasSubmittedParameters = workflowRequest is not null && passIndex >= 0
-                        && passIndex < workflowRequest.PassParameterProfiles.Length || capture.HasSubmittedParameters,
                     IsComposite = workflowRequest is not null && workflowAssignment is not null
                         && GetSingleActiveRoleIndex(workflowAssignment) < 0,
                     Stage = workflowRequest is null || workflowAssignment is null
