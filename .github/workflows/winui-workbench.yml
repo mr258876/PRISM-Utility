@@ -60,6 +60,15 @@ jobs:
         run: |
           python tools/prepare-visual-qa-display.py --width 1440 --height 960 --output .artifacts/native-ui-display.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the cold-start navigation in wide and compact windows
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          foreach ($mode in 'wide', 'compact') {
+            python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --cold-navigation $mode --output-directory ".artifacts/native-ui-cold-$mode"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Render the native tuning workspace without a scanner
         if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
         timeout-minutes: 4

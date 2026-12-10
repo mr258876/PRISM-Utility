@@ -59,6 +59,8 @@ def main():
     parser.add_argument("--output-directory", required=True, help="Directory for PNGs, request results, and isolated settings")
     parser.add_argument("--page", choices=["ScanDebug", "Scan", "Results", "Settings"], default="ScanDebug",
                         help="Workspace to construct in this isolated process (default ScanDebug)")
+    parser.add_argument("--cold-navigation", choices=["wide", "compact"],
+                        help="Check only the first visible navigation pane in a new window of this size")
     parser.add_argument("--language", choices=["zh-CN", "en-US"], default="zh-CN")
     parser.add_argument("--theme", choices=["Dark", "Light"], default="Dark")
     parser.add_argument("--wide-size", type=size_argument, help="Wide viewport, default 977x640 for tuning or 1120x640 for Results")
@@ -95,6 +97,9 @@ def main():
               "page": args.page, "language": args.language, "theme": args.theme, "requestDirectory": str(requests),
               "settingsDirectory": str(settings), "states": [], "captures": [],
               "scope": "Offline native construction and rendering; no hardware or scheme-save commands."}
+    if args.cold_navigation:
+        environment["PRISM_VISUAL_QA_COLD_NAVIGATION"] = args.cold_navigation
+        report.update(coldNavigation=args.cold_navigation, theme="Application default")
     process = None
     success = False
 
@@ -247,18 +252,11 @@ def main():
                 notice = message["text"]
                 capture_pair(f"{layout}-history-{index + 1}")
 
-    try:
-        with (output / "native-stdout.log").open("wb") as stdout, (output / "native-stderr.log").open("wb") as stderr:
-            process = subprocess.Popen([str(executable)], cwd=executable.parent, env=environment,
-                                       stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr)
-            report["processId"] = process.pid
-            print(f"Started isolated native PRISM process {process.pid}", flush=True)
-            ready = wait_for_json(requests / "ready.json")
-            report["ready"] = ready
-            if (ready.get("ready") is not True or ready.get("page") != f"{args.page}Page"
-                    or ready.get("marker") != "PRISM_VISUAL_QA_PENDING_CALIBRATION_HOOK"):
-                raise RuntimeError(f"The executable did not expose the expected QA-only page: {ready}")
-
+    def check_workspace():
+        if args.cold_navigation:
+            capture(f"cold-navigation-{args.cold_navigation}", "ApplicationShell",
+                    kind="coldNavigation", scenario=args.cold_navigation)
+        else:
             for theme in ("Light", "Dark"):
                 capture(f"canvas-{theme.lower()}", "ApplicationShell", kind="workspaceCanvas", theme=theme)
 
@@ -361,6 +359,20 @@ def main():
                 # Navigating unloads this page's QA request listener, so exercise real history last.
                 capture("settings-with-back", "ApplicationShell", kind="navigationHistory",
                         rootWidth=1180 if args.page == "Scan" else 960)
+
+    try:
+        with (output / "native-stdout.log").open("wb") as stdout, (output / "native-stderr.log").open("wb") as stderr:
+            process = subprocess.Popen([str(executable)], cwd=executable.parent, env=environment,
+                                       stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr)
+            report["processId"] = process.pid
+            print(f"Started isolated native PRISM process {process.pid}", flush=True)
+            ready = wait_for_json(requests / "ready.json")
+            report["ready"] = ready
+            if (ready.get("ready") is not True or ready.get("page") != f"{args.page}Page"
+                    or ready.get("marker") != "PRISM_VISUAL_QA_PENDING_CALIBRATION_HOOK"):
+                raise RuntimeError(f"The executable did not expose the expected QA-only page: {ready}")
+
+            check_workspace()
             ensure_alive()
             success = True
             report["status"] = "PASS_OFFLINE_NATIVE_SMOKE"

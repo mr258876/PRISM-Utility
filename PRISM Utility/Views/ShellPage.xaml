@@ -45,7 +45,8 @@
             IsBackButtonVisible="{x:Bind BackButtonVisibility(ViewModel.IsBackEnabled), Mode=OneWay}"
             IsBackEnabled="{x:Bind ViewModel.IsBackEnabled, Mode=OneWay}"
             SelectedItem="{x:Bind ViewModel.Selected, Mode=OneWay}" IsSettingsVisible="True"
-            PaneDisplayMode="Left" IsPaneOpen="True" IsPaneToggleButtonVisible="False"
+            PaneDisplayMode="Auto" CompactModeThresholdWidth="0" ExpandedModeThresholdWidth="1000"
+            IsPaneToggleButtonVisible="False"
             CompactPaneLength="76" OpenPaneLength="144" AlwaysShowHeader="False" IsTitleBarAutoPaddingEnabled="False">
             <NavigationView.Resources>
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent"/>

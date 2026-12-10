@@ -62,9 +62,6 @@ public sealed partial class ShellPage
     private void ShellRoot_SizeChanged(object sender, SizeChangedEventArgs args)
     {
         LogDock.Height = Math.Clamp(args.NewSize.Height * .30, 180, 300);
-        var compact = args.NewSize.Width < 1000;
-        NavigationViewControl.PaneDisplayMode = compact ? NavigationViewPaneDisplayMode.LeftCompact : NavigationViewPaneDisplayMode.Left;
-        NavigationViewControl.IsPaneOpen = !compact;
         UpdateSidePanelWidth();
     }
 

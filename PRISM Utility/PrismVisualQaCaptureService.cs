@@ -173,6 +173,11 @@ internal static partial class PrismVisualQaCaptureService
 
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
+        if (request.Kind == "coldNavigation")
+        {
+            RequireOfflineIsolatedPage();
+            return await RenderCaptureAsync(pageRoot, request, (ShellPage)App.MainWindow.Content, false);
+        }
         if (request.Kind == "workspaceCanvas")
         {
             RequireOfflineIsolatedPage();
@@ -349,7 +354,13 @@ internal static partial class PrismVisualQaCaptureService
 
         var target = historyPopup ?? ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
         target.UpdateLayout();
+        return await RenderCaptureAsync(page, request, target, focusApplied);
+    }
 
+    private static async Task<CaptureResult> RenderCaptureAsync(Page page, CaptureRequest request, FrameworkElement target, bool focusApplied)
+    {
+        // Observe the cold layout before even asking RenderTargetBitmap to capture it.
+        var coldIcons = request.Kind == "coldNavigation" ? GetColdNavigationIcons((ShellPage)target, request.Scenario) : null;
         var renderTarget = new RenderTargetBitmap();
         await renderTarget.RenderAsync(target);
         var pixels = (await renderTarget.GetPixelsAsync()).ToArray();
@@ -382,6 +393,9 @@ internal static partial class PrismVisualQaCaptureService
         if (File.Exists(request.OutputPath))
             File.Delete(request.OutputPath);
         File.Move(temporaryPath, request.OutputPath);
+
+        if (coldIcons is not null)
+            VerifyColdNavigationPixels(coldIcons, target, renderTarget.PixelWidth, renderTarget.PixelHeight, pixels);
 
         if (request.Kind == "workspaceCanvas")
         {

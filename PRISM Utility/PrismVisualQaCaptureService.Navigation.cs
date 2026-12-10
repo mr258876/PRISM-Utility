@@ -5,11 +5,76 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PRISM_Utility.Views;
+using Windows.Foundation;
 
 namespace PRISM_Utility;
 
 internal static partial class PrismVisualQaCaptureService
 {
+    private static List<(string Name, Rect Bounds)> GetColdNavigationIcons(ShellPage shell, string? scenario)
+    {
+        var wide = scenario switch
+        {
+            "wide" => true,
+            "compact" => false,
+            _ => throw new ArgumentException("Cold navigation requires a wide or compact launch.")
+        };
+        var nav = (NavigationView)shell.FindName("NavigationViewControl");
+        var mode = wide ? NavigationViewDisplayMode.Expanded : NavigationViewDisplayMode.Compact;
+        if ((shell.ActualWidth >= 1000) != wide || nav.DisplayMode != mode || nav.IsPaneOpen != wide)
+            throw new InvalidOperationException($"Cold {scenario} launch: width {shell.ActualWidth}, mode {nav.DisplayMode}, open {nav.IsPaneOpen}.");
+
+        var items = nav.MenuItems.Concat(nav.FooterMenuItems).Append(nav.SettingsItem).Cast<NavigationViewItem>().ToList();
+        if (items.Count != 5)
+            throw new InvalidOperationException($"Expected five cold navigation entries, found {items.Count}.");
+
+        var paneWidth = wide ? nav.OpenPaneLength : nav.CompactPaneLength;
+        var navTop = nav.TransformToVisual(shell).TransformPoint(default).Y;
+        var icons = new List<(string Name, Rect Bounds)>();
+        foreach (var item in items)
+        {
+            var name = item.Content?.ToString() ?? item.Name;
+            var icon = item.Icon;
+            if (icon is null || !icon.IsLoaded || !IsTargetVisible(icon))
+                throw new InvalidOperationException($"Cold navigation icon '{name}' is not visible.");
+            var bounds = icon.TransformToVisual(shell).TransformBounds(new Rect(0, 0, icon.ActualWidth, icon.ActualHeight));
+            if (bounds.Width < 2 || bounds.Height < 2 || bounds.Left < 2 || bounds.Right > paneWidth
+                || bounds.Top < navTop || bounds.Bottom > shell.ActualHeight)
+                throw new InvalidOperationException($"Cold navigation icon '{name}' is outside the visible pane: {bounds}.");
+            icons.Add((name, bounds));
+        }
+        return icons;
+    }
+
+    private static void VerifyColdNavigationPixels(List<(string Name, Rect Bounds)> icons, FrameworkElement shell,
+        int pixelWidth, int pixelHeight, byte[] pixels)
+    {
+        var scaleX = pixelWidth / shell.ActualWidth;
+        var scaleY = pixelHeight / shell.ActualHeight;
+        foreach (var (name, bounds) in icons)
+        {
+            var left = (int)Math.Floor(bounds.Left * scaleX);
+            var right = Math.Min(pixelWidth, (int)Math.Ceiling(bounds.Right * scaleX));
+            var top = (int)Math.Floor(bounds.Top * scaleY);
+            var bottom = Math.Min(pixelHeight, (int)Math.Ceiling(bounds.Bottom * scaleY));
+            var ink = 0;
+            for (var y = top; y < bottom; y++)
+            {
+                // Compare the glyph with its own row background, including for the selected navigation item.
+                var bg = 4 * (y * pixelWidth + left - 1);
+                for (var x = left; x < right; x++)
+                {
+                    var i = 4 * (y * pixelWidth + x);
+                    if (Math.Abs(pixels[i] - pixels[bg]) > 48 || Math.Abs(pixels[i + 1] - pixels[bg + 1]) > 48
+                        || Math.Abs(pixels[i + 2] - pixels[bg + 2]) > 48)
+                        ink++;
+                }
+            }
+            if (ink < 4)
+                throw new InvalidOperationException($"Cold navigation icon '{name}' has only {ink} foreground pixels at {bounds}.");
+        }
+    }
+
     private static async Task<CaptureResult> ExerciseNavigationHistoryAsync(Page source, CaptureRequest request)
     {
         var shell = (ShellPage)App.MainWindow.Content;
