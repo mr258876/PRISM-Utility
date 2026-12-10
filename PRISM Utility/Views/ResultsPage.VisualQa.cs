@@ -67,7 +67,7 @@ public sealed partial class ResultsPage
         if (scenario == "showHistory")
         {
             // Popup creation and item virtualization can span multiple native layout frames.
-            for (var attempt = 0; attempt < 20 && renderedRecords.Any(texts => texts.Length == 0); attempt++)
+            for (var attempt = 0; attempt < 20 && (renderedRecords.Length < 2 || renderedRecords.Any(texts => texts.Length == 0)); attempt++)
             {
                 await Task.Delay(75);
                 UpdateLayout();

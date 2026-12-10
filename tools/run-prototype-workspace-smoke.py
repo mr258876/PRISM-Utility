@@ -287,12 +287,21 @@ def main():
                                 scenario("fluentReferences")
                             capture(f"{size_name}-{label}-lower-shell", "ApplicationShell", lower_target)
             elif args.page == "Scan":
-                scenario("offline")
+                def check_rows(state, expected):
+                    if state["selectedRows"] != expected or state["displayedRows"] != expected:
+                        raise RuntimeError(f"The scan plan displays {state['displayedRows']!r} for row count {expected}.")
+
+                initial = scenario("offline")
+                check_rows(initial, "128")
+                preparation = next(item for item in initial["elements"] if item["name"] == "ScanPreparationSummary")
+                if not preparation["inViewport"]:
+                    raise RuntimeError("The initial Scan page must show the actions needed before scanning.")
                 capture_pair("initial-scan")
                 for name, field, focus in [("planChannels", "ScanPassList", "channels"),
                                           ("planRows", "ScanRowsComboBox", "rows"),
                                           ("planDistance", "ScanLineDistanceTextBox", "distance")]:
                     state = scenario(name)
+                    check_rows(state, "128")
                     controls = {item["name"]: item for item in state["commonControls"]["controls"]}
                     if not state["planFocus"][focus]:
                         raise RuntimeError(f"The scan plan did not focus {field}.")
@@ -309,6 +318,7 @@ def main():
                                 or abs(distance["y"] + distance["height"] - unit["y"] - unit["height"]) > 1):
                             raise RuntimeError("The scan line distance and its unit are not aligned.")
                     capture_pair(name)
+                check_rows(scenario("planCustomRows"), "777")
             else:
                 offline_page_state()
                 capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")

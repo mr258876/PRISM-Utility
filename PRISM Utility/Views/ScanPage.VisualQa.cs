@@ -51,6 +51,10 @@ public sealed partial class ScanPage
             case "planChannels":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.ChannelAssignment);
                 break;
+            case "planCustomRows":
+                ViewModel.SelectedRows = "777";
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
+                break;
             case "planDistance":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
                 break;
@@ -232,7 +236,7 @@ public sealed partial class ScanPage
             canRestore = ViewModel.RestoreLoadedSettingsCommand.CanExecute(null),
             ViewModel.ExecutionRowsSummaryText, ViewModel.ExecutionChannelsSummaryText,
             ViewModel.ExecutionMotionSummaryText, ViewModel.ExecutionPreviewSummaryText,
-            ViewModel.SelectedRows, ViewModel.SelectedConfigProfileName, ViewModel.HeaderScanStatusText,
+            ViewModel.SelectedRows, displayedRows = ReadScanVisualQaRowText(), ViewModel.SelectedConfigProfileName, ViewModel.HeaderScanStatusText,
             ViewModel.PreparationTitle, ViewModel.IsPreparationVisible, ViewModel.IsTopRiskBannerVisible,
             ViewModel.TopRiskBannerText, ViewModel.OutputSummaryText,
             runtimeMessageSurfaceCount = EnumerateScanVisualQaElements(this).OfType<InfoBar>()
@@ -333,6 +337,17 @@ public sealed partial class ScanPage
                 };
             }).ToArray()
         };
+    }
+
+    private string? ReadScanVisualQaRowText()
+    {
+        var elements = EnumerateScanVisualQaElements(ScanRowsComboBox).Where(IsScanVisualQaVisible).ToArray();
+        if (elements.OfType<TextBox>().FirstOrDefault(text => text.Name == "EditableText") is { } editor)
+            return editor.Text;
+        var presenter = elements.OfType<ContentPresenter>().FirstOrDefault(item => item.Name == "ContentPresenter");
+        if (presenter is null) return null;
+        return EnumerateScanVisualQaElements(presenter).OfType<TextBlock>().FirstOrDefault(IsScanVisualQaVisible)?.Text
+            ?? presenter.Content as string;
     }
 
     private static string? ScanVisualQaBrushColor(Brush? brush)

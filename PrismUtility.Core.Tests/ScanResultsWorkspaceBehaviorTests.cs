@@ -55,7 +55,12 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         Assert.False(vm.IsConfigProfileLoaded);
         var before = harness.Workspace.Snapshot.CurrentDraft;
         Assert.Equal(before.AcquisitionSettings!.Rows.ToString(), vm.SelectedRows);
+        vm.SelectedRows = "unfinished";
+        Assert.True(vm.HasUnpublishedScanInput);
+        Assert.False(Assert.Single(vm.PreparationSteps, step => step.Action == ScanPreparationAction.UseSavedConfiguration).IsEnabled);
+        Assert.False(vm.UseSavedFilmProfileCommand.CanExecute(null));
         vm.SelectedRows = "777";
+        Assert.True(Assert.Single(vm.PreparationSteps, step => step.Action == ScanPreparationAction.UseSavedConfiguration).IsEnabled);
         Assert.True(vm.SetPlanChannelIncluded("IR", false));
         Assert.False(vm.StartScanCommand.CanExecute(null));
         Assert.True(vm.HasWorkspaceReadinessMessage);

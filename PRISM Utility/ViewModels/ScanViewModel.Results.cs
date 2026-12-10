@@ -157,6 +157,7 @@ public partial class ScanViewModel
                     ? "Results_PassAcquiring".GetLocalizedOrFallback("Acquiring")
                     : IsRunning && index + 1 < _currentPlanPass
                         ? "Results_PassAcquired".GetLocalizedOrFallback("Captured")
+                        : profile is null ? "ScanDebug_Runtime_ChannelStatusMissing".GetLocalizedOrFallback("Missing calibration")
                         : "Results_PassReady".GetLocalizedOrFallback("Ready");
                 var component = _selectedConfigAcquisitionSettings is { } acquisition
                     ? WhiteChannelSettings.FindComponent(acquisition, role) : null;

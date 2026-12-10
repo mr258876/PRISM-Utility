@@ -115,7 +115,8 @@ public partial class ScanViewModel : ObservableRecipient
     private CancellationTokenSource? _configurationActivationCts;
     private int _configurationActivationEpoch;
 
-    public ObservableCollection<string> RowOptions { get; } = new() { "64", "128", "256", "512", "1024", "2048", "4096", "8192" };
+    private static readonly string[] PresetRows = ["64", "128", "256", "512", "1024", "2048", "4096", "8192"];
+    public ObservableCollection<string> RowOptions { get; } = new(PresetRows);
     public ObservableCollection<string> DirectionOptions { get; } = new() { ForwardDirection, ReverseDirection };
     public ObservableCollection<string> PreviewModes { get; } = new(ScanPreviewModeOption.CreateKeys(4));
     public ObservableCollection<ScanPreviewModeOption> PreviewModeOptions { get; } = new();
@@ -628,6 +629,16 @@ public partial class ScanViewModel : ObservableRecipient
     partial void OnSelectedStartingDirectionChanged(string value)
         => UpdatePassPlan();
 
+    partial void OnSelectedRowsChanging(string value)
+    {
+        // The closed WinUI ComboBox displays the selected item. Keep one slot for
+        // a custom row count so imported and manually entered counts remain visible.
+        if (string.IsNullOrWhiteSpace(value) || RowOptions.Contains(value))
+            return;
+        if (RowOptions.Count == PresetRows.Length) RowOptions.Add(value);
+        else RowOptions[PresetRows.Length] = value;
+    }
+
     partial void OnSelectedRowsChanged(string value)
     {
         UpdateComputedMotorSummary();
@@ -1130,7 +1141,7 @@ public partial class ScanViewModel : ObservableRecipient
             {
                 var action = GetPreparationAction(group.Key);
                 var enabled = group.Key is ScanWorkflowBlockerIds.Device or ScanWorkflowBlockerIds.Output || IsSetupEditingEnabled;
-                if (action == ScanPreparationAction.UseSavedConfiguration) enabled = CanUseSavedFilmProfile();
+                if (action == ScanPreparationAction.UseSavedConfiguration && HasUnpublishedScanInput) enabled = false;
                 return new ScanPreparationStep(group.Key, GetPreparationStepLabel(action),
                     string.Join("\n", group.Select(blocker => blocker.Message).Distinct()), enabled, action);
             })

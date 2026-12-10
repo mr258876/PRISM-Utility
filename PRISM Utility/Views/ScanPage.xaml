@@ -74,51 +74,6 @@
                 <StackPanel Spacing="12">
                     <Border x:Name="ExecutionPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" BorderBrush="{x:Bind ViewModel.ExecutionCardBorderBrush, Mode=OneWay}">
                         <StackPanel Spacing="16">
-                            <StackPanel Spacing="16">
-                                <Grid ColumnSpacing="10" Padding="10,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
-                                    <TextBlock x:Uid="ScanWorkbench_Channel" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                    <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                    <TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                    <TextBlock Grid.Column="3" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                    <TextBlock Grid.Column="4" x:Uid="ScanWorkbench_State" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
-                                </Grid>
-                                <ListView x:Name="ScanPassList" ItemsSource="{x:Bind ViewModel.ScanPassPlan, Mode=OneWay}" SelectionMode="Single"
-                                          SelectedValuePath="Role" SelectedValue="{x:Bind ViewModel.SelectedPlanRole, Mode=TwoWay}" MaxHeight="320">
-                                    <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,10"/></Style></ListView.ItemContainerStyle>
-                                    <ListView.ItemTemplate><DataTemplate>
-                                        <Grid ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
-                                            <CheckBox Content="{Binding Channel}" IsChecked="{Binding IsIncluded, Mode=OneWay}"
-                                                      IsEnabled="{Binding CanToggle}" Click="PlanChannel_Click"
-                                                      MinWidth="0" Padding="4,0" AutomationProperties.Name="{Binding ToggleLabel}"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Exposure}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding Direction}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="4" Text="{Binding State}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </DataTemplate></ListView.ItemTemplate>
-                                </ListView>
-                            </StackPanel>
-                            <Grid ColumnSpacing="10" RowSpacing="12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ScanRowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
-                                          ItemsSource="{x:Bind ViewModel.RowOptions}" Text="{x:Bind ViewModel.SelectedRows, Mode=TwoWay}"/>
-                                <TextBox Grid.Column="1" x:Name="ScanLineDistanceTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalTextBox" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                <ComboBox Grid.Column="2" x:Name="ScanLineDistanceUnitComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalUnitComboBox" HorizontalAlignment="Stretch"
-                                          ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions}" SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}"/>
-                                <ComboBox Grid.Column="3" x:Name="ScanDirectionComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_StartingDirectionComboBox" HorizontalAlignment="Stretch"
-                                          ItemsSource="{x:Bind ViewModel.DirectionOptions}" ItemTemplate="{StaticResource ScanDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}"/>
-                            </Grid>
-                            <controls:WrapPanel HorizontalSpacing="20" VerticalSpacing="8">
-                                <ToggleSwitch x:Name="ScanAlternateDirectionToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_AlternateDirectionToggleSwitch" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
-                                <ToggleSwitch x:Name="ScanWarmUpToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_WarmUpToggleSwitch" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
-                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
-                            </controls:WrapPanel>
-                            <TextBlock Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
-                            <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
-                                     Message="{x:Bind ViewModel.ExecutionCardBlockerText, Mode=OneWay}"
-                                     Visibility="{x:Bind ViewModel.IsExecutionCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             <StackPanel x:Name="ScanStatusStrip" Spacing="8">
                                 <Grid x:Name="ScanPreparationSummary" ColumnSpacing="16"
                                       Visibility="{x:Bind ViewModel.IsPreparationVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -172,6 +127,53 @@
                                     Title="{x:Bind ViewModel.TopRiskBannerTitle, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.IsTopRiskBannerVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>
+                            <StackPanel Spacing="16">
+                                <Grid ColumnSpacing="10" Padding="10,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                    <TextBlock x:Uid="ScanWorkbench_Channel" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="3" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="4" x:Uid="ScanWorkbench_State" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                </Grid>
+                                <ListView x:Name="ScanPassList" ItemsSource="{x:Bind ViewModel.ScanPassPlan, Mode=OneWay}" SelectionMode="Single"
+                                          SelectedValuePath="Role" SelectedValue="{x:Bind ViewModel.SelectedPlanRole, Mode=TwoWay}" MaxHeight="320">
+                                    <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,10"/></Style></ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate><DataTemplate>
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                            <CheckBox Content="{Binding Channel}" IsChecked="{Binding IsIncluded, Mode=OneWay}"
+                                                      IsEnabled="{Binding CanToggle}" Click="PlanChannel_Click"
+                                                      MinWidth="0" Padding="4,0" AutomationProperties.Name="{Binding ToggleLabel}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Exposure}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Direction}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding State}" TextWrapping="WrapWholeWords" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate></ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                            <Grid ColumnSpacing="10" RowSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ScanRowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
+                                          ItemsSource="{x:Bind ViewModel.RowOptions}" SelectionChanged="ScanRowsComboBox_SelectionChanged"
+                                          SelectedItem="{x:Bind ViewModel.SelectedRows, Mode=OneWay}"
+                                          Text="{x:Bind ViewModel.SelectedRows, Mode=TwoWay}"/>
+                                <TextBox Grid.Column="1" x:Name="ScanLineDistanceTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalTextBox" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ComboBox Grid.Column="2" x:Name="ScanLineDistanceUnitComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalUnitComboBox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions}" SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}"/>
+                                <ComboBox Grid.Column="3" x:Name="ScanDirectionComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_StartingDirectionComboBox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Bind ViewModel.DirectionOptions}" ItemTemplate="{StaticResource ScanDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}"/>
+                            </Grid>
+                            <controls:WrapPanel HorizontalSpacing="20" VerticalSpacing="8">
+                                <ToggleSwitch x:Name="ScanAlternateDirectionToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_AlternateDirectionToggleSwitch" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Name="ScanWarmUpToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_WarmUpToggleSwitch" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
+                            </controls:WrapPanel>
+                            <TextBlock Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
+                            <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
+                                     Message="{x:Bind ViewModel.ExecutionCardBlockerText, Mode=OneWay}"
+                                     Visibility="{x:Bind ViewModel.IsExecutionCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         </StackPanel>
                     </Border>
                             <Expander x:Name="ColorManagementExpander" HorizontalAlignment="Stretch" IsExpanded="False"

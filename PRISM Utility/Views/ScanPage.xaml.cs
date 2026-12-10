@@ -163,6 +163,12 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         return null;
     }
 
+    private void ScanRowsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.FirstOrDefault() is string rows && rows != ViewModel.SelectedRows)
+            ViewModel.SelectedRows = rows;
+    }
+
     private void PlanChannel_Click(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { DataContext: ScanPassPlanItem item } toggle
