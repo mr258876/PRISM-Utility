@@ -53,10 +53,8 @@ def main():
         assert not state["canStart"], state
         for name in ["ScanStatusStrip", "ScanStartButton"]:
             bounded(state, name)
-        if state["isRunning"]:
-            bounded(state, "ScanStopButton")
-        else:
-            assert not element(state, "ScanStopButton")["visible"], state
+        assert not any(item["name"] in {"ScanStopButton", "ScanHeaderProgressRing", "ScanWorkflowProgressBar", "ScanProgressPanel"}
+                       for item in state["elements"]), state
         assert all(state[key].strip() for key in ["executionRowsSummaryText", "executionChannelsSummaryText",
                                                   "executionMotionSummaryText", "executionPreviewSummaryText"]), state
 
@@ -115,7 +113,9 @@ def main():
     def verify_state(state, scenario, width, height):
         frame(state, width, height)
         if scenario in ["offline", "loadedModified", "restored"]:
-            preview_fills_available_height(state)
+            # Before any capture the scan workspace keeps its parameters and
+            # preparation actions; it does not reserve an empty preview card.
+            assert not state["previewLayout"]["card"]["visible"], state["previewLayout"]
             execution_summary_is_immediately_visible(state)
         elif scenario in ["running", "completed", "exported"]:
             preview_fills_available_height(state)
@@ -137,11 +137,7 @@ def main():
             assert not state["isOfflineGuidanceVisible"] and not state["hasRuntimeFeedback"], state
             assert not state["isScanProgressIndeterminate"] and state["scanProgressValue"] == 1.5, state
             assert state["scanProgressMaximum"] == 4, state
-            for name in ["ScanHeaderProgressRing", "ScanWorkflowProgressBar"]:
-                progress = bounded(state, name)
-                assert progress["progressValue"] == 1.5 and progress["progressMaximum"] == 4, progress
-                assert not progress["progressIndeterminate"], progress
-            bounded(state, "ScanProgressPanel")
+            bounded(state, "ScanPassList")
             assert not element(state, "ScanPreparationSummary")["visible"], state
         elif scenario == "completed":
             assert not state["isRunning"] and state["isOutputAvailable"] and state["canExport"], state
@@ -247,15 +243,16 @@ def main():
                                 "executionMotionSummaryText", "executionPreviewSummaryText"]), details
                         except AssertionError as error:
                             failures.append({"name": f"{prefix}-execution-details", "error": str(error)})
-                        popup_state = request(kind="scan", scenario="previewSettings")["state"]
-                        popup = popup_state["previewSettings"]
-                        results.append({"name": f"{prefix}-preview-settings", "state": popup_state,
-                                        "popupScreenshotRequiresComputerUse": True, "notes": popup_notes})
+                        processing_state = request(kind="scan", scenario="processingSettings")["state"]
+                        processing = processing_state["processingSettings"]
+                        capture("processing-settings")
+                        results.append({"name": f"{prefix}-processing-settings", "state": processing_state})
                         try:
-                            assert popup["isOpen"] and popup["width"] > 0 and popup["height"] > 0, popup
-                            assert popup["texts"] and all(text.strip() for text in popup["texts"]), popup
+                            assert processing["isExpanded"], processing
+                            bounds = processing["bounds"]
+                            assert bounds["visible"] and bounds["width"] > 0 and bounds["height"] > 0, processing
                         except AssertionError as error:
-                            failures.append({"name": f"{prefix}-preview-settings", "error": str(error)})
+                            failures.append({"name": f"{prefix}-processing-settings", "error": str(error)})
                 capture("shell", "ApplicationShell")
             except Exception as error:
                 failures.append({"name": prefix, "error": repr(error), "requestDirectory": str(requests)})

@@ -29,17 +29,18 @@ public sealed class ScanDebugRawSignalUiSourceTests
         foreach (var command in new[] { "StartScanCommand", "StopScanCommand", "StopAllMotorsCommand" })
             Assert.Contains(runBar.Descendants(), element =>
                 (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
-        Assert.Contains(Named(page, "WorkbenchInspectionRail"), Named(page, "WorkbenchContentSplitGrid").Descendants());
     }
 
     [Fact]
-    public void PreviewToolbar_ExposesZoomControlsAndKeepsSecondaryToolsInTheFlyout()
+    public void PreviewToolbar_ExposesZoomControlsWithIndependentSamplingAndNonmodalOutput()
     {
         var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var preview = Named(page, "WorkbenchPreviewColumnContent");
-        var interactionHost = Named(page, "WorkbenchPreviewInteractionHost");
-        Assert.Same(preview, interactionHost.Parent);
-        var content = Assert.Single(interactionHost.Elements(), element => element.Name.LocalName == "Grid");
+        var sampling = Named(page, "PrototypeSamplingBar");
+        var content = Named(page, "PreviewHeaderGrid").Parent!;
+        Assert.Same(content.Parent, sampling.Parent);
+        Assert.Contains(content, preview.Descendants());
+        Assert.Equal("1", (string?)sampling.Attribute("Grid.Row"));
         var header = Assert.Single(content.Elements(), element => element.Name.LocalName == "Grid" && (string?)element.Attribute("Grid.Row") == "0");
         var toolbar = Named(page, "PreviewToolbar");
         var selector = Named(page, "RawSignalModeSelector");
@@ -66,6 +67,11 @@ public sealed class ScanDebugRawSignalUiSourceTests
         }
         Assert.Equal("Flyout", Assert.Single(auxiliary.Descendants(), element => element.Name.LocalName == "Flyout" &&
             element.Descendants().Any(descendant => (string?)descendant.Attribute("AutomationProperties.AutomationId") == "WorkbenchDataExportButton")).Name.LocalName);
+        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
+        Assert.Contains("SampleOutputButton.Flyout = null;", composition, StringComparison.Ordinal);
+        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;", composition, StringComparison.Ordinal);
+        Assert.Contains("PreviewToolbar.Children.Add(SampleOutputButton);", composition, StringComparison.Ordinal);
+        Assert.Equal("Collapsed", (string?)Named(page, "PrototypeSampleOutputPane").Attribute("Visibility"));
     }
 
     [Fact]
@@ -89,7 +95,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
         Assert.Equal("Collapsed", (string?)details.Attribute("Visibility"));
         Assert.Contains(details, profile.Descendants());
         Assert.Equal("{x:Bind ViewModel.ObservationRawSourceText, Mode=OneWay}",
-            (string?)Identified(Named(page, "WorkbenchInspectionRail"), "RawSignalSourceText").Attribute("Text"));
+            (string?)Identified(Identified(details, "RawSignalDetailsExpander"), "RawSignalSourceText").Attribute("Text"));
         Assert.Equal("{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}",
             (string?)Identified(details, "RawSignalStatisticsText").Attribute("Text"));
         Assert.Equal("Raw", (string?)chart.Attribute("AutomationProperties.AccessibilityView"));
@@ -128,7 +134,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
     }
 
     [Fact]
-    public void RawChartKeepsStatisticsInItsDetailsWithoutInspectionDuplicates()
+    public void RawChartKeepsSourceAndStatisticsInOneDisclosure()
     {
         var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var code = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
@@ -136,7 +142,6 @@ public sealed class ScanDebugRawSignalUiSourceTests
         var details = Named(page, "RawSignalResultDetails");
         var chartRows = details.Element(details.Name.Namespace + "Grid.RowDefinitions")!;
         var raw = Named(page, "RawSignalProfileScrollViewer");
-        var inspection = Named(page, "WorkbenchInspectionRail");
         var update = Between(code, "private void UpdateRawSignalResultSurface()", "private void RawSignalProfileScrollViewer_SizeChanged(");
 
         Assert.Null(chart.Attribute("Height"));
@@ -145,11 +150,9 @@ public sealed class ScanDebugRawSignalUiSourceTests
         Assert.Contains(Named(page, "RawSignalProfileGrid"), raw.Descendants());
         Assert.Contains(Identified(details, "RawSignalStatisticsText"), Identified(details, "RawSignalDetailsExpander").Descendants());
         Assert.Single(page.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "RawSignalStatisticsText");
-
-
+        Assert.Single(page.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "RawSignalSourceText");
 
         Assert.Contains("var result = ViewModel.ObservationRawSignalResult;", update, StringComparison.Ordinal);
-        Assert.DoesNotContain(inspection.Descendants(), element => ((string?)element.Attribute(XamlNamespace + "Name"))?.StartsWith("RawSignalInspection") == true);
         Assert.Equal("{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}", (string?)Identified(details, "RawSignalStatisticsText").Attribute("Text"));
         Assert.DoesNotContain("RawSignalStatisticsText.Split", update, StringComparison.Ordinal);
         Assert.DoesNotContain("RawSignalSourceText.Split", update, StringComparison.Ordinal);
@@ -184,7 +187,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
             "ScanDebug_ImagePreviewModeItem.Text", "ScanDebug_RawSignalProfileModeItem.Text",
             "ScanDebug_RawSignalRowTextBox.Header", "ScanDebug_RawSignalRowTextBox.PlaceholderText",
             "ScanDebug_RawSignalProfileAxis.Text", "ScanDebug_RawSignalHistogramAxis.Text",
-            "ScanDebug_RawSignalSourceLabel.Text", "ScanDebug_RawSignalStatisticsLabel.Text",
+            "ScanDebug_RawSignalDetailsTitle.Text",
             "ScanDebug_RawSignalUnavailable", "ScanDebug_RawSignalCalculating", "ScanDebug_RawSignalReady",
             "ScanDebug_RawSignalInvalidRow", "ScanDebug_RawSignalInvalidRoi",
             "ScanDebug_RawSignalProcessedUnavailable", "ScanDebug_RawSignalUnavailableSource",

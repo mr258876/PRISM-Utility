@@ -12,7 +12,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
     {
         var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
-        var codeBehind = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var codeBehind = FilmProfileContractSource.ReadScanDebugPageCodeBehindSource();
         var shellViewModel = ReadHostSource("PRISM Utility", "ViewModels", "ShellViewModel.cs");
 
         Assert.Contains("NavigationCacheMode=\"Enabled\"", xaml, StringComparison.Ordinal);
@@ -33,24 +33,22 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.StopScanCommand}\"",
             "Command=\"{x:Bind ViewModel.ExportDngCommand}\"",
             "ItemsSource=\"{x:Bind ViewModel.RowOptions, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.SelectedRows, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedRows, Mode=OneWay}\"",
+            "Text=\"{x:Bind ViewModel.TrialRows, Mode=OneWay}\"",
+            "SelectedItem=\"{x:Bind ViewModel.TrialRows, Mode=OneWay}\"",
             "SelectionChangedTrigger=\"Committed\"",
-            "SelectionChanged=\"AcquisitionRowsComboBox_SelectionChanged\"",
-            "DropDownClosed=\"AcquisitionRowsComboBox_DropDownClosed\"",
-            "PreviewKeyDown=\"AcquisitionRowsComboBox_PreviewKeyDown\"",
-            "Loaded=\"AcquisitionRowsComboBox_Loaded\"",
-            "TextSubmitted=\"AcquisitionRowsComboBox_TextSubmitted\"",
-            "IsOn=\"{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}\"",
+            "SelectionChanged=\"TrialRowsComboBox_SelectionChanged\"",
+            "DropDownClosed=\"TrialRowsComboBox_DropDownClosed\"",
+            "PreviewKeyDown=\"TrialRowsComboBox_PreviewKeyDown\"",
+            "Loaded=\"TrialRowsComboBox_Loaded\"",
+            "TextSubmitted=\"TrialRowsComboBox_TextSubmitted\"",
             "IsOn=\"{x:Bind ViewModel.IsWaterfallEnabled, Mode=TwoWay}\"",
             "ItemsSource=\"{x:Bind ViewModel.DngExportModeOptions, Mode=OneWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedDebugDngExportMode, Mode=TwoWay}\"",
-            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannel, Mode=OneWay}\"",
+            "ItemsSource=\"{x:Bind ViewModel.CalibrationChannelItems}\"",
+            "SelectedItem=\"{x:Bind ViewModel.SelectedCalibrationChannelItem, Mode=OneWay}\"",
             "SelectionChanged=\"CalibrationChannelFallbackComboBox_SelectionChanged\"",
             "Command=\"{x:Bind ViewModel.SaveChannelProfileCommand}\"",
             "Command=\"{x:Bind ViewModel.ClearChannelProfileCommand}\"",
-            "Command=\"{x:Bind ViewModel.ApplyDeviceClockCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyParametersCommand}\"",
             "Command=\"{x:Bind ViewModel.AutoBlackAdjustCommand}\"",
             "Command=\"{x:Bind ViewModel.AutoWhiteAdjustCommand}\"",
@@ -66,8 +64,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.RefreshIlluminationCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
             "Command=\"{x:Bind ViewModel.RefreshMotionCommand}\"",
-            "Command=\"{x:Bind ViewModel.EnableMotorCommand}\"",
-            "Command=\"{x:Bind ViewModel.DisableMotorCommand}\"",
+            "Command=\"{x:Bind ViewModel.ToggleWorkbenchMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.MoveMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.StopMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyMotorConfigCommand}\"",
@@ -76,16 +73,16 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "ItemsSource=\"{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedAdcRoiSelection, Mode=TwoWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedFocusRoiSelection, Mode=TwoWay}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiTargetText, Mode=OneWay}\"",
-            "Text=\"{x:Bind ViewModel.AdcRoiInputStatusText, Mode=OneWay}\"",
-            "Command=\"{x:Bind ViewModel.ApplyAdcRoiInputsCommand}\"",
-            "Command=\"{x:Bind ViewModel.ResetAdcRoiCommand}\"",
-            "Command=\"{x:Bind ViewModel.ReloadAdcRoiInputsCommand}\"",
+            "Text=\"{x:Bind ViewModel.AdcActiveStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcActiveEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcShieldStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.AdcShieldEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Text=\"{x:Bind ViewModel.WorkbenchAdcRangeStatusText, Mode=OneWay}\"",
+            "Command=\"{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}\"",
+            "Command=\"{x:Bind ViewModel.ResetWorkbenchAdcRangesCommand}\"",
+            "Command=\"{x:Bind ViewModel.ReloadWorkbenchAdcRangesCommand}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiStartInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiEndInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.FocusRoiTargetText, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiInputStatusText, Mode=OneWay}\"",
             "Command=\"{x:Bind ViewModel.ApplyFocusRoiInputsCommand}\"",
             "Command=\"{x:Bind ViewModel.ResetFocusRoiCommand}\"",
@@ -95,13 +92,16 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         {
             Assert.Contains(binding, xaml, StringComparison.Ordinal);
         }
+        var settings = ReadHostSource("PRISM Utility", "Views", "SettingsPage.xaml");
+        var scan = ReadHostSource("PRISM Utility", "Views", "ScanPage.xaml");
+        Assert.Contains("Command=\"{x:Bind Workbench.ApplyDeviceClockCommand}\"", settings, StringComparison.Ordinal);
+        Assert.Contains("IsOn=\"{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}\"", scan, StringComparison.Ordinal);
         foreach (var editor in new[]
         {
             System.Xml.Linq.XDocument.Parse(xaml).Descendants().Single(element => (string?)element.Attribute(System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "AdcRoiEditorCard").ToString(),
             ExtractNamedRegion(xaml, "FocusRoiEditorCard", "ScanDebug_AdvancedAutofocusExpander")
         })
         {
-            Assert.Contains("Command=\"{x:Bind ViewModel.ResetAllRoisCommand}\"", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiStartInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiEndInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiInputStatusText", editor, StringComparison.Ordinal);
@@ -109,17 +109,24 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             Assert.DoesNotContain("ViewModel.ApplySelectedRoiInputsCommand", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ResetSelectedRoiCommand", editor, StringComparison.Ordinal);
         }
+        var roiDocument = System.Xml.Linq.XDocument.Parse(xaml);
+        foreach (var (owner, command) in new[] { ("Adc", "ResetWorkbenchAdcRangesCommand"), ("Focus", "ResetFocusRoiCommand") })
+        {
+            var card = roiDocument.Descendants().Single(element => (string?)element.Attribute(
+                System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == owner + "RoiEditorCard");
+            Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+        }
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.StatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.SelectedRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.SelectedRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
-        var rowSelection = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_SelectionChanged(");
-        var rowSubmission = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_TextSubmitted(");
-        var rowCancel = ExtractMemberBodyAtDeclaration(codeBehind, "private void AcquisitionRowsComboBox_PreviewKeyDown(");
+        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.TrialRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("SelectedItem=\"{x:Bind ViewModel.TrialRows, Mode=TwoWay", xaml, StringComparison.Ordinal);
+        var rowSelection = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_SelectionChanged(");
+        var rowSubmission = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_TextSubmitted(");
+        var rowCancel = ExtractMemberBodyAtDeclaration(codeBehind, "private void TrialRowsComboBox_PreviewKeyDown(");
         Assert.Contains("e.AddedItems.FirstOrDefault() is string rows", rowSelection, StringComparison.Ordinal);
         Assert.Contains("args.Handled = true;", rowSubmission, StringComparison.Ordinal);
-        Assert.Contains("!_isCancelingAcquisitionRowsEdit", rowSubmission, StringComparison.Ordinal);
-        Assert.Contains("SynchronizeAcquisitionRowsEditor();", rowCancel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.SelectedRows =", rowCancel, StringComparison.Ordinal);
+        Assert.Contains("!_isCancelingTrialRowsEdit", rowSubmission, StringComparison.Ordinal);
+        Assert.Contains("SynchronizeTrialRowsEditor();", rowCancel, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.TrialRows =", rowCancel, StringComparison.Ordinal);
 
         var channelSelectionHandler = ExtractMemberBodyAtDeclaration(codeBehind, "private async Task SelectCalibrationChannelAsync(");
         var channelSelectionPreflight = ExtractMemberBodyAtDeclaration(viewModel, "public async Task<bool> TrySelectCalibrationChannelAsync(");
@@ -145,7 +152,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "private Task AutoCalibrate()",
             "private async Task SaveChannelProfile()",
             "private async Task ClearChannelProfile()",
-            "private async Task SaveFilmProfileJson()",
+            "private async Task SaveFilmProfileJson(string? mode)",
             "private async Task LoadFilmProfileJson()",
             "private async Task ApplyStagedFilmProfileImport()",
             "private void DiscardStagedFilmProfileImport()",
@@ -204,7 +211,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var source = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var applyFrame = ExtractMemberBodyAtDeclaration(source, "private void ApplyScanFrame(");
         var singleScan = ExtractMemberBodyAtDeclaration(source, "private async Task RunSingleScanAsync(");
-        var workflowScan = ExtractMemberBodyAtDeclaration(source, "private async Task RunWorkflowScanAsync(");
+        var workflowScan = ExtractMemberBodyAtDeclaration(source, "private async Task<bool> RunWorkflowScanAsync(");
         var calibration = ExtractMemberBodyAtDeclaration(source, "private async Task RunAutoCalibrationAsync(");
         var calibrationSnapshotProjection = ExtractMemberBodyAtDeclaration(source, "private void ApplyCalibrationSnapshotProjection(");
         var calibrationProfileProjection = ExtractMemberBodyAtDeclaration(source, "private void ApplyCalibrationProfileProjection(");
@@ -240,7 +247,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("if (published.State == PendingCalibrationResultState.Pending)", calibration, StringComparison.Ordinal);
         Assert.Contains("StatusText = successMessage;", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("ApplyCalibrationSnapshotProjection(captured.originalSnapshot);", calibration, StringComparison.Ordinal);
-        Assert.Contains("ShowCalibrationFrame(imageBytes, rows, phase)", calibration, StringComparison.Ordinal);
+        Assert.Contains("ShowCalibrationFrame(imageBytes, rows, phase, frameParameters)", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveSelectedCalibrationProfileAsync", calibration, StringComparison.Ordinal);
         Assert.Contains("IsAutoCalibrating = false;", calibration, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingFilmProfileWorkspace = true", calibrationSnapshotProjection, StringComparison.Ordinal);
@@ -294,7 +301,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var source = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var constructor = ExtractMemberBodyAtDeclaration(source, "public ScanDebugViewModel(");
         var externalSnapshot = ExtractMemberBodyAtDeclaration(source, "private void ApplyExternalFilmProfileWorkspaceSnapshot(");
-        var save = ExtractMemberBodyAtDeclaration(source, "private async Task SaveFilmProfileJson()");
+        var save = ExtractMemberBodyAtDeclaration(source, "private async Task SaveFilmProfileJson(string? mode)");
         var load = ExtractMemberBodyAtDeclaration(source, "private async Task LoadFilmProfileJson()");
         var apply = ExtractMemberBodyAtDeclaration(source, "private async Task ApplyStagedFilmProfileImport()");
         var discard = ExtractMemberBodyAtDeclaration(source, "private void DiscardStagedFilmProfileImport()");
@@ -308,7 +315,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("_isSynchronizingFilmProfileWorkspace = true;", constructor, StringComparison.Ordinal);
         Assert.Contains("RefreshFilmProfileWorkspaceProjection();", constructor, StringComparison.Ordinal);
         Assert.Contains("await EnsureDeviceSettingsInitializedAsync();", refreshBindings, StringComparison.Ordinal);
-        Assert.Contains("await _filmProfileWorkspace.InitializeAsync(CancellationToken.None);", refreshBindings, StringComparison.Ordinal);
+        Assert.Contains("await _filmProfileWorkspace.InitializeAsync(_terminalCleanupCts.Token);", refreshBindings, StringComparison.Ordinal);
 
         Assert.Contains("ReferenceEquals(snapshot.CurrentDraft, _lastProjectedFilmProfileDraft)", externalSnapshot, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(snapshot.ImportResult, _lastProjectedFilmProfileImportResult)", externalSnapshot, StringComparison.Ordinal);
@@ -333,7 +340,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("_filmProfileFiles.ExportAsync", save, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.MarkExported", save, StringComparison.Ordinal);
         Assert.Contains("RefreshFilmProfileWorkspaceProjection();", save, StringComparison.Ordinal);
-        Assert.Contains("_filmProfileFiles.ImportAsync(CancellationToken.None)", load, StringComparison.Ordinal);
+        Assert.Contains("_filmProfileFiles.ImportAsync(_terminalCleanupCts.Token)", load, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.StageImport", load, StringComparison.Ordinal);
         Assert.Contains("SetFilmProfileImportError", load, StringComparison.Ordinal);
         Assert.DoesNotContain("SetCurrentFilmProfileValidation", load, StringComparison.Ordinal);
@@ -354,6 +361,29 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
     }
 
     [Fact]
+    public void Prototype_GlobalPromptHostSurvivesPageNavigationAndHasOneSubscriptionOwner()
+    {
+        var shell = ReadHostSource("PRISM Utility", "Views", "ShellPage.Workbench.cs");
+        var page = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        foreach (var (eventName, handler) in new[]
+        {
+            ("CalibrationPromptRequested", "OnShellCalibrationPromptRequested"),
+            ("FilmProfileDiscardConfirmationRequested", "OnShellDiscardConfirmationRequested"),
+            ("NoticeRequested", "OnShellNoticeRequested"),
+            ("FilmProfileValidationReviewRequested", "OnShellValidationRequested")
+        })
+        {
+            Assert.Contains($"ViewModel.Tuning.{eventName} += {handler};", shell, StringComparison.Ordinal);
+            Assert.Contains($"ViewModel.Tuning.{eventName} -= {handler};", shell, StringComparison.Ordinal);
+            Assert.DoesNotContain($"ViewModel.{eventName} +=", page, StringComparison.Ordinal);
+        }
+        Assert.Contains("ViewModel.Tuning.AttachRuntimeBindings();", shell, StringComparison.Ordinal);
+        Assert.Contains("ShellPrompt.Visibility = Visibility.Visible", shell, StringComparison.Ordinal);
+        Assert.Contains("request.HostCancellationToken, _shellLifetime.Token", shell, StringComparison.Ordinal);
+        Assert.Contains("request.CompletionSource.TrySetResult(false)", shell, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Todo2Baseline_CalibrationPromptCompletionAndPageSubscription_AreSymmetric()
     {
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
@@ -363,7 +393,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var unsubscribe = ExtractMemberBodyAtDeclaration(page, "private void UnsubscribeViewModelEvents()");
         var handler = ExtractMemberBodyAtDeclaration(page, "private async void OnCalibrationPromptRequested(");
 
-        Assert.Contains("new ScanCalibrationPromptRequest(prompt) { HostCancellationToken = _terminalCleanupCts.Token }", request, StringComparison.Ordinal);
+        Assert.Contains("new ScanCalibrationPromptRequest(prompt) { HostCancellationToken = promptLifetime.Token }", request, StringComparison.Ordinal);
         Assert.Contains("var handler = CalibrationPromptRequested;", request, StringComparison.Ordinal);
         Assert.Contains("if (handler is null)", request, StringComparison.Ordinal);
         Assert.Contains("return false;", request, StringComparison.Ordinal);
@@ -371,8 +401,8 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("handler(this, request);", request, StringComparison.Ordinal);
         Assert.Contains("await request.CompletionSource.Task;", request, StringComparison.Ordinal);
         Assert.Contains("request.HostCancellationToken.ThrowIfCancellationRequested();", request, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
         Assert.Contains("e.HostCancellationToken", handler, StringComparison.Ordinal);
         Assert.Contains("result => e.CompletionSource.TrySetResult(result == ContentDialogResult.Primary)", handler, StringComparison.Ordinal);
         Assert.Contains("() => e.CompletionSource.TrySetResult(false)", handler, StringComparison.Ordinal);
@@ -391,8 +421,8 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("public sealed class ScanFilmProfileDiscardConfirmationRequest", viewModel, StringComparison.Ordinal);
         Assert.Contains("TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously)", viewModel, StringComparison.Ordinal);
         Assert.Contains("public event EventHandler<ScanFilmProfileDiscardConfirmationRequest>? FilmProfileDiscardConfirmationRequested;", viewModel, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.FilmProfileDiscardConfirmationRequested += OnFilmProfileDiscardConfirmationRequested;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.FilmProfileDiscardConfirmationRequested -= OnFilmProfileDiscardConfirmationRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.FilmProfileDiscardConfirmationRequested += OnFilmProfileDiscardConfirmationRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.FilmProfileDiscardConfirmationRequested -= OnFilmProfileDiscardConfirmationRequested;", unsubscribe, StringComparison.Ordinal);
         Assert.Contains("e.HostCancellationToken", handler, StringComparison.Ordinal);
         Assert.Contains("result => e.CompletionSource.TrySetResult(result == ContentDialogResult.Primary)", handler, StringComparison.Ordinal);
         Assert.Contains("() => e.CompletionSource.TrySetResult(false)", handler, StringComparison.Ordinal);
@@ -418,7 +448,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var disconnect = ExtractMemberBodyAtDeclaration(viewModel, "private async Task DisconnectDevices()");
         var start = ExtractMemberBodyAtDeclaration(viewModel, "private async Task StartScan()");
         var stop = ExtractMemberBodyAtDeclaration(viewModel, "private async Task StopScan()");
-        var workflow = ExtractMemberBodyAtDeclaration(viewModel, "private async Task RunWorkflowScanAsync(");
+        var workflow = ExtractMemberBodyAtDeclaration(viewModel, "private async Task<bool> RunWorkflowScanAsync(");
         var promptRequest = ExtractMemberBodyAtDeclaration(viewModel, "private async Task<bool> RequestCalibrationPromptAsync(");
         var noticeRequest = ExtractMemberBodyAtDeclaration(viewModel, "private async Task RequestNoticeAsync(");
 
@@ -430,11 +460,11 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("await ViewModel.DeactivateForPageAsync(pageOwner);", unloaded, StringComparison.Ordinal);
         Assert.Contains("if (_areViewModelEventsSubscribed)", subscribe, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged += OnViewModelPropertyChanged;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.NoticeRequested += OnNoticeRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested += OnCalibrationPromptRequested;", subscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.NoticeRequested += OnNoticeRequested;", subscribe, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged;", unsubscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.NoticeRequested -= OnNoticeRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.CalibrationPromptRequested -= OnCalibrationPromptRequested;", unsubscribe, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.NoticeRequested -= OnNoticeRequested;", unsubscribe, StringComparison.Ordinal);
         Assert.Contains("new ContentDialog", promptDialog, StringComparison.Ordinal);
         Assert.Contains("result => e.CompletionSource.TrySetResult(result == ContentDialogResult.Primary)", promptDialog, StringComparison.Ordinal);
         Assert.Contains("() => e.CompletionSource.TrySetResult(false)", promptDialog, StringComparison.Ordinal);
@@ -481,7 +511,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("request.HostCancellationToken.Register(() => request.CompletionSource.TrySetCanceled(request.HostCancellationToken))", noticeRequest, StringComparison.Ordinal);
         Assert.Contains("handler(this, request);", noticeRequest, StringComparison.Ordinal);
         Assert.Contains("await request.CompletionSource.Task;", noticeRequest, StringComparison.Ordinal);
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.Contains("services.AddTransient<ScanDebugPage>()", app, StringComparison.Ordinal);
     }
 
@@ -518,7 +548,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             Assert.DoesNotContain(forbidden, app, StringComparison.Ordinal);
         }
 
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugPreviewPresenter", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugRoiWorkspace", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanDebugCalibrationWorkspace", app, StringComparison.Ordinal);

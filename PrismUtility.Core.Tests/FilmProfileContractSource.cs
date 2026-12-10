@@ -14,7 +14,8 @@ internal static class FilmProfileContractSource
             "ScanDebugPage.EditingDraftFiles.cs",
             "ScanDebugPage.LineProfile.cs",
             "ScanDebugPage.ZoomRefinement.cs",
-            "ScanDebugPage.UiRefinement.cs"
+            "ScanDebugPage.UiRefinement.cs",
+            "ScanDebugPage.PrototypeLayout.cs"
         }.Select(file => ReadAppText("Views", file)));
 
     private static readonly Regex ResourceNamePattern = new("<data name=\"(?<name>[^\"]+)\"", RegexOptions.Compiled);

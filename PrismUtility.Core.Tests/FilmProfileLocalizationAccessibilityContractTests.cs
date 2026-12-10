@@ -289,8 +289,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Equal("Film Profile and Calibration", english["Shell_ScanDebug.Content"]);
-        Assert.Equal("胶片配置与校准", chinese["Shell_ScanDebug.Content"]);
+        Assert.Equal("Tune", english["Shell_ScanDebug.Content"]);
+        Assert.Equal("调校", chinese["Shell_ScanDebug.Content"]);
         Assert.Equal("Film Profile and Calibration", english["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("胶片配置与校准", chinese["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("Open Film Profile and Calibration", english["Main_OpenScanDebugButton.Content"]);
@@ -365,16 +365,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var chinese = ReadResources("zh-CN");
         foreach (var (key, expectedEnglish, expectedChinese) in new[]
         {
-            ("ScanDebug_BwIssueDetailsTitle.Text", "Channel calibration issues", "通道校准问题"),
             ("ScanDebug_BwReturnToParametersButton.Content", "Return to parameters", "返回参数"),
-            ("ScanDebug_BwLocateIssueAction.Text", "Locate field", "定位修改"),
-            ("ScanDebug_BwIssueOriginSeverity", "{0} · {1}", "{0} · {1}"),
-            ("ScanDebug_BwIssueCurrentDraft", "Current profile draft", "当前配置草稿"),
-            ("ScanDebug_BwIssueImportReview", "Import review", "导入审查"),
-            ("ScanDebug_BwIssueError", "Error", "错误"),
-            ("ScanDebug_BwIssueWarning", "Warning", "警告"),
-            ("ScanDebug_BwViewingIssues.Text", "Viewing", "正在查看"),
-            ("ScanDebug_BwNoIssuesReported.Text", "No channel calibration issues reported. This alone does not mean validation ran or passed.", "没有已报告的通道校准问题；不表示已验证或验证通过。"),
             ("ScanDebug_BwLocalInputStatus.Text", "Local input not applied", "本地输入未应用"),
             ("ScanDebug_BwMissingProfileText.Text", "Missing channel profile", "缺少通道档案"),
             ("ScanDebug_BwConfigureChannelButton.Content", "Configure this channel", "配置当前通道"),
@@ -515,7 +506,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
 
         Assert.Equal(1, CountOccurrences(xaml, $"<TextBlock x:Uid=\"{textBlockUid}\""));
         Assert.DoesNotContain($"<TextBlock x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(xaml, $"<InfoBar x:Uid=\"{infoBarUid}\""));
+        Assert.DoesNotContain($"x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.BasicCurrentFilmProfileValidationIssueCountText", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain($"x:Uid=\"{legacyGlobalInfoBarUid}\"", xaml, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.CurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
         Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
@@ -721,14 +713,23 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding Issue}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"{Binding AutomationId}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Message}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding TechnicalPath}\"", xaml, StringComparison.Ordinal);
+        var template = Assert.Single(XDocument.Parse(xaml).Descendants(), element =>
+            (string?)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) == "PrototypeRoiIssueTemplate");
+        var issueButton = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Button");
+        Assert.Equal("{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}", (string?)issueButton.Attribute("Command"));
+        Assert.Equal("{Binding Issue}", (string?)issueButton.Attribute("CommandParameter"));
+        Assert.Equal("{Binding AutomationId}", (string?)issueButton.Attribute("AutomationProperties.AutomationId"));
+        Assert.Equal("{Binding AutomationName}", (string?)issueButton.Attribute("AutomationProperties.Name"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("AutomationProperties.HelpText"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("{Binding Message}", (string?)Assert.Single(template.Descendants(), element => element.Name.LocalName == "TextBlock").Attribute("Text"));
+        Assert.Contains("=> BuildRoiValidationIssueDisplays(BuildWorkbenchAdcRoiValidationIssues());",
+            ReadAppText("ViewModels", "ScanDebugViewModel.PrototypeWorkbench.cs"), StringComparison.Ordinal);
         Assert.Contains("AutomationId = FormatRoiIssueAutomationId(issue)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("if (!TryResolveRoiEditorTarget(issue, out var target, out var selection))", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
@@ -799,7 +800,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredTextBlock\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.MotionStateReadRequiredText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Visibility=\"{x:Bind ViewModel.MotionStateReadRequiredVisibility, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredRefreshButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"ScanDebug_RefreshMotionButton\"", xaml, StringComparison.Ordinal);
 
         foreach (var property in new[]
         {
@@ -817,16 +818,16 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         foreach (var motorNumber in new[] { 1, 2, 3 })
         {
             Assert.Contains($"ViewModel.Motor{motorNumber}RoleText", axisLabels, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
+            Assert.Contains($"AutomationProperties.HelpText=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}MoveValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}SpeedValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"ItemsSource=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirectionOptions, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedValuePath=\"Token\" SelectedValue=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirection, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Motor{motorNumber}MoveUnit, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
         }
-        Assert.Contains("MotorAxisComboBox.Items[index]", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("item.Content =", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(item, item.Content.ToString());", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("PrototypeMotor1Select, PrototypeMotor2Select, PrototypeMotor3Select", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("SelectedMotorLabel.Text = label;", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(selectors[index], label);", axisLabels, StringComparison.Ordinal);
 
         Assert.Equal("{0}.\nRequested move is invalid: {1}", english["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);
         Assert.Equal("{0}。\n请求移动无效：{1}", chinese["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);

@@ -9,6 +9,10 @@ using PRISM_Utility.Helpers;
 
 namespace PRISM_Utility.ViewModels;
 
+internal enum DeviceSettingsGroup { Motors, Lights, Geometry }
+
+internal sealed record DeviceSettingsIssue(DeviceSettingsGroup Group, string Field, string Message, int? MotorIndex = null);
+
 public partial class SettingsViewModel
 {
     public const string DeviceChannelsNavigationParameter = AppNavigationTarget.DeviceSettingsParameter;
@@ -26,7 +30,9 @@ public partial class SettingsViewModel
     public ObservableCollection<DeviceMotorMechanicalInput> DeviceMotorMechanics { get; } = [];
     public IAsyncRelayCommand SaveDeviceSettingsCommand { get; private set; } = null!;
     public IRelayCommand RevertDeviceSettingsCommand { get; private set; } = null!;
-    public IRelayCommand RestoreDeviceSettingsDefaultsCommand { get; private set; } = null!;
+    public IRelayCommand RestoreMotorDefaultsCommand { get; private set; } = null!;
+    public IRelayCommand RestoreLightDefaultsCommand { get; private set; } = null!;
+    internal DeviceSettingsIssue? DeviceSettingsValidationIssue { get; private set; }
     public IRelayCommand RestoreDngGeometryDefaultsCommand { get; private set; } = null!;
 
     [ObservableProperty]
@@ -112,7 +118,8 @@ public partial class SettingsViewModel
 
         SaveDeviceSettingsCommand = new AsyncRelayCommand(SaveDeviceSettingsAsync);
         RevertDeviceSettingsCommand = new RelayCommand(RevertDeviceSettings);
-        RestoreDeviceSettingsDefaultsCommand = new RelayCommand(RestoreDeviceSettingsDefaults);
+        RestoreMotorDefaultsCommand = new RelayCommand(() => RestoreDeviceDefaults(DeviceSettingsGroup.Motors));
+        RestoreLightDefaultsCommand = new RelayCommand(() => RestoreDeviceDefaults(DeviceSettingsGroup.Lights));
         RestoreDngGeometryDefaultsCommand = new RelayCommand(RestoreDngGeometryDefaults);
         if (_deviceSettingsService is not null)
             QueueSettingsOperation(ScopeDevice, "Settings_PersistenceScopeDevice", LoadDeviceSettingsAsync);
@@ -143,19 +150,8 @@ public partial class SettingsViewModel
         try
         {
             var normalized = settings.Normalize();
-            var mapping = normalized.FocusMotorMapping!;
-            DeviceDefaultScanMotor = GetDeviceMotorOption(normalized.DefaultScanMotorId!.Value);
-            DeviceLeftFocusMotor = GetDeviceMotorOption(mapping.LeftMotorId);
-            DeviceRightFocusMotor = GetDeviceMotorOption(mapping.RightMotorId);
-            DeviceZPositiveDirection = mapping.ZPositiveDirection ? "Dir1" : "Dir0";
-            DeviceTiltPositiveDirection = mapping.TiltPositiveDirection ? "Dir1" : "Dir0";
-            DeviceChannel1Role = normalized.Channel1Role;
-            DeviceChannel2Role = normalized.Channel2Role;
-            DeviceChannel3Role = normalized.Channel3Role;
-            DeviceChannel4Role = normalized.Channel4Role;
-            for (byte motor = 0; motor < DeviceMotorMechanics.Count; motor++)
-                DeviceMotorMechanics[motor].Apply(normalized.GetMotorSettings(motor));
-
+            ApplyMotorSettings(normalized);
+            ApplyLightSettings(normalized);
             DeviceSettingsValidationMessage = string.Empty;
             DeviceSettingsStatusMessage = string.Empty;
         }
@@ -163,6 +159,26 @@ public partial class SettingsViewModel
         {
             _isLoadingDeviceSettings = false;
         }
+    }
+
+    private void ApplyMotorSettings(ScanDeviceSettings settings)
+    {
+        var mapping = settings.FocusMotorMapping!;
+        DeviceDefaultScanMotor = GetDeviceMotorOption(settings.DefaultScanMotorId!.Value);
+        DeviceLeftFocusMotor = GetDeviceMotorOption(mapping.LeftMotorId);
+        DeviceRightFocusMotor = GetDeviceMotorOption(mapping.RightMotorId);
+        DeviceZPositiveDirection = mapping.ZPositiveDirection ? "Dir1" : "Dir0";
+        DeviceTiltPositiveDirection = mapping.TiltPositiveDirection ? "Dir1" : "Dir0";
+        for (byte motor = 0; motor < DeviceMotorMechanics.Count; motor++)
+            DeviceMotorMechanics[motor].Apply(settings.GetMotorSettings(motor));
+    }
+
+    private void ApplyLightSettings(ScanDeviceSettings settings)
+    {
+        DeviceChannel1Role = settings.Channel1Role;
+        DeviceChannel2Role = settings.Channel2Role;
+        DeviceChannel3Role = settings.Channel3Role;
+        DeviceChannel4Role = settings.Channel4Role;
     }
 
     private string GetDeviceMotorOption(byte motorId)
@@ -173,6 +189,7 @@ public partial class SettingsViewModel
         if (_isLoadingDeviceSettings || !IsDeviceSettingsLoaded)
             return;
 
+        DeviceSettingsValidationIssue = null;
         DeviceSettingsValidationMessage = string.Empty;
         HasDeviceSettingsChanges = !TryBuildDeviceSettings(out var settings, out _) || settings != _loadedDeviceSettings
             || (_dngGeometrySettingsService is not null
@@ -187,16 +204,12 @@ public partial class SettingsViewModel
         if (!CanSaveDeviceSettings || _deviceSettingsService is null)
             return;
 
-        if (!TryBuildDeviceSettings(out var settings, out var error))
-        {
-            DeviceSettingsValidationMessage = error;
-            return;
-        }
-
         ScanDngGeometrySettings? geometry = null;
-        if (_dngGeometrySettingsService is not null && !TryBuildDngGeometrySettings(out geometry, out error))
+        if (!TryBuildDeviceSettings(out var settings, out var issue)
+            || (_dngGeometrySettingsService is not null && !TryBuildDngGeometrySettings(out geometry, out issue)))
         {
-            DeviceSettingsValidationMessage = error;
+            DeviceSettingsValidationIssue = issue;
+            DeviceSettingsValidationMessage = issue!.Message;
             return;
         }
 
@@ -249,11 +262,20 @@ public partial class SettingsViewModel
         ClearSettingsPersistenceError(ScopeDngGeometry);
     }
 
-    private void RestoreDeviceSettingsDefaults()
+    private void RestoreDeviceDefaults(DeviceSettingsGroup group)
     {
         if (!IsDeviceSettingsLoaded || IsSavingDeviceSettings || _deviceSettingsService is null)
             return;
-        ApplyDeviceSettings(_deviceSettingsService.DefaultSettings);
+        var defaults = _deviceSettingsService.DefaultSettings.Normalize();
+        _isLoadingDeviceSettings = true;
+        try
+        {
+            if (group == DeviceSettingsGroup.Motors)
+                ApplyMotorSettings(defaults);
+            else
+                ApplyLightSettings(defaults);
+        }
+        finally { _isLoadingDeviceSettings = false; }
         MarkDeviceSettingsEdited();
     }
 
@@ -285,26 +307,31 @@ public partial class SettingsViewModel
            && first.ActiveRange == second.ActiveRange
            && first.MaskedBlackRanges.SequenceEqual(second.MaskedBlackRanges);
 
-    private bool TryBuildDngGeometrySettings(out ScanDngGeometrySettings settings, out string error)
+    private bool TryBuildDngGeometrySettings(out ScanDngGeometrySettings settings, out DeviceSettingsIssue? issue)
     {
         settings = ScanDngGeometrySettings.CreateDefault();
-        error = string.Empty;
+        issue = null;
         var lastColumn = ScanDebugConstants.DecodedPixelsPerLine - 1;
         if (!int.TryParse(DngActiveStart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)
             || start < 0 || start > lastColumn)
         {
-            error = "DeviceConfiguration_DngStartInvalid".GetLocalizedFormatOrFallback("Active start column must be an integer from 0 to {0}.", lastColumn);
+            issue = new(DeviceSettingsGroup.Geometry, nameof(DngActiveStart),
+                "DeviceConfiguration_DngStartInvalid".GetLocalizedFormatOrFallback("Active start column must be an integer from 0 to {0}.", lastColumn));
             return false;
         }
         if (!int.TryParse(DngActiveEndInclusive, NumberStyles.Integer, CultureInfo.InvariantCulture, out var end)
             || end < 0 || end > lastColumn)
         {
-            error = "DeviceConfiguration_DngEndInvalid".GetLocalizedFormatOrFallback("Active end column must be an integer from 0 to {0}.", lastColumn);
+            issue = new(DeviceSettingsGroup.Geometry, nameof(DngActiveEndInclusive),
+                "DeviceConfiguration_DngEndInvalid".GetLocalizedFormatOrFallback("Active end column must be an integer from 0 to {0}.", lastColumn));
             return false;
         }
         if (end < start)
         {
-            error = "DeviceConfiguration_DngActiveOrderInvalid".GetLocalizedOrFallback("Active end column must be at least the start column.");
+            var field = start != _loadedDngGeometrySettings?.ActiveRange.Start && end == _loadedDngGeometrySettings?.ActiveRange.EndInclusive
+                ? nameof(DngActiveStart) : nameof(DngActiveEndInclusive);
+            issue = new(DeviceSettingsGroup.Geometry, field,
+                "DeviceConfiguration_DngActiveOrderInvalid".GetLocalizedOrFallback("Active end column must be at least the start column."));
             return false;
         }
 
@@ -322,47 +349,63 @@ public partial class SettingsViewModel
         }
         if (ranges.Count != parts.Length || ranges.Count is < 1 or > ScanDngGeometrySettings.MaxMaskedBlackRangeCount)
         {
-            error = "DeviceConfiguration_DngMaskedInvalid".GetLocalizedFormatOrFallback("Enter 1–4 comma-separated start-end ranges, within 0–{0}.", lastColumn);
+            issue = new(DeviceSettingsGroup.Geometry, nameof(DngMaskedRanges),
+                "DeviceConfiguration_DngMaskedInvalid".GetLocalizedFormatOrFallback("Enter 1–4 comma-separated start-end ranges, within 0–{0}.", lastColumn));
             return false;
         }
         if (ranges.Any(range => range.Start <= end && start <= range.EndInclusive))
         {
-            error = "DeviceConfiguration_DngMaskedOverlap".GetLocalizedOrFallback("Masked black ranges must be outside the active columns.");
+            var field = nameof(DngMaskedRanges);
+            if (_loadedDngGeometrySettings is { } saved && ranges.SequenceEqual(saved.MaskedBlackRanges))
+                field = start < saved.ActiveRange.Start ? nameof(DngActiveStart) : nameof(DngActiveEndInclusive);
+            issue = new(DeviceSettingsGroup.Geometry, field,
+                "DeviceConfiguration_DngMaskedOverlap".GetLocalizedOrFallback("Masked black ranges must be outside the active columns."));
             return false;
         }
         settings = new ScanDngGeometrySettings(new ScanColumnRange(start, end), ranges.ToArray()).Normalize();
         return true;
     }
 
-    private bool TryBuildDeviceSettings(out ScanDeviceSettings settings, out string error)
+    private static readonly string[] ChannelFields =
+        [nameof(DeviceChannel1Role), nameof(DeviceChannel2Role), nameof(DeviceChannel3Role), nameof(DeviceChannel4Role)];
+
+    private bool TryBuildDeviceSettings(out ScanDeviceSettings settings, out DeviceSettingsIssue? issue)
     {
         settings = ScanDeviceSettings.CreateDefault();
-        error = string.Empty;
+        issue = null;
         var scanMotor = IndexOfDeviceOption(DeviceMotorOptions, DeviceDefaultScanMotor);
         var leftMotor = IndexOfDeviceOption(DeviceMotorOptions, DeviceLeftFocusMotor);
         var rightMotor = IndexOfDeviceOption(DeviceMotorOptions, DeviceRightFocusMotor);
-        if (scanMotor < 0 || leftMotor < 0 || rightMotor < 0
-            || !DeviceDirectionOptions.Contains(DeviceZPositiveDirection)
-            || !DeviceDirectionOptions.Contains(DeviceTiltPositiveDirection))
+        var missing = scanMotor < 0 ? nameof(DeviceDefaultScanMotor)
+            : leftMotor < 0 ? nameof(DeviceLeftFocusMotor)
+            : rightMotor < 0 ? nameof(DeviceRightFocusMotor)
+            : !DeviceDirectionOptions.Contains(DeviceZPositiveDirection) ? nameof(DeviceZPositiveDirection)
+            : !DeviceDirectionOptions.Contains(DeviceTiltPositiveDirection) ? nameof(DeviceTiltPositiveDirection) : null;
+        if (missing is not null)
         {
-            error = "Settings_DeviceSelectMotors".GetLocalizedOrFallback("Select a motor and direction for each function.");
+            issue = new(DeviceSettingsGroup.Motors, missing,
+                "Settings_DeviceSelectMotors".GetLocalizedOrFallback("Select a motor and direction for each function."));
             return false;
         }
 
         var mechanics = new ScanMotorMechanicalSettings[3];
         for (var motor = 0; motor < mechanics.Length; motor++)
         {
-            if (motor >= DeviceMotorMechanics.Count || !DeviceMotorMechanics[motor].TryBuild(out mechanics[motor]))
+            var field = nameof(DeviceMotorMechanicalInput.StepsPerRevolution);
+            if (motor >= DeviceMotorMechanics.Count || !DeviceMotorMechanics[motor].TryBuild(out mechanics[motor], out field))
             {
-                error = "Settings_DeviceInvalidMechanics".GetLocalizedOrFallback("Steps, microsteps and lead must be positive numbers. Steps and microsteps must be whole numbers.");
+                issue = new(DeviceSettingsGroup.Motors, field,
+                    "Settings_DeviceInvalidMechanics".GetLocalizedOrFallback("Steps, microsteps and lead must be positive numbers. Steps and microsteps must be whole numbers."), motor);
                 return false;
             }
         }
 
         var roles = new[] { DeviceChannel1Role, DeviceChannel2Role, DeviceChannel3Role, DeviceChannel4Role };
-        if (roles.Any(role => !DeviceChannelRoleOptions.Contains(role)))
+        var invalidRole = Array.FindIndex(roles, role => !DeviceChannelRoleOptions.Contains(role));
+        if (invalidRole >= 0)
         {
-            error = "Settings_DeviceSelectRoles".GetLocalizedOrFallback("Select a role for each illumination channel.");
+            issue = new(DeviceSettingsGroup.Lights, ChannelFields[invalidRole],
+                "Settings_DeviceSelectRoles".GetLocalizedOrFallback("Select a role for each illumination channel."));
             return false;
         }
 
@@ -371,11 +414,24 @@ public partial class SettingsViewModel
             new ScanFocusMotorMapping((byte)leftMotor, (byte)rightMotor, DeviceZPositiveDirection == "Dir1", DeviceTiltPositiveDirection == "Dir1"),
             (byte)scanMotor);
         var validation = settings.ValidateMappings();
+        if (validation.Error == ScanDeviceSettingsValidationError.DuplicateChannelRoles)
+        {
+            var duplicates = Enumerable.Range(0, roles.Length)
+                .Where(i => roles[i] != "Unused" && roles.Count(role => role == roles[i]) > 1);
+            var channel = duplicates.FirstOrDefault(i => roles[i] != _loadedDeviceSettings?.ChannelRoles[i], duplicates.First());
+            issue = new(DeviceSettingsGroup.Lights, ChannelFields[channel],
+                "Settings_DeviceDuplicateRoles".GetLocalizedOrFallback("Each illumination role can be assigned once. Use Unused for spare channels."));
+            return false;
+        }
         if (!validation.IsValid)
         {
-            error = validation.Error == ScanDeviceSettingsValidationError.DuplicateChannelRoles
-                ? "Settings_DeviceDuplicateRoles".GetLocalizedOrFallback("Each illumination role can be assigned once. Use Unused for spare channels.")
-                : "Settings_DeviceDuplicateMotors".GetLocalizedOrFallback("Film transport, left focus and right focus must use different motors.");
+            var scanIsDuplicate = scanMotor == leftMotor || scanMotor == rightMotor;
+            var focusIsDuplicate = leftMotor == rightMotor;
+            var field = scanIsDuplicate && scanMotor != _loadedDeviceSettings?.DefaultScanMotorId ? nameof(DeviceDefaultScanMotor)
+                : (focusIsDuplicate || leftMotor == scanMotor) && leftMotor != _loadedDeviceSettings?.FocusMotorMapping?.LeftMotorId ? nameof(DeviceLeftFocusMotor)
+                : nameof(DeviceRightFocusMotor);
+            issue = new(DeviceSettingsGroup.Motors, field,
+                "Settings_DeviceDuplicateMotors".GetLocalizedOrFallback("Film transport, left focus and right focus must use different motors."));
             return false;
         }
 
@@ -412,12 +468,15 @@ public sealed class DeviceMotorMechanicalInput(int motorId) : ObservableObject
         LeadLengthMm = settings.LeadLengthMm.ToString("R", CultureInfo.InvariantCulture);
     }
 
-    public bool TryBuild(out ScanMotorMechanicalSettings settings)
+    public bool TryBuild(out ScanMotorMechanicalSettings settings, out string field)
     {
         settings = ScanMotorMechanicalSettings.CreateDefault();
-        if (!uint.TryParse(StepsPerRevolution, out var steps) || steps == 0
-            || !uint.TryParse(Microsteps, out var microsteps) || microsteps == 0
-            || !(double.TryParse(LeadLengthMm, NumberStyles.Float, CultureInfo.CurrentCulture, out var lead)
+        field = nameof(StepsPerRevolution);
+        if (!uint.TryParse(StepsPerRevolution, out var steps) || steps == 0) return false;
+        field = nameof(Microsteps);
+        if (!uint.TryParse(Microsteps, out var microsteps) || microsteps == 0) return false;
+        field = nameof(LeadLengthMm);
+        if (!(double.TryParse(LeadLengthMm, NumberStyles.Float, CultureInfo.CurrentCulture, out var lead)
                  || double.TryParse(LeadLengthMm, NumberStyles.Float, CultureInfo.InvariantCulture, out lead))
             || !double.IsFinite(lead) || lead <= 0)
             return false;

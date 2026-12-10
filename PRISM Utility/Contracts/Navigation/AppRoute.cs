@@ -7,7 +7,8 @@ public enum AppRoute
     Scan,
     ScanDebug,
     Settings,
-    DeviceConfiguration
+    DeviceConfiguration,
+    Results
 }
 
 public readonly record struct AppNavigationTarget(AppRoute Route, object? Parameter)

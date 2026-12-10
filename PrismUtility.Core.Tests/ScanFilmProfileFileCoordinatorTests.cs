@@ -40,6 +40,30 @@ public sealed class ScanFilmProfileFileCoordinatorTests
     }
 
     [Fact]
+    public async Task SavingAnAcceptedFileReusesItsExactDestinationAndFileName()
+    {
+        var documents = new ScanFilmProfileDocumentService();
+        string? written = null;
+        ScanFilmProfileFileWriter target = serialize =>
+        {
+            written = serialize("Opened.json");
+            return Task.FromResult(new ScanFilmProfileFileWriteResult(false, "Opened.json"));
+        };
+        var gateway = new FakeGateway { Read = new(false, ReadFixture("full-v6.json"), "Opened.json", target) };
+        var files = new ScanFilmProfileFileCoordinator(gateway, documents);
+        var imported = await files.ImportAsync(CancellationToken.None);
+
+        var saved = await files.ExportAsync(imported.Profile!, CancellationToken.None, imported.SaveTarget);
+        Assert.Same(target, saved.SaveTarget);
+        Assert.Null(gateway.Name);
+        Assert.Equal("Opened", documents.Parse(written!).Document!.ProfileName);
+
+        var savedAs = await files.ExportAsync(imported.Profile!, CancellationToken.None);
+        Assert.NotNull(gateway.Name);
+        Assert.Equal("Opened.json", savedAs.FileName);
+    }
+
+    [Fact]
     public async Task Import_MixedInvalidChannels_ExposesValidationButDoesNotPublishProfile()
     {
         var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FilmProfile", "mixed-invalid-channels.json"));

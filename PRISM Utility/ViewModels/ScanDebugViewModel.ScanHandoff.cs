@@ -15,10 +15,9 @@ public partial class ScanDebugViewModel
             return false;
 
         IsFilmProfileOperationRunning = true;
-        var pageOwner = _attachedPageOwner;
         var snapshot = _filmProfileWorkspace.Snapshot;
         var originalInputs = CaptureFilmProfileEditorInputs();
-        bool IsCurrent() => IsEditingDraftOwnerCurrent(pageOwner)
+        bool IsCurrent() => IsWorkbenchHostCurrent
             && ReferenceEquals(snapshot, _filmProfileWorkspace.Snapshot)
             && HaveIdenticalEditorInputs(originalInputs, CaptureFilmProfileEditorInputs());
         try
@@ -33,6 +32,7 @@ public partial class ScanDebugViewModel
             if (snapshot.CurrentDraft.HasSameContentAs(incomingDraft) || snapshot.BaselineDraft.HasSameContentAs(incomingDraft))
             {
                 _filmProfileWorkspace.DiscardStagedImport();
+                _stagedFilmProfileSaveTarget = null;
                 _stagedFilmProfileFileName = null;
                 if (string.IsNullOrWhiteSpace(FilmProfileFileName) && string.IsNullOrWhiteSpace(EditingDraftFileName))
                     FilmProfileFileName = request.FileName;
@@ -57,8 +57,10 @@ public partial class ScanDebugViewModel
 
             _copiedUnverifiedCalibrationProfiles.Clear();
             _isNewFilmProfilePendingExport = false;
+            _filmProfileSaveTarget = null;
             FilmProfileFileName = request.FileName;
             EditingDraftFileName = null;
+            _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             SetFilmProfileImportNone();
             RefreshFilmProfileWorkspaceProjection();
@@ -70,7 +72,7 @@ public partial class ScanDebugViewModel
         }
         catch (Exception ex)
         {
-            if (IsEditingDraftOwnerCurrent(pageOwner))
+            if (IsWorkbenchHostCurrent)
                 PublishFilmProfileOperation("ScanDebug_Runtime_StatusLoadFilmProfileFailed".GetLocalizedFormat(ex.Message), InfoBarSeverity.Error);
             return false;
         }

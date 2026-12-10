@@ -57,6 +57,7 @@
     <Compile Include="..\PRISM Utility\Models\AppLanguageOption.cs" Link="Models\AppLanguageOption.cs" />
     <Compile Include="..\PRISM Utility\Models\LocalSettingsOptions.cs" Link="Models\LocalSettingsOptions.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanWorkflowModels.cs" Link="Models\ScanWorkflowModels.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanCaptureRecord.cs" Link="Models\ScanCaptureRecord.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanPreviewModeOption.cs" Link="Models\ScanPreviewModeOption.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanDngOutputPlan.cs" Link="Models\ScanDngOutputPlan.cs" />
     <Compile Include="..\PRISM Utility\Services\DebugOutputMirrorService.cs" Link="Services\DebugOutputMirrorService.cs" />
@@ -83,6 +84,10 @@
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" Link="ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.cs" Link="ViewModels\ScanViewModel.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Presentation.cs" Link="ViewModels\ScanViewModel.Presentation.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Results.cs" Link="ViewModels\ScanViewModel.Results.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Workspace.cs" Link="ViewModels\ScanViewModel.Workspace.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.PrototypeSampling.cs" Link="ViewModels\ScanDebugViewModel.PrototypeSampling.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.PrototypeWorkbench.cs" Link="ViewModels\ScanDebugViewModel.PrototypeWorkbench.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.Observation.cs" Link="ViewModels\ScanDebugViewModel.Observation.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.RawSignal.cs" Link="ViewModels\ScanDebugViewModel.RawSignal.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.RawSignal.Worker.cs" Link="ViewModels\ScanDebugViewModel.RawSignal.Worker.cs" />

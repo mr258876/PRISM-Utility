@@ -13,7 +13,6 @@ using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
 using PRISM_Utility.Helpers;
 using PRISM_Utility.ViewModels;
-using Windows.Graphics;
 
 namespace PRISM_Utility.Views;
 
@@ -31,7 +30,6 @@ public sealed partial class ScanPage
         if (ViewModel.IsConnected || App.GetService<IScannerDeviceSessionManager>().TryGetConnectedSession() is not null)
             throw new InvalidOperationException("Scan visual QA requires a disconnected scanner session.");
 
-        ((Flyout)ScanPreviewSettingsButton.Flyout).Hide();
         if (FindName("ScanExecutionDetailsButton") is Button detailsButton && detailsButton.Flyout is Flyout detailsFlyout)
             detailsFlyout.Hide();
 
@@ -39,13 +37,31 @@ public sealed partial class ScanPage
             && App.MainWindow.Content is FrameworkElement shell)
             shell.RequestedTheme = requestedTheme;
         if (rootWidth is > 0 && rootHeight is > 0)
-            await ResizeScanVisualQaRootAsync(rootWidth.Value, rootHeight.Value);
+            await PrismVisualQaCaptureService.ResizePageContentAsync(ContentArea, rootWidth.Value, rootHeight.Value);
 
         switch (scenario)
         {
             case "offline":
                 if (_scanVisualQaFixtureLoaded)
                     throw new InvalidOperationException("Capture the untouched offline state before loading the fixture. Use a new process to reset it.");
+                break;
+            case "planRows":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.Rows);
+                break;
+            case "planChannels":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.ChannelAssignment);
+                break;
+            case "planCustomRows":
+                ViewModel.SelectedRows = "777";
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
+                break;
+            case "planDistance":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
+                break;
+            case "previewTools":
+                ViewModel.IsPreviewEnabled = true;
+                ViewModel.IsOutputAvailable = true;
+                ViewModel.PreviewImage = CreateScanVisualQaPreview();
                 break;
             case "loadedModified":
                 if (_scanVisualQaFixtureLoaded)
@@ -104,10 +120,9 @@ public sealed partial class ScanPage
             case "scrollOutput":
                 OutputPreparationCard.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
                 break;
-            case "previewSettings":
-                ScanPreviewSettingsButton.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
-                await Task.Delay(150);
-                ((Flyout)ScanPreviewSettingsButton.Flyout).ShowAt(ScanPreviewSettingsButton);
+            case "processingSettings":
+                ColorManagementExpander.IsExpanded = true;
+                ColorManagementExpander.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
                 break;
             case "executionDetails":
                 if (FindName("ScanExecutionDetailsButton") is not Button executionDetailsButton
@@ -123,7 +138,7 @@ public sealed partial class ScanPage
         await Task.Delay(250);
         UpdateLayout();
         if (rootWidth is > 0 && rootHeight is > 0)
-            await ResizeScanVisualQaRootAsync(rootWidth.Value, rootHeight.Value);
+            await PrismVisualQaCaptureService.ResizePageContentAsync(ContentArea, rootWidth.Value, rootHeight.Value);
     }
 
     private async Task LoadScanVisualQaFixtureAsync()
@@ -138,7 +153,7 @@ public sealed partial class ScanPage
         var epoch = typeof(ScanViewModel).GetField("_configurationActivationEpoch", ScanVisualQaPrivate)!.GetValue(ViewModel)!;
         // ApplyConfigProfileAsync uses the same projection and baseline as a real load. Its
         // calibration repository is confined to this runner's unique application-data folder.
-        await (Task)InvokeScanVisualQa("ApplyConfigProfileAsync", document, epoch, CancellationToken.None)!;
+        await (Task)InvokeScanVisualQa("ApplyConfigProfileAsync", document, epoch, CancellationToken.None, true)!;
         _scanVisualQaFixtureLoaded = true;
     }
 
@@ -202,6 +217,12 @@ public sealed partial class ScanPage
             scale = XamlRoot.RasterizationScale, theme = ActualTheme.ToString(),
             ViewModel.IsConnected, ViewModel.IsRunning, ViewModel.IsConfigProfileLoaded,
             ViewModel.IsOutputAvailable, ViewModel.IsPreviewPlaceholderVisible,
+            planFocus = new
+            {
+                rows = ContainsScanVisualQaFocus(ScanRowsComboBox),
+                channels = ContainsScanVisualQaFocus(ScanPassList),
+                distance = ContainsScanVisualQaFocus(ScanLineDistanceTextBox)
+            },
             canStart = ViewModel.StartScanCommand.CanExecute(null), canStop = ViewModel.StopScanCommand.CanExecute(null),
             canExport = ViewModel.ExportDngChannelsCommand.CanExecute(null), canSaveRgb = ViewModel.SaveRgbImageCommand.CanExecute(null),
             ViewModel.ScanProgressValue, ViewModel.ScanProgressMaximum, ViewModel.IsScanProgressIndeterminate,
@@ -220,14 +241,18 @@ public sealed partial class ScanPage
             canRestore = ViewModel.RestoreLoadedSettingsCommand.CanExecute(null),
             ViewModel.ExecutionRowsSummaryText, ViewModel.ExecutionChannelsSummaryText,
             ViewModel.ExecutionMotionSummaryText, ViewModel.ExecutionPreviewSummaryText,
-            ViewModel.SelectedRows, ViewModel.SelectedConfigProfileName, ViewModel.HeaderScanStatusText,
+            ViewModel.SelectedRows, displayedRows = ReadScanVisualQaRowText(), ViewModel.SelectedConfigProfileName, ViewModel.HeaderScanStatusText,
             ViewModel.PreparationTitle, ViewModel.IsPreparationVisible, ViewModel.IsTopRiskBannerVisible,
             ViewModel.TopRiskBannerText, ViewModel.OutputSummaryText,
             runtimeMessageSurfaceCount = EnumerateScanVisualQaElements(this).OfType<InfoBar>()
                 .Count(bar => bar.IsOpen && IsScanVisualQaVisible(bar) && !string.IsNullOrEmpty(ViewModel.RuntimeFeedbackText)
                     && bar.Message == ViewModel.RuntimeFeedbackText),
             actualSessionConnected = App.GetService<IScannerDeviceSessionManager>().TryGetConnectedSession() is not null,
-            previewSettings = GetScanVisualQaPopupState(),
+            processingSettings = new
+            {
+                isExpanded = ColorManagementExpander.IsExpanded,
+                bounds = GetScanVisualQaBounds(ColorManagementExpander)
+            },
             executionDetails = GetScanVisualQaPopupState("ScanExecutionDetailsPopup"),
             previewLayout = GetScanVisualQaPreviewLayout(),
             executionSummary = GetScanVisualQaExecutionSummary(),
@@ -289,6 +314,14 @@ public sealed partial class ScanPage
         };
     }
 
+    private bool ContainsScanVisualQaFocus(Control control)
+    {
+        for (var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            focused is not null; focused = VisualTreeHelper.GetParent(focused))
+            if (ReferenceEquals(focused, control)) return true;
+        return false;
+    }
+
     private object GetScanVisualQaCommonControls()
     {
         string[] names = ["ScanRowsComboBox", "ScanDirectionComboBox", "ScanLineDistanceTextBox",
@@ -309,6 +342,17 @@ public sealed partial class ScanPage
                 };
             }).ToArray()
         };
+    }
+
+    private string? ReadScanVisualQaRowText()
+    {
+        var elements = EnumerateScanVisualQaElements(ScanRowsComboBox).Where(IsScanVisualQaVisible).ToArray();
+        if (elements.OfType<TextBox>().FirstOrDefault(text => text.Name == "EditableText") is { } editor)
+            return editor.Text;
+        var presenter = elements.OfType<ContentPresenter>().FirstOrDefault(item => item.Name == "ContentPresenter");
+        if (presenter is null) return null;
+        return EnumerateScanVisualQaElements(presenter).OfType<TextBlock>().FirstOrDefault(IsScanVisualQaVisible)?.Text
+            ?? presenter.Content as string;
     }
 
     private static string? ScanVisualQaBrushColor(Brush? brush)
@@ -362,7 +406,6 @@ public sealed partial class ScanPage
     {
         var button = name switch
         {
-            "ScanPreviewSettingsPopup" => ScanPreviewSettingsButton,
             "ScanExecutionDetailsPopup" => FindName("ScanExecutionDetailsButton") as Button,
             _ => null
         };
@@ -374,7 +417,7 @@ public sealed partial class ScanPage
         return current as FrameworkElement;
     }
 
-    private object GetScanVisualQaPopupState(string target = "ScanPreviewSettingsPopup")
+    private object GetScanVisualQaPopupState(string target)
     {
         var popup = ResolveScanVisualQaTarget(target);
         if (popup is not { IsLoaded: true })
@@ -388,24 +431,6 @@ public sealed partial class ScanPage
             texts = EnumerateScanVisualQaElements(popup).OfType<TextBlock>()
                 .Select(text => text.Text).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray()
         };
-    }
-
-    private async Task ResizeScanVisualQaRootAsync(double width, double height)
-    {
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            await Task.Delay(150);
-            UpdateLayout();
-            var widthError = width - ContentArea.ActualWidth;
-            var heightError = height - ContentArea.ActualHeight;
-            if (Math.Abs(widthError) <= 0.5 && Math.Abs(heightError) <= 0.5)
-                return;
-            var size = App.MainWindow.AppWindow.Size;
-            var scale = XamlRoot.RasterizationScale;
-            App.MainWindow.AppWindow.Resize(new SizeInt32(size.Width + (int)Math.Round(widthError * scale),
-                size.Height + (int)Math.Round(heightError * scale)));
-        }
-        throw new InvalidOperationException($"Scan visual QA root size did not converge: requested {width}x{height}; actual {ContentArea.ActualWidth}x{ContentArea.ActualHeight}.");
     }
 
     private static IEnumerable<FrameworkElement> EnumerateScanVisualQaElements(DependencyObject root)

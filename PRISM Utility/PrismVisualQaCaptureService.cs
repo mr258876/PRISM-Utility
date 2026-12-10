@@ -9,12 +9,13 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PRISM_Utility.Views;
+using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 
 namespace PRISM_Utility;
 
-internal static class PrismVisualQaCaptureService
+internal static partial class PrismVisualQaCaptureService
 {
     internal const string RequestDirectoryName = "PRISM_Utility_VisualQaCaptureRequests";
     internal const string ReadyFileName = "ready.json";
@@ -24,6 +25,21 @@ internal static class PrismVisualQaCaptureService
     private static Task? _processingTask;
     private static bool _stopping;
     private static bool _shutdownRequested;
+
+    internal static void RecordDiagnostic(string stage, Exception? exception = null)
+    {
+        try
+        {
+            var directory = GetRequestDirectory();
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory, "native-diagnostics.log"),
+                $"{DateTimeOffset.UtcNow:O} {stage}{Environment.NewLine}{exception}{Environment.NewLine}");
+        }
+        catch (Exception diagnosticFailure)
+        {
+            Debug.WriteLine($"Visual QA diagnostic could not be written: {diagnosticFailure.Message}");
+        }
+    }
 
     internal static void BeginShutdown() => _shutdownRequested = true;
 
@@ -131,13 +147,84 @@ internal static class PrismVisualQaCaptureService
             }
             catch (Exception ex)
             {
+                RecordDiagnostic("capture-request-failed", ex);
                 await WriteResultAsync(resultPath, CaptureResult.Failed(Path.GetFileNameWithoutExtension(requestPath), ex.Message));
             }
         }
     }
 
+    internal static async Task ResizePageContentAsync(FrameworkElement content, double width, double height)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            await Task.Delay(150);
+            content.UpdateLayout();
+            var widthError = width - content.ActualWidth;
+            var heightError = height - content.ActualHeight;
+            if (Math.Abs(widthError) <= 0.5 && Math.Abs(heightError) <= 0.5)
+                return;
+            var size = App.MainWindow.AppWindow.Size;
+            var scale = content.XamlRoot.RasterizationScale;
+            App.MainWindow.AppWindow.Resize(new SizeInt32(size.Width + (int)Math.Round(widthError * scale),
+                size.Height + (int)Math.Round(heightError * scale)));
+        }
+        throw new InvalidOperationException($"Native page content size did not converge: requested {width}x{height}; actual {content.ActualWidth}x{content.ActualHeight}.");
+    }
+
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
+        if (request.Kind == "controlBounds")
+            return StateResult.Succeeded(request.Id, new { bounds = GetTargetGeometry(pageRoot, request.TargetAutomationId) }, DateTimeOffset.UtcNow);
+        if (request.Kind == "coldNavigation")
+        {
+            RequireOfflineIsolatedPage();
+            return await RenderCaptureAsync(pageRoot, request, (ShellPage)App.MainWindow.Content, false);
+        }
+        if (request.Kind == "workspaceCanvas")
+        {
+            RequireOfflineIsolatedPage();
+            var shell = (ShellPage)App.MainWindow.Content;
+            var previousTheme = shell.RequestedTheme;
+            try
+            {
+                shell.RequestedTheme = Enum.Parse<ElementTheme>(request.Theme!);
+                return await CaptureAsync(pageRoot, request);
+            }
+            finally { shell.RequestedTheme = previousTheme; }
+        }
+        if (request.Kind == "navigationHistory" && pageRoot is ScanPage or ResultsPage)
+        {
+            RequireOfflineIsolatedPage();
+            return await ExerciseNavigationHistoryAsync(pageRoot, request);
+        }
+        if (pageRoot is ResultsPage or SettingsPage)
+        {
+            RequireOfflineIsolatedPage();
+            if (pageRoot is ResultsPage results && string.Equals(request.Kind, "results", StringComparison.OrdinalIgnoreCase))
+            {
+                var history = await results.ApplyHistoryVisualQaAsync(request.Scenario, request.RootWidth, request.RootHeight, request.Theme);
+                return StateResult.Succeeded(request.Id, history, DateTimeOffset.UtcNow);
+            }
+            if (string.Equals(request.Kind, "state", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse<ElementTheme>(request.Theme, true, out var theme)
+                    && App.MainWindow.Content is FrameworkElement shell)
+                    shell.RequestedTheme = theme;
+                if (pageRoot is SettingsPage settings)
+                {
+                    if (request.RootWidth is > 0 && App.MainWindow.Content is FrameworkElement windowRoot)
+                        await ResizePageContentAsync(windowRoot, request.RootWidth.Value, windowRoot.ActualHeight);
+                    settings.SelectVisualQaSection(request.Scenario);
+                }
+                pageRoot.UpdateLayout();
+                await Task.Delay(250);
+                return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot, request.TargetAutomationId), DateTimeOffset.UtcNow);
+            }
+            if (!string.Equals(request.Kind, "capture", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Unsupported {pageRoot.GetType().Name} visual QA request '{request.Kind}'.");
+            return await CaptureAsync(pageRoot, request);
+        }
+
         if (pageRoot is ScanPage scanPage)
         {
             if (string.Equals(request.Kind, "scan", StringComparison.OrdinalIgnoreCase))
@@ -199,6 +286,44 @@ internal static class PrismVisualQaCaptureService
         return await CaptureAsync(page, request);
     }
 
+    private static void RequireOfflineIsolatedPage()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_REQUEST_DIRECTORY"))
+            || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LocalSettingsOptions__ApplicationDataFolder")))
+            throw new InvalidOperationException("Page visual QA requires isolated requests and application settings.");
+        if (App.GetService<Core.Contracts.Services.IScannerDeviceSessionManager>().TryGetConnectedSession() is not null)
+            throw new InvalidOperationException("Page visual QA requires a disconnected scanner session.");
+    }
+
+    private static object BuildOfflinePageState(Page page, string? targetAutomationId)
+    {
+        var shell = App.MainWindow.Content as FrameworkElement;
+        var heading = page.FindName("SettingsSectionHeading") as TextBlock;
+        var selectedCategory = (page.FindName("SettingsCategoryList") as ListView)?.SelectedItem as ListViewItem;
+        return new
+        {
+            page = page.GetType().Name,
+            targetGeometry = GetTargetGeometry(page, targetAutomationId),
+            focusedControl = (Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(page.XamlRoot) as FrameworkElement)?.Name,
+            clockDraftText = (page as SettingsPage)?.Workbench.SysClockMhz,
+            clockStatus = (page as SettingsPage)?.Workbench.ClockDraftStatusText,
+            deviceClock = (page as SettingsPage)?.Workbench.DeviceClockDisplay,
+            isLoaded = page.IsLoaded,
+            rootWidth = page.ActualWidth,
+            rootHeight = page.ActualHeight,
+            windowRootWidth = shell?.ActualWidth ?? 0,
+            windowRootHeight = shell?.ActualHeight ?? 0,
+            theme = page.ActualTheme.ToString(),
+            actualSessionConnected = App.GetService<Core.Contracts.Services.IScannerDeviceSessionManager>().TryGetConnectedSession() is not null,
+            capturedResultCount = page is ResultsPage results ? results.ViewModel.CapturedResults.Count : (int?)null,
+            isDeviceSettingsLoaded = page is SettingsPage settings ? settings.ViewModel.IsDeviceSettingsLoaded : (bool?)null,
+            hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null,
+            settingsSection = page is SettingsPage settingsPage ? settingsPage.VisualQaSection : null,
+            settingsMenuLabel = selectedCategory?.Content as string,
+            settingsHeading = heading?.IsLoaded == true && IsTargetVisible(heading) && heading.ActualHeight > 0 ? heading.Text : null
+        };
+    }
+
     private static void OpenFlyout(ScanDebugPage page, string? targetAutomationId)
     {
         var target = FindByAutomationId(page, targetAutomationId)
@@ -222,27 +347,33 @@ internal static class PrismVisualQaCaptureService
         if (string.IsNullOrWhiteSpace(request.OutputPath))
             throw new InvalidOperationException("Capture output path is required.");
 
-        var isScanPopup = page is ScanPage && request.TargetAutomationId == "ScanPreviewSettingsPopup";
-        var focusApplied = false;
-        if (!isScanPopup)
-        {
-            var scrollTarget = ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId);
-            scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
-            await Task.Delay(350);
+        var historyPopup = request.TargetAutomationId == "ResultsHistoryPopup" && page is ResultsPage results
+            ? results.GetHistoryVisualQaPopup() ?? throw new InvalidOperationException("The result selector popup is not open.")
+            : null;
+        var scrollTarget = historyPopup is null ? ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId) : null;
+        if (!string.IsNullOrWhiteSpace(request.ScrollAutomationId) && scrollTarget is null)
+            throw new InvalidOperationException($"Missing scroll target AutomationId '{request.ScrollAutomationId}'.");
+        scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
+        await Task.Delay(350);
 
-            var focusTarget = ResolveTarget(page, request.FocusAutomationId);
-            focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
-            if (focusTarget is null)
-                page.Focus(FocusState.Programmatic);
-            await Task.Delay(150);
-        }
+        var focusTarget = ResolveTarget(page, request.FocusAutomationId);
+        var focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
+        if (focusTarget is null && historyPopup is null)
+            page.Focus(FocusState.Programmatic);
+        await Task.Delay(150);
 
-        var target = ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
+        var target = historyPopup ?? ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
         target.UpdateLayout();
+        return await RenderCaptureAsync(page, request, target, focusApplied);
+    }
 
+    private static async Task<CaptureResult> RenderCaptureAsync(Page page, CaptureRequest request, FrameworkElement target, bool focusApplied)
+    {
+        // Observe the cold layout before even asking RenderTargetBitmap to capture it.
+        var coldIcons = request.Kind == "coldNavigation" ? GetColdNavigationIcons((ShellPage)target, request.Scenario) : null;
         var renderTarget = new RenderTargetBitmap();
         await renderTarget.RenderAsync(target);
-        var pixels = await renderTarget.GetPixelsAsync();
+        var pixels = (await renderTarget.GetPixelsAsync()).ToArray();
         var outputDirectory = Path.GetDirectoryName(request.OutputPath);
         if (!string.IsNullOrWhiteSpace(outputDirectory))
             Directory.CreateDirectory(outputDirectory);
@@ -265,7 +396,7 @@ internal static class PrismVisualQaCaptureService
                 (uint)renderTarget.PixelHeight,
                 96,
                 96,
-                pixels.ToArray());
+                pixels);
             await encoder.FlushAsync();
         }
 
@@ -273,6 +404,31 @@ internal static class PrismVisualQaCaptureService
             File.Delete(request.OutputPath);
         File.Move(temporaryPath, request.OutputPath);
 
+        if (coldIcons is not null)
+            VerifyColdNavigationPixels(coldIcons, target, renderTarget.PixelWidth, renderTarget.PixelHeight, pixels);
+
+        if (request.Kind == "workspaceCanvas")
+        {
+            var shell = (ShellPage)target;
+            var navigation = (NavigationView)shell.FindName("NavigationViewControl");
+            var contentHost = (Grid)shell.FindName("PageContentHost");
+            var topInset = contentHost.TransformToVisual(navigation).TransformPoint(default).Y;
+            // The one-DIP content border can round to a device pixel at the current display scale.
+            if (Math.Abs(topInset) > 1 + 0.5 / shell.XamlRoot.RasterizationScale)
+                throw new InvalidOperationException($"{page.GetType().Name} {request.Theme}: workspace starts {topInset} DIP below the navigation top.");
+
+            var expected = ((SolidColorBrush)shell.Background).Color;
+            var origin = page.TransformToVisual(shell).TransformPoint(default);
+            // The shell title margin, the frame's left gutter and the page's inner margin are all unoccupied.
+            foreach (var (name, x, y) in new[] { ("shell", 4d, 4d), ("gutter", origin.X - 4, origin.Y + 4), ("page", origin.X + 4, origin.Y + 4) })
+            {
+                var px = (int)(x * renderTarget.PixelWidth / shell.ActualWidth);
+                var py = (int)(y * renderTarget.PixelHeight / shell.ActualHeight);
+                var i = 4 * (py * renderTarget.PixelWidth + px);
+                if (pixels[i] != expected.B || pixels[i + 1] != expected.G || pixels[i + 2] != expected.R || pixels[i + 3] != 255)
+                    throw new InvalidOperationException($"{page.GetType().Name} {request.Theme} {name} at ({px},{py}): expected {expected}, got #{pixels[i + 3]:X2}{pixels[i + 2]:X2}{pixels[i + 1]:X2}{pixels[i]:X2}.");
+            }
+        }
         return new CaptureResult(
             request.Id,
             true,
@@ -546,7 +702,7 @@ internal static class PrismVisualQaCaptureService
         };
     }
 
-    private static object? GetTargetGeometry(ScanDebugPage page, string? targetAutomationId)
+    private static object? GetTargetGeometry(Page page, string? targetAutomationId)
     {
         var target = ResolveTarget(page, targetAutomationId);
         if (target is null)
@@ -569,9 +725,16 @@ internal static class PrismVisualQaCaptureService
             height = target.ActualHeight,
             rootActualWidth = page.ActualWidth,
             rootActualHeight = page.ActualHeight,
-            isVisible = target.Visibility == Visibility.Visible,
+            isVisible = target.IsLoaded && IsTargetVisible(target),
             targetAutomationId
         };
+    }
+
+    private static bool IsTargetVisible(FrameworkElement target)
+    {
+        for (DependencyObject? current = target; current is not null; current = VisualTreeHelper.GetParent(current))
+            if (current is UIElement { Visibility: Visibility.Collapsed }) return false;
+        return true;
     }
 
     private static object ToIssue(Core.Models.ScanRoiValidationIssue issue)

@@ -171,6 +171,13 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         transaction.Publish(cancellationToken);
     }
 
+    public async Task<ScanDngGeometrySettings> SnapshotDngGeometryAsync()
+    {
+        await _dngGeometrySettings.InitializeAsync();
+        var geometry = _dngGeometrySettings.Settings;
+        return geometry with { MaskedBlackRanges = [.. geometry.MaskedBlackRanges] };
+    }
+
     public async Task<StorageFolder?> PickDngExportFolderAsync()
     {
         var picker = new FolderPicker();
@@ -181,11 +188,12 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         return await picker.PickSingleFolderAsync();
     }
 
-    public async Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default)
+    public async Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var captureTime = DateTimeOffset.Now;
-        var timestamp = captureTime.ToString("yyyyMMdd_HHmmss");
+        var outputTime = DateTimeOffset.Now;
+        var captureTime = captureMetadata?.CaptureTime ?? outputTime;
+        var timestamp = outputTime.ToString("yyyyMMdd_HHmmss");
 
         var outputPlan = ScanDngOutputPlan.Build(assignment,
             result.Passes.Select(capture => (int)capture.LedChannelIndex).ToArray(), exportMode);
@@ -194,9 +202,8 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         if (width <= 0)
             throw new InvalidOperationException("Decoded scan width is invalid for DNG export.");
 
-        await _dngGeometrySettings.InitializeAsync();
+        var geometry = (captureMetadata?.Geometry ?? await SnapshotDngGeometryAsync()).Clamp(width);
         cancellationToken.ThrowIfCancellationRequested();
-        var geometry = _dngGeometrySettings.Settings.Clamp(width);
         var effectiveArea = BuildRectangle(geometry.ActiveRange, result.Rows);
         var maskedAreas = BuildMaskedAreaRectangles(geometry.MaskedBlackRanges, result.Rows);
         if (maskedAreas.Length == 0)
@@ -220,7 +227,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         return ScanDngExportResult.FromAlignmentResult(alignmentResult);
     }
 
-    public async Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default)
+    public async Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(folder);
@@ -231,9 +238,8 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         if (rows <= 0 || width <= 0)
             throw new ArgumentException("Rows and decoded width must be positive.");
 
-        await _dngGeometrySettings.InitializeAsync();
+        var geometry = (captureMetadata?.Geometry ?? await SnapshotDngGeometryAsync()).Clamp(width);
         cancellationToken.ThrowIfCancellationRequested();
-        var geometry = _dngGeometrySettings.Settings.Clamp(width);
         var effectiveArea = BuildRectangle(geometry.ActiveRange, rows);
         var maskedAreas = BuildMaskedAreaRectangles(geometry.MaskedBlackRanges, rows);
         if (maskedAreas.Length == 0)
@@ -247,9 +253,14 @@ public sealed class ScanChannelImageService : IScanChannelImageService
                 exposureTime = new DngRational(exposureNanoseconds, 1_000_000_000u);
         }
 
-        var captureTime = DateTimeOffset.Now;
-        var timestamp = captureTime.ToString("yyyyMMdd_HHmmss");
-        var targetPath = Path.Combine(folder.Path, $"scan_{timestamp}_{channelLabel.ToLowerInvariant()}.dng");
+        var outputTime = DateTimeOffset.Now;
+        var captureTime = captureMetadata?.CaptureTime ?? outputTime;
+        var timestamp = outputTime.ToString("yyyyMMdd_HHmmss");
+        var uncontrolled = captureMetadata?.IlluminationUncontrolled == true;
+        var fileLabel = uncontrolled ? $"{channelLabel.ToLowerInvariant()}_uncontrolled" : channelLabel.ToLowerInvariant();
+        var modelLabel = uncontrolled ? $"{channelLabel} profile (uncontrolled lighting)"
+            : channelLabel + WhiteLightModelSuffix(captureMetadata?.WhiteLightSource);
+        var targetPath = Path.Combine(folder.Path, $"scan_{timestamp}_{fileLabel}.dng");
         using var transaction = new ScanOutputFileTransaction(targetPath);
         var outputPath = transaction.TemporaryPath;
         try
@@ -273,7 +284,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
                     DngPixelLayout.MonochromeRaw,
                     DngCfaPattern.Unknown,
                     Make: ScannerMake,
-                    Model: $"{ScannerModel} {channelLabel}",
+                    Model: $"{ScannerModel} {modelLabel}",
                     Software: ScannerSoftware,
                     ExposureTime: exposureTime,
                     WhiteLevel: profile?.WhiteLevel ?? ushort.MaxValue,
@@ -291,6 +302,13 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         }
         transaction.Publish(cancellationToken);
     }
+
+    private static string WhiteLightModelSuffix(WhiteLightSource? source) => source switch
+    {
+        WhiteLightSource.RgbComposite => " (White: RGB combined light)",
+        WhiteLightSource.DedicatedLed => " (White: dedicated LED)",
+        _ => string.Empty
+    };
 
     public bool TryComputeAlignedChannelColumnAverage(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, string channelRole, ScanColumnRange range, out ushort average, out string error)
     {
@@ -452,7 +470,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
                 var whiteCapture = part.PassIndexes.Where(index => string.Equals(capturedRoles[index], "White", StringComparison.OrdinalIgnoreCase))
                     .Select(index => result.Passes[index]).FirstOrDefault();
                 if (whiteCapture?.Provenance?.WhiteLightSource is { } whiteSource)
-                    modelSuffix += whiteSource == WhiteLightSource.RgbComposite ? " (White: RGB combined light)" : " (White: dedicated LED)";
+                    modelSuffix += WhiteLightModelSuffix(whiteSource);
 
                 _dngWriter.WriteRawDng(new DngWriteRequest(
                     transaction.TemporaryPaths[outputIndex],

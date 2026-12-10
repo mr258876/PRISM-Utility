@@ -2,6 +2,7 @@ using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
+using PRISM_Utility.Helpers;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -243,6 +244,24 @@ public sealed class ScanWorkflowServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_UnconfirmedMotorIdleAfterFailedCapture_SurfacesMotionFault()
+    {
+        var log = new List<string>();
+        var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log)
+        {
+            ScanFailureMessage = "capture failed",
+            WaitForMotorFailure = new IOException("motor state unavailable")
+        };
+
+        var failure = await Assert.ThrowsAsync<AggregateException>(() => service.ExecuteAsync(
+            session, BuildRequest(alternateMotorDirection: true), CancellationToken.None));
+
+        var motionFault = Assert.Single(failure.InnerExceptions.OfType<ScanMotorIdleUnconfirmedException>());
+        Assert.Same(session.WaitForMotorFailure, motionFault.InnerException);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_WarmUpEnableFailure_AbortsBeforeCaptureWithClearFailure()
     {
         var log = new List<string>();
@@ -339,6 +358,9 @@ public sealed class ScanWorkflowServiceTests
 
         Assert.Equal(ScanDebugConstants.IlluminationChannelCount, result.Passes.Count);
         Assert.All(result.Passes, pass => Assert.Equal(0u, pass.MotorSteps));
+        Assert.DoesNotContain("MotionState", log);
+        Assert.Contains("IlluminationState", log);
+        Assert.Contains("RestoreIllumination", log);
         Assert.DoesNotContain(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("Wait:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("Return:", StringComparison.Ordinal));
@@ -644,6 +666,9 @@ public sealed class ScanWorkflowServiceTests
         var result = await service.ExecuteAsync(session, BuildRequest(alternateMotorDirection: true, enableLedAutoControl: false), CancellationToken.None);
 
         Assert.Equal(ScanDebugConstants.IlluminationChannelCount, result.Passes.Count);
+        Assert.DoesNotContain("IlluminationState", log);
+        Assert.Contains("MotionState", log);
+        Assert.Contains(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
         Assert.DoesNotContain(log, entry => entry.StartsWith("IlluminationOn:", StringComparison.Ordinal));
         Assert.DoesNotContain("IlluminationOff", log);
         Assert.DoesNotContain("RestoreIllumination", log);
@@ -727,7 +752,7 @@ public sealed class ScanWorkflowServiceTests
             Assert.Null(provenance.SessionGeneration);
             Assert.Null(provenance.ConfigurationIdentity);
             Assert.Null(provenance.CalibrationIdentity);
-            Assert.Null(provenance.DeviceReadbackParameters);
+            Assert.Equal(provenance.SubmittedParameters, provenance.DeviceReadbackParameters);
         }
 
         var second = result.Passes[1].Provenance!;
@@ -742,17 +767,155 @@ public sealed class ScanWorkflowServiceTests
     public async Task ExecuteAsync_NoLedControl_LeavesSubmittedLedUnknown()
     {
         var log = new List<string>();
+        var statuses = new List<string>();
         var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
         var result = await service.ExecuteAsync(
             new RecordingScanSession(log),
             BuildRequest(alternateMotorDirection: true, enableMotorTransport: false, enableLedAutoControl: false),
-            CancellationToken.None);
+            CancellationToken.None,
+            onStatus: statuses.Add);
 
+        Assert.Equal(result.Passes.Count, statuses.Count(message => message.Contains("uncontrolled lighting", StringComparison.Ordinal)));
+        Assert.DoesNotContain(statuses, message => message.Contains("LED", StringComparison.Ordinal));
         Assert.All(result.Passes, pass =>
         {
-            Assert.Null(pass.Provenance!.SubmittedLedChannelIndex);
-            Assert.Null(pass.Provenance.SubmittedLedLevel);
+            var provenance = Assert.IsType<ScanPassCaptureProvenance>(pass.Provenance);
+            Assert.True(provenance.IlluminationUncontrolled);
+            Assert.Null(provenance.SubmittedLedChannelIndex);
+            Assert.Null(provenance.SubmittedLedLevel);
+            Assert.Null(provenance.WhiteLightSource);
+            Assert.Null(provenance.SubmittedIllumination);
         });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_StationaryUncontrolledCaptureFailureOrCancelTouchesOnlySensor(bool cancel)
+    {
+        var log = new List<string>();
+        var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
+        using var cancellation = new CancellationTokenSource();
+        var session = new RecordingScanSession(log)
+        {
+            CancellationSourceToCancelOnScan = cancel ? cancellation : null,
+            ScanFailureMessage = cancel ? null : "sensor unavailable"
+        };
+        var request = BuildRequest(false, enableMotorTransport: false, enableLedAutoControl: false) with
+        {
+            PassChannelRoles = ["Red", "Unused", "Unused", "Unused"]
+        };
+
+        if (cancel)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ExecuteAsync(session, request, cancellation.Token));
+        else
+        {
+            var error = await Assert.ThrowsAsync<IOException>(() => service.ExecuteAsync(session, request, cancellation.Token));
+            Assert.Contains("sensor unavailable", error.Message);
+        }
+
+        Assert.Equal([$"ApplyGlobalClock:{request.SysClockKhz}", "ApplyParameters", "ReadParameters", "Scan:0"], log.ToArray());
+    }
+
+    [Theory]
+    [InlineData(nameof(ScanParameterSnapshot.ExposureTicks))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc1Offset))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc1Gain))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc2Offset))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc2Gain))]
+    [InlineData(nameof(ScanParameterSnapshot.SysClockKhz))]
+    public async Task ExecuteAsync_SecondPassMismatchStopsBeforeItsLightMotionAndCapture(string field)
+    {
+        var log = new List<string>();
+        var parameters = new RecordingParameterService(log)
+        {
+            Readback = (pass, snapshot) => pass != 2 ? snapshot : field switch
+            {
+                nameof(ScanParameterSnapshot.ExposureTicks) => snapshot with { ExposureTicks = 5 },
+                nameof(ScanParameterSnapshot.Adc1Offset) => snapshot with { Adc1Offset = -5 },
+                nameof(ScanParameterSnapshot.Adc1Gain) => snapshot with { Adc1Gain = 5 },
+                nameof(ScanParameterSnapshot.Adc2Offset) => snapshot with { Adc2Offset = -5 },
+                nameof(ScanParameterSnapshot.Adc2Gain) => snapshot with { Adc2Gain = 5 },
+                nameof(ScanParameterSnapshot.SysClockKhz) => snapshot with { SysClockKhz = 100_000 },
+                _ => throw new ArgumentOutOfRangeException(nameof(field))
+            }
+        };
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log) { InitialMotorEnabled = false };
+        var request = BuildRequest(alternateMotorDirection: true);
+        request.PassParameterProfiles[1] = request.PassParameterProfiles[1] with
+        {
+            Adc1Offset = -36, Adc1Gain = 18, Adc2Offset = 11, Adc2Gain = 31
+        };
+
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => service.ExecuteAsync(session, request, CancellationToken.None));
+
+        Assert.Contains("Green", error.Message);
+        Assert.Contains(field, error.Message);
+        var localized = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(error.Message);
+        Assert.Contains("Scan_Runtime_ChannelRoleGreen", localized);
+        Assert.Equal(localized, ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(error.Message));
+        Assert.Equal(2, log.Count(entry => entry == "ReadParameters"));
+        Assert.Single(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
+        Assert.Single(log, entry => entry.StartsWith("Scan:", StringComparison.Ordinal));
+        Assert.Single(log, entry => entry.StartsWith("IlluminationOn:", StringComparison.Ordinal));
+        Assert.True(log.IndexOf("ReadParameters") > log.IndexOf("ApplyParameters"));
+        Assert.True(log.IndexOf("ReadParameters") < FindNthPrefixIndex(log, "Prepare:", 1));
+        Assert.True(log.LastIndexOf("ReadParameters") > log.LastIndexOf("ApplyParameters"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FirstReadFailureDoesNotEnableMotorOrStartPass()
+    {
+        var log = new List<string>();
+        var parameters = new RecordingParameterService(log)
+        {
+            Readback = (_, _) => throw new IOException("GET_PARAM timeout")
+        };
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log) { InitialMotorEnabled = false };
+
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => service.ExecuteAsync(session, BuildRequest(false), CancellationToken.None));
+
+        Assert.Contains("Blue", error.Message);
+        Assert.Contains("GET_PARAM timeout", error.Message);
+        var localized = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(error.Message);
+        Assert.Contains("Scan_Runtime_ChannelRoleBlue", localized);
+        Assert.Contains("GET_PARAM timeout", localized);
+        Assert.Equal(localized, ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(error.Message));
+        Assert.Contains("ReadParameters", log);
+        Assert.DoesNotContain(log, entry => entry.StartsWith("MotorEnable:", StringComparison.Ordinal)
+            || entry.StartsWith("IlluminationOn:", StringComparison.Ordinal)
+            || entry.StartsWith("Prepare:", StringComparison.Ordinal)
+            || entry.StartsWith("Scan:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_UncontrolledStationarySampleReadsSixDeviceRegistersAfterWriting()
+    {
+        var log = new List<string>();
+        var protocol = new ScanProtocolService();
+        var parameters = new ScanParameterService(protocol);
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log);
+        var profile = new ScanParameterSnapshot(123, -35, 17, 11, 39, 100_000);
+        var request = BuildRequest(false, enableMotorTransport: false, enableLedAutoControl: false) with
+        {
+            PassChannelRoles = ["Unused", "Green", "Unused", "Unused"],
+            PassParameterProfiles = [profile, profile, profile, profile],
+            SysClockKhz = profile.SysClockKhz
+        };
+
+        var result = await service.ExecuteAsync(session, request, CancellationToken.None);
+
+        var commands = session.ControlCommands;
+        Assert.Equal(12, commands.Count);
+        Assert.All(commands.Take(6), frame => Assert.Equal(ScanDebugConstants.UsbCmdSetParamByHash, frame[1]));
+        Assert.All(commands.Skip(6), frame => Assert.Equal(ScanDebugConstants.UsbCmdGetParamByHash, frame[1]));
+        Assert.Equal(parameters.Definitions.Select(item => protocol.ComputeParamKeyHash(item.Key)),
+            commands.Skip(6).Select(frame => BitConverter.ToUInt32(frame, 4)));
+        Assert.Equal(profile, Assert.Single(result.Passes).Provenance!.DeviceReadbackParameters);
+        Assert.Equal(["Scan:0"], log.ToArray());
     }
 
     public static IEnumerable<object[]> InvalidHostRows()
@@ -995,6 +1158,7 @@ public sealed class ScanWorkflowServiceTests
 
     private sealed class RecordingParameterService(List<string> log) : IScanParameterService
     {
+        public Func<int, ScanParameterSnapshot, ScanParameterSnapshot>? Readback { get; init; }
         public List<ScanParameterSnapshot> AppliedSnapshots { get; } = [];
 
         public IReadOnlyList<ScanParameterDefinition> Definitions => Array.Empty<ScanParameterDefinition>();
@@ -1013,7 +1177,12 @@ public sealed class ScanWorkflowServiceTests
             => offset.ToString();
 
         public Task<ScanParameterSnapshot> LoadAsync(IScanSessionService session, CancellationToken ct)
-            => Task.FromResult(new ScanParameterSnapshot(0, 0, 0, 0, 0, ScanDebugConstants.MinSysClockKhz));
+        {
+            ct.ThrowIfCancellationRequested();
+            log.Add("ReadParameters");
+            var applied = AppliedSnapshots[^1];
+            return Task.FromResult(Readback?.Invoke(AppliedSnapshots.Count, applied) ?? applied);
+        }
 
         public Task ApplyGlobalClockAsync(IScanSessionService session, uint sysClockKhz, CancellationToken ct)
         {
@@ -1111,6 +1280,7 @@ public sealed class ScanWorkflowServiceTests
     private sealed class RecordingScanSession(List<string> log) : IScanSessionService
     {
         private int _scanIndex;
+        private readonly Dictionary<uint, byte[]> _parameterRegisters = [];
 
         public event EventHandler? TargetsChanged;
         public event Action<ScanMotorState>? MotionEventReceived;
@@ -1125,6 +1295,7 @@ public sealed class ScanWorkflowServiceTests
         public string? WarmUpEnableFailureMessage { get; init; }
         public string? WarmUpDisableFailureMessage { get; init; }
         public Exception? StopMotorFailure { get; init; }
+        public Exception? WaitForMotorFailure { get; init; }
         public Exception? MotorDisableFailure { get; init; }
         public bool InitialMotorEnabled { get; init; } = true;
         public byte[]? ScanImageBytes { get; init; }
@@ -1197,6 +1368,8 @@ public sealed class ScanWorkflowServiceTests
         public Task<ScanMotorState> WaitForMotorMotionCompleteAsync(byte motorId, uint steps, uint intervalNs, CancellationToken ct)
         {
             log.Add($"Wait:{steps}");
+            if (WaitForMotorFailure is not null)
+                return Task.FromException<ScanMotorState>(WaitForMotorFailure);
             return Task.FromResult(new ScanMotorState(motorId, true, false, false, 0, intervalNs, 0));
         }
 
@@ -1255,15 +1428,14 @@ public sealed class ScanWorkflowServiceTests
         public Task<ScanControlFrame> SendControlCommandAndWaitAckAsync(byte[] command, byte expectedCommand, int totalTimeoutMs, CancellationToken ct, bool ignoreForeignCommands = true)
         {
             ControlCommands.Add(command.ToArray());
-            if (expectedCommand == ScanDebugConstants.UsbCmdSetParamByHash && command.Length == 14)
+            if (expectedCommand == ScanDebugConstants.UsbCmdSetParamByHash)
             {
-                var payload = new byte[10];
-                Buffer.BlockCopy(command, 4, payload, 0, 4);
-                payload[4] = command[8];
-                payload[5] = command[9];
-                Buffer.BlockCopy(command, 10, payload, 6, 4);
+                var payload = command[4..];
+                _parameterRegisters[BitConverter.ToUInt32(command, 4)] = payload;
                 return Task.FromResult(new ScanControlFrame(expectedCommand, 0, payload));
             }
+            if (expectedCommand == ScanDebugConstants.UsbCmdGetParamByHash)
+                return Task.FromResult(new ScanControlFrame(expectedCommand, 0, _parameterRegisters[BitConverter.ToUInt32(command, 4)]));
 
             return Task.FromResult(new ScanControlFrame(expectedCommand, 0, Array.Empty<byte>()));
         }

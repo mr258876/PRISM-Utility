@@ -7,14 +7,17 @@ namespace PrismUtility.Core.Tests;
 public sealed class AppCloseLifecycleSourceContractTests
 {
     [Fact]
-    public void AppClose_SourceOnly_TracksResolvedTransientAndSingletonWithoutChangingDiLifetimes()
+    public void AppClose_SourceOnly_TracksSharedWorkspacesOnceIncludingConstructorInjection()
     {
         var source = ReadAppSource("App.xaml.cs");
         var resolve = ExtractMethod(source, "public static T GetService<T>()");
         var track = ExtractMethod(source, "private void TrackResolvedViewModel(object service)");
 
-        Assert.Contains("services.AddTransient<ScanViewModel>();", source, StringComparison.Ordinal);
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>();", source, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanViewModel>(provider =>", source, StringComparison.Ordinal);
+        Assert.Contains("ActivatorUtilities.CreateInstance<ScanViewModel>(provider)", source, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(existing, scanViewModel)", track, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", source, StringComparison.Ordinal);
+        Assert.Contains("ActivatorUtilities.CreateInstance<ScanDebugViewModel>(provider)", source, StringComparison.Ordinal);
         AssertBefore(resolve, "Host.Services.GetService(typeof(T))", "app.TrackResolvedViewModel(service);");
         AssertBefore(resolve, "app.TrackResolvedViewModel(service);", "return service;");
         Assert.Contains("List<WeakReference<ScanViewModel>>", source, StringComparison.Ordinal);

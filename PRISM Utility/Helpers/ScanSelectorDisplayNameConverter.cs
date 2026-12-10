@@ -91,7 +91,7 @@ public sealed class ScanSelectorDisplayNameConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, string language)
         => throw new NotSupportedException();
 
-    private static string GetDirectionDisplayName(string direction)
+    internal static string GetDirectionDisplayName(string direction)
         => string.Equals(direction, "Forward", StringComparison.OrdinalIgnoreCase)
             ? "Scan_Runtime_DirectionForward".GetLocalized()
             : string.Equals(direction, "Reverse", StringComparison.OrdinalIgnoreCase)
@@ -184,7 +184,7 @@ public sealed class ScanSelectorDisplayNameConverter : IValueConverter
             _ => motor
         };
 
-    private static string GetMotorUnitDisplayName(string unit)
+    internal static string GetMotorUnitDisplayName(string unit)
         => unit switch
         {
             "steps" => "ScanDebug_Runtime_MotorUnitSteps".GetLocalizedOrFallback("steps"),

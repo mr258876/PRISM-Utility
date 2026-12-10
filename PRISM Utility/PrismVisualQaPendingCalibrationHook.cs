@@ -14,7 +14,7 @@ internal static class PrismVisualQaPendingCalibrationHook
 {
     internal const string Marker = "PRISM_VISUAL_QA_PENDING_CALIBRATION_HOOK";
 
-    internal static void Activate(INavigationService navigationService)
+    internal static void ApplyLanguageOverride()
     {
         if (Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_LANGUAGE") is "en-US" or "zh-CN" &&
             Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_LANGUAGE") is { } language)
@@ -25,10 +25,21 @@ internal static class PrismVisualQaPendingCalibrationHook
             System.Globalization.CultureInfo.CurrentUICulture = culture;
             Helpers.ResourceExtensions.ResetResourceLoader();
         }
-        if (string.Equals(Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_PAGE"), "Scan", StringComparison.Ordinal))
+    }
+
+    internal static void Activate(INavigationService navigationService)
+    {
+        switch (Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_PAGE"))
         {
-            navigationService.NavigateTo(AppRoute.Scan, clearNavigation: true);
-            return;
+            case "Scan":
+                navigationService.NavigateTo(AppRoute.Scan, clearNavigation: true);
+                return;
+            case "Results":
+                navigationService.NavigateTo(AppRoute.Results, clearNavigation: true);
+                return;
+            case "Settings":
+                navigationService.NavigateTo(AppRoute.Settings, clearNavigation: true);
+                return;
         }
 
         navigationService.NavigateTo(AppRoute.ScanDebug, clearNavigation: true);
@@ -184,13 +195,13 @@ internal static class PrismVisualQaPendingCalibrationHook
         typeof(ScanDebugViewModel).GetMethod("BeginRawCapture", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(viewModel, null);
         var evidence = typeof(ScanDebugViewModel).GetMethod("CreateCaptureEvidence", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(viewModel, [rows, "Offline fixture", "Red", "Synthetic RAW"] )!;
+            .Invoke(viewModel, [rows, "Offline fixture", "Red", "Synthetic RAW", false])!;
         evidence.GetType().GetProperty("CompletedRows")!.SetValue(evidence, rows);
         evidence.GetType().GetProperty("CompletedAtUtc")!.SetValue(evidence, DateTimeOffset.UtcNow);
         typeof(ScanDebugViewModel).GetField("_displayedCaptureEvidence", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(viewModel, evidence);
         var captureId = (Guid)evidence.GetType().GetProperty("Id")!.GetValue(evidence)!;
-        method.Invoke(viewModel, [CreateSyntheticScanBuffer(rows), rows, "Offline synthetic RAW fixture", captureId]);
+        method.Invoke(viewModel, [CreateSyntheticScanBuffer(rows), rows, "Offline synthetic RAW fixture", captureId, null]);
     }
 
     private static byte[] CreateSyntheticScanBuffer(int rows)

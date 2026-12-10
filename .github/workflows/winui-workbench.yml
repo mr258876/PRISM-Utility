@@ -1,0 +1,107 @@
+name: WinUI workbench validation
+
+on:
+  push:
+    branches: [codex/winui-prototype-workspaces]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winui-workbench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-ui:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.4xx
+            8.0.x
+      - uses: microsoft/setup-msbuild@v2
+        with:
+          vs-version: '[18.0,19.0)'
+          msbuild-architecture: x64
+      - name: Compile the native WinUI pages and bindings
+        id: native_compile
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .artifacts | Out-Null
+          msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /bl:.artifacts/winui-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build managed regression tests
+        shell: pwsh
+        run: |
+          msbuild 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:PlatformTarget=x64 /bl:.artifacts/test-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run managed regression tests
+        shell: pwsh
+        run: |
+          dotnet test 'PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj' --no-build --no-restore -c Debug -p:Platform=x64 -p:PlatformTarget=x64 --blame-hang-timeout 5min --logger 'trx;LogFileName=workbench.trx' --logger 'console;verbosity=minimal' --results-directory .artifacts/tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the isolated offline visual QA host
+        id: visual_build
+        if: ${{ !cancelled() && steps.native_compile.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          msbuild 'PRISM Utility/PrismUtility.csproj' /restore /m /p:Configuration=Debug /p:Platform=x64 /p:RequireNativeDngSdkBuild=false /p:PrismVisualQa=true /bl:.artifacts/visual-build.binlog /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prepare a desktop for the full native QA window
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 1
+        shell: pwsh
+        run: |
+          python tools/prepare-visual-qa-display.py --width 1440 --height 960 --output .artifacts/native-ui-display.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the cold-start navigation in wide and compact windows
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          foreach ($mode in 'wide', 'compact') {
+            python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --cold-navigation $mode --output-directory ".artifacts/native-ui-cold-$mode"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Render the native tuning workspace without a scanner
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page ScanDebug --output-directory .artifacts/native-ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native scan workspace without a scanner
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Scan --output-directory .artifacts/native-ui-scan
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native results workspace and capture history
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Results --output-directory .artifacts/native-ui-results
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Render the native default settings workspace
+        if: ${{ !cancelled() && steps.visual_build.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          python tools/run-prototype-workspace-smoke.py --executable 'PRISM Utility/bin/x64/Debug/net8.0-windows10.0.19041.0/win-x64/PrismUtility.exe' --page Settings --output-directory .artifacts/native-ui-settings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winui-workbench-validation
+          path: .artifacts/
+          include-hidden-files: true
+          retention-days: 7

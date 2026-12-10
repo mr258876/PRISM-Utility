@@ -42,323 +42,160 @@
         <DataTemplate x:Key="ScanAlignmentModeOptionTemplate">
             <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=AlignmentMode}" />
         </DataTemplate>
-        <Style x:Key="ScanWorkflowCardStyle" TargetType="Border">
+        <Style x:Key="ScanWorkflowCardStyle" TargetType="Border" BasedOn="{StaticResource WorkbenchSurfaceStyle}">
             <Setter Property="BorderThickness" Value="{StaticResource ScanCardBorderThickness}" />
             <Setter Property="CornerRadius" Value="{StaticResource ScanCardCornerRadius}" />
             <Setter Property="Padding" Value="{StaticResource ScanCardPadding}" />
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="Background" Value="{ThemeResource WorkbenchSurfaceBrush}" />
         </Style>
         <Style x:Key="ScanSecondaryTextStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{ThemeResource WorkbenchSubtleBrush}" />
             <Setter Property="TextWrapping" Value="WrapWholeWords" />
         </Style>
     </Page.Resources>
-
-    <Grid
-        x:Name="ContentArea"
-        Margin="{StaticResource ScanPagePadding}"
-        HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch"
-        SizeChanged="ContentArea_SizeChanged"
-        RowSpacing="12">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0" Margin="{StaticResource ScanHeaderMargin}" ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Uid="Scan_WorkflowTitle" Style="{ThemeResource TitleTextBlockStyle}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
-                        <ProgressRing
-                            x:Name="ScanHeaderProgressRing"
-                            Width="24"
-                            Height="24"
-                            IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}"
-                            Value="{x:Bind ViewModel.ScanProgressValue, Mode=OneWay}"
-                            Maximum="{x:Bind ViewModel.ScanProgressMaximum, Mode=OneWay}"
-                            IsIndeterminate="{x:Bind ViewModel.IsScanProgressIndeterminate, Mode=OneWay}"
-                            Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    <Button x:Name="ScanStartButton" x:Uid="Scan_StartButton" Command="{x:Bind ViewModel.StartScanCommand}" Style="{StaticResource AccentButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.ReadinessReasonText, Mode=OneWay}" />
-                    <Button
-                        x:Name="ScanStopButton"
-                        x:Uid="Scan_StopButton"
-                        Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                        BorderBrush="{ThemeResource SystemFillColorCriticalBrush}"
-                        Command="{x:Bind ViewModel.StopScanCommand}"
-                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                </StackPanel>
-            </Grid>
-
-            <StackPanel Grid.Row="1" Spacing="8">
-                <Border x:Name="ScanStatusStrip" MinHeight="56"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        Style="{StaticResource ScanWorkflowCardStyle}">
-                  <StackPanel Spacing="8">
-                    <Grid x:Name="ScanPreparationSummary" ColumnSpacing="16"
-                          Visibility="{x:Bind ViewModel.IsPreparationVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="4" VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind ViewModel.PreparationTitle, Mode=OneWay}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        </StackPanel>
-                        <ItemsControl Grid.Column="1" ItemsSource="{x:Bind ViewModel.PreparationSteps, Mode=OneWay}"
-                                      VerticalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:WrapPanel Orientation="Horizontal" HorizontalSpacing="8" VerticalSpacing="8" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid MaxWidth="320">
-                                        <TextBlock Text="{Binding Label}" TextWrapping="WrapWholeWords"
-                                                   Margin="8,6" VerticalAlignment="Center"
-                                                   ToolTipService.ToolTip="{Binding Message}"
-                                                   AutomationProperties.HelpText="{Binding Message}"
-                                                   Visibility="{Binding IsStatusOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <Button Click="PreparationStep_Click" IsEnabled="{Binding IsEnabled}"
-                                                HorizontalContentAlignment="Left"
-                                                ToolTipService.ToolTip="{Binding Message}"
-                                                AutomationProperties.HelpText="{Binding Message}"
-                                                Visibility="{Binding IsActionVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <TextBlock Text="{Binding Label}" TextWrapping="WrapWholeWords" />
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Grid>
-                    <Grid x:Name="ScanProgressPanel" RowSpacing="8"
-                          Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="{x:Bind ViewModel.HeaderScanStatusText, Mode=OneWay}"
-                                   TextWrapping="WrapWholeWords" Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <ProgressBar x:Name="ScanWorkflowProgressBar" Grid.Row="1" Height="4"
-                                     Value="{x:Bind ViewModel.ScanProgressValue, Mode=OneWay}"
-                                     Maximum="{x:Bind ViewModel.ScanProgressMaximum, Mode=OneWay}"
-                                     IsIndeterminate="{x:Bind ViewModel.IsScanProgressIndeterminate, Mode=OneWay}" />
-                    </Grid>
-                    <InfoBar x:Name="ScanRuntimeFeedbackBar" IsOpen="True" IsClosable="False"
-                             Message="{x:Bind ViewModel.RuntimeFeedbackText, Mode=OneWay}"
-                             Severity="{x:Bind ViewModel.RuntimeFeedbackSeverity, Mode=OneWay}"
-                             Visibility="{x:Bind ViewModel.HasRuntimeFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                  </StackPanel>
-                </Border>
-                <InfoBar
-                    x:Name="DeviceBlockerInfoBar"
-                    x:Uid="Scan_DeviceBlockerInfoBar"
-                    IsOpen="True"
-                    Message="{x:Bind ViewModel.DeviceCardBlockerText, Mode=OneWay}"
-                    Severity="Warning" />
-                <InfoBar
-                    IsOpen="True"
-                    Message="{x:Bind ViewModel.TopRiskBannerText, Mode=OneWay}"
-                    Severity="{x:Bind ViewModel.TopRiskBannerSeverity, Mode=OneWay}"
-                    Title="{x:Bind ViewModel.TopRiskBannerTitle, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.IsTopRiskBannerVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <InfoBar
-                    x:Uid="Scan_StartValidationInfoBar"
-                    IsOpen="True"
-                    Message="{x:Bind ViewModel.StartValidationPromptText, Mode=OneWay}"
-                    Severity="Warning"
-                    Visibility="{x:Bind ViewModel.IsStartValidationPromptVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+    <Grid x:Name="ContentArea" Padding="20,16,20,20" RowSpacing="12" SizeChanged="ContentArea_SizeChanged">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid x:Name="ScanExecutionSummaryPanel" ColumnSpacing="12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Spacing="3"
+                        Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock x:Name="ScanExecutionPrimaryText" Text="{x:Bind ViewModel.ExecutionPrimarySummaryText, Mode=OneWay}" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock x:Name="ScanExecutionSecondaryText" Text="{x:Bind ViewModel.ExecutionSecondarySummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
             </StackPanel>
-
-            <Grid Grid.Row="2" ColumnSpacing="12" VerticalAlignment="Stretch">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="ScanPreparationColumn" Width="480" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Grid Grid.Column="0" RowSpacing="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Border x:Name="ScanExecutionSummaryPanel" Grid.Row="0"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            Style="{StaticResource ScanWorkflowCardStyle}">
-                        <Grid ColumnSpacing="8" RowSpacing="4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock x:Name="ScanExecutionPrimaryText"
-                                       Text="{x:Bind ViewModel.ExecutionPrimarySummaryText, Mode=OneWay}"
-                                       ToolTipService.ToolTip="{x:Bind ViewModel.ExecutionPrimarySummaryText, Mode=OneWay}"
-                                       TextTrimming="CharacterEllipsis" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                            <TextBlock x:Name="ScanExecutionSecondaryText" Grid.Row="1"
-                                       Text="{x:Bind ViewModel.ExecutionSecondarySummaryText, Mode=OneWay}"
-                                       ToolTipService.ToolTip="{x:Bind ViewModel.ExecutionSecondarySummaryText, Mode=OneWay}"
-                                       TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <Button x:Name="ScanExecutionDetailsButton" x:Uid="Scan_ExecutionDetailsButton"
-                                    Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center">
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <StackPanel Width="320" Spacing="12">
-                                            <TextBlock x:Uid="Scan_ExecutionSummaryTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                            <Grid ColumnSpacing="12" RowSpacing="4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto" />
-                                                    <RowDefinition Height="Auto" />
-                                                    <RowDefinition Height="Auto" />
-                                                    <RowDefinition Height="Auto" />
-                                                </Grid.RowDefinitions>
-                                                <TextBlock x:Uid="Scan_ExecutionRowsLabel" Style="{StaticResource ScanSecondaryTextStyle}" />
-                                                <TextBlock Grid.Column="1" x:Name="ScanExecutionRowsText" Text="{x:Bind ViewModel.ExecutionRowsSummaryText, Mode=OneWay}" TextWrapping="WrapWholeWords" />
-                                                <TextBlock Grid.Row="1" x:Uid="Scan_ExecutionChannelsLabel" Style="{StaticResource ScanSecondaryTextStyle}" />
-                                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="ScanExecutionChannelsText" Text="{x:Bind ViewModel.ExecutionChannelsSummaryText, Mode=OneWay}" TextWrapping="WrapWholeWords" />
-                                                <TextBlock Grid.Row="2" x:Uid="Scan_ExecutionMotionLabel" Style="{StaticResource ScanSecondaryTextStyle}" />
-                                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ScanExecutionMotionText" Text="{x:Bind ViewModel.ExecutionMotionSummaryText, Mode=OneWay}" TextWrapping="WrapWholeWords" />
-                                                <TextBlock Grid.Row="3" x:Uid="Scan_ExecutionPreviewLabel" Style="{StaticResource ScanSecondaryTextStyle}" />
-                                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="ScanExecutionPreviewText" Text="{x:Bind ViewModel.ExecutionPreviewSummaryText, Mode=OneWay}" TextWrapping="WrapWholeWords" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </Grid>
-                    </Border>
-                <ScrollViewer
-                    x:Name="WorkflowScrollViewer"
-                    Grid.Row="1"
-                    HorizontalScrollBarVisibility="Disabled"
-                    HorizontalScrollMode="Disabled"
-                    VerticalAlignment="Stretch"
-                    VerticalScrollBarVisibility="Auto"
-                    VerticalScrollMode="Auto">
-                    <StackPanel HorizontalAlignment="Stretch" Spacing="12">
-                    <Border
-                        x:Name="ConfigurationPreparationCard"
-                        BorderBrush="{x:Bind ViewModel.ConfigurationCardBorderBrush, Mode=OneWay}"
-                        Style="{StaticResource ScanWorkflowCardStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Uid="Scan_ConfigCardTitle" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                            <TextBlock
-                                Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                TextWrapping="WrapWholeWords"
-                                Text="{x:Bind ViewModel.SelectedConfigProfileName, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <StackPanel Spacing="8"
-                                        Visibility="{x:Bind ViewModel.ShowSavedFilmProfileAction, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="{x:Bind ViewModel.SavedFilmProfileAvailabilityText, Mode=OneWay}"
-                                           Style="{StaticResource ScanSecondaryTextStyle}" />
-                                <Button x:Uid="Scan_UseSavedFilmProfileButton"
-                                        Command="{x:Bind ViewModel.UseSavedFilmProfileCommand}"
-                                        Style="{StaticResource AccentButtonStyle}" />
+            <Button x:Name="ScanStartButton" Grid.Column="1" VerticalAlignment="Center" x:Uid="Scan_StartButton"
+                    Command="{x:Bind ViewModel.StartScanCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.ReadinessReasonText, Mode=OneWay}"/>
+        </Grid>
+        <Grid x:Name="ScanWorkspaceGrid" Grid.Row="1" ColumnSpacing="12" RowSpacing="12">
+            <Grid.ColumnDefinitions><ColumnDefinition x:Name="ScanPreparationColumn" Width="*"/><ColumnDefinition x:Name="ScanInspectorColumn" Width="300"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition x:Name="ScanInspectorRow" Height="Auto"/></Grid.RowDefinitions>
+            <ScrollViewer x:Name="WorkflowScrollViewer" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12">
+                    <Border x:Name="ExecutionPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" BorderBrush="{x:Bind ViewModel.ExecutionCardBorderBrush, Mode=OneWay}">
+                        <StackPanel Spacing="16">
+                            <StackPanel x:Name="ScanStatusStrip" Spacing="8">
+                                <Grid x:Name="ScanPreparationSummary" ColumnSpacing="16"
+                                      Visibility="{x:Bind ViewModel.IsPreparationVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.PreparationTitle, Mode=OneWay}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    </StackPanel>
+                                    <ItemsControl Grid.Column="1" ItemsSource="{x:Bind ViewModel.PreparationSteps, Mode=OneWay}"
+                                                  VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <controls:WrapPanel Orientation="Horizontal" HorizontalSpacing="8" VerticalSpacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid MaxWidth="320">
+                                                    <TextBlock Text="{Binding Label}" TextWrapping="WrapWholeWords"
+                                                               Margin="8,6" VerticalAlignment="Center"
+                                                               ToolTipService.ToolTip="{Binding Message}"
+                                                               AutomationProperties.HelpText="{Binding Message}"
+                                                               Visibility="{Binding IsStatusOnly, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                    <Button Click="PreparationStep_Click" IsEnabled="{Binding IsEnabled}"
+                                                            HorizontalContentAlignment="Left"
+                                                            ToolTipService.ToolTip="{Binding Message}"
+                                                            AutomationProperties.HelpText="{Binding Message}"
+                                                            Visibility="{Binding IsActionVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="WrapWholeWords" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                                <InfoBar x:Name="ScanRuntimeFeedbackBar" IsOpen="True" IsClosable="False"
+                                         Message="{x:Bind ViewModel.RuntimeFeedbackText, Mode=OneWay}"
+                                         Severity="{x:Bind ViewModel.RuntimeFeedbackSeverity, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.HasRuntimeFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <InfoBar
+                                    x:Name="DeviceBlockerInfoBar"
+                                    IsOpen="True"
+                                    Message="{x:Bind ViewModel.DeviceCardBlockerText, Mode=OneWay}"
+                                    Severity="Warning" />
+                                <InfoBar
+                                    IsOpen="True"
+                                    Message="{x:Bind ViewModel.TopRiskBannerText, Mode=OneWay}"
+                                    Severity="{x:Bind ViewModel.TopRiskBannerSeverity, Mode=OneWay}"
+                                    Title="{x:Bind ViewModel.TopRiskBannerTitle, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.IsTopRiskBannerVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>
-                            <controls:WrapPanel Orientation="Horizontal" HorizontalSpacing="8" VerticalSpacing="8">
-                                <Button x:Uid="Scan_LoadConfigButton"
-                                        Command="{x:Bind ViewModel.LoadConfigProfileCommand}"
-                                        IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" />
-                                <Button Content="{x:Bind ViewModel.FilmProfileEditorActionText, Mode=OneWay}"
-                                        Click="EditFilmProfile_Click"
-                                        IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" />
+                            <StackPanel Spacing="16">
+                                <Grid ColumnSpacing="10" Padding="10,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                    <TextBlock x:Uid="ScanWorkbench_Channel" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="3" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                    <TextBlock Grid.Column="4" x:Uid="ScanWorkbench_State" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                </Grid>
+                                <ListView x:Name="ScanPassList" ItemsSource="{x:Bind ViewModel.ScanPassPlan, Mode=OneWay}" SelectionMode="Single"
+                                          SelectedValuePath="Role" SelectedValue="{x:Bind ViewModel.SelectedPlanRole, Mode=TwoWay}" MaxHeight="320">
+                                    <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,10"/></Style></ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate><DataTemplate>
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="70"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                            <CheckBox Content="{Binding Channel}" IsChecked="{Binding IsIncluded, Mode=OneWay}"
+                                                      IsEnabled="{Binding CanToggle}" Click="PlanChannel_Click"
+                                                      MinWidth="0" Padding="4,0" AutomationProperties.Name="{Binding ToggleLabel}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Exposure}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Direction}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding State}" TextWrapping="WrapWholeWords" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate></ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                            <Grid ColumnSpacing="10" RowSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ScanRowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_RowsComboBox" HorizontalAlignment="Stretch" IsEditable="True"
+                                          ItemsSource="{x:Bind ViewModel.RowOptions}" SelectionChanged="ScanRowsComboBox_SelectionChanged"
+                                          SelectedItem="{x:Bind ViewModel.SelectedRows, Mode=OneWay}"
+                                          Text="{x:Bind ViewModel.SelectedRows, Mode=TwoWay}"/>
+                                <TextBox Grid.Column="1" x:Name="ScanLineDistanceTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalTextBox" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ComboBox Grid.Column="2" x:Name="ScanLineDistanceUnitComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_MotorIntervalUnitComboBox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions}" SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}"/>
+                                <ComboBox Grid.Column="3" x:Name="ScanDirectionComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_StartingDirectionComboBox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Bind ViewModel.DirectionOptions}" ItemTemplate="{StaticResource ScanDirectionOptionTemplate}" SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}"/>
+                            </Grid>
+                            <controls:WrapPanel HorizontalSpacing="20" VerticalSpacing="8">
+                                <ToggleSwitch x:Name="ScanAlternateDirectionToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_AlternateDirectionToggleSwitch" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Name="ScanWarmUpToggle" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" x:Uid="Scan_WarmUpToggleSwitch" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}"/>
+                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}"/>
                             </controls:WrapPanel>
-                            <Grid x:Name="ScanSessionChangesPanel" ColumnSpacing="8"
-                                  Visibility="{x:Bind ViewModel.HasSessionChanges, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind ViewModel.SessionChangesCompactText, Mode=OneWay}"
-                                           ToolTipService.ToolTip="{x:Bind ViewModel.SessionChangesText, Mode=OneWay}"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                           Style="{ThemeResource BodyStrongTextBlockStyle}" AutomationProperties.LiveSetting="Polite" />
-                                <Button x:Name="ScanRestoreSettingsButton" x:Uid="Scan_RestoreLoadedSettingsCompactButton" Grid.Column="1"
-                                        Command="{x:Bind ViewModel.RestoreLoadedSettingsCommand}" />
-                            </Grid>
-                            <InfoBar
-                                x:Uid="Scan_ConfigurationBlockerInfoBar"
-                                IsOpen="True"
-                                Message="{x:Bind ViewModel.ConfigurationCardBlockerText, Mode=OneWay}"
-                                Severity="Warning"
-                                Visibility="{x:Bind ViewModel.IsConfigurationCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <TextBlock Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
+                            <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
+                                     Message="{x:Bind ViewModel.ExecutionCardBlockerText, Mode=OneWay}"
+                                     Visibility="{x:Bind ViewModel.IsExecutionCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         </StackPanel>
                     </Border>
-
-                    <Border
-                        x:Name="ExecutionPreparationCard"
-                        BorderBrush="{x:Bind ViewModel.ExecutionCardBorderBrush, Mode=OneWay}"
-                        Style="{StaticResource ScanWorkflowCardStyle}">
-                        <StackPanel Spacing="8">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock x:Uid="Scan_ExecutionCardTitle" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center">
-                                    <ToolTipService.ToolTip>
-                                        <TextBlock x:Uid="Scan_ExecutionOverrideHint" MaxWidth="280" TextWrapping="WrapWholeWords" />
-                                    </ToolTipService.ToolTip>
-                                </TextBlock>
-                                <Button Grid.Column="1" x:Uid="Scan_DeviceMappingButton" Click="OpenDeviceMappings_Click"
-                                        VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Padding="0,4"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" />
-                            </Grid>
-                            <Grid ColumnSpacing="8" RowSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <ComboBox x:Name="ScanRowsComboBox" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" x:Uid="Scan_RowsComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.RowOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedRows, Mode=TwoWay}" />
-                                <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" x:Name="ScanDirectionComboBox" x:Uid="Scan_StartingDirectionComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" ItemTemplate="{StaticResource ScanDirectionOptionTemplate}" ItemsSource="{x:Bind ViewModel.DirectionOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedStartingDirection, Mode=TwoWay}" />
-                                <TextBox Grid.Row="1" Grid.Column="0" x:Name="ScanLineDistanceTextBox" x:Uid="Scan_MotorIntervalTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.MotorDistancePerLineValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="ScanLineDistanceUnitComboBox" x:Uid="Scan_MotorIntervalUnitComboBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.MotorDistancePerLineUnitOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.MotorDistancePerLineUnit, Mode=TwoWay}" />
-                                <ToggleSwitch Grid.Row="2" Grid.Column="0" x:Name="ScanWarmUpToggle" x:Uid="Scan_WarmUpToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsWarmUpEnabled, Mode=TwoWay}" />
-                                <ToggleSwitch Grid.Row="2" Grid.Column="1" x:Name="ScanAlternateDirectionToggle" x:Uid="Scan_AlternateDirectionToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsAlternateMotorDirectionEnabled, Mode=TwoWay}" />
-                            </Grid>
-                            <TextBlock Text="{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}" Style="{StaticResource ScanSecondaryTextStyle}"
-                                       Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-
-                            <InfoBar
-                                x:Uid="Scan_ExecutionBlockerInfoBar"
-                                IsOpen="True"
-                                Message="{x:Bind ViewModel.ExecutionCardBlockerText, Mode=OneWay}"
-                                Severity="Warning"
-                                Visibility="{x:Bind ViewModel.IsExecutionCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        </StackPanel>
-                    </Border>
-
-                            <Expander x:Uid="Scan_ConfigurationDetailsExpander" HorizontalAlignment="Stretch"
-                                      Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="{x:Bind ViewModel.LoadedScanRecipeSummaryText, Mode=OneWay}"
-                                           Style="{StaticResource ScanSecondaryTextStyle}" />
-                            </Expander>
                             <Expander x:Name="ColorManagementExpander" HorizontalAlignment="Stretch" IsExpanded="False"
                                       Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
-                                    <TextBlock x:Uid="Scan_AdvancedColorManagementSection" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock x:Uid="ScanWorkbench_Processing" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                               ToolTipService.ToolTip="{x:Bind ViewModel.ColorSettingsSourceText, Mode=OneWay}" />
                                 </Expander.Header>
                                 <StackPanel Margin="{StaticResource XSmallTopMargin}" Spacing="8">
-                                    <TextBlock Text="{x:Bind ViewModel.ColorSettingsSourceText, Mode=OneWay}" Style="{StaticResource ScanSecondaryTextStyle}" />
-                                    <TextBlock x:Uid="Scan_ColorManagementDescription" Style="{StaticResource ScanSecondaryTextStyle}" />
+                                    <ComboBox x:Uid="Scan_AlignmentModeComboBox" HorizontalAlignment="Stretch"
+                                              IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                              ItemsSource="{x:Bind ViewModel.AlignmentModeOptions}" ItemTemplate="{StaticResource ScanAlignmentModeOptionTemplate}"
+                                              SelectedItem="{x:Bind ViewModel.SelectedAlignmentMode, Mode=TwoWay}" />
+                                    <StackPanel Spacing="4">
+                                        <TextBlock x:Name="DngModeLabel" x:Uid="Scan_DngModeLabel"/>
+                                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding ElementName=DngModeLabel}"
+                                                  IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                                  Visibility="{x:Bind ViewModel.IsDualFileDngExportAvailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                  ItemsSource="{x:Bind ViewModel.DngExportModeOptions}" ItemTemplate="{StaticResource ScanDngExportModeOptionTemplate}"
+                                                  SelectedItem="{x:Bind ViewModel.SelectedDngExportMode, Mode=TwoWay}"/>
+                                        <TextBlock Text="{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}"
+                                                   Visibility="{x:Bind ViewModel.IsSingleFileDngExportForced, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                    </StackPanel>
                                     <ToggleSwitch
                                         x:Uid="Scan_ColorManagementToggleSwitch"
                                         IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
@@ -386,71 +223,36 @@
                                     </Grid>
                                 </StackPanel>
                             </Expander>
-
-                    </StackPanel>
-                </ScrollViewer>
-                </Grid>
-
-                <ScrollViewer x:Name="ScanResultScrollViewer" Grid.Column="1"
-                              HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto"
-                              SizeChanged="ScanResultContent_SizeChanged">
-                <Grid HorizontalAlignment="Stretch" VerticalAlignment="Top">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Border x:Name="PreviewCard" Grid.Row="0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" Style="{StaticResource ScanWorkflowCardStyle}" VerticalAlignment="Top" SizeChanged="ScanResultContent_SizeChanged">
+                    <Border x:Name="OutputPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" SizeChanged="ScanResultContent_SizeChanged">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind ViewModel.LatestCaptureSummary, Mode=OneWay}" Style="{StaticResource WorkbenchBodyTextStyle}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" x:Uid="ScanWorkbench_ViewResults" Click="ViewResults_Click" Style="{StaticResource WorkbenchToolbarButtonStyle}"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PreviewCard" BorderBrush="{ThemeResource WorkbenchBorderBrush}" Style="{StaticResource ScanWorkflowCardStyle}" VerticalAlignment="Top" Visibility="Collapsed" SizeChanged="ScanResultContent_SizeChanged">
                         <Grid RowSpacing="8">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Grid x:Name="ScanPreviewHeader" Grid.Row="0" RowSpacing="8" ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock x:Uid="Scan_PreviewTitle" VerticalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                                <Button x:Name="ScanPreviewSettingsButton" Grid.Column="1" x:Uid="Scan_PreviewSettingsButton"
-                                        IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}">
-                                    <Button.Flyout>
-                                        <Flyout Placement="BottomEdgeAlignedRight">
-                                            <StackPanel Width="260" Spacing="12">
-                                                <TextBlock x:Uid="Scan_PreviewSettingsTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                                <ToggleSwitch x:Uid="Scan_PreviewToggleSwitch" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}" />
-                                                <ComboBox x:Uid="Scan_AlignmentModeComboBox" HorizontalAlignment="Stretch"
-                                                          IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
-                                                          ItemTemplate="{StaticResource ScanAlignmentModeOptionTemplate}"
-                                                          ItemsSource="{x:Bind ViewModel.AlignmentModeOptions, Mode=OneWay}"
-                                                          SelectedItem="{x:Bind ViewModel.SelectedAlignmentMode, Mode=TwoWay}" />
-                                            </StackPanel>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                </Button>
-                                <ComboBox x:Name="ScanPreviewModeSelector" Grid.Row="1" Grid.ColumnSpan="2" x:Uid="Scan_PreviewModeComboBox"
+                            <ComboBox x:Name="ScanPreviewModeSelector" Grid.Row="0" x:Uid="Scan_PreviewModeComboBox"
                                           HorizontalAlignment="Stretch" MinWidth="0"
-                                          IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                          IsEnabled="True"
                                           ItemTemplate="{StaticResource ScanPreviewModeOptionTemplate}"
                                           ItemsSource="{x:Bind ViewModel.PreviewModeOptions, Mode=OneWay}"
-                                          SelectedValue="{x:Bind ViewModel.SelectedPreviewMode, Mode=TwoWay}" SelectedValuePath="Key" />
-                            </Grid>
+                                      SelectedValue="{x:Bind ViewModel.SelectedPreviewMode, Mode=TwoWay}" SelectedValuePath="Key" />
                             <controls:WrapPanel Grid.Row="1" HorizontalSpacing="8" VerticalSpacing="4">
                                 <ContentControl x:Name="PreviewZoomTools" IsEnabled="False"><controls:WrapPanel Orientation="Horizontal" HorizontalSpacing="4" VerticalSpacing="4">
                                     <ToggleButton x:Name="PreviewFitButton" x:Uid="Preview_FitButton" IsChecked="True" Click="PreviewFitButton_Click" />
-                                    <Button x:Uid="Preview_ActualSizeButton" Click="PreviewActualSizeButton_Click" />
-                                    <Button x:Name="PreviewZoomOutButton" x:Uid="Preview_ZoomOutButton" Click="PreviewZoomOutButton_Click" Padding="8,4">
+                                    <Button x:Name="PreviewActualSizeButton" x:Uid="Preview_ActualSizeButton" Click="PreviewActualSizeButton_Click" />
+                                    <Button x:Name="PreviewZoomOutButton" x:Uid="Preview_ZoomOutButton" Click="PreviewZoomOutButton_Click" Style="{StaticResource WorkbenchIconButtonStyle}">
                                         <FontIcon Glyph="&#xE738;" FontSize="14" />
                                     </Button>
                                     <TextBlock x:Name="PreviewZoomReadout" x:Uid="Preview_ZoomReadout" Text="—" MinWidth="52"
                                                VerticalAlignment="Center" TextAlignment="Center" />
-                                    <Button x:Name="PreviewZoomInButton" x:Uid="Preview_ZoomInButton" Click="PreviewZoomInButton_Click" Padding="8,4">
+                                    <Button x:Name="PreviewZoomInButton" x:Uid="Preview_ZoomInButton" Click="PreviewZoomInButton_Click" Style="{StaticResource WorkbenchIconButtonStyle}">
                                         <FontIcon Glyph="&#xE710;" FontSize="14" />
                                     </Button>
                                 </controls:WrapPanel></ContentControl>
@@ -461,8 +263,8 @@
                                 x:Name="PreviewViewportBorder"
                                 Grid.Row="2"
                                 MinHeight="{StaticResource ScanPreviewMinimumHeight}"
-                                Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                Background="{ThemeResource WorkbenchBackgroundBrush}"
+                                BorderBrush="{ThemeResource WorkbenchBorderBrush}"
                                 BorderThickness="{StaticResource ScanCardBorderThickness}"
                                 CornerRadius="{StaticResource ScanCardCornerRadius}"
                                 Padding="{StaticResource ScanPreviewPadding}"
@@ -482,7 +284,7 @@
                                                AutomationProperties.Name="{x:Bind ViewModel.PreviewDescriptionText, Mode=OneWay}" />
                                     </ScrollViewer>
                                     <Grid x:Name="PreviewEmptyState" Padding="24"
-                                          Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
+                                          Background="{ThemeResource WorkbenchBackgroundBrush}"
                                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                           Visibility="{x:Bind ViewModel.IsPreviewPlaceholderVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <StackPanel MaxWidth="360" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -499,60 +301,52 @@
                         </Grid>
                     </Border>
 
-                    <Border
-                        x:Name="OutputPreparationCard"
-                        Grid.Row="1"
-                        Margin="0,12,0,0"
-                        SizeChanged="ScanResultContent_SizeChanged"
-                        BorderBrush="{x:Bind ViewModel.OutputCardBorderBrush, Mode=OneWay}"
-                        Style="{StaticResource ScanWorkflowCardStyle}">
-                        <StackPanel Spacing="8">
-                            <StackPanel Spacing="8">
-                                <TextBlock x:Uid="Scan_OutputWorkflowTitle" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
-                                <controls:WrapPanel
-                                    HorizontalAlignment="Left"
-                                    Orientation="Horizontal"
-                                    HorizontalSpacing="{StaticResource ScanInlineSpacing}"
-                                    VerticalSpacing="{StaticResource ScanInlineSpacing}">
-                                    <ComboBox
-                                        x:Uid="Scan_DngExportModeComboBox"
-                                        Width="{StaticResource ScanOutputDngExportModeComboBoxWidth}"
-                                        IsEnabled="{x:Bind ViewModel.IsOutputSettingsEnabled, Mode=OneWay}"
-                                        ItemTemplate="{StaticResource ScanDngExportModeOptionTemplate}"
-                                        ItemsSource="{x:Bind ViewModel.DngExportModeOptions, Mode=OneWay}"
-                                        SelectedItem="{x:Bind ViewModel.SelectedDngExportMode, Mode=TwoWay}"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind ViewModel.IsDualFileDngExportAvailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    <Button x:Uid="Scan_ExportDngChannelsButton" Command="{x:Bind ViewModel.ExportDngChannelsCommand}" VerticalAlignment="Center"
-                                            ToolTipService.ToolTip="{x:Bind ViewModel.OutputActionReasonText, Mode=OneWay}" />
-                                    <Button x:Uid="Scan_SaveRgbImageButton" Command="{x:Bind ViewModel.SaveRgbImageCommand}" VerticalAlignment="Center"
-                                            ToolTipService.ToolTip="{x:Bind ViewModel.OutputActionReasonText, Mode=OneWay}" />
-                                </controls:WrapPanel>
+
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer x:Name="ScanResultScrollViewer" Grid.Column="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" SizeChanged="ScanResultContent_SizeChanged">
+                <Border x:Name="ConfigurationPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" BorderBrush="{x:Bind ViewModel.ConfigurationCardBorderBrush, Mode=OneWay}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel DataContext="{x:Bind ViewModel.SelectedPlanPass, Mode=OneWay}">
+                                <TextBlock Text="{Binding Channel}" FontSize="24" FontWeight="SemiBold" Foreground="{ThemeResource WorkbenchAccentBrush}"/>
+                                <TextBlock Text="{Binding Clock}" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.OutputFormatDescriptionText, Mode=OneWay}"
-                                       Style="{StaticResource ScanSecondaryTextStyle}" />
-                            <TextBlock Text="{x:Bind ViewModel.OutputActionReasonText, Mode=OneWay}"
-                                       Style="{StaticResource ScanSecondaryTextStyle}" AutomationProperties.LiveSetting="Polite" />
-                            <InfoBar x:Name="ScanOutputFeedbackBar" IsOpen="True" IsClosable="False"
-                                     Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
-                                     Severity="{x:Bind ViewModel.OutputFeedbackSeverity, Mode=OneWay}"
-                                     Visibility="{x:Bind ViewModel.HasOutputFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <InfoBar.ActionButton>
-                                    <Button x:Name="ScanOpenOutputFolderButton" x:Uid="Scan_OpenOutputFolderButton"
-                                            Command="{x:Bind ViewModel.OpenLastOutputFolderCommand}"
-                                            Visibility="{x:Bind ViewModel.HasOutputLocation, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                </InfoBar.ActionButton>
-                            </InfoBar>
-                            <InfoBar
-                                x:Uid="Scan_OutputBlockerInfoBar"
-                                IsOpen="True"
-                                Message="{x:Bind ViewModel.OutputCardBlockerText, Mode=OneWay}"
-                                Severity="Warning"
-                                Visibility="{x:Bind ViewModel.IsOutputCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <Button Grid.Column="1" Content="{x:Bind ViewModel.FilmProfileEditorActionText, Mode=OneWay}" Click="EditSelectedChannel_Click"
+                                    IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" Style="{StaticResource WorkbenchToolbarButtonStyle}"/>
+                        </Grid>
+                        <InfoBar IsOpen="True" IsClosable="False" Severity="Informational" Message="{x:Bind ViewModel.WorkspaceReadinessText, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.HasWorkspaceReadinessMessage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <StackPanel DataContext="{x:Bind ViewModel.SelectedPlanPass, Mode=OneWay}" Spacing="16"
+                                    Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel Spacing="4"><TextBlock x:Uid="ScanWorkbench_Exposure" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Text="{Binding Exposure}" FontSize="22"/></StackPanel>
+                            <Grid ColumnSpacing="12" RowSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                <TextBlock x:Uid="ScanWorkbench_Light" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Grid.Column="1" Text="{Binding Illumination}" Style="{StaticResource WorkbenchBodyTextStyle}"/>
+                                <TextBlock Grid.Row="1" x:Uid="ScanWorkbench_LightLevel" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LightLevel}"/>
+                                <TextBlock Grid.Row="2" x:Uid="ScanWorkbench_Direction" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Direction}"/>
+                                <TextBlock Grid.Row="3" x:Uid="ScanWorkbench_ReferenceLevels" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ReferenceLevels}"/>
+                            </Grid>
+                            <Grid ColumnSpacing="12" RowSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                <TextBlock Grid.Column="1" x:Uid="ScanWorkbench_Offset" Style="{StaticResource WorkbenchMetadataTextStyle}"/><TextBlock Grid.Column="2" x:Uid="ScanWorkbench_Gain" Style="{StaticResource WorkbenchMetadataTextStyle}"/>
+                                <TextBlock Grid.Row="1" Text="ADC 1"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Adc1Offset}"/><TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Adc1Gain}"/>
+                                <TextBlock Grid.Row="2" Text="ADC 2"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Adc2Offset}"/><TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Adc2Gain}"/>
+                            </Grid>
                         </StackPanel>
-                    </Border>
-                </Grid>
-                </ScrollViewer>
-            </Grid>
+                        <Grid x:Name="ScanSessionChangesPanel" ColumnSpacing="8" Visibility="{x:Bind ViewModel.HasSessionChanges, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind ViewModel.SessionChangesCompactText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" VerticalAlignment="Center"/>
+                            <Button x:Name="ScanRestoreSettingsButton" Grid.Column="1" x:Uid="Scan_RestoreLoadedSettingsCompactButton" Command="{x:Bind ViewModel.RestoreLoadedSettingsCommand}"/>
+                        </Grid>
+                        <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{x:Bind ViewModel.ConfigurationCardBlockerText, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.IsConfigurationCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
         </Grid>
+    </Grid>
 </Page>

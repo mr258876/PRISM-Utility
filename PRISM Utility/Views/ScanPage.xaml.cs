@@ -10,7 +10,10 @@ using Microsoft.UI.Xaml.Navigation;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Contracts.ViewModels;
+using PRISM_Utility.Core.Models;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 using PRISM_Utility.ViewModels;
 using Windows.Foundation;
 using Windows.System;
@@ -20,6 +23,7 @@ namespace PRISM_Utility.Views;
 public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
 {
     private bool _isLoaded;
+    private ScanFilmProfileIssueEditorTarget? _pendingPlanFocus;
     private static readonly float[] PreviewZoomLevels = { 0.001f, 0.0025f, 0.005f, 0.01f, 0.025f, 0.05f, 0.1f, 0.125f, 0.2f, 0.25f, 0.5f, 0.75f, 1f, 2f, 3f, 4f, 6f, 8f, 12f, 16f, 20f };
     private const float MinimumPreviewZoom = 0.001f;
     private const float MaximumPreviewZoom = 20f;
@@ -43,6 +47,15 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         var totalStopwatch = Stopwatch.StartNew();
         var stepStopwatch = Stopwatch.StartNew();
         ViewModel = App.GetService<ScanViewModel>();
+        ViewModel.TryPublishWorkspaceDraft = () => !App.TryGetCreatedScanDebugViewModel(out var editor)
+            || editor is null || editor.TryPublishWorkbenchDraftForScan();
+        ViewModel.PublishEditedWorkspaceDraft = draft =>
+        {
+            if (App.TryGetCreatedScanDebugViewModel(out var editor) && editor is not null)
+                editor.PublishFormalScanDraft(draft);
+            else
+                App.GetService<IScanFilmProfileWorkspace>().SetCurrentDraft(draft);
+        };
         NavigationTimingLogger.Write($"ScanPage.ctor GetService<ScanViewModel>={stepStopwatch.Elapsed.TotalMilliseconds:0.0} ms");
 
         stepStopwatch.Restart();
@@ -86,6 +99,8 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         _isLoaded = true;
         ViewModel.Activate();
+        if (_pendingPlanFocus is { } target) FocusPlanField(target);
+        ViewModel.SetScanWorkspaceActive(true);
         RefreshFilmProfileEditorSession();
         UpdatePreviewViewport();
         UpdateReadinessPresentation();
@@ -100,18 +115,70 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     {
         base.OnNavigatedTo(e);
         RefreshFilmProfileEditorSession();
-        if (e.NavigationMode == NavigationMode.New
-            && e.Parameter is string parameter
-            && string.Equals(parameter, ScanViewModel.UseSavedFilmProfileNavigationParameter, StringComparison.Ordinal))
+        if (e.Parameter is ScanFilmProfileIssueEditorTarget target)
+            _pendingPlanFocus = target;
+        await ViewModel.SynchronizeWorkspaceDraftAsync();
+        if (_isLoaded && _pendingPlanFocus is { } field) FocusPlanField(field);
+    }
+
+    internal void FocusPlanField(ScanFilmProfileIssueEditorTarget target)
+    {
+        _pendingPlanFocus = target;
+        if (!_isLoaded) return;
+        DispatcherQueue.TryEnqueue(() =>
         {
-            ViewModel.Activate();
-            await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null);
+            if (!_isLoaded || _pendingPlanFocus != target) return;
+            _pendingPlanFocus = null;
+            Control control = target switch
+            {
+                ScanFilmProfileIssueEditorTarget.ChannelAssignment => ScanPassList,
+                ScanFilmProfileIssueEditorTarget.MotorDistancePerLine => ScanLineDistanceTextBox,
+                ScanFilmProfileIssueEditorTarget.TransportStrategy => ScanAlternateDirectionToggle,
+                _ => ScanRowsComboBox
+            };
+            if (control == ScanPassList && ViewModel.ScanPassPlan.FirstOrDefault(pass => pass.CanToggle) is { } first)
+            {
+                var item = ScanPassList.Items.Cast<ScanPassPlanItem>().FirstOrDefault(pass => pass.Role == first.Role);
+                if (item is not null)
+                {
+                    ScanPassList.ScrollIntoView(item);
+                    ScanPassList.UpdateLayout();
+                    if (ScanPassList.ContainerFromItem(item) is ListViewItem row && FindEnabledCheckBox(row) is { } toggle)
+                        control = toggle;
+                }
+            }
+            control.StartBringIntoView();
+            control.Focus(FocusState.Programmatic);
+        });
+    }
+
+    private static CheckBox? FindEnabledCheckBox(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is CheckBox { IsEnabled: true } checkbox) return checkbox;
+            if (FindEnabledCheckBox(child) is { } nested) return nested;
         }
+        return null;
+    }
+
+    private void ScanRowsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.FirstOrDefault() is string rows && rows != ViewModel.SelectedRows)
+            ViewModel.SelectedRows = rows;
+    }
+
+    private void PlanChannel_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: ScanPassPlanItem item } toggle
+            && !ViewModel.SetPlanChannelIncluded(item.Role, toggle.IsChecked == true))
+            toggle.IsChecked = item.IsIncluded;
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
-        ViewModel.Deactivate();
+        // The shell owns the shared scanner session across all workspaces.
         base.OnNavigatedFrom(e);
     }
 
@@ -127,7 +194,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         var stopwatch = Stopwatch.StartNew();
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _isLoaded = false;
-        ViewModel.Deactivate();
+        ViewModel.SetScanWorkspaceActive(false);
         _previewPanPointerId = null;
         PreviewScrollViewer.ReleasePointerCaptures();
 #if PRISM_VISUAL_QA
@@ -141,7 +208,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         }
 #endif
         stopwatch.Stop();
-        NavigationTimingLogger.Write($"ScanPage.Unloaded Deactivate={stopwatch.Elapsed.TotalMilliseconds:0.0} ms");
+        NavigationTimingLogger.Write($"ScanPage.Unloaded DetachView={stopwatch.Elapsed.TotalMilliseconds:0.0} ms");
     }
 
     private void OpenScannerConnection_Click(object sender, RoutedEventArgs e)
@@ -161,13 +228,19 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 OpenScannerConnection_Click(sender, e);
                 break;
             case ScanPreparationAction.UseSavedConfiguration:
+                if (ViewModel.HasUnpublishedScanInput) break;
+                if (App.TryGetCreatedScanDebugViewModel(out var editor) && editor is { HasUnsavedProfileChanges: true })
+                {
+                    if (!editor.RevertFilmProfileChangesCommand.CanExecute(null)) break;
+                    await editor.RevertFilmProfileChangesCommand.ExecuteAsync(null);
+                    if (editor.HasUnsavedProfileChanges) break;
+                }
                 if (ViewModel.UseSavedFilmProfileCommand.CanExecute(null))
                     await ViewModel.UseSavedFilmProfileCommand.ExecuteAsync(null);
                 break;
             case ScanPreparationAction.LoadConfiguration:
             case ScanPreparationAction.ReplaceConfiguration:
-                if (ViewModel.LoadConfigProfileCommand.CanExecute(null))
-                    await ViewModel.LoadConfigProfileCommand.ExecuteAsync(null);
+                ChooseProfile_Click(sender, e);
                 break;
             case ScanPreparationAction.ReviewColorSettings:
                 ColorManagementExpander.IsExpanded = true;
@@ -184,15 +257,30 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 OpenDeviceMappings_Click(sender, e);
                 break;
             case ScanPreparationAction.ShowOutputStatus:
-                OutputPreparationCard.StartBringIntoView();
+                ViewResults_Click(sender, e);
                 break;
         }
     }
 
-    private void EditFilmProfile_Click(object sender, RoutedEventArgs e)
+    private void ChooseProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.IsSetupEditingEnabled)
-            App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, ViewModel.LoadedFilmProfileEditRequest);
+        if (ViewModel.IsSetupEditingEnabled && App.MainWindow.Content is ShellPage shell)
+            shell.ShowProfilePicker(sender as FrameworkElement);
+    }
+
+    private async void EditSelectedChannel_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.IsSetupEditingEnabled) return;
+        var role = ViewModel.SelectedPlanPass?.Role;
+        if (!string.IsNullOrEmpty(role) && !await App.GetService<ScanDebugViewModel>().TrySelectCalibrationChannelAsync(role))
+            return;
+        App.GetService<INavigationService>().NavigateTo(AppRoute.ScanDebug, "Exposure");
+    }
+
+    private void ViewResults_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.SelectLatestResult();
+        App.GetService<INavigationService>().NavigateTo(AppRoute.Results);
     }
 
     private void RefreshFilmProfileEditorSession()
@@ -221,11 +309,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (e.PropertyName is nameof(ScanViewModel.IsOutputAvailable)
             or nameof(ScanViewModel.IsOutputOperationRunning) or nameof(ScanViewModel.IsOutputCardBlocked)
             or nameof(ScanViewModel.IsDeviceCardBlocked) or nameof(ScanViewModel.NeedsDeviceConnection)
-            or nameof(ScanViewModel.HasOutputFeedback))
+            or nameof(ScanViewModel.HasOutputFeedback) or nameof(ScanViewModel.HasCapturedResults)
+            or nameof(ScanViewModel.IsRunning) or nameof(ScanViewModel.IsPreviewEnabled))
             UpdateReadinessPresentation();
-
-        if (e.PropertyName == nameof(ScanViewModel.IsRunning))
-            UpdateWorkspaceLayout();
     }
 
     private void UpdateReadinessPresentation()
@@ -237,8 +323,11 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
 
         // Export actions become relevant once a result or an output operation exists.
         // Keep output failures visible even if the result itself is unavailable.
-        OutputPreparationCard.Visibility = ViewModel.IsOutputAvailable
-            || ViewModel.IsOutputOperationRunning || ViewModel.IsOutputCardBlocked || ViewModel.HasOutputFeedback
+        OutputPreparationCard.Visibility = ViewModel.HasCapturedResults
+            || ViewModel.IsOutputOperationRunning || ViewModel.IsOutputCardBlocked
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        PreviewCard.Visibility = ViewModel.IsPreviewEnabled && (ViewModel.IsRunning || ViewModel.IsOutputAvailable)
             ? Visibility.Visible
             : Visibility.Collapsed;
         UpdateWorkspaceLayout();
@@ -256,21 +345,15 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (PreviewCard is null || PreviewViewportBorder is null || ScanResultScrollViewer is null || OutputPreparationCard is null)
             return;
 
-        // Keep the image viewport bounded inside the result scroller. When long
-        // output messages need more room, users can still reach every action.
-        var previewChromeHeight = Math.Max(0, PreviewCard.ActualHeight - PreviewViewportBorder.ActualHeight);
-        var outputHeight = OutputPreparationCard.Visibility == Visibility.Visible
-            ? OutputPreparationCard.ActualHeight + 12 : 0;
-        var previewHeight = Math.Max(180, ScanResultScrollViewer.ActualHeight - previewChromeHeight - outputHeight);
+        var stacked = ContentArea.ActualWidth < 1000;
+        ScanPreparationColumn.Width = new GridLength(1, GridUnitType.Star);
+        ScanInspectorColumn.Width = new GridLength(stacked ? 0 : 300);
+        Grid.SetColumn(ScanResultScrollViewer, stacked ? 0 : 1);
+        Grid.SetRow(ScanResultScrollViewer, stacked ? 1 : 0);
+        ScanResultScrollViewer.MaxHeight = stacked ? Math.Clamp(ContentArea.ActualHeight * 0.35, 150, 280) : double.PositiveInfinity;
+        var previewHeight = Math.Clamp(WorkflowScrollViewer.ActualHeight * 0.55, 180, 500);
         if (double.IsNaN(PreviewViewportBorder.Height) || Math.Abs(PreviewViewportBorder.Height - previewHeight) > 0.5)
             PreviewViewportBorder.Height = previewHeight;
-
-        if (ContentArea.ActualWidth > 0)
-        {
-            // Preserve the same columns before, during, and after capture.
-            var width = Math.Clamp(ContentArea.ActualWidth * 0.40, 320, 480);
-            ScanPreparationColumn.Width = new GridLength(width);
-        }
     }
 
     private void UpdatePreviewViewport()
@@ -560,8 +643,6 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         if (target is null)
             return;
 
-        var position = target.TransformToVisual(WorkflowScrollViewer).TransformPoint(new Windows.Foundation.Point());
-        WorkflowScrollViewer.ChangeView(null, Math.Max(0, WorkflowScrollViewer.VerticalOffset + position.Y - 24), null);
         target.StartBringIntoView();
     }
 }

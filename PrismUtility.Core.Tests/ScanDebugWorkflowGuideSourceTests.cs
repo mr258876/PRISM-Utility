@@ -206,8 +206,7 @@ public sealed class ScanDebugWorkflowGuideSourceTests
         Assert.Contains("Enum.TryParse<ScanDebugWorkflowGuideStep>", source, StringComparison.Ordinal);
         Assert.Contains("NavigateFilmProfileWorkflowStep(step);", source, StringComparison.Ordinal);
         Assert.Contains("FilmProfileWorkflowFlyout.Hide();", source, StringComparison.Ordinal);
-        Assert.Contains("SelectWorkbenchTask(0);", source, StringComparison.Ordinal);
-        Assert.Contains("BeginIssueTargetFocus(1, AcquisitionPlanScrollViewer, AcquisitionRowsComboBox);", source, StringComparison.Ordinal);
+        Assert.Contains("OpenPrototypeScanPlan_Click(this, new RoutedEventArgs());", source, StringComparison.Ordinal);
         Assert.Contains("OpenBlackWhiteTaskButton_Click(this, new RoutedEventArgs());", source, StringComparison.Ordinal);
         Assert.Contains("NavigateCalibrationGuideStep(ScanDebugCalibrationGuideStep.ReviewConfiguration);", source, StringComparison.Ordinal);
         Assert.Contains("SaveAndOpenScanButton.Focus(FocusState.Programmatic)", source, StringComparison.Ordinal);
@@ -216,7 +215,7 @@ public sealed class ScanDebugWorkflowGuideSourceTests
         Assert.Equal(4, steps.Length);
         foreach (var (step, action) in new[]
         {
-            ("Configuration", "BeginIssueTargetFocus(1, AcquisitionPlanScrollViewer, AcquisitionRowsComboBox);"),
+            ("Configuration", "OpenPrototypeScanPlan_Click(this, new RoutedEventArgs());"),
             ("Calibration", "OpenBlackWhiteTaskButton_Click(this, new RoutedEventArgs());"),
             ("Review", "NavigateCalibrationGuideStep(ScanDebugCalibrationGuideStep.ReviewConfiguration);"),
             ("Scan", "SaveAndOpenScanButton.Focus(FocusState.Programmatic)")

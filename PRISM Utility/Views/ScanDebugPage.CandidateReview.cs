@@ -18,13 +18,11 @@ public sealed partial class ScanDebugPage
             return;
 
         CancelCandidateReturn();
-        ExitBwIssueView(returnFocus: false);
         CancelIssueTargetFocus();
-        _candidateEditorScrollOffset = (_bwCompactMode ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer).VerticalOffset;
+        _candidateEditorScrollOffset = ChannelCalibrationScrollViewer.VerticalOffset;
         _candidateReturnFocus = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
         _isCandidateReviewOpen = true;
         ChannelCalibrationRail.Visibility = Visibility.Collapsed;
-        ChannelCalibrationCompactScrollViewer.Visibility = Visibility.Collapsed;
         CalibrationCandidateReviewPanel.Visibility = Visibility.Visible;
         CalibrationCandidateReviewScrollViewer.ChangeView(null, 0, null, true);
         CandidateReturnToParametersButton.Focus(FocusState.Programmatic);
@@ -42,8 +40,6 @@ public sealed partial class ScanDebugPage
         _isCandidateReviewOpen = false;
         CalibrationCandidateReviewPanel.Visibility = Visibility.Collapsed;
         ChannelCalibrationRail.Visibility = Visibility.Visible;
-        ChannelCalibrationCompactScrollViewer.Visibility = ToVisibility(_bwCompactMode);
-        UpdateChannelCalibrationRailLayout(ChannelCalibrationSection.ActualHeight);
         var returnTarget = _candidateReturnFocus;
         _candidateReturnFocus = null;
         if (!returnFocus)
@@ -54,10 +50,10 @@ public sealed partial class ScanDebugPage
         {
             CancelCandidateReturn();
             var target = returnTarget is { IsEnabled: true } && IsVisibleInTree(returnTarget)
-                ? returnTarget : _isAuxiliaryPanelOpen
-                    ? CalibrationChannelFallbackComboBox : CalibrationChannelSelectorBar;
+                ? returnTarget : CalibrationChannelSelectorBar.Visibility == Visibility.Visible
+                    ? CalibrationChannelSelectorBar : CalibrationChannelFallbackComboBox;
             target.Focus(FocusState.Programmatic);
-            (_bwCompactMode ? ChannelCalibrationCompactScrollViewer : ChannelCalibrationScrollViewer)
+            ChannelCalibrationScrollViewer
                 .ChangeView(null, _candidateEditorScrollOffset, null, true);
         };
         ChannelCalibrationSection.LayoutUpdated += _candidateReturnLayoutHandler;

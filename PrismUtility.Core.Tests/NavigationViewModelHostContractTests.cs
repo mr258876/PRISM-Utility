@@ -20,6 +20,7 @@ public sealed class NavigationViewModelHostContractTests
         (AppRoute.Main, "MainPage", "MainViewModel"),
         (AppRoute.Log, "LogPage", "LogViewModel"),
         (AppRoute.Scan, "ScanPage", "ScanViewModel"),
+        (AppRoute.Results, "ResultsPage", "ScanViewModel"),
         (AppRoute.ScanDebug, "ScanDebugPage", "ScanDebugViewModel"),
         (AppRoute.Settings, "SettingsPage", "SettingsViewModel"),
         (AppRoute.DeviceConfiguration, "SettingsPage", "SettingsViewModel")
@@ -267,6 +268,7 @@ public sealed class NavigationViewModelHostContractTests
                         (AppRoute.Main, typeof(MainPage), typeof(MainViewModel)),
                         (AppRoute.Log, typeof(LogPage), typeof(LogViewModel)),
                         (AppRoute.Scan, typeof(ScanPage), typeof(ScanViewModel)),
+                        (AppRoute.Results, typeof(ResultsPage), typeof(ScanViewModel)),
                         (AppRoute.ScanDebug, typeof(ScanDebugPage), typeof(ScanDebugViewModel)),
                         (AppRoute.Settings, typeof(SettingsPage), typeof(SettingsViewModel)),
                         (AppRoute.DeviceConfiguration, typeof(SettingsPage), typeof(SettingsViewModel))
@@ -304,7 +306,10 @@ public sealed class NavigationViewModelHostContractTests
                     }
                     """);
 
-                var result = DotnetRunner.Run("run --project ProductionProbe.csproj --configuration Debug --disable-build-servers --no-launch-profile --no-self-contained -p:Platform=x64", workspace, TimeSpan.FromMinutes(2));
+                // This probe validates Page/ViewModel metadata. It neither packages nor calls
+                // the native DNG bridge, which is validated separately in a full release build.
+                // Do not inherit the app's single-file publishing profile into this metadata host.
+                var result = DotnetRunner.Run("run --project ProductionProbe.csproj --configuration Debug --disable-build-servers --no-launch-profile --no-self-contained -p:Platform=x64 -p:RequireNativeDngSdkBuild=false -p:PublishSingleFile=false", workspace, TimeSpan.FromMinutes(2));
                 Assert.True(result.ExitCode == 0, $"Production app probe exited {result.ExitCode}.\n{result.StandardOutput}\n{result.StandardError}");
                 foreach (var (route, page, viewModel) in expectedRouteHosts)
                 {

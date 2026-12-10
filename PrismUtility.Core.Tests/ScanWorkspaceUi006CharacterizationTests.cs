@@ -12,25 +12,27 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
     public void Ui006_SourceOnly_ScanPageBindingAndCommandSurfaceStaysEnumerated()
     {
         var xaml = ReadHostSource("PRISM Utility", "Views", "ScanPage.xaml");
+        var results = ReadHostSource("PRISM Utility", "Views", "ResultsPage.xaml");
+        var page = ReadHostSource("PRISM Utility", "Views", "ScanPage.xaml.cs");
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanViewModel.cs");
         var shellViewModel = ReadHostSource("PRISM Utility", "ViewModels", "ShellViewModel.cs");
 
         Assert.Contains("NavigationCacheMode=\"Enabled\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.StartScanCommand}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.StopScanCommand}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.LoadConfigProfileCommand}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.ExportDngChannelsCommand}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.SaveRgbImageCommand}\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.StopScanCommand", xaml, StringComparison.Ordinal);
+        Assert.Contains("shell.ShowProfilePicker", page, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{x:Bind ViewModel.ExportDngChannelsCommand}\"", results, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{x:Bind ViewModel.SaveRgbImageCommand}\"", results, StringComparison.Ordinal);
 
         foreach (var binding in new[]
         {
-            "ViewModel.HeaderScanStatusText",
+            "ViewModel.SelectedPlanRole",
             "ViewModel.TopRiskBannerText",
-            "ViewModel.StartValidationPromptText",
             "ViewModel.PreparationTitle",
             "ViewModel.PreparationSteps",
-            "ViewModel.SelectedConfigProfileName",
-            "ViewModel.LoadedScanRecipeSummaryText",
+            "ViewModel.ScanPassPlan",
+            "ViewModel.SelectedPlanPass",
+            "ViewModel.LatestCaptureSummary",
             "ViewModel.IsColorManagementEnabled",
             "ViewModel.RedWavelengthNm",
             "ViewModel.GreenWavelengthNm",
@@ -38,10 +40,6 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
             "ViewModel.OutputGamma",
             "ViewModel.SelectedTargetWhitePointMode",
             "ViewModel.ManualWhitePointColorTemperatureK",
-            "ViewModel.ExecutionRowsSummaryText",
-            "ViewModel.ExecutionChannelsSummaryText",
-            "ViewModel.ExecutionMotionSummaryText",
-            "ViewModel.ExecutionPreviewSummaryText",
             "ViewModel.RuntimeFeedbackText",
             "ViewModel.OutputFeedbackText",
             "ViewModel.RestoreLoadedSettingsCommand",
@@ -61,11 +59,10 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
             "ViewModel.AlignmentModeOptions",
             "ViewModel.SelectedAlignmentMode",
             "ViewModel.DngExportModeOptions",
-            "ViewModel.SelectedDngExportMode",
-            "ViewModel.OutputCardBlockerText"
+            "ViewModel.SelectedDngExportMode"
         })
         {
-            Assert.Contains(binding, xaml, StringComparison.Ordinal);
+            Assert.Contains(binding, xaml + results, StringComparison.Ordinal);
         }
         Assert.DoesNotContain("ViewModel.SelectedScanMotor", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Uid=\"Scan_ScanMotorComboBox\"", xaml, StringComparison.Ordinal);
@@ -122,7 +119,7 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
         var viewModel = ReadHostSource("PRISM Utility", "ViewModels", "ScanViewModel.cs");
         var constructor = ExtractMemberBodyAtDeclaration(viewModel, "public ScanViewModel(");
         var loadConfig = ExtractMemberBodyAtDeclaration(viewModel, "private async Task LoadConfigProfile()");
-        var applyConfig = ExtractMemberBodyAtDeclaration(viewModel, "private async Task ApplyConfigProfileAsync(ScanFilmParameterProfileSet profile, int activationEpoch, CancellationToken ct)");
+        var applyConfig = ExtractMemberBodyAtDeclaration(viewModel, "private async Task ApplyConfigProfileAsync(ScanFilmParameterProfileSet profile, int activationEpoch, CancellationToken ct, bool replaceCalibrationLibrary = true)");
         var applyRecipe = ExtractMemberBodyAtDeclaration(viewModel, "private void ApplyScanRecipeSettings(ScanFilmScanRecipeSettings? settings)");
         var disconnect = ExtractMemberBodyAtDeclaration(viewModel, "private async Task DisconnectDevices()");
 
@@ -186,12 +183,12 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
         Assert.Contains("ViewModel.PropertyChanged += OnViewModelPropertyChanged;", loaded, StringComparison.Ordinal);
         Assert.Contains("ViewModel.Activate();", loaded, StringComparison.Ordinal);
         Assert.Contains("ViewModel.PropertyChanged -= OnViewModelPropertyChanged;", unloaded, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.Deactivate();", unloaded, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.Deactivate();", unloaded, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(loaded, "PropertyChanged \\+= OnViewModelPropertyChanged", RegexOptions.CultureInvariant));
         Assert.Single(Regex.Matches(unloaded, "PropertyChanged -= OnViewModelPropertyChanged", RegexOptions.CultureInvariant));
         Assert.Contains("private bool _isLoaded;", scanPage, StringComparison.Ordinal);
         Assert.Matches(@"\A\{\s*if \(_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged \+= OnViewModelPropertyChanged;\s*_isLoaded = true;\s*ViewModel.Activate\(\);", loaded);
-        Assert.Matches(@"\A\{\s*if \(!_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged -= OnViewModelPropertyChanged;\s*_isLoaded = false;\s*ViewModel.Deactivate\(\);", unloaded);
+        Assert.Matches(@"\A\{\s*if \(!_isLoaded\)\s*return;[\s\S]*?ViewModel.PropertyChanged -= OnViewModelPropertyChanged;\s*_isLoaded = false;", unloaded);
 
         Assert.Contains("if (!_areSessionEventsSubscribed)", activate, StringComparison.Ordinal);
         Assert.Contains("_sessionManager.TargetsChanged += OnSessionTargetsChanged;", activate, StringComparison.Ordinal);
@@ -238,7 +235,7 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
             Assert.DoesNotContain(productionSources, source => source.Content.Contains(forbidden, StringComparison.Ordinal));
         }
 
-        Assert.Contains("services.AddTransient<ScanViewModel>()", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanViewModel>(provider =>", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanPageWorkspace", app, StringComparison.Ordinal);
         Assert.DoesNotContain("IScanWorkflowWorkspace", app, StringComparison.Ordinal);
         Assert.Contains("services.AddTransient<IScanPreviewPresenter, ScanPreviewPresenter>();", app, StringComparison.Ordinal);

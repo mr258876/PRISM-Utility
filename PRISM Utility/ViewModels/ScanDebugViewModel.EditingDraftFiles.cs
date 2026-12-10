@@ -28,7 +28,6 @@ public partial class ScanDebugViewModel
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.NewFilmProfile, out var claim))
             return;
         IsFilmProfileOperationRunning = true;
-        var pageOwner = _attachedPageOwner;
         try
         {
             var inputs = CaptureFilmProfileEditorInputs();
@@ -43,7 +42,7 @@ public partial class ScanDebugViewModel
                 ? "ScanDebug_DraftSuggestedName".GetLocalizedOrFallback("Film configuration draft")
                 : FilmProfileName);
             var result = await gateway.WriteDraftAsync(suggestedName, _ => text);
-            if (!IsEditingDraftOwnerCurrent(pageOwner))
+            if (!IsWorkbenchHostCurrent)
                 return;
             if (result.WasCanceled)
             {
@@ -60,7 +59,7 @@ public partial class ScanDebugViewModel
         }
         catch (Exception ex)
         {
-            if (IsEditingDraftOwnerCurrent(pageOwner))
+            if (IsWorkbenchHostCurrent)
                 PublishFilmProfileOperation("ScanDebug_DraftSaveFailed".GetLocalizedFormatOrFallback("Could not save draft: {0}", ex.Message), InfoBarSeverity.Error);
         }
         finally
@@ -75,12 +74,11 @@ public partial class ScanDebugViewModel
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.LoadFilmProfileJson, out var claim))
             return;
         IsFilmProfileOperationRunning = true;
-        var pageOwner = _attachedPageOwner;
         var snapshot = _filmProfileWorkspace.Snapshot;
         var originalInputs = CaptureFilmProfileEditorInputs();
         bool CanRestore()
         {
-            if (!IsEditingDraftOwnerCurrent(pageOwner)) return false;
+            if (!IsWorkbenchHostCurrent) return false;
             if (ReferenceEquals(snapshot, _filmProfileWorkspace.Snapshot)
                 && HaveIdenticalEditorInputs(originalInputs, CaptureFilmProfileEditorInputs())) return true;
             PublishFilmProfileOperation("ScanDebug_DraftOpenSuperseded".GetLocalizedOrFallback(
@@ -132,8 +130,10 @@ public partial class ScanDebugViewModel
             _filmProfileWorkspace.MarkEditingDraftSaved(_filmProfileWorkspace.Snapshot.CurrentDraft);
             RestoreFilmProfileManualReferenceInputs(inputs.GlobalInputs);
             AcceptFilmProfileEditorInputBaseline();
+            _filmProfileSaveTarget = null;
             FilmProfileFileName = null;
             EditingDraftFileName = result.FileName;
+            _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             _isNewFilmProfilePendingExport = false;
             SetFilmProfileImportNone();
@@ -142,11 +142,11 @@ public partial class ScanDebugViewModel
         }
         catch (InvalidDataException)
         {
-            if (IsEditingDraftOwnerCurrent(pageOwner)) PublishDraftOpenError(tooLarge: true);
+            if (IsWorkbenchHostCurrent) PublishDraftOpenError(tooLarge: true);
         }
         catch (Exception)
         {
-            if (IsEditingDraftOwnerCurrent(pageOwner)) PublishDraftOpenError();
+            if (IsWorkbenchHostCurrent) PublishDraftOpenError();
         }
         finally
         {
@@ -155,8 +155,7 @@ public partial class ScanDebugViewModel
         }
     }
 
-    private bool IsEditingDraftOwnerCurrent(object? pageOwner)
-        => !_isCleanedUp && (pageOwner is null || IsCurrentPageOwner(pageOwner));
+    private bool IsWorkbenchHostCurrent => !_isCleanedUp && !_terminalCleanupCts.IsCancellationRequested;
 
     private void PublishDraftOpenError(bool tooLarge = false)
         => PublishFilmProfileOperation(tooLarge
