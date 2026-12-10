@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -30,6 +31,7 @@ public sealed partial class ShellPage : Page
 
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _scannerStatusBadgeTimer;
     private int _scannerStatusBadgeFrameIndex;
+    private XamlRoot? _titleBarRoot;
 #if PRISM_VISUAL_QA
     internal string GetVisualQaContentMargin() => PageContentHost.Margin.ToString();
 #endif
@@ -61,6 +63,8 @@ public sealed partial class ShellPage : Page
         // https://docs.microsoft.com/windows/apps/develop/title-bar?tabs=winui3#full-customization
         App.MainWindow.ExtendsContentIntoTitleBar = true;
         App.MainWindow.SetTitleBar(AppTitleBar);
+        if (AppWindowTitleBar.IsCustomizationSupported())
+            App.MainWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         App.MainWindow.Activated += MainWindow_Activated;
         Unloaded += OnUnloaded;
         AppTitleBarText.Text = "AppDisplayName".GetLocalized();
@@ -72,9 +76,27 @@ public sealed partial class ShellPage : Page
     private void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         TitleBarHelper.UpdateTitleBar(RequestedTheme);
+        _titleBarRoot = XamlRoot;
+        _titleBarRoot.Changed += OnTitleBarRootChanged;
+        UpdateTitleBarLayout(_titleBarRoot);
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));
+    }
+
+    private void OnTitleBarRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+        => UpdateTitleBarLayout(sender);
+
+    private void UpdateTitleBarLayout(XamlRoot root)
+    {
+        var titleBar = App.MainWindow.AppWindow.TitleBar;
+        if (titleBar.Height <= 0)
+            return;
+
+        // Native caption metrics are in client pixels, while XAML layout uses DIPs.
+        var scale = root.RasterizationScale;
+        TitleBarRow.Height = new GridLength(titleBar.Height / scale);
+        TitleBarLayout.Padding = new Thickness(18 + titleBar.LeftInset / scale, 0, 6 + titleBar.RightInset / scale, 0);
     }
 
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
@@ -167,6 +189,11 @@ public sealed partial class ShellPage : Page
     {
         StopScannerStatusBadgeAnimation();
         UnregisterWorkbenchHost();
+        if (_titleBarRoot is not null)
+        {
+            _titleBarRoot.Changed -= OnTitleBarRootChanged;
+            _titleBarRoot = null;
+        }
         App.MainWindow.Activated -= MainWindow_Activated;
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         ViewModel.NavigationViewService.UnregisterEvents();

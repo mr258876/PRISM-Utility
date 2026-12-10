@@ -6,8 +6,8 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     Loaded="OnLoaded" Background="{ThemeResource WorkbenchBackgroundBrush}">
     <Grid x:Name="ShellRoot" RowSpacing="0" SizeChanged="ShellRoot_SizeChanged">
-        <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Grid ColumnSpacing="20" Margin="18,0,144,0">
+        <Grid.RowDefinitions><RowDefinition x:Name="TitleBarRow" Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid x:Name="TitleBarLayout" ColumnSpacing="20" Padding="18,0,144,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid x:Name="AppTitleBar" Background="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -16,13 +16,13 @@
                 </StackPanel>
             </Grid>
             <Button x:Name="ScannerConnectionButton" Grid.Column="1"
-                    Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0" Padding="10,4" VerticalAlignment="Center" VerticalContentAlignment="Center"
                     AutomationProperties.Name="{x:Bind ViewModel.ScannerStatusText, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <InfoBadge x:Name="ScannerStatusBadge" Width="16" Height="16"
+                    <InfoBadge x:Name="ScannerStatusBadge" Width="16" Height="16" VerticalAlignment="Center"
                                Background="{x:Bind ViewModel.ScannerStatusDotBrush, Mode=OneWay}"
                                Foreground="{x:Bind ViewModel.ScannerStatusBadgeForegroundBrush, Mode=OneWay}"/>
-                    <TextBlock Text="{x:Bind ViewModel.ScannerStatusShortText, Mode=OneWay}"/>
+                    <TextBlock Text="{x:Bind ViewModel.ScannerStatusShortText, Mode=OneWay}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Button.Flyout>
                     <Flyout x:Name="ScannerConnectionFlyout">

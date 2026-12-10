@@ -19,6 +19,7 @@ internal static partial class PrismVisualQaCaptureService
             "compact" => false,
             _ => throw new ArgumentException("Cold navigation requires a wide or compact launch.")
         };
+        VerifyScannerStatusCaptionAlignment(shell);
         var nav = (NavigationView)shell.FindName("NavigationViewControl");
         var mode = wide ? NavigationViewDisplayMode.Expanded : NavigationViewDisplayMode.Compact;
         if ((shell.ActualWidth >= 1000) != wide || nav.DisplayMode != mode || nav.IsPaneOpen != wide)
@@ -44,6 +45,21 @@ internal static partial class PrismVisualQaCaptureService
             icons.Add((name, bounds));
         }
         return icons;
+    }
+
+    private static void VerifyScannerStatusCaptionAlignment(ShellPage shell)
+    {
+        var caption = App.MainWindow.AppWindow.TitleBar;
+        var scale = shell.XamlRoot.RasterizationScale;
+        foreach (var name in new[] { "ScannerConnectionButton", "ScannerStatusBadge" })
+        {
+            var element = (FrameworkElement)shell.FindName(name);
+            var bounds = element.TransformToVisual(shell).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+            var center = (bounds.Top + bounds.Height / 2) * scale;
+            if (bounds.Width <= 0 || Math.Abs(center - caption.Height / 2d) > 1.5 ||
+                bounds.Left * scale < caption.LeftInset || (shell.ActualWidth - bounds.Right) * scale < caption.RightInset)
+                throw new InvalidOperationException($"{name} at {bounds} (scale {scale}) is misaligned with caption height {caption.Height} and insets {caption.LeftInset}, {caption.RightInset}.");
+        }
     }
 
     private static void VerifyColdNavigationPixels(List<(string Name, Rect Bounds)> icons, FrameworkElement shell,
