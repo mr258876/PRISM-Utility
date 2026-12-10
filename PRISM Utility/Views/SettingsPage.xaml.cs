@@ -115,11 +115,12 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         _isNarrow = narrow;
         SettingsCategoryColumn.Width = narrow ? new GridLength(0) : new GridLength(180);
         Grid.SetColumnSpan(SettingsCategoryList, narrow ? 2 : 1);
-        Grid.SetRowSpan(SettingsCategoryList, narrow ? 1 : 2);
+        Grid.SetRowSpan(SettingsCategoryList, narrow ? 1 : 3);
+        SettingsCategoryList.Margin = new Thickness(0, 0, 0, narrow ? 14 : 0);
+        Grid.SetColumn(SettingsSectionHeading, narrow ? 0 : 1);
+        Grid.SetColumnSpan(SettingsSectionHeading, narrow ? 2 : 1);
         Grid.SetColumn(SettingsScrollViewer, narrow ? 0 : 1);
         Grid.SetColumnSpan(SettingsScrollViewer, narrow ? 2 : 1);
-        Grid.SetRow(SettingsScrollViewer, narrow ? 1 : 0);
-        Grid.SetRowSpan(SettingsScrollViewer, narrow ? 1 : 2);
         SettingsCategoryList.ItemsPanel = (ItemsPanelTemplate)Resources[narrow ? "SettingsCategoryHorizontalPanel" : "SettingsCategoryVerticalPanel"];
         SettingsCategoryList.MaxHeight = narrow ? 64 : double.PositiveInfinity;
         ScrollViewer.SetHorizontalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);

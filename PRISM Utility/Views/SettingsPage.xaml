@@ -36,16 +36,17 @@
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <Grid x:Name="SettingsBody" ColumnSpacing="20" RowSpacing="14">
+    <Grid x:Name="SettingsBody" ColumnSpacing="20">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SettingsCategoryColumn" Width="180"/>
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
-      <ListView x:Name="SettingsCategoryList" Grid.RowSpan="2" SelectionMode="Single" SelectionChanged="SettingsCategoryList_SelectionChanged" HorizontalContentAlignment="Stretch" ItemsPanel="{StaticResource SettingsCategoryVerticalPanel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+      <ListView x:Name="SettingsCategoryList" Grid.RowSpan="3" SelectionMode="Single" SelectionChanged="SettingsCategoryList_SelectionChanged" HorizontalContentAlignment="Stretch" ItemsPanel="{StaticResource SettingsCategoryVerticalPanel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
         <ListViewItem x:Uid="PrototypeSettings_Connection" Tag="Connection"/>
         <ListViewItem x:Uid="PrototypeSettings_Motors" Tag="Motors"/>
         <ListViewItem x:Uid="PrototypeSettings_Lights" Tag="Lights"/>
@@ -55,7 +56,10 @@
         <ListViewItem x:Uid="PrototypeSettings_Application" Tag="Application"/>
         <ListViewItem x:Uid="PrototypeSettings_About" Tag="About"/>
       </ListView>
-      <ScrollViewer x:Name="SettingsScrollViewer" Grid.Column="1" Grid.RowSpan="2" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+      <TextBlock x:Name="SettingsSectionHeading" Grid.Row="1" Grid.Column="1" Margin="0,0,12,12"
+                 Text="{Binding SelectedItem.Content, ElementName=SettingsCategoryList}"
+                 Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="WrapWholeWords" AutomationProperties.HeadingLevel="Level1"/>
+      <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="2" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="ContentArea" Spacing="0" Padding="0,0,12,8">
           <InfoBar x:Name="SettingsPersistenceErrorBar" x:Uid="Settings_PersistenceErrorInfoBar" IsClosable="False" IsOpen="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay}" Message="{x:Bind ViewModel.SettingsPersistenceErrorMessage, Mode=OneWay}" Severity="Error" Visibility="{x:Bind ViewModel.HasSettingsPersistenceError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,16"/>
           <InfoBar x:Name="SettingsBusyInfo" x:Uid="PrototypeSettings_Busy" IsOpen="False" IsClosable="False" Severity="Informational" Visibility="{x:Bind SettingsBusyInfo.IsOpen, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,16"/>
