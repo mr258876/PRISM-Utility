@@ -2,6 +2,7 @@ using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
+using PRISM_Utility.Helpers;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -751,7 +752,7 @@ public sealed class ScanWorkflowServiceTests
             Assert.Null(provenance.SessionGeneration);
             Assert.Null(provenance.ConfigurationIdentity);
             Assert.Null(provenance.CalibrationIdentity);
-            Assert.Null(provenance.DeviceReadbackParameters);
+            Assert.Equal(provenance.SubmittedParameters, provenance.DeviceReadbackParameters);
         }
 
         var second = result.Passes[1].Provenance!;
@@ -813,7 +814,108 @@ public sealed class ScanWorkflowServiceTests
             Assert.Contains("sensor unavailable", error.Message);
         }
 
-        Assert.Equal([$"ApplyGlobalClock:{request.SysClockKhz}", "ApplyParameters", "Scan:0"], log.ToArray());
+        Assert.Equal([$"ApplyGlobalClock:{request.SysClockKhz}", "ApplyParameters", "ReadParameters", "Scan:0"], log.ToArray());
+    }
+
+    [Theory]
+    [InlineData(nameof(ScanParameterSnapshot.ExposureTicks))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc1Offset))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc1Gain))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc2Offset))]
+    [InlineData(nameof(ScanParameterSnapshot.Adc2Gain))]
+    [InlineData(nameof(ScanParameterSnapshot.SysClockKhz))]
+    public async Task ExecuteAsync_SecondPassMismatchStopsBeforeItsLightMotionAndCapture(string field)
+    {
+        var log = new List<string>();
+        var parameters = new RecordingParameterService(log)
+        {
+            Readback = (pass, snapshot) => pass != 2 ? snapshot : field switch
+            {
+                nameof(ScanParameterSnapshot.ExposureTicks) => snapshot with { ExposureTicks = 5 },
+                nameof(ScanParameterSnapshot.Adc1Offset) => snapshot with { Adc1Offset = -5 },
+                nameof(ScanParameterSnapshot.Adc1Gain) => snapshot with { Adc1Gain = 5 },
+                nameof(ScanParameterSnapshot.Adc2Offset) => snapshot with { Adc2Offset = -5 },
+                nameof(ScanParameterSnapshot.Adc2Gain) => snapshot with { Adc2Gain = 5 },
+                nameof(ScanParameterSnapshot.SysClockKhz) => snapshot with { SysClockKhz = 100_000 },
+                _ => throw new ArgumentOutOfRangeException(nameof(field))
+            }
+        };
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log) { InitialMotorEnabled = false };
+        var request = BuildRequest(alternateMotorDirection: true);
+        request.PassParameterProfiles[1] = request.PassParameterProfiles[1] with
+        {
+            Adc1Offset = -36, Adc1Gain = 18, Adc2Offset = 11, Adc2Gain = 31
+        };
+
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => service.ExecuteAsync(session, request, CancellationToken.None));
+
+        Assert.Contains("Green", error.Message);
+        Assert.Contains(field, error.Message);
+        var localized = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(error.Message);
+        Assert.Contains("Scan_Runtime_ChannelRoleGreen", localized);
+        Assert.Equal(localized, ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(error.Message));
+        Assert.Equal(2, log.Count(entry => entry == "ReadParameters"));
+        Assert.Single(log, entry => entry.StartsWith("Prepare:", StringComparison.Ordinal));
+        Assert.Single(log, entry => entry.StartsWith("Scan:", StringComparison.Ordinal));
+        Assert.Single(log, entry => entry.StartsWith("IlluminationOn:", StringComparison.Ordinal));
+        Assert.True(log.IndexOf("ReadParameters") > log.IndexOf("ApplyParameters"));
+        Assert.True(log.IndexOf("ReadParameters") < FindNthPrefixIndex(log, "Prepare:", 1));
+        Assert.True(log.LastIndexOf("ReadParameters") > log.LastIndexOf("ApplyParameters"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FirstReadFailureDoesNotEnableMotorOrStartPass()
+    {
+        var log = new List<string>();
+        var parameters = new RecordingParameterService(log)
+        {
+            Readback = (_, _) => throw new IOException("GET_PARAM timeout")
+        };
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log) { InitialMotorEnabled = false };
+
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => service.ExecuteAsync(session, BuildRequest(false), CancellationToken.None));
+
+        Assert.Contains("Blue", error.Message);
+        Assert.Contains("GET_PARAM timeout", error.Message);
+        var localized = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(error.Message);
+        Assert.Contains("Scan_Runtime_ChannelRoleBlue", localized);
+        Assert.Contains("GET_PARAM timeout", localized);
+        Assert.Equal(localized, ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(error.Message));
+        Assert.Contains("ReadParameters", log);
+        Assert.DoesNotContain(log, entry => entry.StartsWith("MotorEnable:", StringComparison.Ordinal)
+            || entry.StartsWith("IlluminationOn:", StringComparison.Ordinal)
+            || entry.StartsWith("Prepare:", StringComparison.Ordinal)
+            || entry.StartsWith("Scan:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_UncontrolledStationarySampleReadsSixDeviceRegistersAfterWriting()
+    {
+        var log = new List<string>();
+        var protocol = new ScanProtocolService();
+        var parameters = new ScanParameterService(protocol);
+        var service = new ScanWorkflowService(parameters, new RecordingIlluminationService(log), new StubTransferSettingsService());
+        var session = new RecordingScanSession(log);
+        var profile = new ScanParameterSnapshot(123, -35, 17, 11, 39, 100_000);
+        var request = BuildRequest(false, enableMotorTransport: false, enableLedAutoControl: false) with
+        {
+            PassChannelRoles = ["Unused", "Green", "Unused", "Unused"],
+            PassParameterProfiles = [profile, profile, profile, profile],
+            SysClockKhz = profile.SysClockKhz
+        };
+
+        var result = await service.ExecuteAsync(session, request, CancellationToken.None);
+
+        var commands = session.ControlCommands;
+        Assert.Equal(12, commands.Count);
+        Assert.All(commands.Take(6), frame => Assert.Equal(ScanDebugConstants.UsbCmdSetParamByHash, frame[1]));
+        Assert.All(commands.Skip(6), frame => Assert.Equal(ScanDebugConstants.UsbCmdGetParamByHash, frame[1]));
+        Assert.Equal(parameters.Definitions.Select(item => protocol.ComputeParamKeyHash(item.Key)),
+            commands.Skip(6).Select(frame => BitConverter.ToUInt32(frame, 4)));
+        Assert.Equal(profile, Assert.Single(result.Passes).Provenance!.DeviceReadbackParameters);
+        Assert.Equal(["Scan:0"], log.ToArray());
     }
 
     public static IEnumerable<object[]> InvalidHostRows()
@@ -1056,6 +1158,7 @@ public sealed class ScanWorkflowServiceTests
 
     private sealed class RecordingParameterService(List<string> log) : IScanParameterService
     {
+        public Func<int, ScanParameterSnapshot, ScanParameterSnapshot>? Readback { get; init; }
         public List<ScanParameterSnapshot> AppliedSnapshots { get; } = [];
 
         public IReadOnlyList<ScanParameterDefinition> Definitions => Array.Empty<ScanParameterDefinition>();
@@ -1074,7 +1177,12 @@ public sealed class ScanWorkflowServiceTests
             => offset.ToString();
 
         public Task<ScanParameterSnapshot> LoadAsync(IScanSessionService session, CancellationToken ct)
-            => Task.FromResult(new ScanParameterSnapshot(0, 0, 0, 0, 0, ScanDebugConstants.MinSysClockKhz));
+        {
+            ct.ThrowIfCancellationRequested();
+            log.Add("ReadParameters");
+            var applied = AppliedSnapshots[^1];
+            return Task.FromResult(Readback?.Invoke(AppliedSnapshots.Count, applied) ?? applied);
+        }
 
         public Task ApplyGlobalClockAsync(IScanSessionService session, uint sysClockKhz, CancellationToken ct)
         {
@@ -1172,6 +1280,7 @@ public sealed class ScanWorkflowServiceTests
     private sealed class RecordingScanSession(List<string> log) : IScanSessionService
     {
         private int _scanIndex;
+        private readonly Dictionary<uint, byte[]> _parameterRegisters = [];
 
         public event EventHandler? TargetsChanged;
         public event Action<ScanMotorState>? MotionEventReceived;
@@ -1319,15 +1428,14 @@ public sealed class ScanWorkflowServiceTests
         public Task<ScanControlFrame> SendControlCommandAndWaitAckAsync(byte[] command, byte expectedCommand, int totalTimeoutMs, CancellationToken ct, bool ignoreForeignCommands = true)
         {
             ControlCommands.Add(command.ToArray());
-            if (expectedCommand == ScanDebugConstants.UsbCmdSetParamByHash && command.Length == 14)
+            if (expectedCommand == ScanDebugConstants.UsbCmdSetParamByHash)
             {
-                var payload = new byte[10];
-                Buffer.BlockCopy(command, 4, payload, 0, 4);
-                payload[4] = command[8];
-                payload[5] = command[9];
-                Buffer.BlockCopy(command, 10, payload, 6, 4);
+                var payload = command[4..];
+                _parameterRegisters[BitConverter.ToUInt32(command, 4)] = payload;
                 return Task.FromResult(new ScanControlFrame(expectedCommand, 0, payload));
             }
+            if (expectedCommand == ScanDebugConstants.UsbCmdGetParamByHash)
+                return Task.FromResult(new ScanControlFrame(expectedCommand, 0, _parameterRegisters[BitConverter.ToUInt32(command, 4)]));
 
             return Task.FromResult(new ScanControlFrame(expectedCommand, 0, Array.Empty<byte>()));
         }

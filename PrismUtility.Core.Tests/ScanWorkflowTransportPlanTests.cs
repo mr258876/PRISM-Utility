@@ -795,7 +795,7 @@ public sealed class ScanWorkflowTransportPlanTests
         public string FormatOffsetForInput(int offset) => offset.ToString();
 
         public Task<ScanParameterSnapshot> LoadAsync(IScanSessionService session, CancellationToken ct)
-            => Task.FromResult(Profile(0, ScanDebugConstants.MinSysClockKhz));
+            => Task.FromResult(AppliedSnapshots[^1]);
 
         public Task ApplyGlobalClockAsync(IScanSessionService session, uint sysClockKhz, CancellationToken ct)
             => Task.CompletedTask;

@@ -54,10 +54,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     pass.ChannelRole,
                     (byte)pass.PassIndex))
             : null;
-        var originalIllumination = executionRequest.EnableLedAutoControl ? await _illumination.GetStateAsync(session, ct) : null;
-        var originalMotorState = executionRequest.EnableMotorTransport
-            ? (await session.GetMotionStateAsync(ct)).FirstOrDefault(state => state.MotorId == executionRequest.ScanMotorId)
-            : null;
+        ScanIlluminationState? originalIllumination = null;
 
         var totalPasses = workflowPasses.Count;
         var captureId = Guid.NewGuid();
@@ -79,13 +76,6 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     throw new IOException($"Scan workflow warm-up enable failed: {enableWarmUpResult.Message}");
 
                 warmUpEnabledForWorkflow = true;
-            }
-
-            if (executionRequest.EnableMotorTransport && (originalMotorState is null || !originalMotorState.Enabled))
-            {
-                onStatus?.Invoke($"Enabling Motor{executionRequest.ScanMotorId + 1} for scan transport...");
-                await session.SetMotorEnabledAsync(executionRequest.ScanMotorId, true, ct);
-                enabledMotorForWorkflow = true;
             }
 
             await _parameters.ApplyGlobalClockAsync(session, executionRequest.SysClockKhz, ct);
@@ -124,6 +114,17 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 onProgress?.Invoke(CreateProgress(directionPositive, "Preparing"));
                 onStatus?.Invoke($"Pass {activePassIndex + 1}/{totalPasses}: applying CCD profile for {passRole} channel...");
                 await _parameters.ApplyAsync(session, effectivePassProfile, ct);
+                var readback = await VerifyPassParametersAsync(session, passRole, effectivePassProfile, ct);
+                if (activePassIndex == 0 && executionRequest.EnableMotorTransport)
+                {
+                    var motors = await session.GetMotionStateAsync(ct);
+                    if (!motors.Any(state => state.MotorId == executionRequest.ScanMotorId && state.Enabled))
+                    {
+                        onStatus?.Invoke($"Enabling Motor{executionRequest.ScanMotorId + 1} for scan transport...");
+                        await session.SetMotorEnabledAsync(executionRequest.ScanMotorId, true, ct);
+                        enabledMotorForWorkflow = true;
+                    }
+                }
 
                 var illuminationState = passIllumination?.GetValueOrDefault(passIndex);
                 var isWhiteSource = string.Equals(passRole, "White", StringComparison.OrdinalIgnoreCase)
@@ -133,6 +134,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     : null;
                 if (passAcquisitionSettings is not null)
                 {
+                    originalIllumination ??= await _illumination.GetStateAsync(session, ct);
                     if (isWhiteSource)
                         await _illumination.ApplyStateWithSafeTransitionAsync(session, illuminationState!, ct);
                     else
@@ -264,6 +266,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                         DateTimeOffset.UtcNow,
                         1)
                     {
+                        DeviceReadbackParameters = readback,
                         WhiteLightSource = whiteSource,
                         SubmittedIllumination = illuminationState,
                         IlluminationUncontrolled = !executionRequest.EnableLedAutoControl
@@ -397,6 +400,35 @@ public sealed class ScanWorkflowService : IScanWorkflowService
         {
             System.Diagnostics.Debug.WriteLine($"Scan workflow warm-up cleanup diagnostic delivery failed: {ex}");
         }
+    }
+
+    private async Task<ScanParameterSnapshot> VerifyPassParametersAsync(IScanSessionService session, string role, ScanParameterSnapshot expected, CancellationToken ct)
+    {
+        ScanParameterSnapshot actual;
+        try
+        {
+            actual = await _parameters.LoadAsync(session, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ct.ThrowIfCancellationRequested();
+            throw new IOException($"{role} parameter readback failed: {ex.Message}", ex);
+        }
+
+        ct.ThrowIfCancellationRequested();
+        void Verify(string field, long requested, long read)
+        {
+            if (requested != read)
+                throw new IOException(FormattableString.Invariant($"{role} parameter mismatch: {field} expected {requested}, read {read}."));
+        }
+
+        Verify(nameof(expected.ExposureTicks), expected.ExposureTicks, actual.ExposureTicks);
+        Verify(nameof(expected.Adc1Offset), expected.Adc1Offset, actual.Adc1Offset);
+        Verify(nameof(expected.Adc1Gain), expected.Adc1Gain, actual.Adc1Gain);
+        Verify(nameof(expected.Adc2Offset), expected.Adc2Offset, actual.Adc2Offset);
+        Verify(nameof(expected.Adc2Gain), expected.Adc2Gain, actual.Adc2Gain);
+        Verify(nameof(expected.SysClockKhz), expected.SysClockKhz, actual.SysClockKhz);
+        return actual;
     }
 
     private async Task<ScanStartResult> RunScanAsync(

@@ -53,6 +53,27 @@ internal static partial class ScanRuntimeMessageLocalizer
                 Localize(passFailedMatch.Groups["message"].Value, prefix));
         }
 
+        var mismatch = ParameterReadbackMismatchRegex().Match(text);
+        if (mismatch.Success)
+        {
+            var field = mismatch.Groups["field"].Value;
+            var fieldKey = field switch
+            {
+                "ExposureTicks" => "PrototypeShell_FieldExposureTicks",
+                "SysClockKhz" => "PrototypeShell_FieldClockKhz",
+                _ => $"FilmProfile_Field_{field}"
+            };
+            return "Scan_ParameterReadbackMismatch".GetLocalizedFormatOrFallback(
+                "{0} parameter mismatch: {1} expected {2}, read {3}.", LocalizeChannelRole(mismatch.Groups["role"].Value),
+                fieldKey.GetLocalizedOrFallback(field), mismatch.Groups["expected"].Value, mismatch.Groups["actual"].Value);
+        }
+
+        var readFailure = ParameterReadbackFailedRegex().Match(text);
+        if (readFailure.Success)
+            return "Scan_ParameterReadbackFailed".GetLocalizedFormatOrFallback(
+                "{0} parameter readback failed: {1}", LocalizeChannelRole(readFailure.Groups["role"].Value),
+                Localize(readFailure.Groups["reason"].Value, prefix));
+
         switch (text)
         {
             case "619C/619D not detected.":
@@ -296,6 +317,12 @@ internal static partial class ScanRuntimeMessageLocalizer
 
     [GeneratedRegex(@"^Pass (?<pass>\d+) failed: (?<message>.+)$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowPassFailedRegex();
+
+    [GeneratedRegex(@"^(?<role>.+?) parameter mismatch: (?<field>\w+) expected (?<expected>-?\d+), read (?<actual>-?\d+)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex ParameterReadbackMismatchRegex();
+
+    [GeneratedRegex(@"^(?<role>.+?) parameter readback failed: (?<reason>.+)$", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex ParameterReadbackFailedRegex();
 
     [GeneratedRegex(@"^Connect failed: (?<message>.+)$", RegexOptions.CultureInvariant)]
     private static partial Regex ConnectFailedRegex();

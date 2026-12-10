@@ -2234,6 +2234,8 @@
   <data name="Scan_Runtime_WorkflowPrepareMotorOnExposureSync" xml:space="preserve">
     <value>Pass {0}/{1}: preparing Motor{2} {3} for {4} step(s), waiting for EXPOSURE_SYNC...</value>
   </data>
+  <data name="Scan_ParameterReadbackMismatch" xml:space="preserve"><value>The {0} channel requested {2} for {1}. The device returned {3}.</value></data>
+  <data name="Scan_ParameterReadbackFailed" xml:space="preserve"><value>Could not read back the {0} channel parameters. {1}</value></data>
   <data name="Scan_Runtime_WorkflowCaptureRows" xml:space="preserve">
     <value>Pass {0}/{1}: LED{2} active, capturing {3} row(s)...</value>
   </data>

@@ -2234,6 +2234,8 @@
   <data name="Scan_Runtime_WorkflowPrepareMotorOnExposureSync" xml:space="preserve">
     <value>第 {0}/{1} 轮：正在准备 Motor{2} {3} {4} 步，等待 EXPOSURE_SYNC...</value>
   </data>
+  <data name="Scan_ParameterReadbackMismatch" xml:space="preserve"><value>{0}通道的{1}与设置不一致。设定值 {2}，设备回读值 {3}。</value></data>
+  <data name="Scan_ParameterReadbackFailed" xml:space="preserve"><value>未能读取{0}通道的设备参数。{1}</value></data>
   <data name="Scan_Runtime_WorkflowCaptureRows" xml:space="preserve">
     <value>第 {0}/{1} 轮：LED{2} 已激活，正在采集 {3} 行...</value>
   </data>
