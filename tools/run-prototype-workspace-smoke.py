@@ -157,10 +157,10 @@ def main():
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
         return state
 
-    def offline_page_state(section=None, destination=None):
+    def offline_page_state(section=None, destination=None, *, window_width=None):
         deadline = time.monotonic() + args.timeout_seconds
         while True:
-            state = request(kind="state", theme=args.theme, scenario=section)["state"]
+            state = request(kind="state", theme=args.theme, scenario=section, rootWidth=window_width)["state"]
             if args.page != "Settings" or state.get("isDeviceSettingsLoaded") is True:
                 break
             if time.monotonic() >= deadline:
@@ -175,6 +175,9 @@ def main():
             raise RuntimeError("The Results capture must use the real empty state, without seeded captures.")
         if args.page == "Settings" and state.get("hasDeviceSettingsChanges") is not False:
             raise RuntimeError("The Settings capture must use untouched default settings.")
+        if args.page == "Settings" and (not state.get("settingsHeading")
+                                        or state["settingsHeading"] != state.get("settingsMenuLabel")):
+            raise RuntimeError(f"The visible section heading does not match its Settings menu item: {state}")
         if section is not None and state.get("settingsSection") != (destination or section):
             raise RuntimeError(f"Settings did not select the requested category {section}: {state}")
         report["states"].append({"scenario": section or "initial", "state": state})
@@ -205,19 +208,52 @@ def main():
         for suffix, target in [("page", page_target), ("shell", "ApplicationShell")]:
             capture(f"{label}-{suffix}", target, scroll_target)
 
+    def visible_bounds(name):
+        bounds = request(kind="controlBounds", targetAutomationId=name)["state"]["bounds"]
+        if not bounds or not bounds["isVisible"] or min(bounds["width"], bounds["height"]) <= 0:
+            raise RuntimeError(f"Missing visible control {name}: {bounds}")
+        return bounds
+
     def check_preview_buttons(label, text_buttons, icon_buttons=(), *, allow_wrap=False):
-        bounds = {}
-        for name in (*text_buttons, *icon_buttons):
-            button = request(kind="controlBounds", targetAutomationId=name)["state"]["bounds"]
-            if not button or not button["isVisible"] or button["width"] <= 0:
-                raise RuntimeError(f"Missing visible preview button {name}: {button}")
-            bounds[name] = button
+        bounds = {name: visible_bounds(name) for name in (*text_buttons, *icon_buttons)}
         top = bounds[text_buttons[0]]["y"]
         for name, button in bounds.items():
             if ((not allow_wrap and abs(button["y"] - top) > 1) or abs(button["height"] - 32) > 0.5
                     or (name in icon_buttons and abs(button["width"] - 32) > 0.5)):
                 raise RuntimeError(f"Unexpected preview toolbar geometry: {bounds}")
         report.setdefault("previewButtonBounds", {})[label] = bounds
+
+    def check_results_panels(layout):
+        area = visible_bounds("ResultsLayout")
+        preview = visible_bounds("ResultDetailScroller")
+        output_panel = visible_bounds("OutputPanel")
+        left = area["x"]
+        if layout == "wide":
+            history = visible_bounds("HistoryPanel")
+            if abs(history["x"] - left) > 1:
+                raise RuntimeError(f"Unexpected left inset on the Results history: {history}, {area}")
+            left = history["x"] + history["width"] + 12
+        right = area["x"] + area["width"]
+        expected_right = right if layout == "stacked" else output_panel["x"] - 12
+        if (abs(preview["x"] - left) > 1 or abs(preview["x"] + preview["width"] - expected_right) > 1
+                or abs(output_panel["x"] + output_panel["width"] - right) > 1):
+            raise RuntimeError(f"Unexpected {layout} Results panel widths or gaps: {area}, {preview}, {output_panel}")
+        if layout == "stacked" and (abs(output_panel["x"] - left) > 1
+                                    or abs(output_panel["y"] - preview["y"] - preview["height"] - 12) > 1):
+            raise RuntimeError(f"Unexpected stacked Results panel alignment: {preview}, {output_panel}")
+        report.setdefault("resultPanelBounds", {})[layout] = {"area": area, "preview": preview, "output": output_panel}
+
+    def check_led_layout(columns):
+        grid = visible_bounds("LedMappingGrid")
+        fields = [visible_bounds(f"FieldDeviceChannel{channel}Role") for channel in range(1, 5)]
+        width = (grid["width"] - 16 * (columns - 1)) / columns
+        for index, field in enumerate(fields):
+            row, column = divmod(index, columns)
+            expected_y = fields[0]["y"] + row * (fields[0]["height"] + 16)
+            if (abs(field["width"] - width) > 1 or abs(field["x"] - grid["x"] - column * (width + 16)) > 1
+                    or abs(field["y"] - expected_y) > 1):
+                raise RuntimeError(f"Expected {columns} even LED mapping columns: {grid}, {fields}")
+        report.setdefault("ledMappingBounds", {})[str(columns)] = fields
 
     def results_scenario(name, viewport=None):
         dimensions = {} if viewport is None else {"rootWidth": viewport[0], "rootHeight": viewport[1]}
@@ -256,6 +292,8 @@ def main():
                 selected = results_scenario(name)
                 if selected["selectedIndex"] != index or selected["selectorIndex"] != index:
                     raise RuntimeError(f"The {layout} history control did not select record {index}.")
+                if index == 0:
+                    check_results_panels("stacked" if viewport[0] < 760 else layout)
                 if layout == "wide" and index == 0:
                     check_preview_buttons("zoom", ("PreviewFitButton", "PreviewActualSizeButton"),
                                           ("PreviewZoomOutButton", "PreviewZoomInButton"))
@@ -268,6 +306,10 @@ def main():
                     raise RuntimeError(f"The history release message is missing or clipped in {layout} layout: {message}")
                 notice = message["text"]
                 capture_pair(f"{layout}-history-{index + 1}")
+        if args.narrow_size[0] >= 760:
+            results_scenario("selectFirst", (752, args.narrow_size[1]))
+            check_results_panels("stacked")
+            capture("stacked-results-shell", "ApplicationShell")
 
     def check_workspace():
         if args.cold_navigation:
@@ -364,8 +406,14 @@ def main():
                     ):
                         raise RuntimeError("The clock input and Apply action overlap or are misaligned.")
                     for section in ["Motors", "Lights", "Geometry", "Transfer", "Output", "Application", "About"]:
-                        offline_page_state(section)
+                        state = offline_page_state(section)
                         capture(f"settings-{section.lower()}-shell", "ApplicationShell")
+                        if section == "Lights":
+                            check_led_layout(4)
+                            offline_page_state(section, window_width=960)
+                            check_led_layout(2)
+                            capture("settings-lights-two-columns", "ApplicationShell")
+                            offline_page_state(section, window_width=state["windowRootWidth"])
                         if section == "Motors":
                             for field, label in [("FieldDeviceDefaultScanMotor", "TransportMotorLabel"),
                                                  ("FieldDeviceLeftFocusMotor", "LeftFocusMotorLabel"),

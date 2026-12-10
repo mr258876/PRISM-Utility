@@ -211,7 +211,11 @@ internal static partial class PrismVisualQaCaptureService
                     && App.MainWindow.Content is FrameworkElement shell)
                     shell.RequestedTheme = theme;
                 if (pageRoot is SettingsPage settings)
+                {
+                    if (request.RootWidth is > 0 && App.MainWindow.Content is FrameworkElement windowRoot)
+                        await ResizePageContentAsync(windowRoot, request.RootWidth.Value, windowRoot.ActualHeight);
                     settings.SelectVisualQaSection(request.Scenario);
+                }
                 pageRoot.UpdateLayout();
                 await Task.Delay(250);
                 return StateResult.Succeeded(request.Id, BuildOfflinePageState(pageRoot, request.TargetAutomationId), DateTimeOffset.UtcNow);
@@ -294,6 +298,8 @@ internal static partial class PrismVisualQaCaptureService
     private static object BuildOfflinePageState(Page page, string? targetAutomationId)
     {
         var shell = App.MainWindow.Content as FrameworkElement;
+        var heading = page.FindName("SettingsSectionHeading") as TextBlock;
+        var selectedCategory = (page.FindName("SettingsCategoryList") as ListView)?.SelectedItem as ListViewItem;
         return new
         {
             page = page.GetType().Name,
@@ -312,7 +318,9 @@ internal static partial class PrismVisualQaCaptureService
             capturedResultCount = page is ResultsPage results ? results.ViewModel.CapturedResults.Count : (int?)null,
             isDeviceSettingsLoaded = page is SettingsPage settings ? settings.ViewModel.IsDeviceSettingsLoaded : (bool?)null,
             hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null,
-            settingsSection = page is SettingsPage settingsPage ? settingsPage.VisualQaSection : null
+            settingsSection = page is SettingsPage settingsPage ? settingsPage.VisualQaSection : null,
+            settingsMenuLabel = selectedCategory?.Content as string,
+            settingsHeading = heading?.IsLoaded == true && IsTargetVisible(heading) && heading.ActualHeight > 0 ? heading.Text : null
         };
     }
 
