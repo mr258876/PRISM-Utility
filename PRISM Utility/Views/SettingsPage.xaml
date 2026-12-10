@@ -155,12 +155,12 @@
           </ContentControl>
           <ContentControl x:Name="LightSettingsPanel" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
             <StackPanel Spacing="16">
-              <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="16">
-                <ComboBox x:Name="FieldDeviceChannel1Role" Header="LED1" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel1Role, Mode=TwoWay}"/>
-                <ComboBox x:Name="FieldDeviceChannel2Role" Header="LED2" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel2Role, Mode=TwoWay}"/>
-                <ComboBox x:Name="FieldDeviceChannel3Role" Header="LED3" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel3Role, Mode=TwoWay}"/>
-                <ComboBox x:Name="FieldDeviceChannel4Role" Header="LED4" Width="220" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel4Role, Mode=TwoWay}"/>
-              </controls:WrapPanel>
+              <controls:UniformGrid x:Name="LedMappingGrid" Columns="2" ColumnSpacing="16" RowSpacing="16" SizeChanged="LedMappingGrid_SizeChanged">
+                <ComboBox x:Name="FieldDeviceChannel1Role" Header="LED1" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel1Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel2Role" Header="LED2" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel2Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel3Role" Header="LED3" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel3Role, Mode=TwoWay}"/>
+                <ComboBox x:Name="FieldDeviceChannel4Role" Header="LED4" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}" ItemsSource="{x:Bind ViewModel.DeviceChannelRoleOptions}" ItemTemplate="{StaticResource DeviceChannelRoleOptionTemplate}" SelectedItem="{x:Bind ViewModel.DeviceChannel4Role, Mode=TwoWay}"/>
+              </controls:UniformGrid>
               <Button x:Uid="Settings_RestoreLightDefaults" HorizontalAlignment="Left" Command="{x:Bind ViewModel.RestoreLightDefaultsCommand}"/>
             </StackPanel>
           </ContentControl>

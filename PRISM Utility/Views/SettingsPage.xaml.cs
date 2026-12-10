@@ -126,6 +126,13 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         ScrollViewer.SetVerticalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
     }
 
+    private void LedMappingGrid_SizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        const double minimumFieldWidth = 180;
+        var grid = (CommunityToolkit.WinUI.Controls.UniformGrid)sender;
+        grid.Columns = args.NewSize.Width >= 4 * minimumFieldWidth + 3 * grid.ColumnSpacing ? 4 : 2;
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs args)
     {
         if (_isActive) return;
