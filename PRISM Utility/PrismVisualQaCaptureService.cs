@@ -386,6 +386,13 @@ internal static partial class PrismVisualQaCaptureService
         if (request.Kind == "workspaceCanvas")
         {
             var shell = (ShellPage)target;
+            var navigation = (NavigationView)shell.FindName("NavigationViewControl");
+            var contentHost = (Grid)shell.FindName("PageContentHost");
+            var topInset = contentHost.TransformToVisual(navigation).TransformPoint(default).Y;
+            // The one-DIP content border can round to a device pixel at the current display scale.
+            if (Math.Abs(topInset) > 1 + 0.5 / shell.XamlRoot.RasterizationScale)
+                throw new InvalidOperationException($"{page.GetType().Name} {request.Theme}: workspace starts {topInset} DIP below the navigation top.");
+
             var expected = ((SolidColorBrush)shell.Background).Color;
             var origin = page.TransformToVisual(shell).TransformPoint(default);
             // The shell title margin, the frame's left gutter and the page's inner margin are all unoccupied.
