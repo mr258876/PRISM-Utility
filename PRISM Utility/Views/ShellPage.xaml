@@ -93,7 +93,7 @@
                             </DropDownButton.Flyout>
                         </DropDownButton>
                         <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.ProfileStateText, Mode=OneWay}"
-                                Click="ProfileChanges_Click" Background="Transparent" BorderThickness="0"/>
+                                Click="ProfileChanges_Click" Style="{StaticResource WorkbenchCompactButtonStyle}" Background="Transparent" BorderThickness="0"/>
                         <Button x:Name="ValidateProfileButton" Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"
                                 ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
                                 AutomationProperties.HelpText="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"/>
@@ -133,7 +133,7 @@
                         <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Spacing="6"><TextBlock x:Name="PromptTitle" FontWeight="SemiBold"/><TextBlock x:Name="PromptMessage" TextWrapping="Wrap"/></StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <Button x:Name="PromptCancelButton" Click="PromptCancel_Click"/>
+                                <Button x:Name="PromptCancelButton" Click="PromptCancel_Click" Style="{StaticResource WorkbenchToolbarButtonStyle}"/>
                                 <Button x:Name="PromptAcceptButton" Click="PromptAccept_Click" Style="{StaticResource WorkbenchAccentButtonStyle}"/>
                             </StackPanel>
                         </Grid>
@@ -197,7 +197,7 @@
                             <ContentControl x:Name="ImportActions" Grid.Row="2" Visibility="Collapsed" HorizontalContentAlignment="Stretch"
                                             IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}">
                                 <controls:WrapPanel Margin="16" HorizontalSpacing="8" VerticalSpacing="8">
-                                    <Button x:Uid="PrototypeShell_DiscardImport" Command="{x:Bind ViewModel.Tuning.DiscardStagedFilmProfileImportCommand}"/>
+                                    <Button x:Uid="PrototypeShell_DiscardImport" Command="{x:Bind ViewModel.Tuning.DiscardStagedFilmProfileImportCommand}" Style="{StaticResource WorkbenchToolbarButtonStyle}"/>
                                     <Button x:Uid="PrototypeShell_ApplyImport" Command="{x:Bind ViewModel.Tuning.ApplyStagedFilmProfileImportCommand}" Style="{StaticResource WorkbenchAccentButtonStyle}"/>
                                 </controls:WrapPanel>
                             </ContentControl>

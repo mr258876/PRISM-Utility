@@ -173,6 +173,8 @@ internal static partial class PrismVisualQaCaptureService
 
     private static async Task<object> ProcessRequestAsync(Page pageRoot, CaptureRequest request)
     {
+        if (request.Kind == "controlBounds")
+            return StateResult.Succeeded(request.Id, new { bounds = GetTargetGeometry(pageRoot, request.TargetAutomationId) }, DateTimeOffset.UtcNow);
         if (request.Kind == "coldNavigation")
         {
             RequireOfflineIsolatedPage();

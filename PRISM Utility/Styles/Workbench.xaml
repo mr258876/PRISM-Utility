@@ -47,16 +47,24 @@
         <Setter Property="Foreground" Value="{ThemeResource WorkbenchSubtleBrush}" />
         <Setter Property="TextWrapping" Value="WrapWholeWords" />
     </Style>
+    <Style x:Key="WorkbenchCompactButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style x:Key="WorkbenchIconButtonStyle" TargetType="Button" BasedOn="{StaticResource WorkbenchCompactButtonStyle}">
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Thickness x:Key="WorkbenchActionButtonPadding">12,6</Thickness>
     <Style x:Key="WorkbenchToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Padding" Value="{StaticResource WorkbenchActionButtonPadding}" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
     <Style x:Key="WorkbenchAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="Padding" Value="{StaticResource WorkbenchActionButtonPadding}" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Background" Value="{ThemeResource WorkbenchAccentBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource WorkbenchAccentForegroundBrush}" />

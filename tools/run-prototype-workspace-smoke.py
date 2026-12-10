@@ -205,6 +205,20 @@ def main():
         for suffix, target in [("page", page_target), ("shell", "ApplicationShell")]:
             capture(f"{label}-{suffix}", target, scroll_target)
 
+    def check_preview_buttons(label, text_buttons, icon_buttons=(), *, allow_wrap=False):
+        bounds = {}
+        for name in (*text_buttons, *icon_buttons):
+            button = request(kind="controlBounds", targetAutomationId=name)["state"]["bounds"]
+            if not button or not button["isVisible"] or button["width"] <= 0:
+                raise RuntimeError(f"Missing visible preview button {name}: {button}")
+            bounds[name] = button
+        top = bounds[text_buttons[0]]["y"]
+        for name, button in bounds.items():
+            if ((not allow_wrap and abs(button["y"] - top) > 1) or abs(button["height"] - 32) > 0.5
+                    or (name in icon_buttons and abs(button["width"] - 32) > 0.5)):
+                raise RuntimeError(f"Unexpected preview toolbar geometry: {bounds}")
+        report.setdefault("previewButtonBounds", {})[label] = bounds
+
     def results_scenario(name, viewport=None):
         dimensions = {} if viewport is None else {"rootWidth": viewport[0], "rootHeight": viewport[1]}
         state = request(kind="results", scenario=name, theme=args.theme, **dimensions)["state"]
@@ -242,6 +256,9 @@ def main():
                 selected = results_scenario(name)
                 if selected["selectedIndex"] != index or selected["selectorIndex"] != index:
                     raise RuntimeError(f"The {layout} history control did not select record {index}.")
+                if layout == "wide" and index == 0:
+                    check_preview_buttons("zoom", ("PreviewFitButton", "PreviewActualSizeButton"),
+                                          ("PreviewZoomOutButton", "PreviewZoomInButton"))
                 if layout == "compact":
                     if selected["compactPickerOpen"]:
                         raise RuntimeError("The compact result picker stayed open after choosing a result.")
@@ -263,6 +280,7 @@ def main():
             # The page is still in its empty startup state, without a seeded scan or scheme.
             if args.page == "ScanDebug":
                 initial = scenario("fluentSampling")
+                check_preview_buttons("header", ("PreviewToggleButton", "WorkspaceMoreButton"))
                 capture_pair("initial-exposure")
                 sections = {"fluentSampling": initial.get("activeSection")}
                 views = [
@@ -286,6 +304,10 @@ def main():
                             if name == "fluentSampling":
                                 scenario("fluentReferences")
                             capture(f"{size_name}-{label}-lower-shell", "ApplicationShell", lower_target)
+                scenario("sample", args.wide_size)
+                check_preview_buttons("zoom", ("FitPreviewButton", "ActualSizePreviewButton"),
+                                      ("ZoomOutButton", "ZoomInButton"), allow_wrap=True)
+                capture("preview-zoom-tools", "PreviewToolbar")
             elif args.page == "Scan":
                 def check_rows(state, expected):
                     if state["selectedRows"] != expected or state["displayedRows"] != expected:
@@ -319,6 +341,12 @@ def main():
                             raise RuntimeError("The scan line distance and its unit are not aligned.")
                     capture_pair(name)
                 check_rows(scenario("planCustomRows"), "777")
+                scenario("loadedModified")
+                request(kind="scan", scenario="running")
+                scenario("completed")
+                check_preview_buttons("zoom", ("PreviewFitButton", "PreviewActualSizeButton"),
+                                      ("PreviewZoomOutButton", "PreviewZoomInButton"), allow_wrap=True)
+                capture("preview-zoom-tools", "PreviewZoomTools")
             else:
                 offline_page_state()
                 capture(f"initial-{args.page.lower()}-shell", "ApplicationShell")

@@ -598,11 +598,12 @@
 
                   <Button x:Name="PreviewToggleButton"
                           x:Uid="ScanDebug_OpenPreviewButton"
+                          Style="{StaticResource WorkbenchCompactButtonStyle}"
                           AutomationProperties.AutomationId="PreviewToggleButton"
                           Click="PreviewToggleButton_Click"
                           VerticalAlignment="Center"/>
 
-                  <Button x:Uid="Prototype_ParametersMenu" Style="{ThemeResource WorkbenchToolbarButtonStyle}">
+                  <Button x:Uid="Prototype_ParametersMenu" AutomationProperties.AutomationId="WorkspaceMoreButton" Style="{StaticResource WorkbenchCompactButtonStyle}">
                       <Button.Flyout><MenuFlyout>
                           <MenuFlyoutItem x:Uid="Prototype_ScanPlanMenu" Click="OpenPrototypeScanPlan_Click"/>
                           <MenuFlyoutItem x:Uid="Prototype_RecipeMenu" Click="OpenConfigurationButton_Click"/>
@@ -734,6 +735,7 @@
                            <Button x:Name="WorkbenchFeedbackButton" x:Uid="ScanDebug_OperationFeedbackEntry"
                                    Content="{x:Bind ViewModel.OperationFeedbackActionText, Mode=OneWay}"
                                    AutomationProperties.AutomationId="OperationFeedbackButton"
+                                   Style="{StaticResource WorkbenchCompactButtonStyle}"
                                    Background="Transparent"
                                    BorderThickness="0"
                                    ContentTemplate="{StaticResource ScanDebugWrappingButtonContentTemplate}">
@@ -2955,11 +2957,13 @@
                                             <StackPanel x:Name="PreviewZoomStepPanel" Orientation="Horizontal" Spacing="8">
                                                 <Button x:Name="ZoomOutButton"
                                                     x:Uid="ScanDebug_ZoomOutButton"
+                                                    Style="{StaticResource WorkbenchIconButtonStyle}"
                                                     Content="-"
                                                     AutomationProperties.AutomationId="ZoomOutButton"
                                                     Click="ZoomOutButton_Click"/>
                                                 <Button x:Name="ZoomInButton"
                                                     x:Uid="ScanDebug_ZoomInButton"
+                                                    Style="{StaticResource WorkbenchIconButtonStyle}"
                                                     Content="+"
                                                     AutomationProperties.AutomationId="ZoomInButton"
                                                     Click="ZoomInButton_Click"/>

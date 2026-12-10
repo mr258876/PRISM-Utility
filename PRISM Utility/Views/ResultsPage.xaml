@@ -69,10 +69,10 @@
                             <ContentControl x:Name="PreviewZoomTools" Grid.Row="1" IsEnabled="False">
                                 <controls:WrapPanel Orientation="Horizontal" HorizontalSpacing="4" VerticalSpacing="4">
                                     <ToggleButton x:Name="PreviewFitButton" x:Uid="Preview_FitButton" IsChecked="True" Click="PreviewFitButton_Click" />
-                                    <Button x:Uid="Preview_ActualSizeButton" Click="PreviewActualSizeButton_Click" />
-                                    <Button x:Name="PreviewZoomOutButton" x:Uid="Preview_ZoomOutButton" Click="PreviewZoomOutButton_Click" Padding="8,4"><FontIcon Glyph="&#xE738;" FontSize="14" /></Button>
+                                    <Button x:Name="PreviewActualSizeButton" x:Uid="Preview_ActualSizeButton" Click="PreviewActualSizeButton_Click" />
+                                    <Button x:Name="PreviewZoomOutButton" x:Uid="Preview_ZoomOutButton" Click="PreviewZoomOutButton_Click" Style="{StaticResource WorkbenchIconButtonStyle}"><FontIcon Glyph="&#xE738;" FontSize="14" /></Button>
                                     <TextBlock x:Name="PreviewZoomReadout" x:Uid="Preview_ZoomReadout" Text="—" MinWidth="48" VerticalAlignment="Center" TextAlignment="Center" />
-                                    <Button x:Name="PreviewZoomInButton" x:Uid="Preview_ZoomInButton" Click="PreviewZoomInButton_Click" Padding="8,4"><FontIcon Glyph="&#xE710;" FontSize="14" /></Button>
+                                    <Button x:Name="PreviewZoomInButton" x:Uid="Preview_ZoomInButton" Click="PreviewZoomInButton_Click" Style="{StaticResource WorkbenchIconButtonStyle}"><FontIcon Glyph="&#xE710;" FontSize="14" /></Button>
                                 </controls:WrapPanel>
                             </ContentControl>
                             <Border x:Name="PreviewViewportBorder" Grid.Row="2" MinHeight="180" Height="360" Background="{ThemeResource WorkbenchBackgroundBrush}" CornerRadius="4">
