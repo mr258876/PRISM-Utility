@@ -4567,7 +4567,6 @@
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>Starts at row 1</value></data>
   <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>Full decoded row | X: decoded column | Y: 0-65535 RAW ADU</value></data>
   <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>ROI histogram | 256 bins | X: 0-65535 RAW ADU | Y: relative sample count</value></data>
-  <data name="ScanDebug_RawSignalStatisticsLabel.Text" xml:space="preserve"><value>ROI statistics</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>No RAW sample is available. Capture a matching single-channel frame to inspect its signal.</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>Calculating RAW signal for the selected completed row and column ROI.</value></data>
   <data name="ScanDebug_RawSignalReady" xml:space="preserve"><value>RAW signal ready. The profile spans the full row; histogram and statistics use the column ROI.</value></data>

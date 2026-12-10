@@ -4570,7 +4570,6 @@
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>第 1 行起</value></data>
   <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>完整解码行 | 横轴：解码列号 | 纵轴：0-65535 RAW ADU</value></data>
   <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>列 ROI 直方图 | 256 箱 | 横轴：0-65535 RAW ADU | 纵轴：相对样本数</value></data>
-  <data name="ScanDebug_RawSignalStatisticsLabel.Text" xml:space="preserve"><value>列 ROI 统计</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>暂无 RAW 样本。请采集对应通道的原始帧后查看信号。</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>正在计算所选已完成原始行及列 ROI 的信号。</value></data>
   <data name="ScanDebug_RawSignalReady" xml:space="preserve"><value>RAW 信号已就绪。线剖面覆盖整行；直方图与统计仅使用列 ROI。</value></data>

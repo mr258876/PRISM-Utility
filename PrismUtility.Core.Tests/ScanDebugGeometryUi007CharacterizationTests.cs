@@ -458,7 +458,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
             "IsChecked=\"{x:Bind ViewModel.IsFocusLeftRoiOverlayVisible, Mode=TwoWay}\"",
             "IsChecked=\"{x:Bind ViewModel.IsFocusRightRoiOverlayVisible, Mode=TwoWay}\"",
             "IsChecked=\"{x:Bind ViewModel.IsImageReferenceOverlayVisible, Mode=TwoWay}\"",
-            "Text=\"{x:Bind ViewModel.RoiStatusText, Mode=OneWay}\"",
+            "ItemsSource=\"{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.FocusRoiInputStatusText, Mode=OneWay}\""
         })
         {

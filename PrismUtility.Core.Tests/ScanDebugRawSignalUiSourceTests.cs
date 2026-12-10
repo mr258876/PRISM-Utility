@@ -187,7 +187,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
             "ScanDebug_ImagePreviewModeItem.Text", "ScanDebug_RawSignalProfileModeItem.Text",
             "ScanDebug_RawSignalRowTextBox.Header", "ScanDebug_RawSignalRowTextBox.PlaceholderText",
             "ScanDebug_RawSignalProfileAxis.Text", "ScanDebug_RawSignalHistogramAxis.Text",
-            "ScanDebug_RawSignalSourceLabel.Text", "ScanDebug_RawSignalStatisticsLabel.Text",
+            "ScanDebug_RawSignalDetailsTitle.Text",
             "ScanDebug_RawSignalUnavailable", "ScanDebug_RawSignalCalculating", "ScanDebug_RawSignalReady",
             "ScanDebug_RawSignalInvalidRow", "ScanDebug_RawSignalInvalidRoi",
             "ScanDebug_RawSignalProcessedUnavailable", "ScanDebug_RawSignalUnavailableSource",
