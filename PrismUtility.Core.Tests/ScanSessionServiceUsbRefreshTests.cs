@@ -101,6 +101,8 @@ public sealed class ScanSessionServiceUsbRefreshTests
 
     private sealed class FakeUsbBulkDuplexSession : IUsbBulkDuplexSession
     {
+        public Task ClearImageFifoAsync(CancellationToken ct) => throw new NotSupportedException();
+
         public Task<(int transferred, byte[] data)> ReadBulkInOnceAsync(int bufferSize, int timeoutMs, CancellationToken ct)
             => throw new NotSupportedException();
 

@@ -69,6 +69,12 @@ public sealed class ScanRowCountBoundaryIntegrationTests
     {
         public int IoCallCount { get; private set; }
 
+        public Task ClearImageFifoAsync(CancellationToken ct)
+        {
+            IoCallCount++;
+            throw new InvalidOperationException("Unexpected FIFO clear.");
+        }
+
         public Task<(int transferred, byte[] data)> ReadBulkInOnceAsync(int bufferSize, int timeoutMs, CancellationToken ct)
         {
             IoCallCount++;

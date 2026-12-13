@@ -8,6 +8,7 @@ using PRISM_Utility.Core.Models;
 internal sealed class UsbBulkDuplexSession : IUsbBulkDuplexSession
 {
     private readonly UsbDevice _dev;
+    private readonly bool _isScannerImage;
     private readonly byte _interfaceId;
     private readonly UsbEndpointReader? _reader;
     private readonly UsbEndpointWriter? _writer;
@@ -18,6 +19,8 @@ internal sealed class UsbBulkDuplexSession : IUsbBulkDuplexSession
     public UsbBulkDuplexSession(UsbRegistry reg, byte configId, byte interfaceId, byte altId, byte? inEndpointAddress, byte? outEndpointAddress)
     {
         _interfaceId = interfaceId;
+        _isScannerImage = reg.Vid == ScanDebugConstants.BulkInVid && reg.Pid == ScanDebugConstants.BulkInPid
+            && inEndpointAddress == ScanDebugConstants.BulkInEndpoint;
 
         if (!reg.Open(out UsbDevice dev) || dev is null)
             throw new InvalidOperationException("Open device failed (driver/permission/device removed).");
@@ -85,6 +88,33 @@ internal sealed class UsbBulkDuplexSession : IUsbBulkDuplexSession
         {
             throw new InvalidOperationException($"Open bulk OUT endpoint 0x{endpointAddress:X2} failed. Check the WinUSB/libusb driver binding for this interface.", ex);
         }
+    }
+
+    // Device-recipient vendor OUT on the FX2 control endpoint. The RP2040
+    // command with the same number is a different, idle-only operation.
+    internal static UsbSetupPacket BuildClearImageFifoRequest() => new(0x40, 0x35, 0, 0, 0);
+
+    public Task ClearImageFifoAsync(CancellationToken ct)
+    {
+        if (!_isScannerImage || _reader is null)
+            throw new InvalidOperationException("FIFO clear requires the 1D50:619C image session on EP2 IN.");
+
+        return Task.Run(() =>
+        {
+            lock (_readLock)
+            {
+                ct.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
+                var setup = BuildClearImageFifoRequest();
+                if (!_dev.ControlTransfer(ref setup, IntPtr.Zero, 0, out var transferred) || transferred != 0)
+                    throw new IOException("619C EP2 FIFO clear failed. Check FX2 firmware support for vendor request 0x35 and IFCLK.");
+
+                // EP2 reset discards partial AUTOIN packets. Flush any data
+                // already cached by the host driver before arming the next read.
+                if (!_reader.Flush())
+                    throw new IOException("619C image pipe flush failed.");
+            }
+        }, ct);
     }
 
     public Task<(int transferred, byte[] data)> ReadBulkInOnceAsync(int bufferSize, int timeoutMs, CancellationToken ct)

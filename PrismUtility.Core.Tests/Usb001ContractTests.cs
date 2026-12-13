@@ -80,6 +80,8 @@ public sealed class Usb001ContractTests
 
     private sealed class BlockingBulkInSession : IUsbBulkDuplexSession
     {
+        public Task ClearImageFifoAsync(CancellationToken ct) => throw new NotSupportedException();
+
         private readonly TaskCompletionSource _blockedReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _readCount;
 

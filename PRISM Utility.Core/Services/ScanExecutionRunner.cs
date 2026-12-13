@@ -34,9 +34,6 @@ internal sealed class ScanExecutionRunner
             await _ackChannel.EnsureControlChannelIdleAsync(ct, runId, scanWatch, onDiagnostic);
             Mark("Idle probe completed");
 
-            var drainedBeforeStart = await DrainImageBeforeScanAsync(imageSession, ct);
-            Mark($"619C pre-start drain bytes={drainedBeforeStart}");
-
             onProgress?.Invoke(0, targetBytes);
             var segmentResult = await ExecuteScanSegmentAsync(
                 controlSession,
@@ -52,7 +49,8 @@ internal sealed class ScanExecutionRunner
                 onRowsAvailable,
                 targetBytes,
                 expectedLineTimeUs,
-                null);
+                null,
+                drainHost: true);
 
             onStatus?.Invoke("Scan completed.");
             Mark("Scan completed");
@@ -92,9 +90,6 @@ internal sealed class ScanExecutionRunner
             await _ackChannel.EnsureControlChannelIdleAsync(ct, runId, scanWatch, onDiagnostic);
             Mark("Idle probe completed");
 
-            var drainedBeforeStart = await DrainImageBeforeScanAsync(imageSession, ct);
-            Mark($"619C pre-start drain bytes={drainedBeforeStart}");
-
             var buffer = new byte[totalTargetBytes];
             var completedRows = 0;
             var bufferOffset = 0;
@@ -124,7 +119,8 @@ internal sealed class ScanExecutionRunner
                     null,
                     segmentTargetBytes,
                     expectedLineTimeUs,
-                    $"Segment {segmentIndex}/{segmentCount}");
+                    $"Segment {segmentIndex}/{segmentCount}",
+                    drainHost: segmentIndex == 1);
 
                 totalTransferMs += segmentResult.TransferMs;
                 totalAckWaitMs += segmentResult.AckWaitMs;
@@ -180,7 +176,8 @@ internal sealed class ScanExecutionRunner
         ScanRowsAvailableHandler? onRowsAvailable,
         int targetBytes,
         uint? expectedLineTimeUs,
-        string? segmentLabel)
+        string? segmentLabel,
+        bool drainHost)
     {
         var doneAckWaitTimeoutMs = ResolveStartScanDoneAckWaitMs(rows, expectedLineTimeUs);
         var segmentPrefix = string.IsNullOrWhiteSpace(segmentLabel) ? string.Empty : $"{segmentLabel}: ";
@@ -190,6 +187,17 @@ internal sealed class ScanExecutionRunner
         var setRowsAck = _protocol.ParseScanAck(setRowsFrame);
         _protocol.EnsureAckOk(setRowsAck, rows, "SET_SCAN_LINES");
         onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] {segmentPrefix}SET_SCAN_LINES ACK received for {rows} rows");
+
+        // SET_SCAN_LINES rejects a busy writer but permits CCD warm-up.
+        // Clear EP2 for every hardware start before submitting any IN reads.
+        await imageSession.ClearImageFifoAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] {segmentPrefix}619C EP2 FIFO cleared");
+        if (drainHost)
+        {
+            var drained = await DrainImageBeforeScanAsync(imageSession, ct);
+            onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] 619C pre-start drain bytes={drained}");
+        }
 
         var readMode = transferSettings.ReadMode;
         var imageReadTask = await ArmImageReadAsync(imageSession, targetBytes, transferSettings, ct, runId, scanWatch, onDiagnostic, onProgress, onRowsAvailable);
@@ -305,12 +313,13 @@ internal sealed class ScanExecutionRunner
             var timeout = Math.Min(remaining, ScanDebugConstants.ImagePreStartDrainSliceTimeoutMs);
             var chunk = await imageSession.ReadBulkInOnceAsync(ScanDebugConstants.ImageReadChunkSize, timeout, ct);
             if (chunk.transferred <= 0)
-                break;
+                return drained;
 
             drained += chunk.transferred;
         }
 
-        return drained;
+        ct.ThrowIfCancellationRequested();
+        throw new IOException("619C image pipe did not become idle after the EP2 FIFO clear.");
     }
 
     private static async Task<Task<byte[]>> ArmImageReadAsync(IUsbBulkDuplexSession imageSession, int expectedBytes, ScanBulkInTransferOptions transferSettings, CancellationToken ct, string runId, Stopwatch scanWatch, Action<string>? onDiagnostic, Action<int, int>? onProgress, ScanRowsAvailableHandler? onRowsAvailable)
