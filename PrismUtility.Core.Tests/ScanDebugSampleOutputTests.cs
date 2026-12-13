@@ -10,11 +10,12 @@ namespace PrismUtility.Core.Tests;
 public sealed partial class ScanDebugCalibrationStatusTests
 {
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, true)]
     public async Task SampleOutput_TrialCommandRefreshesBoundSourceAndExportsEachCompletedCapture(
-        bool previewEnabled, bool secondRenderSucceeds)
+        bool previewEnabled, bool secondRenderSucceeds, bool skipIllumination)
     {
         var first = SampleRow(3);
         var second = SampleRow(19);
@@ -26,16 +27,26 @@ public sealed partial class ScanDebugCalibrationStatusTests
             var now = DateTimeOffset.UtcNow;
             var pass = new ScanPassCapture(1, 0, true, request.Rows, 0, frames.Dequeue())
             {
-                Provenance = new(Guid.NewGuid(), request.PassChannelRoles[0], 0, request.LedLevels[0],
+                Provenance = new(Guid.NewGuid(), request.PassChannelRoles[0],
+                    request.EnableLedAutoControl ? (byte)0 : null, request.EnableLedAutoControl ? request.LedLevels[0] : null,
                     parameters, request.Rows, request.Rows, now, now, passes.Count + 1)
+                    { IlluminationUncontrolled = !request.EnableLedAutoControl }
             };
             passes.Add(pass);
             return Task.FromResult(new ScanWorkflowResult(request.Rows, [pass], 0, 0, parameters.ExposureTicks, parameters.SysClockKhz));
         });
         var images = new StatusChannelImages();
-        var preview = new StatusPreviewPresenter(succeed: true);
+        // The next trial validates the calibration ROIs against the previous preview's width.
+        var preview = new StatusPreviewPresenter(succeed: true) { PreviewWidth = ScanDebugConstants.DecodedPixelsPerLine };
         var harness = await CreatePrototypeTrialHarnessAsync(workflow, images, preview);
         var vm = harness.ViewModel;
+        if (skipIllumination)
+        {
+            await harness.SelectChannelAsync("Green");
+            await SetValidParameterInputsAsync(harness, "48");
+            InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+            vm.TrialSkipIllumination = true;
+        }
         vm.IsPreviewEnabled = previewEnabled;
         vm.TrialRows = "1";
         var sources = ObserveSampleOutputSources(vm);
@@ -44,6 +55,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await RunTrialSampleAsync(harness);
         var firstCapture = Assert.Single(passes).Provenance!;
         Assert.Equal(previewEnabled, vm.HasObservationSample);
+        if (previewEnabled)
+            Assert.Same(first, preview.RenderedBuffers.Last());
         Assert.Contains(firstCapture.CaptureId.ToString("N")[..8], vm.SampleOutputSourceText);
         Assert.Contains(vm.SampleOutputSourceText, sources);
         await ExportSampleAsync(vm, images);
@@ -59,6 +72,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await RunTrialSampleAsync(harness);
         Assert.Equal(2, passes.Count);
         Assert.Equal(previewEnabled && secondRenderSucceeds, vm.HasObservationSample);
+        if (previewEnabled)
+            Assert.Same(second, preview.RenderedBuffers.Last());
         var secondCapture = passes[1].Provenance!;
         Assert.NotEqual(firstCapture.SubmittedParameters.ExposureTicks, secondCapture.SubmittedParameters.ExposureTicks);
         Assert.Contains(secondCapture.CaptureId.ToString("N")[..8], vm.SampleOutputSourceText);
@@ -72,9 +87,13 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var exported = images.ExportedSample!.Value;
         Assert.Same(second, exported.Bytes);
         Assert.Equal(19, exported.Bytes[SamplePixelByteOffset]);
-        Assert.Equal("Red", exported.Role);
+        Assert.Equal(skipIllumination ? "Green" : "Red", exported.Role);
         Assert.Equal(secondCapture.SubmittedParameters.ExposureTicks, exported.Exposure);
-        Assert.Equal(secondCapture.SubmittedParameters, exported.Profile!.Parameters);
+        if (skipIllumination)
+            Assert.Null(exported.Profile);
+        else
+            Assert.Equal(secondCapture.SubmittedParameters, exported.Profile!.Parameters);
+        Assert.Equal(skipIllumination, images.ExportedMetadata!.IlluminationUncontrolled);
         Assert.Equal(secondCapture.RequestedAtUtc, images.ExportedMetadata!.CaptureTime);
         Assert.Equal(secondGeometry.ActiveRange, images.ExportedMetadata.Geometry.ActiveRange);
         Assert.Equal(secondGeometry.MaskedBlackRanges, images.ExportedMetadata.Geometry.MaskedBlackRanges);
@@ -231,7 +250,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
                 [new ScanPassCapture(1, 0, true, request.Rows, 0, red), new ScanPassCapture(2, 2, true, request.Rows, 0, blue)],
                 0, 0, request.ExposureTicks, request.SysClockKhz));
         });
-        var images = new StatusChannelImages(succeed: true);
+        var images = new StatusChannelImages(succeed: true) { PreviewWidth = ScanDebugConstants.DecodedPixelsPerLine };
         var harness = await CreatePrototypeTrialHarnessAsync(workflow, images);
         var vm = harness.ViewModel;
         vm.IsPreviewEnabled = true;
@@ -248,6 +267,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         images.DngGeometry = new(new(400, 950), [new(150, 185)]);
         await RunTrialSampleAsync(harness);
+        Assert.Equal(2, workflow.ExecuteCount);
         await ExportSampleAsync(vm, images);
         Assert.Collection(images.ExportedWorkflow!.Passes,
             pass => Assert.Equal(9, pass.ImageBytes[SamplePixelByteOffset]),

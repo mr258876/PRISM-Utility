@@ -4548,6 +4548,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
 
         var mode = SelectedDebugDngExportMode;
+        var view = _isShowingBaseline ? "baseline" : _frozenObservation is null ? "live" : "frozen";
+        var latestId = _completedSampleOutput?.Id;
         _exportingSample = source;
         IsOutputOperationRunning = true;
         try
@@ -4561,6 +4563,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             }
 
             var exportResult = await WriteSampleDngAsync(folder, source, mode, cancellationToken);
+            MirrorOutput("ScanDebug.DngExport", $"view={view}, capture={source.Id:N}, latest={latestId:N}, channels={source.Channels}, rows={source.Rows}");
             if (exportResult is null)
             {
                 StatusText = "ScanDebug_Runtime_StatusMonochromeDngExported".GetLocalizedFormat(folder.Path);

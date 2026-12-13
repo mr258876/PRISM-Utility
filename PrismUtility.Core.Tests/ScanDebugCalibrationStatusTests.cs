@@ -10458,6 +10458,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         private readonly TaskCompletionSource<object?>? _renderEntered;
         private readonly TaskCompletionSource<object?>? _releaseRender;
         public bool Succeed { get; set; }
+        public int PreviewWidth { get; init; } = 1;
 
         public StatusPreviewPresenter(
             TaskCompletionSource<object?>? renderEntered = null,
@@ -10477,7 +10478,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
             RenderedBuffers.Add(lineBuffer);
             _renderEntered?.TrySetResult(null);
             _releaseRender?.Task.GetAwaiter().GetResult();
-            frame = Succeed ? new ScanPreviewFrame(new byte[4], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
+            var stride = PreviewWidth * 4;
+            frame = Succeed ? new ScanPreviewFrame(new byte[stride], PreviewWidth, 1, stride, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
             error = "Preview rendering is not part of status ownership tests.";
             return Succeed;
         }
@@ -10504,6 +10506,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         public StatusChannelImages(bool succeed = false) => _succeed = succeed;
 
+        public int PreviewWidth { get; init; } = 1;
         public Func<Task<StorageFolder?>>? PickSampleOutputFolder { get; set; }
         public ScanDngGeometrySettings DngGeometry { get; set; } = ScanDngGeometrySettings.CreateDefault();
         public ScanDngCaptureMetadata? ExportedMetadata { get; private set; }
@@ -10523,7 +10526,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         public bool TryBuildRgbComposite(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanColorManagementOptions colorManagement, ScanChannelAlignmentMode alignmentMode, WriteableBitmap? currentBitmap, out ScanCompositeFrame? frame, out string error, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, bool applyWhiteLevel = false)
         {
-            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[4], 1, 1), null!) : null;
+            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[PreviewWidth * 4], PreviewWidth, 1), null!) : null;
             error = "Channel image rendering is not part of status ownership tests.";
             return _succeed;
         }
@@ -10532,7 +10535,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         {
             PartialResults.Add(result);
             PartialCompletedRows.Add(new Dictionary<int, int>(completedRowsByPassIndex));
-            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[4], 1, 1), null!) : null;
+            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[PreviewWidth * 4], PreviewWidth, 1), null!) : null;
             error = "Channel image rendering is not part of status ownership tests.";
             return _succeed;
         }
