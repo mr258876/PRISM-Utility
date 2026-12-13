@@ -10,19 +10,87 @@ namespace PrismUtility.Core.Tests;
 public sealed partial class ScanDebugCalibrationStatusTests
 {
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task SampleOutput_TrialCommandRefreshesBoundSourceAndExportsEachCompletedCapture(
+        bool previewEnabled, bool secondRenderSucceeds)
+    {
+        var first = SampleRow(3);
+        var second = SampleRow(19);
+        var frames = new Queue<byte[]>([first, second]);
+        var passes = new List<ScanPassCapture>();
+        var workflow = new StatusWorkflow((request, _, _) =>
+        {
+            var parameters = request.PassParameterProfiles[0];
+            var now = DateTimeOffset.UtcNow;
+            var pass = new ScanPassCapture(1, 0, true, request.Rows, 0, frames.Dequeue())
+            {
+                Provenance = new(Guid.NewGuid(), request.PassChannelRoles[0], 0, request.LedLevels[0],
+                    parameters, request.Rows, request.Rows, now, now, passes.Count + 1)
+            };
+            passes.Add(pass);
+            return Task.FromResult(new ScanWorkflowResult(request.Rows, [pass], 0, 0, parameters.ExposureTicks, parameters.SysClockKhz));
+        });
+        var images = new StatusChannelImages();
+        var preview = new StatusPreviewPresenter(succeed: true);
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow, images, preview);
+        var vm = harness.ViewModel;
+        vm.IsPreviewEnabled = previewEnabled;
+        vm.TrialRows = "1";
+        var sources = ObserveSampleOutputSources(vm);
+        Assert.False(vm.ExportDngCommand.CanExecute(null));
+
+        await RunTrialSampleAsync(harness);
+        var firstCapture = Assert.Single(passes).Provenance!;
+        Assert.Equal(previewEnabled, vm.HasObservationSample);
+        Assert.Contains(firstCapture.CaptureId.ToString("N")[..8], vm.SampleOutputSourceText);
+        Assert.Contains(vm.SampleOutputSourceText, sources);
+        await ExportSampleAsync(vm, images);
+        Assert.Same(first, images.ExportedSample!.Value.Bytes);
+        Assert.Equal(firstCapture.SubmittedParameters.ExposureTicks, images.ExportedSample.Value.Exposure);
+
+        sources.Clear();
+        vm.ExposureMicroseconds = "1200";
+        var secondGeometry = new ScanDngGeometrySettings(new(400, 950), [new(150, 185)]);
+        images.DngGeometry = secondGeometry;
+        await harness.FlushAsync();
+        preview.Succeed = secondRenderSucceeds;
+        await RunTrialSampleAsync(harness);
+        Assert.Equal(2, passes.Count);
+        Assert.Equal(previewEnabled && secondRenderSucceeds, vm.HasObservationSample);
+        var secondCapture = passes[1].Provenance!;
+        Assert.NotEqual(firstCapture.SubmittedParameters.ExposureTicks, secondCapture.SubmittedParameters.ExposureTicks);
+        Assert.Contains(secondCapture.CaptureId.ToString("N")[..8], vm.SampleOutputSourceText);
+        Assert.Contains(vm.SampleOutputSourceText, sources);
+
+        // Edits after acquisition must not replace the parameters captured with the second frame.
+        vm.ExposureMicroseconds = "1300";
+        images.DngGeometry = ScanDngGeometrySettings.CreateDefault();
+        await harness.FlushAsync();
+        await ExportSampleAsync(vm, images);
+        var exported = images.ExportedSample!.Value;
+        Assert.Same(second, exported.Bytes);
+        Assert.Equal(19, exported.Bytes[SamplePixelByteOffset]);
+        Assert.Equal("Red", exported.Role);
+        Assert.Equal(secondCapture.SubmittedParameters.ExposureTicks, exported.Exposure);
+        Assert.Equal(secondCapture.SubmittedParameters, exported.Profile!.Parameters);
+        Assert.Equal(secondCapture.RequestedAtUtc, images.ExportedMetadata!.CaptureTime);
+        Assert.Equal(secondGeometry.ActiveRange, images.ExportedMetadata.Geometry.ActiveRange);
+        Assert.Equal(secondGeometry.MaskedBlackRanges, images.ExportedMetadata.Geometry.MaskedBlackRanges);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task SampleOutput_KeepsDisplayedBaselineOrFreezeWhenLatestChannelChanges(bool showBaseline)
+    public async Task SampleOutput_ExportKeepsBaselineOrFreezeUntilFolderPickerCompletesThenFollowsLatest(bool showBaseline)
     {
-        var bytesA = new byte[ScanDebugConstants.BytesPerLine];
-        var bytesB = new byte[ScanDebugConstants.BytesPerLine];
-        bytesA[0] = 3;
-        bytesB[0] = 19;
+        var bytesA = SampleRow(3);
+        var bytesB = SampleRow(19);
         var frames = new Queue<byte[]>([bytesA, bytesB]);
         var session = new StatusSession(isConnected: true, startScan: (_, _, _) =>
             Task.FromResult(new ScanStartResult(true, "sampled", frames.Dequeue())));
-        var images = new StatusChannelImages { PickSampleOutputFolder = async () =>
-            await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())) };
+        var images = new StatusChannelImages();
         var originalGeometry = images.DngGeometry;
         var draft = WhiteTestDraft(includeComposite: true).SwitchWhiteLightSource(WhiteLightSource.RgbComposite);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, draft, attachRuntimeBindings: true, connected: true,
@@ -48,14 +116,17 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await InvokeRunSingleScanAsync(vm, 1, CancellationToken.None);
         await harness.FlushAsync();
         if (showBaseline) vm.ToggleObservationBaselineCommand.Execute(null);
-        var owner = new object();
-        vm.OpenSampleOutput(owner);
         Assert.Equal(sourceA, vm.SampleOutputSourceText);
-        if (showBaseline) vm.ToggleObservationBaselineCommand.Execute(null);
-        else vm.ToggleObservationFreezeCommand.Execute(null);
-        Assert.True(vm.ExportDngCommand.CanExecute(null));
+        var sources = ObserveSampleOutputSources(vm);
+        await ExportSampleAsync(vm, images, whileChoosingFolder: () =>
+        {
+            if (showBaseline) vm.ToggleObservationBaselineCommand.Execute(null);
+            else vm.ToggleObservationFreezeCommand.Execute(null);
+            Assert.True(vm.IsObservationLive);
+            Assert.Equal(sourceA, vm.SampleOutputSourceText);
+            sources.Clear();
+        });
 
-        await ExportPinnedSampleAsync(vm);
         var sample = images.ExportedSample!.Value;
         Assert.Same(bytesA, sample.Bytes);
         Assert.Equal("White", sample.Role);
@@ -66,17 +137,19 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(originalGeometry.ActiveRange, metadata.Geometry.ActiveRange);
         Assert.Equal(originalGeometry.MaskedBlackRanges, metadata.Geometry.MaskedBlackRanges);
         Assert.InRange(metadata.CaptureTime, beforeCapture, afterCapture);
-        vm.CloseSampleOutput(owner);
         Assert.NotEqual(sourceA, vm.SampleOutputSourceText);
+        Assert.Contains(vm.SampleOutputSourceText, sources);
+        await ExportSampleAsync(vm, images);
+        Assert.Same(bytesB, images.ExportedSample!.Value.Bytes);
+        Assert.Equal("Red", images.ExportedSample.Value.Role);
+        Assert.Equal(images.DngGeometry.ActiveRange, images.ExportedMetadata!.Geometry.ActiveRange);
     }
 
     [Fact]
     public async Task SampleOutput_ContinuousBaselineAndLatestReuseTheirOwnCompletedRawBuffers()
     {
-        var first = new byte[ScanDebugConstants.BytesPerLine];
-        var second = new byte[first.Length];
-        first[0] = 5;
-        second[0] = 12;
+        var first = SampleRow(5);
+        var second = SampleRow(12);
         using var stop = new CancellationTokenSource();
         ScanDebugViewModel? vm = null;
         var count = 0;
@@ -88,8 +161,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             stop.Cancel();
             return Task.FromResult(new ScanStartResult(true, "B", second));
         });
-        var images = new StatusChannelImages { PickSampleOutputFolder = async () =>
-            await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())) };
+        var images = new StatusChannelImages();
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, attachRuntimeBindings: true, connected: true,
             scanSession: session, sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
             channelImages: images, previewPresenter: new StatusPreviewPresenter(succeed: true));
@@ -101,17 +173,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal(2, count);
         Assert.True(vm.HasObservationBaseline);
-        var owner = new object();
-        vm.OpenSampleOutput(owner);
-        await ExportPinnedSampleAsync(vm);
+        await ExportSampleAsync(vm, images);
         Assert.Same(second, images.ExportedSample!.Value.Bytes);
-        vm.CloseSampleOutput(owner);
         vm.ToggleObservationBaselineCommand.Execute(null);
-        vm.OpenSampleOutput(owner);
-        await ExportPinnedSampleAsync(vm);
+        await ExportSampleAsync(vm, images);
         Assert.Same(first, images.ExportedSample!.Value.Bytes);
-        Assert.Equal(5, first[0]);
-        vm.CloseSampleOutput(owner);
+        Assert.Equal(5, first[SamplePixelByteOffset]);
     }
 
     [Fact]
@@ -128,8 +195,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             Provenance = new(Guid.NewGuid(), "White", null, null, parameters, 1, 1, now, now, 1) { IlluminationUncontrolled = true }
         };
         var result = new ScanWorkflowResult(1, [pass], 0, 0, parameters.ExposureTicks, parameters.SysClockKhz);
-        var images = new StatusChannelImages { PickSampleOutputFolder = async () =>
-            await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())) };
+        var images = new StatusChannelImages();
         var draft = WhiteTestDraft(includeComposite: true).SwitchWhiteLightSource(WhiteLightSource.RgbComposite);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, draft, connected: true,
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)), channelImages: images,
@@ -143,10 +209,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(source, vm.ObservationFullSourceText);
         Assert.Contains(source, vm.SampleOutputSourceText);
 
-        var owner = new object();
-        vm.OpenSampleOutput(owner);
         await harness.SelectChannelAsync("Red");
-        await ExportPinnedSampleAsync(vm);
+        await ExportSampleAsync(vm, images);
         Assert.True(images.ExportedMetadata!.IlluminationUncontrolled);
         Assert.Null(images.ExportedMetadata.WhiteLightSource);
         var sample = images.ExportedSample!.Value;
@@ -154,73 +218,103 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(parameters.ExposureTicks, sample.Exposure);
         Assert.Same(pixels, sample.Bytes);
         Assert.Null(sample.Profile);
-        vm.CloseSampleOutput(owner);
     }
 
     [Fact]
-    public async Task SampleOutput_KeepsAllWorkflowPassesWhilePanelRemainsOpen()
+    public async Task SampleOutput_ReplacesAllWorkflowPassesAndMetadataOnNextCapture()
     {
-        var profile = WhiteTestProfile(55, 100, 3000).Parameters;
-        var request = new ScanWorkflowRequest(1, false, [0, 1, 2, 3], ["Red", "Green", "Unused", "Unused"],
-            [profile, profile, profile, profile], 0, 0, true, false, profile.ExposureTicks, profile.SysClockKhz);
-        var first = new ScanWorkflowResult(1,
-            [new ScanPassCapture(1, 0, true, 1, 0, [3]), new ScanPassCapture(2, 1, true, 1, 0, [7])],
-            0, 0, profile.ExposureTicks, profile.SysClockKhz);
-        var second = first with { Passes = [first.Passes[0] with { ImageBytes = [9] }, first.Passes[1] with { ImageBytes = [11] }] };
-        var runs = new Queue<ScanWorkflowResult>([first, second]);
-        var images = new StatusChannelImages(succeed: true) { PickSampleOutputFolder = async () =>
-            await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())) };
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
-            workflow: new StatusWorkflow((_, _, _) => Task.FromResult(runs.Dequeue())), channelImages: images);
+        var frames = new Queue<(byte[] Red, byte[] Blue)>([(SampleRow(3), SampleRow(7)), (SampleRow(9), SampleRow(11))]);
+        var workflow = new StatusWorkflow((request, _, _) =>
+        {
+            var (red, blue) = frames.Dequeue();
+            return Task.FromResult(new ScanWorkflowResult(request.Rows,
+                [new ScanPassCapture(1, 0, true, request.Rows, 0, red), new ScanPassCapture(2, 2, true, request.Rows, 0, blue)],
+                0, 0, request.ExposureTicks, request.SysClockKhz));
+        });
+        var images = new StatusChannelImages(succeed: true);
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow, images);
         var vm = harness.ViewModel;
         vm.IsPreviewEnabled = true;
-        await InvokeRunWorkflowScanAsync(vm, request);
-        await harness.FlushAsync();
-        var owner = new object();
-        vm.OpenSampleOutput(owner);
-        var originalGeometry = images.DngGeometry;
+        vm.TrialRows = "1";
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+
+        await RunTrialSampleAsync(harness);
+        await ExportSampleAsync(vm, images);
+        Assert.Collection(images.ExportedWorkflow!.Passes,
+            pass => Assert.Equal(3, pass.ImageBytes[SamplePixelByteOffset]),
+            pass => Assert.Equal(7, pass.ImageBytes[SamplePixelByteOffset]));
+
         images.DngGeometry = new(new(400, 950), [new(150, 185)]);
-        await InvokeRunWorkflowScanAsync(vm, request);
-        await harness.FlushAsync();
-        await ExportPinnedSampleAsync(vm);
-        Assert.Same(first, images.ExportedWorkflow);
-        Assert.Equal(originalGeometry.ActiveRange, images.ExportedMetadata!.Geometry.ActiveRange);
-        Assert.Equal(originalGeometry.MaskedBlackRanges, images.ExportedMetadata.Geometry.MaskedBlackRanges);
-        vm.CloseSampleOutput(owner);
+        await RunTrialSampleAsync(harness);
+        await ExportSampleAsync(vm, images);
+        Assert.Collection(images.ExportedWorkflow!.Passes,
+            pass => Assert.Equal(9, pass.ImageBytes[SamplePixelByteOffset]),
+            pass => Assert.Equal(11, pass.ImageBytes[SamplePixelByteOffset]));
+        Assert.Equal(images.DngGeometry.ActiveRange, images.ExportedMetadata!.Geometry.ActiveRange);
+        Assert.Equal(images.DngGeometry.MaskedBlackRanges, images.ExportedMetadata.Geometry.MaskedBlackRanges);
     }
 
-    private static async Task ExportPinnedSampleAsync(ScanDebugViewModel vm)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            await vm.ExportDngCommand.ExecuteAsync(null);
-            return;
-        }
+    // The high byte of even column 512 lies inside every active area used by these tests.
+    private const int SamplePixelByteOffset = ScanDebugConstants.LineBufferMarginLeft
+        + (512 / ScanDebugConstants.PackedGroupPixels) * ScanDebugConstants.PackedGroupBytes + 1;
 
-        // The native folder picker is Windows-only. The recording writer accepts an unused folder
-        // so the same pinned-source dispatch can run without WinRT on the managed test host.
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var type = typeof(ScanDebugViewModel);
-        var source = type.GetProperty("SelectedSampleOutput", flags)!.GetValue(vm);
-        var write = type.GetMethod("WriteSampleDngAsync", flags)!;
-        await (Task)write.Invoke(vm, [null, source, vm.SelectedDebugDngExportMode, CancellationToken.None])!;
+    private static byte[] SampleRow(byte value)
+    {
+        var pixels = new byte[ScanDebugConstants.BytesPerLine];
+        pixels[SamplePixelByteOffset] = value;
+        return pixels;
     }
 
-    [Fact]
-    public async Task SampleOutput_EmptyPanelDoesNotSilentlyAdoptNewCapture()
+    private static async Task RunTrialSampleAsync(StatusHarness harness)
     {
-        var session = new StatusSession(isConnected: true, startScan: (_, _, _) =>
-            Task.FromResult(new ScanStartResult(true, "sampled", new byte[ScanDebugConstants.BytesPerLine])));
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, attachRuntimeBindings: true, connected: true,
-            scanSession: session, sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true));
         var vm = harness.ViewModel;
-        var owner = new object();
-        vm.OpenSampleOutput(owner);
-        await InvokeRunSingleScanAsync(vm, 1, CancellationToken.None);
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null), vm.TrialSamplingValidationText);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
         await harness.FlushAsync();
-        Assert.False(vm.ExportDngCommand.CanExecute(null));
-        vm.CloseSampleOutput(owner);
-        vm.OpenSampleOutput(owner);
-        Assert.True(vm.ExportDngCommand.CanExecute(null));
+    }
+
+    private static List<string> ObserveSampleOutputSources(ScanDebugViewModel vm)
+    {
+        var sources = new List<string>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.SampleOutputSourceText))
+                sources.Add(vm.SampleOutputSourceText);
+        };
+        return sources;
+    }
+
+    private static async Task ExportSampleAsync(ScanDebugViewModel vm, StatusChannelImages images, Action? whileChoosingFolder = null)
+    {
+        Assert.True(vm.ExportDngCommand.CanExecute(null), vm.ExportDngDisabledReasonText);
+        var picker = new TaskCompletionSource<StorageFolder?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        images.PickSampleOutputFolder = () => picker.Task;
+        var export = vm.ExportDngCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.False(export.IsCompleted);
+            whileChoosingFolder?.Invoke();
+            if (OperatingSystem.IsWindows())
+            {
+                picker.SetResult(await StorageFolder.GetFolderFromPathAsync(Path.TrimEndingDirectorySeparator(Path.GetTempPath())));
+            }
+            else
+            {
+                // WinRT cannot supply a folder on this host. Dispatch to the recording writer with
+                // the in-flight source, then close the real command's picker as canceled.
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var type = typeof(ScanDebugViewModel);
+                var source = type.GetProperty("SelectedSampleOutput", flags)!.GetValue(vm);
+                var write = type.GetMethod("WriteSampleDngAsync", flags)!;
+                await (Task)write.Invoke(vm, [null, source, vm.SelectedDebugDngExportMode, CancellationToken.None])!;
+            }
+        }
+        finally
+        {
+            picker.TrySetResult(null);
+            await export;
+        }
     }
 }

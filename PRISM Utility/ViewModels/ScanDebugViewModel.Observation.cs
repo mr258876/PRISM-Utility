@@ -24,14 +24,11 @@ public partial class ScanDebugViewModel
         : SampleOutput(Id, Channels, Result.Rows, Metadata);
 
     private SampleOutput? _completedSampleOutput;
-    private SampleOutput? _displayedSampleOutput;
-    private SampleOutput? _pinnedSampleOutput;
     private SampleOutput? _exportingSample;
-    private object? _sampleOutputPanelOwner;
 
-    private SampleOutput? VisibleSampleOutput => VisibleObservationCopy is { } copy ? copy.Output
-        : PreviewFrame is null ? _completedSampleOutput : _displayedSampleOutput;
-    private SampleOutput? SelectedSampleOutput => _sampleOutputPanelOwner is null ? VisibleSampleOutput : _pinnedSampleOutput;
+    // A frozen streaming frame has no complete RAW data. Never substitute a later capture for it.
+    private SampleOutput? VisibleSampleOutput => VisibleObservationCopy is { } copy ? copy.Output : _completedSampleOutput;
+    private SampleOutput? SelectedSampleOutput => _exportingSample ?? VisibleSampleOutput;
     private static string UncontrolledLightingText => "Prototype_TrialUncontrolledIllumination".GetLocalizedOrFallback("Uncontrolled lighting");
     private static string GetCaptureRoleText(string role, bool illuminationUncontrolled)
         => illuminationUncontrolled ? $"{role} · {UncontrolledLightingText}" : role;
@@ -41,23 +38,7 @@ public partial class ScanDebugViewModel
             source.Id.ToString("N")[..8], source is MonochromeSample mono
                 ? GetCaptureRoleText(GetCalibrationChannelDisplayName(mono.Channels), mono.IlluminationUncontrolled)
                 : source.Channels, source.Rows)
-        : "ScanDebug_SampleOutputUnavailable".GetLocalizedOrFallback("Open this panel on a completed capture to export it.");
-
-    internal void OpenSampleOutput(object owner)
-    {
-        if (ReferenceEquals(_sampleOutputPanelOwner, owner)) return;
-        _pinnedSampleOutput = _exportingSample ?? VisibleSampleOutput;
-        _sampleOutputPanelOwner = owner;
-        NotifySampleOutputChanged();
-    }
-
-    internal void CloseSampleOutput(object owner)
-    {
-        if (!ReferenceEquals(_sampleOutputPanelOwner, owner)) return;
-        _sampleOutputPanelOwner = null;
-        _pinnedSampleOutput = null;
-        NotifySampleOutputChanged();
-    }
+        : "ScanDebug_SampleOutputUnavailable".GetLocalizedOrFallback("No complete capture available.");
 
     private void NotifySampleOutputChanged()
     {
@@ -301,7 +282,7 @@ public partial class ScanDebugViewModel
             _isShowingBaseline = false;
         }
         _observationFeedback = string.Empty;
-        NotifyObservationChanged();
+        NotifyObservationCopyChanged();
     }
 
     private bool CanFreezeObservation() => _frozenObservation is not null || ObservationFrame is not null;
@@ -313,7 +294,7 @@ public partial class ScanDebugViewModel
             return;
         _baselineObservation = copy;
         _observationFeedback = string.Empty;
-        NotifyObservationChanged();
+        NotifyObservationCopyChanged();
     }
 
     private bool CanSetObservationBaseline() => ObservationFrame is not null;
@@ -323,7 +304,7 @@ public partial class ScanDebugViewModel
     {
         _isShowingBaseline = !_isShowingBaseline;
         _observationFeedback = string.Empty;
-        NotifyObservationChanged();
+        NotifyObservationCopyChanged();
     }
 
     [RelayCommand(CanExecute = nameof(HasObservationBaseline))]
@@ -331,7 +312,7 @@ public partial class ScanDebugViewModel
     {
         _isShowingBaseline = false;
         _baselineObservation = null;
-        NotifyObservationChanged();
+        NotifyObservationCopyChanged();
     }
 
     private bool TryCopyObservation(out ObservationCopy? copy)
@@ -356,6 +337,12 @@ public partial class ScanDebugViewModel
             signal is null ? null : VisibleObservationCopy?.RawRole ?? _rawRole,
             VisibleObservationCopy?.IsWaterfall ?? IsWaterfallEnabled, VisibleSampleOutput);
         return true;
+    }
+
+    private void NotifyObservationCopyChanged()
+    {
+        NotifyObservationChanged();
+        NotifySampleOutputChanged();
     }
 
     private void NotifyObservationChanged()
@@ -395,6 +382,6 @@ public partial class ScanDebugViewModel
         _baselineObservation = null;
         _isShowingBaseline = false;
         _observationFeedback = string.Empty;
-        NotifyObservationChanged();
+        NotifyObservationCopyChanged();
     }
 }

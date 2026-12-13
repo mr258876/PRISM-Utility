@@ -66,6 +66,7 @@
     <Compile Include="..\PRISM Utility\Services\LocalSettingsService.cs" Link="Services\LocalSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Services\LocalSettingsScanCalibrationProfileStorage.cs" Link="Services\LocalSettingsScanCalibrationProfileStorage.cs" />
     <Compile Include="..\PRISM Utility\Services\PageService.cs" Link="Services\PageService.cs" />
+    <Compile Include="..\PRISM Utility\Services\ScanChannelImageService.cs" Link="Services\ScanChannelImageService.cs" />
     <Compile Include="..\PRISM Utility\Services\ThemeSelectorService.cs" Link="Services\ThemeSelectorService.cs" />
   </ItemGroup>
 

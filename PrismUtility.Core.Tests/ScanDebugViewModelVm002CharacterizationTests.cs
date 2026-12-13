@@ -223,7 +223,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("_lineBuffer = imageBytes;", applyFrame, StringComparison.Ordinal);
         Assert.Contains("_previewRows = rows;", applyFrame, StringComparison.Ordinal);
         Assert.Contains("_hasValidScanBuffer = true;", applyFrame, StringComparison.Ordinal);
-        Assert.Contains("ExportDngCommand.NotifyCanExecuteChanged();", applyFrame, StringComparison.Ordinal);
+        Assert.Contains("NotifySampleOutputChanged();", applyFrame, StringComparison.Ordinal);
         Assert.Contains("ClearPreview();", applyFrame, StringComparison.Ordinal);
         Assert.Contains("RenderPreview(rows)", applyFrame, StringComparison.Ordinal);
         Assert.Contains("BeginStreamingScanPreview(rows)", singleScan, StringComparison.Ordinal);

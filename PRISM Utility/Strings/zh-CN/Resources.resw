@@ -5456,5 +5456,5 @@
   <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>请补齐此通道的曝光与 ADC 参数。</value></data>
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>曝光时钟周期：{0}</value></data>
   <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>采集 #{0} · {1} · {2:N0} 行</value></data>
-  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>请在显示完整采集时打开此面板以导出。</value></data>
+  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>暂无完整采集。</value></data>
 </root>

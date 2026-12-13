@@ -5453,5 +5453,5 @@
   <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>Complete the exposure and ADC values for this channel.</value></data>
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>Exposure clock ticks: {0}</value></data>
   <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>Capture #{0} · {1} · {2:N0} rows</value></data>
-  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>Open this panel on a completed capture to export it.</value></data>
+  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>No complete capture available.</value></data>
 </root>

@@ -5502,11 +5502,13 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(1, workflow.ExecuteCount);
     }
 
-    private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow)
+    private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow,
+        StatusChannelImages? channelImages = null, StatusPreviewPresenter? previewPresenter = null)
     {
         var profiles = CreateKnownRoleProfiles();
         var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
-            attachRuntimeBindings: true, connected: true, workflow: workflow);
+            attachRuntimeBindings: true, connected: true, workflow: workflow,
+            channelImages: channelImages, previewPresenter: previewPresenter);
         await ConfigureDeviceChannelRolesAsync(harness, "Red", "Green", "Blue", "IR");
         await SetValidParameterInputsAsync(harness, "48");
         foreach (var channel in harness.ViewModel.AcquisitionChannels)
@@ -10455,7 +10457,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         private readonly TaskCompletionSource<object?>? _renderEntered;
         private readonly TaskCompletionSource<object?>? _releaseRender;
-        private readonly bool _succeed;
+        public bool Succeed { get; set; }
 
         public StatusPreviewPresenter(
             TaskCompletionSource<object?>? renderEntered = null,
@@ -10463,7 +10465,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         {
             _renderEntered = renderEntered;
             _releaseRender = releaseRender;
-            _succeed = succeed;
+            Succeed = succeed;
         }
 
         public int RenderCallCount { get; private set; }
@@ -10475,9 +10477,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
             RenderedBuffers.Add(lineBuffer);
             _renderEntered?.TrySetResult(null);
             _releaseRender?.Task.GetAwaiter().GetResult();
-            frame = _succeed ? new ScanPreviewFrame(new byte[4], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
+            frame = Succeed ? new ScanPreviewFrame(new byte[4], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
             error = "Preview rendering is not part of status ownership tests.";
-            return _succeed;
+            return Succeed;
         }
 
         public bool TryRender(byte[] lineBuffer, int rows, ScanPreviewRenderOptions options, WriteableBitmap? currentBitmap, out WriteableBitmap? bitmap, out string error)

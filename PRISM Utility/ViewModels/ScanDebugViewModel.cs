@@ -1903,7 +1903,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     partial void OnPreviewFrameChanged(ScanPreviewFrame? value)
     {
-        _displayedSampleOutput = value is null ? null : _completedSampleOutput;
         NotifyObservationChanged();
         InvalidateColumnSampleCache();
         NotifyColumnSampleAvailabilityChanged();
@@ -4597,6 +4596,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             _exportingSample = null;
             runtimeClaim?.Dispose();
             IsOutputOperationRunning = false;
+            NotifySampleOutputChanged();
         }
     }
 
@@ -7376,8 +7376,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _hasValidScanBuffer = true;
         ClearRawSignal("ScanDebug_RawSignalCalculating");
         MarkColumnSampleSourceCurrentOwner();
-        ExportDngCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(IsExportDngActionAvailable));
+        NotifySampleOutputChanged();
 
         if (IsPreviewForcedOffForRows(rows))
         {
@@ -7394,7 +7393,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
 
         if (!RenderPreview(rows))
+        {
+            // The completed RAW data is still exportable. Do not leave the previous image beside it.
+            ClearPreview();
             return;
+        }
 
         _rawRenderedCaptureId = captureId;
         PublishRawFinal(imageBytes, rows, captureId);
@@ -9097,7 +9100,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
         // A streaming preview may show a different acquisition before all raw passes exist.
         // Never offer the preceding complete acquisition as the source of this image.
-        _completedSampleOutput = null;
+        if (_completedSampleOutput is not null)
+        {
+            _completedSampleOutput = null;
+            NotifySampleOutputChanged();
+        }
         var rendered = RenderPreview(workflowPreviewResult is null ? completedRows : targetRows);
         if (!rendered)
             return;

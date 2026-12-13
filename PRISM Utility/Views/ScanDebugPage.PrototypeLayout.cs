@@ -103,7 +103,6 @@ public sealed partial class ScanDebugPage
 
     private void OpenPrototypeOutput_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel.OpenSampleOutput(this);
         _isSampleOutputOpen = true;
         FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
         PrototypeSampleOutputPane.Visibility = Visibility.Visible;
@@ -112,7 +111,6 @@ public sealed partial class ScanDebugPage
 
     private void HideSampleOutputPanel()
     {
-        ViewModel.CloseSampleOutput(this);
         _isSampleOutputOpen = false;
         PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
     }
