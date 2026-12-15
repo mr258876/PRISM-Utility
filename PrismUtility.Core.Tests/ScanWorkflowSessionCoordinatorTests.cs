@@ -134,19 +134,19 @@ public sealed class ScanWorkflowSessionCoordinatorTests
     private static ScannerSessionOwner CreateOwner(string ownerId, ScannerSessionOwnerType ownerType, ScannerSessionOperation operation, string leaseId)
         => new(ownerId, ownerType, operation, new DateTimeOffset(2026, 6, 4, 12, 0, 0, TimeSpan.Zero), leaseId);
 
-    private sealed class FakeScanSessionServiceFactory : IScanSessionServiceFactory
+    internal sealed class FakeScanSessionServiceFactory(Task<ScanStopResult>? stopResponse = null) : IScanSessionServiceFactory
     {
-        public List<FakeScanSessionService> CreatedSessions { get; } = [];
+        public List<IScanSessionService> CreatedSessions { get; } = [];
 
         public IScanSessionService CreateSession()
         {
-            var session = new FakeScanSessionService();
+            var session = new FakeScanSessionService(stopResponse);
             CreatedSessions.Add(session);
             return session;
         }
     }
 
-    private sealed class FakeScanSessionService : IScanSessionService
+    private sealed class FakeScanSessionService(Task<ScanStopResult>? stopResponse) : IScanSessionService
     {
         public event EventHandler? TargetsChanged;
         public event Action<ScanMotorState>? MotionEventReceived;
@@ -223,7 +223,7 @@ public sealed class ScanWorkflowSessionCoordinatorTests
             => Task.FromResult(new ScanStartResult(true, "Started.", []));
 
         public Task<ScanStopResult> StopScanAsync(CancellationToken ct)
-            => Task.FromResult(new ScanStopResult(true, "Stopped."));
+            => stopResponse ?? Task.FromResult(new ScanStopResult(true, "Stopped."));
 
         public Task<ScanControlFrame> SendControlCommandAndWaitAckAsync(byte[] command, byte expectedCommand, int totalTimeoutMs, CancellationToken ct, bool ignoreForeignCommands = true)
             => Task.FromException<ScanControlFrame>(new NotSupportedException());

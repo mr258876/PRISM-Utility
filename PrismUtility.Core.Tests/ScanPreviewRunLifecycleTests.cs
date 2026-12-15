@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
+using PRISM_Utility.Core.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -78,9 +79,67 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         }
     }
 
+    [Fact]
+    public async Task StopScan_UserCancellationKeepsTheSameConnectedSessionForTheNextRun()
+    {
+        var harness = await CreateResultsHarnessAsync();
+        var vm = harness.ViewModel;
+        var usb = new UsbUsageCoordinator();
+        var stopResponse = new TaskCompletionSource<ScanStopResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factory = new ScanWorkflowSessionCoordinatorTests.FakeScanSessionServiceFactory(stopResponse.Task);
+        await using var manager = new ScannerDeviceSessionManager(factory, usb);
+        var coordinator = new ScanWorkflowSessionCoordinator(usb, manager);
+        Assert.True((await coordinator.ConnectAsync(CancellationToken.None)).Success);
+        var connected = coordinator.ConnectedSession;
+        var workflow = new PreviewLifecycleWorkflow(GetScanField<IScanWorkflowService>(vm, "_workflow"));
+        SetScanPrivateField(vm, "_scanSessionCoordinator", coordinator);
+        SetScanPrivateField(vm, "_workflow", workflow);
+        vm.IsWarmUpEnabled = true;
+
+        try
+        {
+            await vm.StartScanCommand.ExecuteAsync(null);
+            var first = Assert.Single(vm.CapturedResults);
+            var running = vm.StartScanCommand.ExecuteAsync(null);
+            await workflow.SecondRunEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(vm.StopScanCommand.CanExecute(null));
+            var stopping = vm.StopScanCommand.ExecuteAsync(null);
+            await running.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.True(vm.IsRunning);
+            Assert.False(vm.StartScanCommand.CanExecute(null));
+            stopResponse.SetResult(new ScanStopResult(true, "Stopped."));
+            await stopping.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(vm.IsRunning);
+            Assert.False(vm.IsScanProgressIndeterminate);
+            var canceled = vm.StatusText;
+            Assert.Equal(canceled, vm.OutputSummaryText);
+            workflow.SecondRunStatus!.Invoke("Late status");
+            Assert.Equal(canceled, vm.StatusText);
+            Assert.Same(connected, coordinator.ConnectedSession);
+            Assert.Equal(ScannerSessionState.Connected, manager.Snapshot.State);
+            Assert.Null(manager.Snapshot.Fault);
+            Assert.Same(first, Assert.Single(vm.CapturedResults));
+            Assert.True(vm.StartScanCommand.CanExecute(null));
+            await vm.StartScanCommand.ExecuteAsync(null);
+            var completed = vm.StatusText;
+            workflow.SecondRunStatus.Invoke("Late status");
+            Assert.Equal(completed, vm.StatusText);
+            Assert.Equal(2, vm.CapturedResults.Count);
+            Assert.Single(factory.CreatedSessions);
+        }
+        finally
+        {
+            stopResponse.TrySetCanceled();
+            workflow.SecondRunCompletion.TrySetCanceled();
+            await vm.CleanupAsync();
+        }
+    }
+
     private sealed class PreviewLifecycleWorkflow(IScanWorkflowService firstRun) : IScanWorkflowService
     {
         private int _runCount;
+        public Action<string>? SecondRunStatus { get; private set; }
         public TaskCompletionSource SecondRunEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<ScanWorkflowResult> SecondRunCompletion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -89,10 +148,11 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
             Action<string>? onDiagnostic = null, Action<int, int>? onByteProgress = null,
             ScanWorkflowRowsAvailableHandler? onRowsAvailable = null)
         {
-            if (++_runCount == 1)
+            if (++_runCount != 2)
                 return firstRun.ExecuteAsync(session, request, ct);
+            SecondRunStatus = onStatus;
             SecondRunEntered.SetResult();
-            return SecondRunCompletion.Task;
+            return SecondRunCompletion.Task.WaitAsync(ct);
         }
     }
 

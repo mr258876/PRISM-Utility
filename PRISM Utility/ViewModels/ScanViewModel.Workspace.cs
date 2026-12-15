@@ -155,10 +155,7 @@ public partial class ScanViewModel
             return;
         }
         if (!int.TryParse(SelectedRows, out var rows) || rows <= 0
-            || !TryBuildColorManagementOptions(out var color, out _)
-            || !double.IsFinite(color.RedWavelengthNm) || !double.IsFinite(color.GreenWavelengthNm)
-            || !double.IsFinite(color.BlueWavelengthNm) || !double.IsFinite(color.OutputGamma)
-            || color.RedWavelengthNm <= 0 || color.GreenWavelengthNm <= 0 || color.BlueWavelengthNm <= 0 || color.OutputGamma <= 0)
+            || !TryBuildColorManagementOptions(out var color, out _))
         {
             SetUnpublishedScanInput(true);
             return;
@@ -206,9 +203,12 @@ public partial class ScanViewModel
             var mergedColor = sharedColor with
             {
                 IsEnabled = local.ColorManagement != published.ColorManagement ? color.IsEnabled : sharedColor.IsEnabled,
-                RedWavelengthNm = local.Red != published.Red ? color.RedWavelengthNm : sharedColor.RedWavelengthNm,
-                GreenWavelengthNm = local.Green != published.Green ? color.GreenWavelengthNm : sharedColor.GreenWavelengthNm,
-                BlueWavelengthNm = local.Blue != published.Blue ? color.BlueWavelengthNm : sharedColor.BlueWavelengthNm,
+                RedWavelengthNm = local.Red != published.Red && ScanColorInputs.TryParseWavelength(local.Red, out var red)
+                    ? red : sharedColor.RedWavelengthNm,
+                GreenWavelengthNm = local.Green != published.Green && ScanColorInputs.TryParseWavelength(local.Green, out var green)
+                    ? green : sharedColor.GreenWavelengthNm,
+                BlueWavelengthNm = local.Blue != published.Blue && ScanColorInputs.TryParseWavelength(local.Blue, out var blue)
+                    ? blue : sharedColor.BlueWavelengthNm,
                 OutputGamma = local.Gamma != published.Gamma ? color.OutputGamma : sharedColor.OutputGamma,
                 TargetWhitePointMode = local.WhitePointMode != published.WhitePointMode ? color.TargetWhitePointMode : sharedColor.TargetWhitePointMode,
                 ManualWhitePointColorTemperatureK = local.WhitePointTemperature != published.WhitePointTemperature

@@ -337,8 +337,13 @@
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="LanguageLabel" x:Uid="Settings_Language" Style="{StaticResource SettingLabelStyle}" VerticalAlignment="Center"/>
-                <ComboBox Grid.Column="1" Width="220" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}" DisplayMemberPath="DisplayName" SelectedValuePath="LanguageTag" SelectedValue="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock x:Name="LanguageLabel" x:Uid="Settings_Language" Style="{StaticResource SettingLabelStyle}"/>
+                  <TextBlock x:Uid="Settings_LanguageCalibrationBusy" Style="{StaticResource SettingDescriptionStyle}"
+                             Visibility="{x:Bind ViewModel.IsLanguageChangeBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </StackPanel>
+                <ComboBox Grid.Column="1" Width="220" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}" DisplayMemberPath="DisplayName" SelectedValuePath="LanguageTag" SelectedValue="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}"
+                          IsEnabled="{x:Bind ViewModel.CanChangeLanguage, Mode=OneWay}"/>
               </Grid>
             </StackPanel>
             <StackPanel>

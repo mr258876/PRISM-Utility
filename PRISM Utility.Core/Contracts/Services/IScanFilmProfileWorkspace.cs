@@ -19,7 +19,7 @@ public interface IScanFilmProfileWorkspace
     Task<ScanFilmProfileLibrarySyncResult> SyncCalibrationLibraryAsync(CancellationToken ct);
     Task<ScanFilmProfileLibrarySyncResult> ReplaceCalibrationLibraryAsync(ScanFilmProfileFullReplacementConfirmation? confirmation, CancellationToken ct);
     ScanFilmProfileWorkspaceExportResult BuildExportDocument(ScanChannelCalibrationProfile? selectedChannelPatch = null);
-    void MarkExported(ScanFilmParameterProfileSet exportedDocument);
+    void MarkExported(ScanFilmParameterProfileSet exportedDocument, ScanFilmProfileDraft? newerDraft = null);
     void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft);
     void RestoreEditingDraft(ScanFilmProfileDraft draft);
     void ResetToDefaultDraft();

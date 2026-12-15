@@ -1,4 +1,5 @@
 using System.Reflection;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Models;
 using PRISM_Utility.ViewModels;
@@ -151,6 +152,9 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         SetScanPrivateField(harness.ViewModel, "_loadedSnapshot", profile.Parameters);
         SetScanPrivateField(harness.ViewModel, "_loadedExposureTicks", profile.Parameters.ExposureTicks);
         SetScanPrivateField(harness.ViewModel, "_loadedSysClockKhz", profile.Parameters.SysClockKhz);
+        var parameters = DispatchProxy.Create<IScanParameterService, ScanClockReader>();
+        ((ScanClockReader)(object)parameters).Snapshot = profile.Parameters;
+        SetScanPrivateField(harness.ViewModel, "_parameters", parameters);
         return harness;
     }
 

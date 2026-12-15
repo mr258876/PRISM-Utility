@@ -59,6 +59,12 @@ public partial class SettingsViewModel : ObservableRecipient
     public partial string SelectedLanguage { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeLanguage))]
+    public partial bool IsLanguageChangeBlocked { get; set; }
+
+    public bool CanChangeLanguage => !IsLanguageChangeBlocked;
+
+    [ObservableProperty]
     public partial string VersionDescription { get; set; }
 
     [ObservableProperty]
@@ -393,6 +399,12 @@ public partial class SettingsViewModel : ObservableRecipient
 
         try
         {
+            if (!CanChangeLanguage)
+            {
+                RollBackLanguageSettings();
+                return;
+            }
+
             if (HasDeviceSettingsChanges)
             {
                 // A language change replaces the shell, so resolve the device draft first.
@@ -415,7 +427,7 @@ public partial class SettingsViewModel : ObservableRecipient
                 {
                     _isLanguageDecisionPending = false;
                 }
-                if (HasDeviceSettingsChanges || IsSettingsPersistenceDisposed())
+                if (HasDeviceSettingsChanges || IsSettingsPersistenceDisposed() || !CanChangeLanguage)
                 {
                     RollBackLanguageSettings();
                     return;

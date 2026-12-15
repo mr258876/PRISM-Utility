@@ -132,7 +132,13 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         public Func<Task>? BeforeValidationReturns { get; set; }
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
-            if (method!.Name == "UseConnectedSessionAsync")
+            if (method!.Name == "get_ConnectedSession")
+                return Session;
+            if (method.Name == "OwnsSnapshot")
+                return false;
+            if (method.Name == "UseConnectedSessionAsync" && args![0] is Func<IScanSessionService, CancellationToken, Task<ScanParameterSnapshot>> read)
+                return read(Session, (CancellationToken)args[1]!);
+            if (method.Name == "UseConnectedSessionAsync")
                 return ValidateAsync((Func<IScanSessionService, CancellationToken, Task<int>>)args![0]!, (CancellationToken)args[1]!);
             if (method.Name == "RunConnectedSessionStateAsync")
                 return ((Func<IScanSessionService, CancellationToken, Task<ScanWorkflowResult>>)args![1]!)(Session, (CancellationToken)args[2]!);

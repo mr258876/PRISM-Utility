@@ -236,6 +236,68 @@ public sealed partial class ShellPage
         await ViewModel.Tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
     }
 
+    internal async Task<bool> ConfirmWindowCloseAsync()
+    {
+        var tuning = ViewModel.Tuning;
+        var page = NavigationFrame.Content;
+        var settings = page as SettingsPage;
+        bool IsCurrent() => !_shellLifetime.IsCancellationRequested && ReferenceEquals(page, NavigationFrame.Content);
+
+        // Do not interrupt a picker or turn a pending in-app decision into a discard.
+        if (_isDecisionOpen || tuning.IsFilmProfileOperationRunning || tuning.SaveFilmProfileJsonCommand.IsRunning)
+            return false;
+        if (settings?.ViewModel.SaveDeviceSettingsCommand.ExecutionTask is { IsCompleted: false } saving)
+            await saving;
+        if (!IsCurrent()) return false;
+
+        var deviceEdited = settings?.ViewModel.HasDeviceSettingsChanges == true;
+        var profileEdited = tuning.HasUnsavedWorkbenchEdits;
+        var incompleteScan = ViewModel.Scan.HasUnpublishedScanInput;
+        if (!deviceEdited && !profileEdited && !incompleteScan) return true;
+
+        // Unpublished scan text is local to Scan and cannot be saved in a tuning draft.
+        var saveDraft = profileEdited && tuning.RequiresEditingDraftForClose;
+        var canSave = !incompleteScan && !ViewModel.HasActiveTask
+            && (!deviceEdited || settings!.ViewModel.CanSaveDeviceSettings)
+            && (!profileEdited || (saveDraft ? tuning.CanUseEditingDraftFiles : ViewModel.CanSaveProfile));
+        var messages = new List<string>();
+        if (deviceEdited) messages.Add("Settings_DeviceLeaveMessage".GetLocalized());
+        if (profileEdited) messages.Add("Shell_CloseProfile".GetLocalized());
+        if (incompleteScan) messages.Add("Shell_CloseIncompleteScan".GetLocalized());
+        else if (!canSave) messages.Add("ScanDebug_SaveHintBusy".GetLocalized());
+        var choice = await ShowDecisionAsync(new ContentDialog
+        {
+            Title = "Shell_CloseTitle".GetLocalized(),
+            Content = string.Join(Environment.NewLine, messages),
+            PrimaryButtonText = canSave ? (saveDraft ? "Shell_CloseSaveDraft" : "Shell_CloseSave").GetLocalized() : string.Empty,
+            SecondaryButtonText = "Shell_CloseDiscard".GetLocalized(),
+            CloseButtonText = "Settings_DeviceKeepEditing".GetLocalized(),
+            DefaultButton = ContentDialogButton.Close
+        });
+        if (!IsCurrent()) return false;
+        if (choice == ContentDialogResult.Secondary) return true;
+        if (choice != ContentDialogResult.Primary || !canSave) return false;
+
+        // Validate the device first so the saved configuration uses the correct motor mapping.
+        if (deviceEdited)
+        {
+            await settings!.SaveCurrentSettingsAsync();
+            if (!IsCurrent() || settings.ViewModel.HasDeviceSettingsChanges) return false;
+        }
+        if (profileEdited)
+        {
+            if (!ViewModel.CanEditProfile || saveDraft != tuning.RequiresEditingDraftForClose) return false;
+            if (saveDraft)
+                await tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
+            else if (!await tuning.EnsureSavedFilmProfileForScanAsync())
+                return false;
+        }
+
+        // Saving can yield to another edit, a canceled picker or a failed write.
+        return IsCurrent() && settings?.ViewModel.HasDeviceSettingsChanges != true
+            && !tuning.HasUnsavedWorkbenchEdits && !ViewModel.Scan.HasUnpublishedScanInput;
+    }
+
     internal async Task<ContentDialogResult> ShowDecisionAsync(ContentDialog dialog, CancellationToken cancellationToken = default)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shellLifetime.Token);

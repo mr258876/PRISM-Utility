@@ -52,6 +52,25 @@ public sealed class AppCloseLifecycleSourceContractTests
     }
 
     [Fact]
+    public void AppClose_SourceOnly_ConfirmsAllEditorsBeforeShutdownAndResetsGuardOnCancel()
+    {
+        var closing = ExtractMethod(ReadAppSource("App.xaml.cs"), "private async void MainWindow_Closing(");
+        var decision = ExtractMethod(ReadAppSource("Views", "ShellPage.Workbench.cs"), "internal async Task<bool> ConfirmWindowCloseAsync()");
+        AssertBefore(closing, "await Task.Yield();", "!await shell.ConfirmWindowCloseAsync()");
+        AssertBefore(closing, "!await shell.ConfirmWindowCloseAsync()", "PrismVisualQaCaptureService.CancelShutdown();");
+        AssertBefore(closing, "Interlocked.Exchange(ref _windowShutdownStarted, 0);", "await ShutdownAsync();");
+        AssertBefore(decision, "HasDeviceSettingsChanges", "await ShowDecisionAsync(");
+        AssertBefore(decision, "HasUnsavedWorkbenchEdits", "await ShowDecisionAsync(");
+        AssertBefore(decision, "HasUnpublishedScanInput", "await ShowDecisionAsync(");
+        Assert.Contains("var canSave = !incompleteScan", decision, StringComparison.Ordinal);
+        Assert.Contains("DefaultButton = ContentDialogButton.Close", decision, StringComparison.Ordinal);
+        AssertBefore(decision, "choice != ContentDialogResult.Primary || !canSave", "await settings!.SaveCurrentSettingsAsync();");
+        AssertBefore(decision, "settings.ViewModel.HasDeviceSettingsChanges) return false;", "await tuning.SaveEditingDraftAsync(");
+        AssertBefore(decision, "!await tuning.EnsureSavedFilmProfileForScanAsync()", "!tuning.HasUnsavedWorkbenchEdits");
+        Assert.Contains("!ViewModel.Scan.HasUnpublishedScanInput", decision, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AppClose_SourceOnly_SignalsTerminalVmCleanupBeforeSettingsIdleAndSharedManagerShutdown()
     {
         var shutdown = ExtractMethod(ReadAppSource("App.xaml.cs"), "private async Task ShutdownAsync()");

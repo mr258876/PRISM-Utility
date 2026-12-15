@@ -13,6 +13,47 @@ namespace PrismUtility.Core.Tests;
 public sealed partial class ScanDebugCalibrationStatusTests
 {
     [Fact]
+    public async Task WindowClose_UntouchedConfigurationAndSavedIncompleteDraftNeedNoConfirmation()
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, null);
+        var vm = harness.ViewModel;
+        Assert.False(vm.HasUnsavedWorkbenchEdits);
+        await vm.NewFilmProfileCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        Assert.False(vm.HasUnsavedWorkbenchEdits);
+
+        vm.ExposureMicroseconds = "unfinished";
+        Assert.True(vm.HasUnsavedWorkbenchEdits);
+        Assert.True(vm.RequiresEditingDraftForClose);
+        await vm.SaveEditingDraftAsync(new EditingDraftMemoryGateway());
+        await harness.FlushAsync();
+        Assert.False(vm.HasUnsavedWorkbenchEdits);
+    }
+
+    [Fact]
+    public async Task WindowClose_ManualReferencesUseADraftAndEditsDuringSaveStillRequireConfirmation()
+    {
+        var harness = await CreateEditingDraftHarnessAsync();
+        var vm = harness.ViewModel;
+        vm.ManualBlackLevelInput = "unfinished";
+        Assert.True(vm.HasUnsavedWorkbenchEdits);
+        Assert.True(vm.RequiresEditingDraftForClose);
+
+        var gateway = new EditingDraftMemoryGateway { BlockWrite = true };
+        var save = vm.SaveEditingDraftAsync(gateway);
+        await gateway.WriteEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.ManualBlackLevelInput = "newer text";
+        gateway.ReleaseWrite.SetResult(null);
+        await save;
+        await harness.FlushAsync();
+        Assert.True(vm.HasUnsavedWorkbenchEdits);
+
+        await vm.SaveEditingDraftAsync(new EditingDraftMemoryGateway());
+        await harness.FlushAsync();
+        Assert.False(vm.HasUnsavedWorkbenchEdits);
+    }
+
+    [Fact]
     public async Task EditingDraft_SaveAndOpen_RestoresInvalidRowsAndExposureAsACleanEditingCheckpoint()
     {
         var harness = await CreateEditingDraftHarnessAsync();
@@ -109,6 +150,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal("unsaved invalid rows", vm.SelectedRows);
         Assert.Equal("unsaved invalid exposure", vm.ExposureMicroseconds);
         Assert.True(vm.HasUnsavedProfileChanges);
+        Assert.True(vm.HasUnsavedWorkbenchEdits);
         Assert.Same(before.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
         Assert.Same(before.BaselineDraft, harness.Workspace.Snapshot.BaselineDraft);
         Assert.Equal("Existing editing file.prismdraft", vm.EditingDraftFileName);

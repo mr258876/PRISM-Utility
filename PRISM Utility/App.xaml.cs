@@ -258,6 +258,14 @@ public partial class App : Application
         try
         {
             await Task.Yield();
+            if (MainWindow.Content is ShellPage shell && !await shell.ConfirmWindowCloseAsync())
+            {
+#if PRISM_VISUAL_QA
+                PrismVisualQaCaptureService.CancelShutdown();
+#endif
+                Interlocked.Exchange(ref _windowShutdownStarted, 0);
+                return;
+            }
             await ShutdownAsync();
         }
         catch (Exception ex)

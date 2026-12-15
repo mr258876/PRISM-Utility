@@ -357,6 +357,26 @@ public sealed class ScanDeviceSettingsEditorTests
     }
 
     [Fact]
+    public async Task CalibrationBlocksLanguageChangeUntilThePromptIsResolved()
+    {
+        var harness = SettingsViewModelHarness.Create();
+        var editor = await CreateEditorAsync(new ScanDeviceSettingsService(new Set003RecordingLocalSettings()), harness: harness);
+        editor.IsLanguageChangeBlocked = true;
+        Assert.False(editor.CanChangeLanguage);
+        editor.SelectedLanguage = "zh-CN";
+        await editor.ChangeLanguageCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("en-US", editor.SelectedLanguage);
+        Assert.Equal("en-US", harness.Language.CurrentLanguage);
+
+        editor.IsLanguageChangeBlocked = false;
+        Assert.True(editor.CanChangeLanguage);
+        editor.SelectedLanguage = "zh-CN";
+        await editor.ChangeLanguageCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("zh-CN", harness.Language.CurrentLanguage);
+    }
+
+    [Fact]
     public async Task CancelingLanguageChangeKeepsTheLanguageAndBothDeviceDrafts()
     {
         var store = new Set003RecordingLocalSettings();

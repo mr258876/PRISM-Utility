@@ -40,6 +40,58 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
     }
 
+    [Theory]
+    [InlineData(null, "1380")]
+    [InlineData(null, "unfinished")]
+    [InlineData("SaveAs", "1380")]
+    [InlineData("SaveAs", "unfinished")]
+    public async Task FilmProfileSave_AdvancesFileBaselineWithoutReplacingEditsDuringWrite(string? mode, string edit)
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
+            deviceSettings: CreateFullV6DeviceSettings());
+        var vm = harness.ViewModel;
+        var files = harness.FilmProfileFiles;
+        files.ExportSucceeds = true;
+        files.ExportFileName = "Original.json";
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        Assert.True(await vm.TrySelectCalibrationChannelAsync("Red"));
+        await harness.FlushAsync();
+        vm.ExposureMicroseconds = "1320";
+        Assert.True(vm.SaveFilmProfileJsonCommand.CanExecute(mode));
+
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        files.ExportGate = release.Task;
+        files.ExportFileName = mode == "SaveAs" ? "Renamed.json" : "Original.json";
+        var saving = vm.SaveFilmProfileJsonCommand.ExecuteAsync(mode);
+        Assert.False(saving.IsCompleted);
+        var written = Assert.IsType<ScanFilmParameterProfileSet>(files.ExportedProfile);
+        vm.ExposureMicroseconds = edit;
+        await harness.FlushAsync();
+        var edited = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"];
+        release.SetResult();
+        await saving;
+        await harness.FlushAsync();
+
+        FilmProfileRoundTripAssertions.EqualCompleteDocument(written, harness.Workspace.LastSavedDocument!);
+        Assert.True(harness.Workspace.Snapshot.BaselineDraft.HasSameContentAs(ScanFilmProfileDraft.FromDocument(written).Draft));
+        Assert.Equal(written.ProfileName, vm.FilmProfileName);
+        Assert.Equal(written.ProfileName, harness.Workspace.Snapshot.CurrentDraft.ProfileName);
+        Assert.Equal(files.ExportFileName, vm.CurrentProfileNameText);
+        Assert.Equal(edit, vm.ExposureMicroseconds);
+        Assert.Equal(edited, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"]);
+        Assert.Equal(edit == "unfinished", vm.HasUnpublishedWorkbenchInput);
+        Assert.Equal(edit != "unfinished", vm.CanSaveFilmProfileFile);
+        Assert.True(vm.HasUnsavedProfileChanges);
+        Assert.Equal("ScanDebug_ProfileStateUnsaved".GetLocalized(), vm.ProfileSaveStateText);
+        Assert.Equal(InfoBarSeverity.Informational, vm.FilmProfileOperationSeverity);
+
+        vm.ExposureMicroseconds = "1320";
+        await harness.FlushAsync();
+        Assert.False(vm.HasUnsavedProfileChanges);
+        Assert.False(harness.Workspace.Snapshot.IsDirty);
+    }
+
     [Fact]
     public async Task FilmProfileSave_CancelAfterPreviousSuccessDoesNotPublishAnotherExport()
     {
@@ -137,6 +189,54 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Empty(harness.Repository.SavedProfileRoles);
         Assert.Equal(0, parameters.ChannelApplyCount);
         Assert.Equal(0, parameters.GlobalClockApplyCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WorkbenchAdcRanges_CalibrationWaitsForApplyOrConflictReload(bool overlayChanged)
+    {
+        var red = CreateProfile(1000, CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400));
+        var profiles = new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = red };
+        var session = new StatusSession(isConnected: true);
+        var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
+        var calibration = new StatusAutoCalibration(CreateProfile(1100).Parameters);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, autoCalibration: calibration, connected: true,
+            scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
+        await PrepareTodo15CandidateAsync(harness, coordinator);
+        var vm = harness.ViewModel;
+        var commands = new[] { vm.AutoBlackAdjustCommand, vm.AutoWhiteAdjustCommand, vm.AutoCalibrateCommand };
+        Assert.All(commands, command => Assert.True(command.CanExecute(null)));
+        vm.AdcActiveEndInput = "0490";
+        if (overlayChanged)
+        {
+            vm.SelectedRoiSelection = "BW Active";
+            vm.UpdateSelectedRoiRange(100, 600, ScanDebugConstants.DecodedPixelsPerLine);
+        }
+        Assert.Empty(vm.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.NotEmpty(vm.WorkbenchAdcRangeStatusText);
+        var loads = parameters.LoadCount;
+        foreach (var command in commands)
+        {
+            Assert.False(command.CanExecute(null));
+            await command.ExecuteAsync(null);
+        }
+        Assert.Equal(loads, parameters.LoadCount);
+        Assert.Null(vm.PendingCalibrationResult);
+
+        vm.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        if (overlayChanged)
+        {
+            Assert.All(commands, command => Assert.False(command.CanExecute(null)));
+            vm.ReloadWorkbenchAdcRangesCommand.Execute(null);
+        }
+        Assert.Empty(vm.WorkbenchAdcRangeStatusText);
+        Assert.Equal(overlayChanged ? "600" : "490", vm.AdcActiveEndInput);
+        Assert.All(commands, command => Assert.True(command.CanExecute(null)));
+        await vm.AutoBlackAdjustCommand.ExecuteAsync(null);
+        Assert.Equal(overlayChanged ? 600 : 490, calibration.LastAutoBlackRoiSettings?.EffectiveRange.EndInclusive);
     }
 
     [Theory]
@@ -4517,6 +4617,52 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, harness.Repository.SaveProfileCount);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AcceptCalibration_LocksChannelUntilCandidateReachesOriginalDraft(bool save)
+    {
+        var profiles = new Dictionary<string, ScanChannelCalibrationProfile>
+        {
+            ["Red"] = CreateProfile(1000),
+            ["Green"] = CreateProfile(2000)
+        };
+        var candidate = CreateProfile(1100).Parameters;
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var parameters = new StatusParameters(entered, release, blockOnChannelApplyNumber: 2);
+        var session = new StatusSession(isConnected: true);
+        var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, autoCalibration: new StatusAutoCalibration(candidate), connected: true,
+            scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
+        await PrepareTodo15CandidateAsync(harness, coordinator);
+        var vm = harness.ViewModel;
+        await vm.AutoBlackAdjustCommand.ExecuteAsync(null);
+        var acceptance = (save ? vm.AcceptAndSavePendingCalibrationCommand : vm.AcceptPendingCalibrationCommand).ExecuteAsync(null);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.False(vm.CanSelectCalibrationChannel);
+            Assert.False(await vm.TrySelectCalibrationChannelAsync("Green"));
+            Assert.Equal("Red", vm.SelectedCalibrationChannel);
+        }
+        finally
+        {
+            release.TrySetResult(null);
+            await acceptance;
+        }
+
+        Assert.True(vm.CanSelectCalibrationChannel);
+        AssertCurrentParameters(vm, candidate);
+        Assert.Equal(candidate, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].Parameters);
+        Assert.Equal(save ? 1 : 0, harness.Repository.SaveProfileCount);
+        Assert.True(await vm.TrySelectCalibrationChannelAsync("Green"));
+        await harness.FlushAsync();
+        AssertCurrentParameters(vm, profiles["Green"].Parameters);
+        Assert.Equal(profiles["Green"], harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"]);
+    }
+
     [Fact]
     public async Task Todo15_AcceptAndSave_AppliesCandidateBeforeCapturedRoleWriteAndPreservesCapturedRoiLevels()
     {
@@ -4531,7 +4677,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var autoCalibration = new StatusAutoCalibration(candidate.Parameters);
         var harness = await StatusHarness.CreateAsync(
             new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase) { ["Red"] = red, ["Green"] = green }, null,
-            autoCalibration: autoCalibration,
+            attachRuntimeBindings: true, autoCalibration: autoCalibration,
             connected: true, scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
 
         await PrepareTodo15CandidateAsync(harness, coordinator);
@@ -4544,12 +4690,20 @@ public sealed partial class ScanDebugCalibrationStatusTests
             await applyEntered.Task;
             Assert.Equal(0, harness.Repository.SaveProfileCount);
             await harness.SelectChannelAsync("Green");
+            // The editor draft and the saved preset have independent reference levels.
+            var greenDraftBeforeWrite = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"];
+            Assert.Equal(green.Parameters, greenDraftBeforeWrite.Parameters);
+            AssertCurrentParameters(harness.ViewModel, green.Parameters);
             releaseApply.TrySetResult(null);
             await acceptTask;
             await harness.FlushAsync();
 
             Assert.Single(harness.Repository.SavedProfileRoles, role => string.Equals("Red", role, StringComparison.OrdinalIgnoreCase));
             Assert.Equal([Todo15InputSnapshot, candidate.Parameters], parameters.AppliedSnapshots);
+            AssertCurrentParameters(harness.ViewModel, green.Parameters);
+            Assert.Equal(greenDraftBeforeWrite, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"]);
+            Assert.Equal(green, harness.Repository.Snapshot.Profiles["Green"]);
+            Assert.True(harness.ViewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
             var saved = harness.Repository.Snapshot.Profiles["Red"];
             Assert.Equal(candidate.Parameters, saved.Parameters);
             Assert.Equal(autoCalibration.LastAutoBlackRoiSettings, saved.RoiSettings);
@@ -4586,6 +4740,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var failureResult = Assert.IsType<ScanCalibrationCandidateFailure>(pending.Failure);
         Assert.Equal(PendingCalibrationResultState.Failed, pending.State);
         Assert.Equal("device-apply.failed", failureResult.Code);
+        Assert.True(harness.ViewModel.CanSelectCalibrationChannel);
         Assert.Equal(failure.Message, failureResult.Detail);
         Assert.Equal([Todo15InputSnapshot, candidate.Parameters, Todo15InputSnapshot], parameters.AppliedSnapshots);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
@@ -4615,6 +4770,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var failureResult = Assert.IsType<ScanCalibrationCandidateFailure>(pending.Failure);
         Assert.Equal(PendingCalibrationResultState.Failed, pending.State);
         Assert.Equal("persistence.failed-after-device-apply", failureResult.Code);
+        Assert.True(harness.ViewModel.CanSelectCalibrationChannel);
         Assert.Equal(failure.Message, failureResult.Detail);
         Assert.Equal([Todo15InputSnapshot, candidate.Parameters, Todo15InputSnapshot], parameters.AppliedSnapshots);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
@@ -10890,18 +11046,21 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         public ScanFilmProfileFileWriter? LastSaveTarget { get; private set; }
         public bool ExportSucceeds { get; set; }
+        public Task? ExportGate { get; set; }
         public string? ExportFileName { get; set; }
         public ScanFilmParameterProfileSet? ExportedProfile { get; private set; }
         public ScanFilmParameterProfileSet? ImportedProfile { get; set; }
         public ScanFilmProfileFileImportResult? ImportResult { get; set; }
         public Task<ScanFilmProfileFileImportResult>? PendingImport { get; set; }
 
-        public Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct, ScanFilmProfileFileWriter? target = null)
+        public async Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct, ScanFilmProfileFileWriter? target = null)
         {
             LastSaveTarget = target;
             var fileName = ExportFileName ?? ScanFilmProfileFileName.CreateSuggestedName(profileSet.ProfileName) + ".json";
             ExportedProfile = profileSet with { ProfileName = ScanFilmProfileFileName.FromFileName(fileName)! };
-            return Task.FromResult(new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null, target));
+            if (ExportGate is { } gate)
+                await gate.WaitAsync(ct);
+            return new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null, target);
         }
 
         public Task<ScanFilmProfileFileImportResult> ImportAsync(CancellationToken ct)

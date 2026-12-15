@@ -1071,6 +1071,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
     public partial string SelectedCalibrationChannel { get; set; }
 
     [ObservableProperty]
+    public partial bool CanSelectCalibrationChannel { get; private set; } = true;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyCalibrationProfileFromChannelCommand))]
     public partial string? SelectedCalibrationCopySourceChannel { get; set; }
 
@@ -4004,6 +4007,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     {
         if (string.Equals(channelRole, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase))
             return true;
+        if (!CanSelectCalibrationChannel)
+            return false;
 
         var requestVersion = ++_manualReferenceChangeRequestVersion;
         var editVersion = _manualReferenceEditVersion;
@@ -4028,7 +4033,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             }
         }
 
-        if (_isCleanedUp || requestVersion != _manualReferenceChangeRequestVersion
+        if (_isCleanedUp || !CanSelectCalibrationChannel || requestVersion != _manualReferenceChangeRequestVersion
             || editVersion != _manualReferenceEditVersion
             || !string.Equals(previousRole, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
             || !ReferenceEquals(expectedSnapshot, _filmProfileWorkspace.Snapshot)
@@ -5417,6 +5422,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         ScanMotorId = _deviceSettings.Settings.Normalize().DefaultScanMotorId!.Value
                     }
                 };
+            var sourceDraft = _filmProfileWorkspace.Snapshot.CurrentDraft;
+            var sourceInputs = CaptureFilmProfileEditorInputs();
             var exported = await _filmProfileFiles.ExportAsync(exportDocument, _terminalCleanupCts.Token,
                 mode == "SaveAs" ? null : _filmProfileSaveTarget);
 
@@ -5427,14 +5434,24 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 return;
             }
 
-            _filmProfileWorkspace.MarkExported(exported.Profile ?? throw new InvalidOperationException("The saved configuration document was not returned."));
+            // An unfinished edit can change the text without publishing a new typed draft.
+            if (exported.Profile is { } saved
+                && (!ReferenceEquals(sourceDraft, _filmProfileWorkspace.Snapshot.CurrentDraft)
+                    || !HaveIdenticalEditorInputs(sourceInputs, CaptureFilmProfileEditorInputs())))
+                MarkExportedWithPendingEdits(saved, sourceDraft, sourceInputs);
+            else
+                _filmProfileWorkspace.MarkExported(exported.Profile ?? throw new InvalidOperationException("The saved configuration document was not returned."));
             _filmProfileSaveTarget = exported.SaveTarget;
             FilmProfileFileName = exported.FileName;
             EditingDraftFileName = null;
             _isNewFilmProfilePendingExport = false;
             FilmProfileExportVersion++;
             RefreshFilmProfileWorkspaceProjection();
-            PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileExported".GetLocalizedFormat(CurrentProfileNameText), InfoBarSeverity.Success);
+            if (HasUnsavedProfileChanges)
+                PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits".GetLocalizedFormatOrFallback(
+                    "Saved {0}. Changes made during the save are still unsaved.", CurrentProfileNameText), InfoBarSeverity.Informational);
+            else
+                PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileExported".GetLocalizedFormat(CurrentProfileNameText), InfoBarSeverity.Success);
         }
         catch (OperationCanceledException) when (_terminalCleanupCts.IsCancellationRequested) { }
         catch (Exception ex) when (!_isCleanedUp)
@@ -5446,6 +5463,34 @@ public partial class ScanDebugViewModel : ObservableRecipient
         {
             runtimeClaim?.Dispose();
         }
+    }
+
+    private void MarkExportedWithPendingEdits(ScanFilmParameterProfileSet saved, ScanFilmProfileDraft source, ScanFilmProfileEditorInputs inputs)
+    {
+        // Adopt the file identity (including Save As) while leaving newer values and
+        // validation in the editor. The saved file remains the baseline for undo.
+        var current = _filmProfileWorkspace.Snapshot.CurrentDraft;
+        var newerDraft = current.HasSameContentAs(source)
+            ? ScanFilmProfileDraft.FromDocument(saved).Draft
+            : new ScanFilmProfileDraft(current.ProfileName == source.ProfileName ? saved.ProfileName : current.ProfileName,
+                saved.SavedAtUtc, current.ChannelProfiles, current.SelectedCalibrationChannel,
+                current.AcquisitionSettings, current.ScanRecipeSettings);
+        var wasSynchronizing = _isSynchronizingFilmProfileWorkspace;
+        _isSynchronizingFilmProfileWorkspace = true;
+        try
+        {
+            if (FilmProfileName == inputs.GlobalInputs[nameof(FilmProfileName)])
+                FilmProfileName = saved.ProfileName;
+            _lastProjectedFilmProfileDraft = newerDraft;
+            _lastEditorAuthoredFilmProfileDraft = newerDraft;
+            _filmProfileWorkspace.MarkExported(saved, newerDraft);
+            var global = new Dictionary<string, string>(inputs.GlobalInputs, StringComparer.Ordinal)
+            {
+                [nameof(FilmProfileName)] = saved.ProfileName
+            };
+            AcceptFilmProfileEditorInputBaseline(inputs with { GlobalInputs = global });
+        }
+        finally { _isSynchronizingFilmProfileWorkspace = wasSynchronizing; }
     }
 
     [RelayCommand(CanExecute = nameof(CanLoadFilmProfile))]
@@ -7448,6 +7493,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
         }
 
+        if (HasUnappliedCalibrationGuideRoiInputs())
+        {
+            StatusText = WorkbenchAdcRangeStatusText;
+            return;
+        }
+
         var roiSettings = ScanAdcCalibrationRoi.TryCreate(_roiSettings, GetRoiEditingWidth());
         if (roiSettings.Value is null)
         {
@@ -7481,7 +7532,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!TryClaimRuntimeOperation(command, out var runtimeClaim))
             return;
 
-        if (!_motionRuntimeState.IsCurrent(producer))
+        if (!_motionRuntimeState.IsCurrent(producer) || !IsCurrentCalibrationContext(context)
+            || _roiSettings != validatedRoiSettings || HasUnappliedCalibrationGuideRoiInputs())
         {
             runtimeClaim?.Dispose();
             return;
@@ -7705,20 +7757,23 @@ public partial class ScanDebugViewModel : ObservableRecipient
         using (claim)
         {
             var transitioned = save ? pending.AcceptAndSave(CreateCalibrationCandidateContext()) : pending.Accept(CreateCalibrationCandidateContext());
-            PendingCalibrationResult = transitioned;
             if (transitioned.State == PendingCalibrationResultState.Invalidated)
+            {
+                PendingCalibrationResult = transitioned;
                 return;
+            }
 
+            CanSelectCalibrationChannel = false;
             var deviceApplied = false;
             try
             {
+                PendingCalibrationResult = transitioned;
                 await _sessionCoordinator.RunConnectedSessionStateAsync(ScannerSessionState.Running, async (session, token) =>
                 {
                     await _parameters.ApplyAsync(session, transitioned.CandidateSnapshot, token);
                     return 0;
                     }, CancellationToken.None);
                 deviceApplied = true;
-                ApplyCalibrationSnapshotProjection(transitioned.CandidateSnapshot);
                 if (save)
                     await SaveSelectedCalibrationProfileAsync(
                         transitioned.CandidateSnapshot,
@@ -7727,8 +7782,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         transitioned.BlackLevel,
                         transitioned.WhiteLevel,
                         useCapturedLevels: true);
-                // Acceptance authors new editor values. Revalidate the entire input set only
-                // after device application and any requested library save have succeeded.
+                // A programmatic channel or workspace change can still replace the editor
+                // while the device or preset write is pending.
+                if (_isCleanedUp || !IsCurrentCalibrationContext(transitioned.Context))
+                    return;
+                ApplyCalibrationSnapshotProjection(transitioned.CandidateSnapshot);
                 SynchronizeFilmProfileDraftFromInputs();
             }
             catch (Exception ex)
@@ -7766,6 +7824,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
                     transitioned.BlackLevel,
                     transitioned.WhiteLevel)
                     .Fail(failure);
+            }
+            finally
+            {
+                CanSelectCalibrationChannel = true;
+                if (save && !_isCleanedUp)
+                    RefreshInvalidatedSelectedCalibrationChannelLoad(SelectedCalibrationChannel, preserveStatus: true);
             }
         }
     }
@@ -10059,7 +10123,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private bool IsRoiEditCandidateValid(ScanRoiOperationOwner owner)
     {
         if (owner == ScanRoiOperationOwner.AdcCalibration && HasUnappliedCalibrationGuideRoiInputs())
-            return BuildWorkbenchAdcRoiValidationIssues().Count == 0;
+            return false;
         var selection = owner == ScanRoiOperationOwner.AdcCalibration ? SelectedAdcRoiSelection : SelectedFocusRoiSelection;
         if (GetRoiNumericDraft(selection) is { } draft
             && (draft.Start != draft.AppliedRange.Start.ToString(CultureInfo.InvariantCulture)

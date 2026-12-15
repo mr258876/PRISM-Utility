@@ -97,6 +97,7 @@ public sealed class ScanResultProcessingSettings : ObservableObject
     private string _outputGamma;
     private string _targetWhitePointMode;
     private string _manualWhitePointColorTemperatureK;
+    private string _lastValidManualTemperature;
     private ScanChannelAlignmentMode _alignmentMode;
     private ScanDngExportMode _dngMode;
 
@@ -109,40 +110,56 @@ public sealed class ScanResultProcessingSettings : ObservableObject
         _outputGamma = InvariantNumericText.FormatCompactDouble(options.OutputGamma);
         _targetWhitePointMode = options.TargetWhitePointMode.ToString();
         _manualWhitePointColorTemperatureK = InvariantNumericText.FormatCompactDouble(options.ManualWhitePointColorTemperatureK);
+        _lastValidManualTemperature = ScanColorInputs.TryParseTemperature(_manualWhitePointColorTemperatureK, out _)
+            ? _manualWhitePointColorTemperatureK
+            : InvariantNumericText.FormatCompactDouble(ScanColorManagementOptions.CreateDefault().ManualWhitePointColorTemperatureK);
         _alignmentMode = alignmentMode;
         _dngMode = dngMode;
     }
 
-    public bool IsColorManagementEnabled { get => _isColorManagementEnabled; set => SetProperty(ref _isColorManagementEnabled, value); }
+    public bool IsColorManagementEnabled
+    {
+        get => _isColorManagementEnabled;
+        set
+        {
+            if (!SetProperty(ref _isColorManagementEnabled, value)) return;
+            if (!value) ManualWhitePointColorTemperatureK = _lastValidManualTemperature;
+            OnPropertyChanged(nameof(IsManualWhitePoint));
+        }
+    }
+
     public string RedWavelengthNm { get => _redWavelengthNm; set => SetProperty(ref _redWavelengthNm, value); }
     public string GreenWavelengthNm { get => _greenWavelengthNm; set => SetProperty(ref _greenWavelengthNm, value); }
     public string BlueWavelengthNm { get => _blueWavelengthNm; set => SetProperty(ref _blueWavelengthNm, value); }
     public string OutputGamma { get => _outputGamma; set => SetProperty(ref _outputGamma, value); }
-    public string TargetWhitePointMode { get => _targetWhitePointMode; set { if (SetProperty(ref _targetWhitePointMode, value)) OnPropertyChanged(nameof(IsManualWhitePoint)); } }
-    public string ManualWhitePointColorTemperatureK { get => _manualWhitePointColorTemperatureK; set => SetProperty(ref _manualWhitePointColorTemperatureK, value); }
-    public bool IsManualWhitePoint => TargetWhitePointMode == nameof(ScanTargetWhitePointMode.ManualColorTemperature);
+    public string TargetWhitePointMode
+    {
+        get => _targetWhitePointMode;
+        set
+        {
+            if (!SetProperty(ref _targetWhitePointMode, value)) return;
+            if (!IsManualWhitePoint) ManualWhitePointColorTemperatureK = _lastValidManualTemperature;
+            OnPropertyChanged(nameof(IsManualWhitePoint));
+        }
+    }
+
+    public string ManualWhitePointColorTemperatureK
+    {
+        get => _manualWhitePointColorTemperatureK;
+        set
+        {
+            if (ScanColorInputs.TryParseTemperature(value, out _)) _lastValidManualTemperature = value;
+            SetProperty(ref _manualWhitePointColorTemperatureK, value);
+        }
+    }
+
+    public bool IsManualWhitePoint => IsColorManagementEnabled && TargetWhitePointMode == nameof(ScanTargetWhitePointMode.ManualColorTemperature);
     public ScanChannelAlignmentMode AlignmentMode { get => _alignmentMode; set => SetProperty(ref _alignmentMode, value); }
     public ScanDngExportMode DngMode { get => _dngMode; set => SetProperty(ref _dngMode, value); }
 
     public bool TryBuildColorManagement(out ScanColorManagementOptions options, out string error)
-    {
-        options = ScanColorManagementOptions.CreateDefault();
-        error = string.Empty;
-        if (!InvariantNumericText.TryParseDouble(RedWavelengthNm, out var red) || !double.IsFinite(red) || red is < 380 or > 780
-            || !InvariantNumericText.TryParseDouble(GreenWavelengthNm, out var green) || !double.IsFinite(green) || green is < 380 or > 780
-            || !InvariantNumericText.TryParseDouble(BlueWavelengthNm, out var blue) || !double.IsFinite(blue) || blue is < 380 or > 780
-            || !InvariantNumericText.TryParseDouble(OutputGamma, out var gamma) || !double.IsFinite(gamma) || gamma < 0.1
-            || !Enum.TryParse<ScanTargetWhitePointMode>(TargetWhitePointMode, out var whitePoint) || !Enum.IsDefined(whitePoint)
-            || !InvariantNumericText.TryParseDouble(ManualWhitePointColorTemperatureK, out var temperature)
-            || (whitePoint == ScanTargetWhitePointMode.ManualColorTemperature
-                && (!double.IsFinite(temperature) || temperature is < 1667 or > 25000)))
-        {
-            error = "Results_InvalidProcessing".GetLocalizedOrFallback("Check wavelengths (380–780 nm), gamma (at least 0.1), and manual white point (1,667–25,000 K).");
-            return false;
-        }
-        options = new(IsColorManagementEnabled, red, green, blue, gamma, whitePoint, temperature);
-        return true;
-    }
+        => ScanColorInputs.TryBuild(IsColorManagementEnabled, RedWavelengthNm, GreenWavelengthNm, BlueWavelengthNm,
+            OutputGamma, TargetWhitePointMode, ManualWhitePointColorTemperatureK, out options, out error);
 }
 
 public sealed record ScanPassPlanItem(string Role, string Channel, string Illumination, string Exposure,

@@ -592,12 +592,14 @@
                 <Grid>
                     <SelectorBar x:Name="CalibrationChannelSelectorBar"
                         x:Uid="ScanDebug_CalibrationChannelSelectorBar"
+                        IsEnabled="{x:Bind ViewModel.CanSelectCalibrationChannel, Mode=OneWay}"
                         AutomationProperties.AutomationId="CalibrationChannelSelectorBar"
                         AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
                         SelectionChanged="CalibrationChannelSelectorBar_SelectionChanged"
                         HorizontalAlignment="Right"/>
                     <ComboBox x:Name="CalibrationChannelFallbackComboBox"
                         x:Uid="ScanDebug_CalibrationChannelCompactComboBox"
+                        IsEnabled="{x:Bind ViewModel.CanSelectCalibrationChannel, Mode=OneWay}"
                         AutomationProperties.AutomationId="CalibrationChannelFallbackComboBox"
                         AutomationProperties.HelpText="{x:Bind ViewModel.ManualReferenceChannelText, Mode=OneWay}"
                         ItemsSource="{x:Bind ViewModel.CalibrationChannelItems}"

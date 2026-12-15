@@ -5454,4 +5454,18 @@
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>Exposure clock ticks: {0}</value></data>
   <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>Capture #{0} · {1} · {2:N0} rows</value></data>
   <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>No complete capture available.</value></data>
+  <data name="Shell_CloseTitle" xml:space="preserve"><value>Close PRISM Utility?</value></data>
+  <data name="Shell_CloseProfile" xml:space="preserve"><value>The current configuration has unsaved changes.</value></data>
+  <data name="Shell_CloseIncompleteScan" xml:space="preserve"><value>There are incomplete inputs in Scan. Complete them before saving or discard all unsaved changes.</value></data>
+  <data name="Shell_CloseSave" xml:space="preserve"><value>Save and exit</value></data>
+  <data name="Shell_CloseSaveDraft" xml:space="preserve"><value>Save draft and exit</value></data>
+  <data name="Shell_CloseDiscard" xml:space="preserve"><value>Discard and exit</value></data>
+  <data name="Settings_LanguageCalibrationBusy.Text" xml:space="preserve"><value>Respond to the calibration prompt or wait for calibration to finish before changing the language.</value></data>
+  <data name="ScanWorkbench_ClockChanged" xml:space="preserve"><value>The scanner clock changed. Review the updated exposure and line distance before starting again.</value></data>
+  <data name="ScanWorkbench_ClockUnavailable" xml:space="preserve"><value>The scanner clock could not be verified. Reconnect the device and check the clock settings.</value></data>
+  <data name="ScanWorkbench_ProfileClock" xml:space="preserve"><value>Profile clock {0} MHz</value></data>
+  <data name="Scan_Runtime_InvalidOutputGamma" xml:space="preserve"><value>Enter an output gamma of at least 0.1.</value></data>
+  <data name="Scan_Runtime_InvalidWavelength" xml:space="preserve"><value>Enter red, green and blue wavelengths between 380 and 780 nm.</value></data>
+  <data name="Scan_Runtime_InvalidManualTemperature" xml:space="preserve"><value>Enter a manual color temperature between 1667 and 25000 K.</value></data>
+  <data name="ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits" xml:space="preserve"><value>Saved {0}. Changes made during the save are still unsaved.</value></data>
 </root>

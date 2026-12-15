@@ -157,6 +157,24 @@ public partial class ScanDebugViewModel
         return input;
     }
 
+    // A new, untouched configuration and a saved draft with incomplete text are
+    // both safe to close. Neither can be identified by validation state alone.
+    internal bool HasUnsavedWorkbenchEdits => _filmProfileWorkspace.Snapshot.IsDirty
+        || HasFilmProfileEditorInputChanges() || HasUnsavedManualReferenceInputs;
+
+    private bool HasUnsavedManualReferenceInputs => _manualReferenceHasLocalEdit
+        && (string.IsNullOrEmpty(EditingDraftFileName)
+            || _filmProfileEditorInputBaseline is not { } baseline
+            || baseline.GlobalInputs.GetValueOrDefault("$ManualReferenceHasLocalEdit") != bool.TrueString
+            || baseline.GlobalInputs.GetValueOrDefault("$ManualBlackLevelInput") != ManualBlackLevelInput
+            || baseline.GlobalInputs.GetValueOrDefault("$ManualWhiteLevelInput") != ManualWhiteLevelInput);
+
+    // A runnable JSON file omits unapplied manual references and pending ROI text.
+    internal bool RequiresEditingDraftForClose => !CanSaveFilmProfileFile || HasUnpublishedWorkbenchInput
+        || _manualReferenceHasLocalEdit || !string.IsNullOrEmpty(EditingDraftFileName)
+        || CaptureFilmProfileEditorInputs().ChannelInputs.Values.Any(channel =>
+            channel.Keys.Any(key => key.StartsWith("PendingRoi.", StringComparison.Ordinal)));
+
     private bool HasFilmProfileEditorInputChanges()
     {
         if (_filmProfileEditorInputBaseline is not { } baseline)

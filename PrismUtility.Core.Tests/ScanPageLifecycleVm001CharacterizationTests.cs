@@ -111,8 +111,9 @@ public sealed class ScanPageLifecycleVm001CharacterizationTests
     {
         var startScan = ExtractMemberBodyAtDeclaration(ReadAppSource("ViewModels", "ScanViewModel.cs"), "private async Task StartScan()");
 
-        Assert.Matches(@"progress\s*=>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*_dispatcher.TryEnqueue\(\(\) =>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*ApplyProgress\(progress\);\s*\}\);", startScan);
-        Assert.Matches(@"status\s*=>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*_dispatcher.TryEnqueue\(\(\) =>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*StatusText = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus\(status\);\s*\}\);", startScan);
+        Assert.Matches(@"bool IsCurrentRun\(\) => !uiToken.IsCancellationRequested && ReferenceEquals\(run, _scanCts\)\s*&& !run.IsCancellationRequested;", startScan);
+        Assert.Matches(@"progress\s*=>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*_dispatcher.TryEnqueue\(\(\) =>\s*\{\s*if \(IsCurrentRun\(\)\)\s*ApplyProgress\(progress\);\s*\}\);", startScan);
+        Assert.Matches(@"status\s*=>\s*\{\s*if \(!uiToken.IsCancellationRequested\)\s*_dispatcher.TryEnqueue\(\(\) =>\s*\{\s*if \(IsCurrentRun\(\)\)\s*StatusText = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus\(status\);\s*\}\);", startScan);
     }
 
     [Fact]

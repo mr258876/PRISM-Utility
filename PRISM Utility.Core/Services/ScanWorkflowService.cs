@@ -234,7 +234,12 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                         rowsCallbackOpen = false;
                 }
                 if (!scanResult.Success || scanResult.ImageBytes is null)
+                {
+                    // Both capture runners can return a failed result on cancellation.
+                    // Preserve the caller's cancellation instead of faulting the USB session.
+                    ct.ThrowIfCancellationRequested();
                     throw new IOException($"Pass {activePassIndex + 1} failed: {scanResult.Message}");
+                }
 
                 var isRgbWhite = whiteSource == WhiteLightSource.RgbComposite;
                 byte? submittedLedIndex = passAcquisitionSettings is null || isRgbWhite

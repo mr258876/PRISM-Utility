@@ -181,13 +181,19 @@ public sealed class ScanWorkflowServiceTests
         Assert.False(session.WarmUpCalls.Single(call => !call.Enabled).TokenCanBeCanceled);
     }
 
-    [Fact]
-    public async Task ExecuteAsync_WarmUpEnabled_DisablesAfterCancellationWithCleanupSafeToken()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_WarmUpEnabled_DisablesAfterCancellationWithCleanupSafeToken(bool returnStoppedResult)
     {
         var log = new List<string>();
         var service = new ScanWorkflowService(new RecordingParameterService(log), new RecordingIlluminationService(log), new StubTransferSettingsService());
         using var cts = new CancellationTokenSource();
-        var session = new RecordingScanSession(log) { CancellationSourceToCancelOnScan = cts };
+        var session = new RecordingScanSession(log)
+        {
+            CancellationSourceToCancelOnScan = cts,
+            ReturnStoppedResultOnCancellation = returnStoppedResult
+        };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ExecuteAsync(
             session,
@@ -1291,6 +1297,7 @@ public sealed class ScanWorkflowServiceTests
         public CancellationToken ConnectionToken => CancellationToken.None;
         public List<WarmUpCall> WarmUpCalls { get; } = [];
         public CancellationTokenSource? CancellationSourceToCancelOnScan { get; init; }
+        public bool ReturnStoppedResultOnCancellation { get; init; }
         public string? ScanFailureMessage { get; init; }
         public string? WarmUpEnableFailureMessage { get; init; }
         public string? WarmUpDisableFailureMessage { get; init; }
@@ -1407,6 +1414,8 @@ public sealed class ScanWorkflowServiceTests
             OnScanStarted?.Invoke();
             ExpectedLineTimes.Add(expectedLineTimeUs);
             CancellationSourceToCancelOnScan?.Cancel();
+            if (ReturnStoppedResultOnCancellation && ct.IsCancellationRequested)
+                return Task.FromResult(new ScanStartResult(false, "Scan stopped.", null));
             ct.ThrowIfCancellationRequested();
             if (ScanFailureMessage is not null)
                 return Task.FromResult(new ScanStartResult(false, ScanFailureMessage, null));

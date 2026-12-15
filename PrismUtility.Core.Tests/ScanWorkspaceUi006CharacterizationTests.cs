@@ -155,7 +155,8 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
         Assert.True(defaultsIndex >= 0 && profileIndex > defaultsIndex,
             "Each import must reset to current defaults before applying the configuration's own color settings.");
 
-        Assert.Contains("_loadedSnapshot = null;", disconnect, StringComparison.Ordinal);
+        Assert.Contains("InvalidateScannerParameters();", disconnect, StringComparison.Ordinal);
+        Assert.Contains("SetScannerParameters(null);", ExtractMemberBodyAtDeclaration(viewModel, "private void InvalidateScannerParameters()"), StringComparison.Ordinal);
         Assert.Contains("_lastResult = null;", disconnect, StringComparison.Ordinal);
         Assert.Contains("PreviewImage = null;", disconnect, StringComparison.Ordinal);
     }

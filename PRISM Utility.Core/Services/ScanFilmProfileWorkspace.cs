@@ -225,12 +225,13 @@ public sealed class ScanFilmProfileWorkspace : IScanFilmProfileWorkspace
         return new ScanFilmProfileWorkspaceExportResult(_documents.Build(exportedDraft), patchIncluded);
     }
 
-    public void MarkExported(ScanFilmParameterProfileSet exportedDocument)
+    public void MarkExported(ScanFilmParameterProfileSet exportedDocument, ScanFilmProfileDraft? newerDraft = null)
     {
         ArgumentNullException.ThrowIfNull(exportedDocument);
         var exportedDraft = ScanFilmProfileDraft.FromDocument(exportedDocument).Draft;
         Volatile.Write(ref _lastSavedDraft, exportedDraft);
-        Update(exportedDraft, exportedDraft, Snapshot.ImportResult);
+        // Publish both values together so subscribers never see an intermediate rollback.
+        Update(newerDraft ?? exportedDraft, exportedDraft, Snapshot.ImportResult);
     }
 
     public void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft)

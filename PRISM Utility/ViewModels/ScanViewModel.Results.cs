@@ -145,8 +145,19 @@ public partial class ScanViewModel
             foreach (var role in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 var exposure = "—";
-                if (TryGetConfiguredProfile(role, out var profile) && profile.Parameters.SysClockKhz > 0)
-                    exposure = $"{ScanTimingMath.ExposureTicksToMicroseconds(profile.Parameters.ExposureTicks, profile.Parameters.SysClockKhz):N1} µs";
+                var clock = "—";
+                if (TryGetConfiguredProfile(role, out var profile))
+                {
+                    // Profile clocks describe where the ticks came from. A connected
+                    // scan submits those ticks against one verified device clock.
+                    var khz = IsConnected ? _loadedSysClockKhz : profile.Parameters.SysClockKhz;
+                    if (IsValidClock(khz))
+                    {
+                        exposure = $"{ScanTimingMath.ExposureTicksToMicroseconds(profile.Parameters.ExposureTicks, khz):N1} µs";
+                        clock = IsConnected ? $"{khz / 1000d:N3} MHz"
+                            : "ScanWorkbench_ProfileClock".GetLocalizedFormatOrFallback("Profile clock {0} MHz", (khz / 1000d).ToString("N3"));
+                    }
+                }
                 var illumination = role == "White" ? GetWhiteSourceDisplayName(GetConfiguredWhiteLightSource())
                     : "Results_LedRole".GetLocalizedFormatOrFallback("{0} light", ScanCapturedPassItem.CompactRole(role));
                 var included = selected.Contains(role);
@@ -167,7 +178,7 @@ public partial class ScanViewModel
                     profile?.Parameters.Adc1Offset.ToString() ?? "—", profile?.Parameters.Adc1Gain.ToString() ?? "—",
                     profile?.Parameters.Adc2Offset.ToString() ?? "—", profile?.Parameters.Adc2Gain.ToString() ?? "—",
                     $"{profile?.BlackLevel?.ToString() ?? "—"} / {profile?.WhiteLevel?.ToString() ?? "—"}",
-                    profile is null ? "—" : $"{profile.Parameters.SysClockKhz / 1000d:N3} MHz", lightLevel,
+                    clock, lightLevel,
                     included, IsSetupEditingEnabled && (!included || selected.Count > 1),
                     "ScanWorkbench_IncludeChannel".GetLocalizedFormatOrFallback("Include {0} in this scan", GetChannelRoleDisplayName(role))));
             }
@@ -247,7 +258,13 @@ public partial class ScanViewModel
 
     private void OnResultProcessingChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (_updatingResultSelection) return;
+        // A mode change already refreshed the preview. Its dependent control state
+        // and the restored inactive temperature do not change the RGB transform.
+        if (_updatingResultSelection || args.PropertyName == nameof(ScanResultProcessingSettings.IsManualWhitePoint)
+            || (args.PropertyName == nameof(ScanResultProcessingSettings.ManualWhitePointColorTemperatureK)
+                && sender is ScanResultProcessingSettings { IsManualWhitePoint: false }))
+            return;
+
         OnPropertyChanged(nameof(ResultOutputSummary));
         if (args.PropertyName != nameof(ScanResultProcessingSettings.DngMode))
             UpdateResultPreview();

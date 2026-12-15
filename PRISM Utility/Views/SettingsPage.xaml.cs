@@ -175,6 +175,8 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
     private void UpdateDeviceEditingState()
     {
+        // The calibration prompt belongs to the current shell, which a language change replaces.
+        ViewModel.IsLanguageChangeBlocked = Workbench.IsAutoCalibrating || Workbench.IsCalibrationRepositoryOperationRunning;
         var editable = ViewModel.IsDeviceSettingsLoaded && !IsHardwareOperationRunning;
         MotorSettingsPanel.IsEnabled = LightSettingsPanel.IsEnabled = GeometrySettingsPanel.IsEnabled = editable;
         ConnectionClockPanel.IsEnabled = !IsHardwareOperationRunning;

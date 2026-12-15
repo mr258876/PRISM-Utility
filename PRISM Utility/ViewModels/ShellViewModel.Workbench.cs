@@ -91,6 +91,8 @@ public partial class ShellViewModel
 
     private void OnWorkbenchPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (ReferenceEquals(sender, Tuning) && args.PropertyName == nameof(ScanDebugViewModel.IsApplyingDeviceClock))
+            Scan.OnDeviceClockApplicationChanged(Tuning.IsApplyingDeviceClock);
         RefreshTaskPresentation();
         if ((ReferenceEquals(sender, Tuning) && (args.PropertyName is nameof(ScanDebugViewModel.HasUnsavedProfileChanges) or nameof(ScanDebugViewModel.ProfileSaveStateText)))
             || (ReferenceEquals(sender, Scan) && args.PropertyName == nameof(ScanViewModel.HasUnpublishedScanInput)))

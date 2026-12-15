@@ -137,11 +137,7 @@ public partial class ScanDebugViewModel
                 || !ReferenceEquals(channelLoad, _selectedCalibrationChannelLoad) || original != _roiSettings
                 || active != GetRoiNumericDraft(RoiSelectionBwActive) || shield != GetRoiNumericDraft(RoiSelectionBwShield)
                 || !TryBuildWorkbenchAdcRanges(out var candidate, out _)) return;
-            _roiSettings = candidate;
-            _roiNumericDrafts[(role.ToUpperInvariant(), RoiSelectionBwActive)] = active with { AppliedRange = candidate.EffectiveRange };
-            _roiNumericDrafts[(role.ToUpperInvariant(), RoiSelectionBwShield)] = shield with { AppliedRange = candidate.ShieldRange };
-            RefreshRoiStatus();
-            SynchronizeFilmProfileDraftFromInputs();
+            CommitWorkbenchAdcRanges(role, candidate);
         }
     }
 
@@ -169,16 +165,22 @@ public partial class ScanDebugViewModel
             if (!IsRoiNumericChannelReady() || !string.Equals(role, SelectedCalibrationChannel, StringComparison.OrdinalIgnoreCase)
                 || !ReferenceEquals(channelLoad, _selectedCalibrationChannelLoad) || original != _roiSettings
                 || !TryValidateRoiOperation(candidate, GetRoiEditingWidth(), ScanRoiOperationOwner.AdcCalibration, out _)) return;
-            _roiSettings = candidate;
-            foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
-            {
-                var range = GetRoiRange(candidate, selection);
-                _roiNumericDrafts[(role.ToUpperInvariant(), selection)] = new RoiNumericDraft(
-                    range.Start.ToString(CultureInfo.InvariantCulture), range.EndInclusive.ToString(CultureInfo.InvariantCulture), range);
-            }
-            RefreshRoiStatus();
-            SynchronizeFilmProfileDraftFromInputs();
+            CommitWorkbenchAdcRanges(role, candidate);
         }
+    }
+
+    private void CommitWorkbenchAdcRanges(string role, ScanCalibrationRoiSettings candidate)
+    {
+        _roiSettings = candidate;
+        // Normalize both text rows so e.g. "0490" no longer counts as a pending edit.
+        foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
+        {
+            var range = GetRoiRange(candidate, selection);
+            _roiNumericDrafts[(role.ToUpperInvariant(), selection)] = new RoiNumericDraft(
+                range.Start.ToString(CultureInfo.InvariantCulture), range.EndInclusive.ToString(CultureInfo.InvariantCulture), range);
+        }
+        RefreshRoiStatus();
+        SynchronizeFilmProfileDraftFromInputs();
     }
 
     public bool HasUnpublishedWorkbenchInput => _hasInvalidFilmProfileInput;

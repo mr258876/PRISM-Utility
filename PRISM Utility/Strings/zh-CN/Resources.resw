@@ -5457,4 +5457,18 @@
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>曝光时钟周期：{0}</value></data>
   <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>采集 #{0} · {1} · {2:N0} 行</value></data>
   <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>暂无完整采集。</value></data>
+  <data name="Shell_CloseTitle" xml:space="preserve"><value>退出 PRISM Utility？</value></data>
+  <data name="Shell_CloseProfile" xml:space="preserve"><value>当前方案有未保存的修改。</value></data>
+  <data name="Shell_CloseIncompleteScan" xml:space="preserve"><value>扫描页还有未完成的输入。请返回扫描页补全后再保存，或放弃全部未保存的修改。</value></data>
+  <data name="Shell_CloseSave" xml:space="preserve"><value>保存并退出</value></data>
+  <data name="Shell_CloseSaveDraft" xml:space="preserve"><value>保存草稿并退出</value></data>
+  <data name="Shell_CloseDiscard" xml:space="preserve"><value>放弃并退出</value></data>
+  <data name="Settings_LanguageCalibrationBusy.Text" xml:space="preserve"><value>请先处理校准提示或等待校准结束，再切换语言。</value></data>
+  <data name="ScanWorkbench_ClockChanged" xml:space="preserve"><value>扫描仪时钟已变化，扫描计划已更新。请核对曝光时间和每行步距后重新开始扫描。</value></data>
+  <data name="ScanWorkbench_ClockUnavailable" xml:space="preserve"><value>无法确认扫描仪时钟。请重新连接设备并检查时钟设置。</value></data>
+  <data name="ScanWorkbench_ProfileClock" xml:space="preserve"><value>方案时钟 {0} MHz</value></data>
+  <data name="Scan_Runtime_InvalidOutputGamma" xml:space="preserve"><value>输出伽马须为不小于 0.1 的有限数字。</value></data>
+  <data name="Scan_Runtime_InvalidWavelength" xml:space="preserve"><value>红、绿、蓝波长应在 380 至 780 nm 之间。</value></data>
+  <data name="Scan_Runtime_InvalidManualTemperature" xml:space="preserve"><value>手动色温应在 1667 至 25000 K 之间。</value></data>
+  <data name="ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits" xml:space="preserve"><value>已保存方案 {0}。保存期间的修改仍未保存。</value></data>
 </root>
