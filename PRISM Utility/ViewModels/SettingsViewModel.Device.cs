@@ -37,10 +37,12 @@ public partial class SettingsViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSaveDeviceSettings))]
+    [NotifyPropertyChangedFor(nameof(CanTestSavedMotors))]
     public partial bool IsDeviceSettingsLoaded { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSaveDeviceSettings))]
+    [NotifyPropertyChangedFor(nameof(CanTestSavedMotors))]
     public partial bool IsSavingDeviceSettings { get; set; }
 
     [ObservableProperty]
@@ -48,6 +50,33 @@ public partial class SettingsViewModel
     public partial bool HasDeviceSettingsChanges { get; set; }
 
     public bool CanSaveDeviceSettings => IsDeviceSettingsLoaded && HasDeviceSettingsChanges && !IsSavingDeviceSettings;
+
+    public bool CanTestSavedMotors
+    {
+        get
+        {
+            if (!IsDeviceSettingsLoaded || IsSavingDeviceSettings
+                || _loadedDeviceSettings is not { FocusMotorMapping: { } mapping, DefaultScanMotorId: { } scan } saved
+                || DeviceDefaultScanMotor != GetDeviceMotorOption(scan)
+                || DeviceLeftFocusMotor != GetDeviceMotorOption(mapping.LeftMotorId)
+                || DeviceRightFocusMotor != GetDeviceMotorOption(mapping.RightMotorId)
+                || DeviceZPositiveDirection != (mapping.ZPositiveDirection ? "Dir1" : "Dir0")
+                || DeviceTiltPositiveDirection != (mapping.TiltPositiveDirection ? "Dir1" : "Dir0"))
+                return false;
+            for (byte motor = 0; motor < DeviceMotorMechanics.Count; motor++)
+                if (!DeviceMotorMechanics[motor].TryBuild(out var settings, out _) || settings != saved.GetMotorSettings(motor))
+                    return false;
+            return true;
+        }
+    }
+
+    public string TestLeftMotorLabel => MotorTestLabel("Engineering_TestLeftMotor".GetLocalizedOrFallback("Test left motor"),
+        _loadedDeviceSettings?.FocusMotorMapping?.LeftMotorId);
+    public string TestRightMotorLabel => MotorTestLabel("Engineering_TestRightMotor".GetLocalizedOrFallback("Test right motor"),
+        _loadedDeviceSettings?.FocusMotorMapping?.RightMotorId);
+
+    private static string MotorTestLabel(string action, byte? motorId)
+        => motorId is { } id ? $"{action} M{id + 1}" : action;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDeviceSettingsValidationError))]
@@ -136,6 +165,7 @@ public partial class SettingsViewModel
         await RunOnUiAsync(() =>
         {
             _loadedDeviceSettings = _deviceSettingsService.Settings.Normalize();
+            NotifySavedMotorLabels();
             _loadedDngGeometrySettings = _dngGeometrySettingsService?.Settings;
             ApplyDeviceSettings(_loadedDeviceSettings);
             if (_loadedDngGeometrySettings is not null)
@@ -184,11 +214,18 @@ public partial class SettingsViewModel
     private string GetDeviceMotorOption(byte motorId)
         => motorId < DeviceMotorOptions.Count ? DeviceMotorOptions[motorId] : string.Empty;
 
+    private void NotifySavedMotorLabels()
+    {
+        OnPropertyChanged(nameof(TestLeftMotorLabel));
+        OnPropertyChanged(nameof(TestRightMotorLabel));
+    }
+
     private void MarkDeviceSettingsEdited()
     {
         if (_isLoadingDeviceSettings || !IsDeviceSettingsLoaded)
             return;
 
+        OnPropertyChanged(nameof(CanTestSavedMotors));
         DeviceSettingsValidationIssue = null;
         DeviceSettingsValidationMessage = string.Empty;
         HasDeviceSettingsChanges = !TryBuildDeviceSettings(out var settings, out _) || settings != _loadedDeviceSettings
@@ -224,6 +261,7 @@ public partial class SettingsViewModel
                     {
                         // Preserve edits made while the save was in flight.
                         _loadedDeviceSettings = settings;
+                    NotifySavedMotorLabels();
                         MarkDeviceSettingsEdited();
                     }, cancellationToken);
                 });

@@ -134,6 +134,7 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
     {
         var scanDebugViewModel = ReadHostFile("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var scanDebugPageXaml = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml");
+        var engineeringXaml = ReadHostFile("PRISM Utility", "Views", "EngineeringToolsPanel.xaml");
         var scanDebugPageCodeBehind = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
         var multiChannelChanged = ExtractMemberBody(scanDebugViewModel, "OnIsMultiChannelScanEnabledChanged");
         Assert.Contains("NotifyScanWorkflowDependencyEditabilityChanged();", multiChannelChanged, StringComparison.Ordinal);
@@ -174,10 +175,18 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         Assert.DoesNotContain("Text=\"{Binding Level, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding PulseClock, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("SelectedItem=\"{Binding WorkMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.DeviceLed1Level, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.RawLed1Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        foreach (var binding in new[]
+        {
+            "Text=\"{x:Bind ViewModel.DeviceLed1Level, Mode=OneWay}\"",
+            "Text=\"{x:Bind ViewModel.RawLed1Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\"",
+            "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
+            "Command=\"{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}\""
+        })
+        {
+            Assert.Contains(binding, engineeringXaml, StringComparison.Ordinal);
+            Assert.DoesNotContain(binding, scanDebugPageXaml, StringComparison.Ordinal);
+        }
         Assert.Contains("DirectXPixelFormat.B8G8R8A8UIntNormalized, 96, CanvasAlphaMode.Premultiplied", scanDebugPageCodeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("DirectXPixelFormat.B8G8R8A8UIntNormalized, 96, CanvasAlphaMode.Straight", scanDebugPageCodeBehind, StringComparison.Ordinal);
 

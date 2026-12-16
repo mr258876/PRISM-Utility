@@ -32,7 +32,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(ScanDebugWorkflowGuideStep.Calibration, vm.WorkflowGuideStep);
         Assert.False(vm.IsConnected);
         Assert.True(vm.CanSaveFilmProfileFile);
-        Assert.True(vm.CanUseEditingDraftFiles);
+        Assert.True(vm.CanSaveFilmProfileForScan);
         Assert.Same(snapshot.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
         Assert.Empty(harness.Repository.SavedProfileRoles);
 
@@ -53,8 +53,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal("ScanDebug_WorkbenchParametersIncomplete".GetLocalizedFormatOrFallback(
             "Parameters incomplete · {0}", 6), vm.WorkbenchParameterStatusText);
-        Assert.False(vm.CanSaveFilmProfileFile);
-        Assert.True(vm.CanUseEditingDraftFiles);
+        Assert.False(vm.CanSaveFilmProfileForScan);
+        Assert.True(vm.CanSaveFilmProfileFile);
 
         var notifications = new List<string?>();
         vm.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
@@ -64,7 +64,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal("ScanDebug_WorkbenchParametersInvalid".GetLocalizedFormatOrFallback(
             "Parameters need repair · {0}", 1), vm.WorkbenchParameterStatusText);
         Assert.Contains(nameof(ScanDebugViewModel.WorkbenchParameterStatusText), notifications);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
     }
 
     [Fact]
@@ -110,12 +110,25 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
+    public async Task WorkbenchStatus_OfflineEditorsLeaveConnectionGuidanceToTheShell()
+    {
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: false);
+        var vm = harness.ViewModel;
+        Assert.Equal(ScanDebugCalibrationGuideStep.ConnectDevice, vm.CalibrationGuideStep);
+        Assert.Empty(vm.WorkbenchCalibrationPreparationText);
+        Assert.Equal(Visibility.Collapsed, vm.WorkbenchCalibrationNextActionVisibility);
+        Assert.Empty(vm.AutofocusDisplayStatusText);
+        Assert.False(string.IsNullOrWhiteSpace(vm.WorkbenchDeviceStatusText));
+    }
+
+    [Fact]
     public async Task WorkbenchStatus_DisconnectionUpdatesIdleMotorAndFocusPresentationWithoutChangingStoredStatus()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true);
         var vm = harness.ViewModel;
         vm.Motor1StatusText = "last reported motor state";
         vm.AutofocusSummaryText = "last focus result";
+        Assert.Equal(vm.AutofocusSummaryText, vm.AutofocusDisplayStatusText);
         Assert.Equal(vm.Motor1StatusText, vm.Motor1DisplayStatusText);
         var notifications = new List<string?>();
         vm.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
@@ -127,7 +140,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(offline, vm.Motor1DisplayStatusText);
         Assert.Equal(offline, vm.Motor2DisplayStatusText);
         Assert.Equal(offline, vm.Motor3DisplayStatusText);
-        Assert.Equal(offline, vm.AutofocusDisplayStatusText);
+        Assert.Empty(vm.AutofocusDisplayStatusText);
         Assert.Equal("last reported motor state", vm.Motor1StatusText);
         Assert.Equal("last focus result", vm.AutofocusSummaryText);
         Assert.Equal(Visibility.Visible, vm.WorkbenchOfflineGuidanceVisibility);

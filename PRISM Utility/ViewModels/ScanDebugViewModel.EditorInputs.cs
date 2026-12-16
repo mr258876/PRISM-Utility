@@ -6,8 +6,33 @@ using PRISM_Utility.Models;
 
 namespace PRISM_Utility.ViewModels;
 
+// An incomplete profile can have unfinished output text alongside the last typed recipe.
+internal sealed record PendingRecipeInputs(
+    bool Enabled, string Red, string Green, string Blue, string Gamma, string WhitePoint, string Temperature,
+    ScanChannelAlignmentMode Alignment, ScanDngExportMode Dng)
+{
+    internal static bool TryBuildColor(bool enabled, string red, string green, string blue, string gamma,
+        string whitePoint, string temperature, out ScanColorManagementOptions color, out string error)
+        // Editing files preserve unfinished text even for inactive output fields.
+        => ScanColorInputs.TryBuild(enabled, red, green, blue, gamma, whitePoint, temperature,
+            out color, out error, out _, validateInactive: true);
+}
+
 public partial class ScanDebugViewModel
 {
+    internal PendingRecipeInputs? ReadPendingRecipeInputs()
+    {
+        if (!HasSavedIncompleteProfile || IsFilmProfileOperationRunning
+            || PendingRecipeInputs.TryBuildColor(IsScanRecipeColorManagementEnabled, ScanRecipeRedWavelengthNm,
+                ScanRecipeGreenWavelengthNm, ScanRecipeBlueWavelengthNm, ScanRecipeOutputGamma,
+                SelectedScanRecipeTargetWhitePointMode, ScanRecipeManualWhitePointColorTemperatureK, out _, out _))
+            return null;
+
+        return new(IsScanRecipeColorManagementEnabled, ScanRecipeRedWavelengthNm, ScanRecipeGreenWavelengthNm,
+            ScanRecipeBlueWavelengthNm, ScanRecipeOutputGamma, SelectedScanRecipeTargetWhitePointMode,
+            ScanRecipeManualWhitePointColorTemperatureK, SelectedProfileAlignmentMode, SelectedProfileDngExportMode);
+    }
+
     private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _filmProfileChannelEditorInputs = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _filmProfileProjectedEditorChannels = new(StringComparer.OrdinalIgnoreCase);
     private ScanFilmProfileEditorInputs? _filmProfileEditorInputBaseline;
@@ -157,21 +182,30 @@ public partial class ScanDebugViewModel
         return input;
     }
 
-    // A new, untouched configuration and a saved draft with incomplete text are
+    // A new, untouched configuration and a saved profile with incomplete text are
     // both safe to close. Neither can be identified by validation state alone.
     internal bool HasUnsavedWorkbenchEdits => _filmProfileWorkspace.Snapshot.IsDirty
-        || HasFilmProfileEditorInputChanges() || HasUnsavedManualReferenceInputs;
+        || HasFilmProfileEditorInputChanges() || HasUnsavedManualReferenceInputs || ScanEditor?.HasUnsavedScanInputs == true;
 
-    private bool HasUnsavedManualReferenceInputs => _manualReferenceHasLocalEdit
-        && (string.IsNullOrEmpty(EditingDraftFileName)
-            || _filmProfileEditorInputBaseline is not { } baseline
-            || baseline.GlobalInputs.GetValueOrDefault("$ManualReferenceHasLocalEdit") != bool.TrueString
-            || baseline.GlobalInputs.GetValueOrDefault("$ManualBlackLevelInput") != ManualBlackLevelInput
-            || baseline.GlobalInputs.GetValueOrDefault("$ManualWhiteLevelInput") != ManualWhiteLevelInput);
+    private bool HasUnsavedManualReferenceInputs
+    {
+        get
+        {
+            var saved = _savedEditState?.RawFields;
+            if (saved?.GetValueOrDefault("$ManualReferenceHasLocalEdit") != bool.TrueString)
+                return _manualReferenceHasLocalEdit;
+            return !_manualReferenceHasLocalEdit
+                || saved.GetValueOrDefault("$ManualBlackLevelInput") != ManualBlackLevelInput
+                || saved.GetValueOrDefault("$ManualWhiteLevelInput") != ManualWhiteLevelInput;
+        }
+    }
 
     // A runnable JSON file omits unapplied manual references and pending ROI text.
-    internal bool RequiresEditingDraftForClose => !CanSaveFilmProfileFile || HasUnpublishedWorkbenchInput
-        || _manualReferenceHasLocalEdit || !string.IsNullOrEmpty(EditingDraftFileName)
+    internal bool RequiresIncompleteProfileSave => !IsCurrentFilmProfileValidationValid || HasUnpublishedWorkbenchInput
+        || !string.IsNullOrEmpty(_whiteLightingValidation) || HasMissingAcquisitionChannelMapping()
+        || ScanEditor?.HasUnpublishedScanInput == true || HasUnappliedProfileInputs;
+
+    private bool HasUnappliedProfileInputs => _manualReferenceHasLocalEdit
         || CaptureFilmProfileEditorInputs().ChannelInputs.Values.Any(channel =>
             channel.Keys.Any(key => key.StartsWith("PendingRoi.", StringComparison.Ordinal)));
 
@@ -201,7 +235,7 @@ public partial class ScanDebugViewModel
         _filmProfileWorkspace.SetCurrentDraft(baseline);
     }
 
-    private static bool HaveSameFilmProfileInputValues(IReadOnlyDictionary<string, string> current, IReadOnlyDictionary<string, string> baseline, bool global = false)
+    private bool HaveSameFilmProfileInputValues(IReadOnlyDictionary<string, string> current, IReadOnlyDictionary<string, string> baseline, bool global = false)
     {
         foreach (var key in current.Keys.Concat(baseline.Keys).Distinct(StringComparer.Ordinal))
         {
@@ -218,8 +252,9 @@ public partial class ScanDebugViewModel
             if (global && TryGetMotorInputIndex(key, out var motorIndex)
                 && (key.EndsWith("IntervalNs", StringComparison.Ordinal)
                     || !string.Equals(current.GetValueOrDefault(nameof(SelectedScanMotor)), $"Motor{motorIndex}", StringComparison.OrdinalIgnoreCase)
-                    || current.GetValueOrDefault($"$Motor{motorIndex}SpeedDerived") == bool.TrueString
-                        && baseline.GetValueOrDefault($"$Motor{motorIndex}SpeedDerived") == bool.TrueString))
+                    || TryGetEditorSpeedInterval(current, motorIndex, out var interval)
+                        && TryGetEditorSpeedInterval(baseline, motorIndex, out var originalInterval)
+                        && interval == originalInterval))
                 continue;
             var value = current.GetValueOrDefault(key) ?? string.Empty;
             var original = baseline.GetValueOrDefault(key) ?? string.Empty;
@@ -233,6 +268,14 @@ public partial class ScanDebugViewModel
         }
         return true;
     }
+
+    // A unit conversion only changes the displayed speed. Compare the original
+    // and current requests even when one came from manually entered speed text.
+    private bool TryGetEditorSpeedInterval(IReadOnlyDictionary<string, string> inputs, int axis, out uint interval)
+        => inputs.GetValueOrDefault($"$Motor{axis}SpeedDerived") == bool.TrueString
+            ? uint.TryParse(inputs.GetValueOrDefault($"Motor{axis}IntervalNs"), NumberStyles.Integer, CultureInfo.InvariantCulture, out interval)
+            : TryParseMotorSpeedInterval((byte)(axis - 1), inputs.GetValueOrDefault($"Motor{axis}SpeedValue") ?? string.Empty,
+                inputs.GetValueOrDefault($"Motor{axis}SpeedUnit") ?? string.Empty, out interval, out _);
 
     private static bool TryGetMotorInputIndex(string key, out int index)
     {
@@ -308,7 +351,8 @@ public partial class ScanDebugViewModel
             _isMotor1SpeedDerivedFromInterval = ReadDerived("$Motor1SpeedDerived");
             _isMotor2SpeedDerivedFromInterval = ReadDerived("$Motor2SpeedDerived");
             _isMotor3SpeedDerivedFromInterval = ReadDerived("$Motor3SpeedDerived");
-            // Older editing drafts stored physical motor fields. Preserve their
+            RefreshDerivedMotorSpeedUnits();
+            // Incomplete files retain physical motor fields. Preserve their
             // sampling interval when the device now uses a different transport motor.
             if (inputs.GlobalInputs.TryGetValue(nameof(SelectedScanMotor), out var savedMotor)
                 && !string.Equals(savedMotor, SelectedScanMotor, StringComparison.Ordinal)

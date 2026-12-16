@@ -88,7 +88,8 @@ public sealed class ScanNoticeRequest
     public CancellationToken HostCancellationToken { get; internal set; }
 }
 
-public sealed record ScanDebugOperationNotice(Guid Id, string Message, InfoBarSeverity Severity, string Target);
+public sealed record ScanDebugOperationNotice(Guid Id, string Message, InfoBarSeverity Severity, string Target,
+    IRelayCommand<Guid> AcknowledgeCommand);
 
 public sealed class ScanRoiValidationIssueDisplay
 {
@@ -750,6 +751,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [ObservableProperty]
     public partial string ColumnSampleStatusText { get; set; }
 
+    public string ColumnSampleMeanText => _columnSampleMean is ushort mean && HasCurrentColumnSample()
+        ? "Prototype_SampleMean".GetLocalizedFormatOrFallback("Mean {0} ADU", mean)
+        : string.Empty;
+
     [ObservableProperty]
     public partial string ColumnSampleStartInput { get; set; }
 
@@ -865,6 +870,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
         _manualReferenceEditVersion++;
         _manualReferenceHasLocalEdit = true;
+        RefreshFilmProfileWorkspaceProjection();
         _manualReferenceSampleSource = null;
         _manualReferenceActionFeedback = false;
         ManualReferenceStatusText = "ScanDebug_ManualReferenceEdited".GetLocalized();
@@ -988,6 +994,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 && selectionVersion == _manualReferenceSelectionVersion)
             {
                 LoadManualReferenceFromCurrentTarget();
+                RefreshFilmProfileWorkspaceProjection();
                 SetManualReferenceActionFeedback("ScanDebug_ManualReferenceApplied".GetLocalized());
             }
             else if (selectionVersion == _manualReferenceSelectionVersion)
@@ -1002,7 +1009,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     [RelayCommand]
-    private void RevertManualReferenceLevels() => LoadManualReferenceFromCurrentTarget();
+    private void RevertManualReferenceLevels()
+    {
+        LoadManualReferenceFromCurrentTarget();
+        RefreshFilmProfileWorkspaceProjection();
+    }
 
     [RelayCommand(CanExecute = nameof(CanApplyManualReferenceLevels))]
     private async Task ClearManualReferenceLevels()
@@ -1068,6 +1079,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     public partial int ColumnSampleOverlayVersion { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanReverseCurrentChannel))]
     public partial string SelectedCalibrationChannel { get; set; }
 
     [ObservableProperty]
@@ -1315,7 +1327,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 && currentDraftProfile.Parameters == PendingCalibrationResult!.CandidateSnapshot
                 && currentDraftProfile.RoiSettings.Normalize() == PendingCalibrationResult.RoiSettings.Normalize();
         var needsFileSave = HasUnsavedProfileChanges || !acceptedValuesInDraft
-            || !string.IsNullOrWhiteSpace(EditingDraftFileName) || string.IsNullOrWhiteSpace(FilmProfileFileName);
+            || HasSavedIncompleteProfile || string.IsNullOrWhiteSpace(FilmProfileFileName);
         var connectionStatus = IsConnecting ? "InProgress" : runtime.IsDeviceConnected ? "Ready" : "Required";
         var parameterStatus = parametersReady ? "Ready" : "Required";
         var roiStatus = unappliedRoi ? "NeedsApply" : roiReady ? "Ready" : "Required";
@@ -1330,7 +1342,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             : !parametersReady ? ScanDebugCalibrationGuideStep.PrepareChannelParameters
             : !roiReady ? ScanDebugCalibrationGuideStep.ReviewAdcRoi
             : HasUnsafeDeviceTimingForActiveRoles(GetActiveRoles(BuildDebugChannelAssignment())) ? ScanDebugCalibrationGuideStep.PrepareDeviceClock
-            : accepted && needsFileSave && !CanSaveFilmProfile() ? ScanDebugCalibrationGuideStep.ReviewConfiguration
+            : accepted && needsFileSave && !CanSaveFilmProfileForScan ? ScanDebugCalibrationGuideStep.ReviewConfiguration
             : accepted && needsFileSave ? ScanDebugCalibrationGuideStep.SaveConfiguration
             : ScanDebugCalibrationGuideStep.ShowCalibrationActions;
         var variant = step == ScanDebugCalibrationGuideStep.None ? "Busy"
@@ -1340,20 +1352,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     private bool HasUnappliedCalibrationGuideRoiInputs()
-    {
-        if (string.IsNullOrWhiteSpace(SelectedCalibrationChannel))
-            return false;
-        var role = SelectedCalibrationChannel.ToUpperInvariant();
-        foreach (var selection in new[] { RoiSelectionBwActive, RoiSelectionBwShield })
-        {
-            if (_roiNumericDrafts.TryGetValue((role, selection), out var draft)
-                && (draft.Start != draft.AppliedRange.Start.ToString(CultureInfo.InvariantCulture)
-                    || draft.End != draft.AppliedRange.EndInclusive.ToString(CultureInfo.InvariantCulture)
-                    || draft.AppliedRange != GetRoiRange(_roiSettings, selection)))
-                return true;
-        }
-        return false;
-    }
+        => AdcRoiSelectionLabels.Any(HasUnappliedRoiInput);
+
+    private bool HasUnappliedRoiInput(string selection)
+        => !string.IsNullOrWhiteSpace(SelectedCalibrationChannel)
+           && _roiNumericDrafts.TryGetValue((SelectedCalibrationChannel.ToUpperInvariant(), selection), out var draft)
+           && (draft.Start != draft.AppliedRange.Start.ToString(CultureInfo.InvariantCulture)
+               || draft.End != draft.AppliedRange.EndInclusive.ToString(CultureInfo.InvariantCulture)
+               || draft.AppliedRange != GetRoiRange(_roiSettings, selection));
 
     private string GetCalibrationGuideText(string kind, string variant)
     {
@@ -1374,8 +1380,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             ("Detail", "PrepareChannelParameters") => "Choose a channel and prepare its draft parameters. Valid draft values do not mean they have been applied to the device.",
             ("Detail", "ReviewAdcRoi") => "Correct or apply the ADC ROI inputs. Automatic calibration uses the applied ranges.",
             ("Detail", "ShowCalibrationActions") => "Automatic calibration reads the device parameters and sends its result to candidate review. Open the existing controls to begin.",
-            ("Detail", "ReviewCandidate") => "Inspect the candidate and restoration status before accepting it; the pending candidate is not included in the draft.",
-            ("Detail", "ReviewConfiguration") => "The candidate was accepted, but other configuration issues still block saving. Review the whole configuration before saving.",
+            ("Detail", "ReviewCandidate") => "Inspect the candidate and restoration status before accepting it; the pending candidate is not part of the profile.",
+            ("Detail", "ReviewConfiguration") => "Candidate accepted. Resolve the remaining issues before scanning.",
             ("Detail", "SaveConfiguration") => "The current candidate was accepted. Save the configuration JSON; saving the channel library does not save this file.",
             ("Detail", "Busy") => "The recommendation updates when the current operation ends.",
             ("Detail", "Saved") => "The current candidate was accepted and the configuration file has no unsaved changes. You can open the calibration controls again.",
@@ -1642,6 +1648,18 @@ public partial class ScanDebugViewModel : ObservableRecipient
     public string FocusRoiTargetText => FormatRoiNumericTarget(SelectedFocusRoiSelection);
     public string AdcRoiInputStatusText => FormatRoiNumericStatus(SelectedAdcRoiSelection);
     public string FocusRoiInputStatusText => FormatRoiNumericStatus(SelectedFocusRoiSelection);
+    public string? PendingFocusRoiSelection => FocusRoiSelectionLabels.FirstOrDefault(HasUnappliedRoiInput);
+    public Visibility PendingFocusRoiVisibility => PendingFocusRoiSelection is null ? Visibility.Collapsed : Visibility.Visible;
+    public string PendingFocusRoiText => PendingFocusRoiSelection is { } selection
+        ? "ScanDebug_PendingFocusRoi".GetLocalizedFormat(GetRoiSelectionDisplayName(selection))
+        : string.Empty;
+    private bool IsFocusRoiDraftCurrent =>
+        GetRoiNumericDraft(SelectedFocusRoiSelection) is { } draft
+        && draft.AppliedRange == GetRoiRange(_roiSettings, SelectedFocusRoiSelection);
+    public Visibility FocusRoiStatusVisibility => IsFocusRoiDraftCurrent ? Visibility.Collapsed : Visibility.Visible;
+    public bool CanApplyFocusRoiInput => HasUnappliedRoiInput(SelectedFocusRoiSelection)
+        && IsFocusRoiDraftCurrent && FocusRoiValidationIssues.Count == 0;
+    public bool CanRevertFocusRoiInput => HasUnappliedRoiInput(SelectedFocusRoiSelection);
 
     [ObservableProperty]
     public partial int RoiOverlayVersion { get; set; }
@@ -1772,8 +1790,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     public string OperationFeedbackActionText => _operationNotices.Count > 0
-        ? "ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Feedback · {0}", _operationNotices.Count)
-        : "ScanDebug_OperationFeedbackCompact".GetLocalized();
+        ? "ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Pending · {0}", _operationNotices.Count)
+        : string.Empty;
 
     private ScanDebugOperationNotice? LatestRuntimeOperationNotice => _operationNotices.LastOrDefault(
         notice => !string.Equals(notice.Target, "FilmProfile", StringComparison.Ordinal));
@@ -1820,7 +1838,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (_operationNotices.Any(notice => notice.Target == target && notice.Message == message))
             return;
 
-        _operationNotices.Add(new ScanDebugOperationNotice(Guid.NewGuid(), message, InfoBarSeverity.Error, target));
+        _operationNotices.Add(new ScanDebugOperationNotice(Guid.NewGuid(), message, InfoBarSeverity.Error, target, AcknowledgeOperationNoticeCommand));
         OnPropertyChanged(nameof(RunPresentationText));
         OnPropertyChanged(nameof(RunContextText));
         NotifyWorkbenchRuntimeStatusChanged();
@@ -2067,7 +2085,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
     public partial bool IsCalibrationRepositoryOperationRunning { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CalibrationStartVisibility))]
     [NotifyPropertyChangedFor(nameof(PendingCalibrationCandidateReviewVisibility))]
+    [NotifyCanExecuteChangedFor(nameof(AutoBlackAdjustCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AutoWhiteAdjustCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AutoCalibrateCommand))]
     [NotifyPropertyChangedFor(nameof(PendingCalibrationSelectedChannelText))]
     [NotifyPropertyChangedFor(nameof(PendingCalibrationAdcDifferenceText))]
     [NotifyPropertyChangedFor(nameof(PendingCalibrationBlackDeviationText))]
@@ -2077,12 +2099,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(PendingCalibrationValidationIssuesText))]
     public partial PendingCalibrationResult? PendingCalibrationResult { get; set; }
 
-    public Visibility PendingCalibrationCandidateReviewVisibility => PendingCalibrationResult is { State: PendingCalibrationResultState.Pending }
+    private bool IsCalibrationAwaitingReview => PendingCalibrationResult is { State: PendingCalibrationResultState.Pending };
+    public Visibility CalibrationStartVisibility => IsCalibrationAwaitingReview ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility PendingCalibrationCandidateReviewVisibility => IsCalibrationAwaitingReview
         ? Visibility.Visible
         : Visibility.Collapsed;
 
     public string PendingCalibrationSelectedChannelText => PendingCalibrationResult is { State: PendingCalibrationResultState.Pending } pending
-        ? "ScanDebug_Runtime_PendingCalibrationSelectedChannel".GetLocalizedFormat(GetCalibrationChannelDisplayName(pending.SelectedChannel))
+        ? GetCalibrationChannelDisplayName(pending.SelectedChannel)
         : string.Empty;
 
     public string PendingCalibrationAdcDifferenceText => FormatPendingCalibrationMetric(
@@ -2113,10 +2137,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
             : "ScanDebug_Runtime_PendingCalibrationValidationInvalid".GetLocalized()
         : string.Empty;
 
-    public string PendingCalibrationValidationIssuesText => PendingCalibrationResult is { State: PendingCalibrationResultState.Pending } pending
-        ? pending.Validation.Issues.Count == 0
-            ? "ScanDebug_Runtime_PendingCalibrationValidationNoIssues".GetLocalized()
-            : "ScanDebug_Runtime_PendingCalibrationValidationIssues".GetLocalizedFormat(string.Join("; ", pending.Validation.Issues.Select(FormatPendingCalibrationValidationIssue)))
+    public string PendingCalibrationValidationIssuesText => PendingCalibrationResult is
+        { State: PendingCalibrationResultState.Pending, Validation.Issues.Count: > 0 } pending
+        ? "ScanDebug_Runtime_PendingCalibrationValidationIssues".GetLocalizedFormat(
+            string.Join(Environment.NewLine, pending.Validation.Issues.Select(FormatPendingCalibrationValidationIssue)))
         : string.Empty;
 
     [ObservableProperty]
@@ -2297,6 +2321,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
     public partial IReadOnlyList<ScanIlluminationValidationIssue> RawIlluminationValidationIssues { get; set; } = Array.Empty<ScanIlluminationValidationIssue>();
 
     public ScanIlluminationState? DeviceIlluminationSnapshot => _deviceIlluminationSnapshot;
+
+    // Only an explicit engineering write can arm the leave prompt. Reading a scanner
+    // that already has lights on must not make Settings take ownership of them.
+    [ObservableProperty]
+    public partial bool HasPendingEngineeringIllumination { get; private set; }
+
+    private int _engineeringIlluminationGeneration;
 
     public string DeviceLed1Level => _deviceIlluminationSnapshot?.Led1Level.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
@@ -2902,23 +2933,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         UpdateMotorSemanticProjection();
     }
 
-    partial void OnMotor1SpeedUnitChanged(string value)
-    {
-        OnMotorSpeedInputChanged(0);
-        UpdateMotorSemanticProjection();
-    }
-
-    partial void OnMotor2SpeedUnitChanged(string value)
-    {
-        OnMotorSpeedInputChanged(1);
-        UpdateMotorSemanticProjection();
-    }
-
-    partial void OnMotor3SpeedUnitChanged(string value)
-    {
-        OnMotorSpeedInputChanged(2);
-        UpdateMotorSemanticProjection();
-    }
+    partial void OnMotor1SpeedUnitChanged(string oldValue, string newValue) => ConvertMotorSpeedUnit(0, oldValue, newValue);
+    partial void OnMotor2SpeedUnitChanged(string oldValue, string newValue) => ConvertMotorSpeedUnit(1, oldValue, newValue);
+    partial void OnMotor3SpeedUnitChanged(string oldValue, string newValue) => ConvertMotorSpeedUnit(2, oldValue, newValue);
 
     partial void OnMotor1MoveDirectionChanged(string value) => UpdateMotorSemanticProjection();
     partial void OnMotor2MoveDirectionChanged(string value) => UpdateMotorSemanticProjection();
@@ -2926,9 +2943,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnMotor1MoveValueChanged(string value) => UpdateMotorSemanticProjection();
     partial void OnMotor2MoveValueChanged(string value) => UpdateMotorSemanticProjection();
     partial void OnMotor3MoveValueChanged(string value) => UpdateMotorSemanticProjection();
-    partial void OnMotor1MoveUnitChanged(string value) => UpdateMotorSemanticProjection();
-    partial void OnMotor2MoveUnitChanged(string value) => UpdateMotorSemanticProjection();
-    partial void OnMotor3MoveUnitChanged(string value) => UpdateMotorSemanticProjection();
+    partial void OnMotor1MoveUnitChanged(string oldValue, string newValue) => ConvertMotorMoveUnit(0, oldValue, newValue);
+    partial void OnMotor2MoveUnitChanged(string oldValue, string newValue) => ConvertMotorMoveUnit(1, oldValue, newValue);
+    partial void OnMotor3MoveUnitChanged(string oldValue, string newValue) => ConvertMotorMoveUnit(2, oldValue, newValue);
 
     partial void OnExposureTicksChanged(string value)
     {
@@ -3045,10 +3062,31 @@ public partial class ScanDebugViewModel : ObservableRecipient
         NotifyAutofocusAvailabilityChanged();
     }
 
+    // Keep the editor text, including an incomplete field, across temporary preset changes.
+    private sealed record CustomAutofocusInputs(string Rows, string Tilt, string Z, string Interval,
+        string TiltIterations, string ZIterations);
+    private CustomAutofocusInputs? _customAutofocusInputs;
+
+    partial void OnSelectedAutofocusPresetChanging(ScanAutofocusPresetKind value)
+    {
+        if (SelectedAutofocusPreset == ScanAutofocusPresetKind.Custom)
+            _customAutofocusInputs = new(AutofocusSampleRows, AutofocusTiltProbeSteps, AutofocusZProbeSteps,
+                AutofocusMotorIntervalUs, AutofocusMaxTiltIterations, AutofocusMaxZIterations);
+    }
+
     partial void OnSelectedAutofocusPresetChanged(ScanAutofocusPresetKind value)
     {
         if (value != ScanAutofocusPresetKind.Custom)
             ApplyAutofocusPresetToInputs(ScanAutofocusPresetCatalog.Get(value));
+        else if (_customAutofocusInputs is { } custom)
+        {
+            AutofocusSampleRows = custom.Rows;
+            AutofocusTiltProbeSteps = custom.Tilt;
+            AutofocusZProbeSteps = custom.Z;
+            AutofocusMotorIntervalUs = custom.Interval;
+            AutofocusMaxTiltIterations = custom.TiltIterations;
+            AutofocusMaxZIterations = custom.ZIterations;
+        }
 
         RefreshAutofocusBounds();
         OnPropertyChanged(nameof(IsCustomAutofocusPresetSelected));
@@ -3224,6 +3262,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     partial void OnSelectedCalibrationChannelChanged(string value)
     {
+        IsRoiEditModeEnabled = false;
+        IsColumnSampleEditModeEnabled = false;
         // Visiting another calibration tab does not replace the White source's
         // unfinished illumination input. Source/document changes rebuild it explicitly.
         RefreshWhiteChannelEditors(rebuildLighting: WhiteLightComponents.Count == 0);
@@ -3314,8 +3354,28 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnSelectedProfileDngExportModeChanged(ScanDngExportMode value)
         => SynchronizeFilmProfileDraftFromInputs();
 
+    private ScanRoiOperationOwner? _previewRoiOwner;
+    private string? ActivePreviewRoiTarget => _previewRoiOwner switch
+    {
+        ScanRoiOperationOwner.AdcCalibration => SelectedAdcRoiSelection,
+        ScanRoiOperationOwner.AutoFocus => SelectedFocusRoiSelection,
+        _ => null
+    };
+
+    public void SetPreviewRoiOwner(ScanRoiOperationOwner? owner)
+    {
+        IsRoiEditModeEnabled = false;
+        IsColumnSampleEditModeEnabled = false;
+        IsObservationSelectionEnabled = false;
+        _previewRoiOwner = owner;
+        if (ActivePreviewRoiTarget is { } target)
+            SelectedRoiSelection = target;
+    }
+
     partial void OnSelectedRoiSelectionChanged(string value)
     {
+        if (ActivePreviewRoiTarget is { } target && target != value)
+            IsRoiEditModeEnabled = false;
         RefreshRoiInputTexts();
         RefreshRoiStatus();
     }
@@ -3363,7 +3423,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnIsRoiEditModeEnabledChanged(bool value)
     {
         if (value)
+        {
             IsObservationSelectionEnabled = false;
+            IsColumnSampleEditModeEnabled = false;
+            if (ActivePreviewRoiTarget is { } target)
+                SelectedRoiSelection = target;
+        }
         OnPropertyChanged(nameof(FocusRoiSummaryText));
         if (value && !CanEditRoiSelection)
         {
@@ -3377,7 +3442,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnIsColumnSampleEditModeEnabledChanged(bool value)
     {
         if (value)
+        {
             IsObservationSelectionEnabled = false;
+            IsRoiEditModeEnabled = false;
+        }
         if (value && !CanEditColumnSampleSelection)
         {
             IsColumnSampleEditModeEnabled = false;
@@ -3468,7 +3536,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnIsConnectedChanged(bool value)
     {
         if (!value)
+        {
             SetConfirmedDeviceClock(null);
+            _deviceIlluminationSnapshot = null;
+            OnPropertyChanged(nameof(DeviceIlluminationSnapshot));
+        }
         OnPropertyChanged(nameof(DeviceClockDisplay));
         OnPropertyChanged(nameof(ClockDraftStatusText));
         OnPropertyChanged(nameof(DeviceStateText));
@@ -3614,6 +3686,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public string PreviewEmptyStateDescriptionText => BuildPreviewEmptyStateDescription();
 
+    public bool ShowPreviewEmptyStateDescription =>
+        IsConnected && !IsRunning && (!HasSelectedCalibrationProfile() || _hasValidScanBuffer);
+
     public bool IsDeviceConnectActionAvailable => CanConnectDevices();
 
     public bool IsDeviceDisconnectActionAvailable => CanDisconnectDevices();
@@ -3628,9 +3703,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public bool CanRunAutoFocusAction => CanRunAutoFocus();
 
-    public string CurrentProfileNameText => !string.IsNullOrWhiteSpace(EditingDraftFileName)
-        ? EditingDraftFileName
-        : string.IsNullOrWhiteSpace(FilmProfileFileName)
+    public string CurrentProfileNameText => string.IsNullOrWhiteSpace(FilmProfileFileName)
         ? "ScanDebug_Runtime_FilmProfileUntitled".GetLocalized()
         : FilmProfileFileName;
 
@@ -3639,11 +3712,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
             ? "ScanDebug_Runtime_FilmProfileUntitled".GetLocalized()
             : profileName.Trim();
 
-    public string ProfileSaveStateText => !string.IsNullOrWhiteSpace(EditingDraftFileName)
-        ? (HasUnsavedProfileChanges ? "ScanDebug_ProfileStateDraftUnsaved" : "ScanDebug_ProfileStateDraftSaved").GetLocalized()
-        : string.IsNullOrWhiteSpace(FilmProfileFileName)
-            ? "ScanDebug_ProfileStateNoProfile".GetLocalized()
-            : (HasUnsavedProfileChanges ? "ScanDebug_ProfileStateUnsaved" : "ScanDebug_ProfileStateSaved").GetLocalized();
+    public string ProfileSaveStateText => string.IsNullOrWhiteSpace(FilmProfileFileName)
+        ? "ScanDebug_ProfileStateNoProfile".GetLocalized()
+        : (HasUnsavedProfileChanges ? "ScanDebug_ProfileStateUnsaved" : "ScanDebug_ProfileStateSaved").GetLocalized();
 
     public string AcquisitionPlanSummaryText
     {
@@ -3681,6 +3752,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public bool HasCurrentCalibrationIlluminationChannel => IsWhiteCalibrationChannel
         ? IsWhiteSourceAvailable(SelectedWhiteLightSource) : CurrentCalibrationIlluminationChannel is not null;
+
+    // Composite white has a logical scan direction even without a dedicated LED.
+    public bool CanReverseCurrentChannel => IsWhiteCalibrationChannel || CurrentCalibrationIlluminationChannel is not null;
 
     private bool _isVirtualWhiteChannelReversed;
 
@@ -3794,7 +3868,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             : "ScanDebug_DisabledReasonNoActiveScan".GetLocalized();
 
     public string ExportDngDisabledReasonText => CanExportDng()
-        ? "ScanDebug_DisabledReasonReady".GetLocalized()
+        ? string.Empty
         : BuildExportDngDisabledReason();
 
     public string DeviceClockDisabledReasonText => CanApplyDeviceClock()
@@ -4402,6 +4476,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private bool CanApplyIllumination()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.ApplyIllumination);
 
+    // Turning off both masks neither programs pulse timing nor depends on the clock
+    // editor. It still requires the normal connected, exclusive illumination claim.
+    private bool CanTurnOffIllumination()
+        => !_isCleanedUp && GetRuntimeOperationGateResult(ScanDebugRuntimeCommandKind.ApplyIllumination).CanExecute;
+
     private bool CanRefreshMotion()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.RefreshMotion);
 
@@ -4411,8 +4490,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private bool CanDisableMotor()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.DisableMotor);
 
-    private bool CanMoveMotor()
-        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.MoveMotor);
+    private bool CanMoveMotor(string? motorDisplayId)
+        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.MoveMotor)
+            && TryParseMotorTarget(motorDisplayId, out var motorId, out _, out _)
+            && TryBuildMotorMoveRequest(motorId, out _, out _);
 
     private bool CanStopMotor()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.StopMotor);
@@ -4421,15 +4502,18 @@ public partial class ScanDebugViewModel : ObservableRecipient
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.ApplyMotorConfig);
 
     private bool CanAutoBlackAdjust()
-        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoBlackAdjust)
+        => !IsCalibrationAwaitingReview
+            && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoBlackAdjust)
             && IsRoiEditCandidateValid(ScanRoiOperationOwner.AdcCalibration);
 
     private bool CanAutoWhiteAdjust()
-        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoWhiteAdjust)
+        => !IsCalibrationAwaitingReview
+            && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoWhiteAdjust)
             && IsRoiEditCandidateValid(ScanRoiOperationOwner.AdcCalibration);
 
     private bool CanAutoCalibrate()
-        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoCalibrate)
+        => !IsCalibrationAwaitingReview
+            && CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.AutoCalibrate)
             && IsRoiEditCandidateValid(ScanRoiOperationOwner.AdcCalibration);
 
     private bool CanRunAutoFocus()
@@ -4440,20 +4524,16 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private bool CanRunFilmProfileLifecycleOperation()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.NewFilmProfile);
 
-    private bool CanSaveFilmProfile() =>
-        CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveFilmProfileJson)
-        && IsCurrentFilmProfileValidationValid
-        && !_hasInvalidFilmProfileInput
-        && string.IsNullOrEmpty(_whiteLightingValidation)
-        && !HasMissingAcquisitionChannelMapping();
+    private bool CanSaveFilmProfile() => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveFilmProfileJson);
 
     public bool CanSaveFilmProfileFile => CanSaveFilmProfile();
+    public bool CanSaveFilmProfileForScan => CanSaveFilmProfile() && !RequiresIncompleteProfileSave;
 
     public long FilmProfileExportVersion { get; private set; }
 
     public async Task<bool> EnsureSavedFilmProfileForScanAsync()
     {
-        if (!CanSaveFilmProfile())
+        if (!CanSaveFilmProfileForScan)
             return false;
         if (HasMatchingSavedFilmProfile())
             return true;
@@ -4466,27 +4546,18 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private bool HasMatchingSavedFilmProfile()
     {
         var snapshot = _filmProfileWorkspace.Snapshot;
-        return !snapshot.IsDirty
+        return !HasUnsavedWorkbenchEdits && !RequiresIncompleteProfileSave
             && !_isNewFilmProfilePendingExport
             && !HasFilmProfileEditorInputChanges()
             && _filmProfileWorkspace.LastSavedDocument is { } saved
             && snapshot.CurrentDraft.HasSameContentAs(ScanFilmProfileDraft.FromDocument(saved).Draft);
     }
 
-    public string FilmProfileSaveHintText => HasMissingAcquisitionChannelMapping()
-        ? GetMissingAcquisitionChannelMappingText()
-        : !IsCurrentFilmProfileValidationValid || _hasInvalidFilmProfileInput || !string.IsNullOrEmpty(_whiteLightingValidation)
-        ? CurrentFilmProfileValidationIssues.Count > 0 && CurrentFilmProfileValidationIssues.All(FilmProfileValidationTextPresenter.IsPendingInput)
-            ? "FilmProfile_Validation_SaveHintPending".GetLocalizedFormatOrFallback(
-                "Fill in {0} setting(s) before saving a complete configuration. You can save a draft now.", CurrentFilmProfileValidationIssues.Count)
-            : "ScanDebug_SaveHintInvalid".GetLocalizedFormatOrFallback(
-                "Fix {0} configuration issue(s) before saving a complete configuration. Drafts can still be saved.",
-                Math.Max(1, CurrentFilmProfileValidationIssues.Count))
-        : !CanSaveFilmProfileFile
-            ? "ScanDebug_SaveHintBusy".GetLocalizedOrFallback("Save after the current operation finishes.")
-            : !_hasCurrentFilmProfileValidation
-                ? "ScanDebug_SaveHintNotValidated".GetLocalizedOrFallback("Inputs are checked when saving a complete configuration. Save a draft to keep unfinished edits.")
-                : "ScanDebug_SaveHintReady".GetLocalizedOrFallback("Validation passed. Save a complete configuration for use on the scan page.");
+    public string FilmProfileSaveHintText => !CanSaveFilmProfileFile
+        ? "ScanDebug_SaveHintBusy".GetLocalizedOrFallback("Save after the current operation finishes.")
+        : RequiresIncompleteProfileSave
+            ? "ScanDebug_SaveHintIncomplete".GetLocalizedOrFallback("Save now and finish the remaining settings before scanning.")
+            : "ScanDebug_SaveHintReady".GetLocalizedOrFallback("Save and continue to Scan.");
 
     private bool CanLoadFilmProfile()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.LoadFilmProfileJson);
@@ -4507,7 +4578,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveChannelProfile);
 
     private bool CanClearChannelProfile()
-        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.ClearChannelProfile);
+        => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.ClearChannelProfile)
+            && HasSelectedCalibrationProfile();
 
     private bool CanSaveColumnSampleAsBlackLevel()
         => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveColumnSampleAsBlackLevel)
@@ -4955,8 +5027,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
         }
 
-        await EnsureDeviceSettingsInitializedAsync();
-
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ApplyIllumination, out var runtimeClaim))
             return;
 
@@ -4968,36 +5038,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
         }
 
-        IsApplyingIllumination = true;
-        try
-        {
-            StatusText = "ScanDebug_Runtime_StatusApplyingIllumination".GetLocalized();
-
-            await _sessionCoordinator.UseConnectedSessionAsync(
-                async (session, token) =>
-                {
-                    await _illumination.ApplyStateWithSafeTransitionAsync(session, state, token);
-                    return true;
-                },
-                CancellationToken.None);
-
-            await LoadIlluminationStateAsync(_session.ConnectionToken);
-            StatusText = "ScanDebug_Runtime_StatusIlluminationUpdated".GetLocalized();
-        }
-        catch (OperationCanceledException)
-        {
-            StatusText = "ScanDebug_Runtime_StatusIlluminationUpdateCanceled".GetLocalized();
-        }
-        catch (Exception ex)
-        {
-            StatusText = "ScanDebug_Runtime_StatusIlluminationUpdateFailed".GetLocalizedFormat(ex.Message);
-            ReportOperationFailure("Illumination", StatusText);
-        }
-        finally
-        {
-            runtimeClaim?.Dispose();
-            IsApplyingIllumination = false;
-        }
+        await WriteEngineeringIlluminationAsync(state, runtimeClaim, raw: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRefreshMotion))]
@@ -5376,9 +5417,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         try
         {
-            if (!SynchronizeFilmProfileDraftFromInputs())
+            var target = mode == "SaveAs" ? null : _filmProfileSaveTarget;
+            if (!SynchronizeFilmProfileDraftFromInputs() || RequiresIncompleteProfileSave)
             {
-                FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);
+                await SaveIncompleteProfileAsync(target);
                 return;
             }
 
@@ -5387,8 +5429,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             if (!export.Document.CanApply)
             {
                 _hasInvalidFilmProfileInput = true;
-                RefreshFilmProfileWorkspaceProjection();
-                FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);
+                await SaveIncompleteProfileAsync(target);
                 return;
             }
 
@@ -5405,8 +5446,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 };
             var sourceDraft = _filmProfileWorkspace.Snapshot.CurrentDraft;
             var sourceInputs = CaptureFilmProfileEditorInputs();
-            var exported = await _filmProfileFiles.ExportAsync(exportDocument, _terminalCleanupCts.Token,
-                mode == "SaveAs" ? null : _filmProfileSaveTarget);
+            var exported = await _filmProfileFiles.ExportAsync(exportDocument, _terminalCleanupCts.Token, target);
 
             if (_isCleanedUp) return;
             if (exported.WasCanceled)
@@ -5424,15 +5464,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 _filmProfileWorkspace.MarkExported(exported.Profile ?? throw new InvalidOperationException("The saved configuration document was not returned."));
             _filmProfileSaveTarget = exported.SaveTarget;
             FilmProfileFileName = exported.FileName;
-            EditingDraftFileName = null;
+            _savedEditState = null;
+            ScanEditor?.AcceptPendingScanInputs(null);
             _isNewFilmProfilePendingExport = false;
             FilmProfileExportVersion++;
-            RefreshFilmProfileWorkspaceProjection();
-            if (HasUnsavedProfileChanges)
-                PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits".GetLocalizedFormatOrFallback(
-                    "Saved {0}. Changes made during the save are still unsaved.", CurrentProfileNameText), InfoBarSeverity.Informational);
-            else
-                PublishFilmProfileOperation("ScanDebug_Runtime_StatusFilmProfileExported".GetLocalizedFormat(CurrentProfileNameText), InfoBarSeverity.Success);
+            PublishProfileSaved();
         }
         catch (OperationCanceledException) when (_terminalCleanupCts.IsCancellationRequested) { }
         catch (Exception ex) when (!_isCleanedUp)
@@ -5488,12 +5524,24 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
                 return;
 
-            var imported = await _filmProfileFiles.ImportAsync(_terminalCleanupCts.Token);
-            if (_isCleanedUp
-                || !ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot))
-                return;
-            if (imported.WasCanceled)
+            var originalInputs = CaptureFilmProfileEditorInputs();
+            var originalScanInputs = ScanEditor?.CapturePendingScanInputs();
+            bool CanReplace()
             {
+                if (!IsWorkbenchHostCurrent) return false;
+                if (ReferenceEquals(workspaceSnapshot, _filmProfileWorkspace.Snapshot)
+                    && HaveIdenticalEditorInputs(originalInputs, CaptureFilmProfileEditorInputs())
+                    && originalScanInputs == ScanEditor?.CapturePendingScanInputs())
+                    return true;
+                PublishFilmProfileOperation("ScanDebug_ProfileOpenSuperseded".GetLocalized(), InfoBarSeverity.Informational);
+                return false;
+            }
+
+            var imported = await _filmProfileFiles.ImportAsync(_terminalCleanupCts.Token);
+            if (imported.WasCanceled || !CanReplace()) return;
+            if (imported.EditState is { } state)
+            {
+                await OpenIncompleteProfileAsync(state, imported.FileName, imported.SaveTarget, CanReplace);
                 return;
             }
 
@@ -5562,7 +5610,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             _isNewFilmProfilePendingExport = false;
             _filmProfileSaveTarget = _stagedFilmProfileSaveTarget;
             FilmProfileFileName = _stagedFilmProfileFileName;
-            EditingDraftFileName = null;
+            _savedEditState = null;
+            ScanEditor?.RestorePendingScanInputs(null);
             _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             RefreshFilmProfileWorkspaceProjection();
@@ -5630,7 +5679,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             _filmProfileWorkspace.ResetToDefaultDraft();
             _filmProfileSaveTarget = null;
             FilmProfileFileName = null;
-            EditingDraftFileName = null;
+            _savedEditState = null;
+            ScanEditor?.RestorePendingScanInputs(null);
             _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             _isNewFilmProfilePendingExport = true;
@@ -6024,7 +6074,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
     }
 
-    public void BeginManualFocusHold(bool positive)
+    public void BeginManualFocusHold(bool positive, bool singleStep = false)
     {
         var producer = _motionRuntimeState.CaptureProducer();
         if (_manualFocusCts is not null || IsManualFocusing)
@@ -6054,10 +6104,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _manualFocusRuntimeClaim = runtimeClaim;
         IsManualFocusing = true;
         NotifyManualFocusAvailabilityChanged();
-        _manualFocusTask = RunManualFocusHoldLoopAsync(positive, holdCts, stopAllCts);
+        _manualFocusTask = RunManualFocusHoldLoopAsync(positive, holdCts, stopAllCts, singleStep);
     }
 
-    public void EndManualFocusHold()
+    public void EndManualFocusHold(bool abortCurrent = false)
     {
         var cts = _manualFocusCts;
         if (cts is null)
@@ -6068,6 +6118,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
         using (runtimeClaim)
         {
+            if (abortCurrent)
+                _manualFocusStopAllCts?.Cancel();
             if (!cts.IsCancellationRequested)
                 cts.Cancel();
 
@@ -6079,7 +6131,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private async Task RunManualFocusHoldLoopAsync(
         bool positive,
         CancellationTokenSource holdCts,
-        CancellationTokenSource stopAllCts)
+        CancellationTokenSource stopAllCts,
+        bool singleStep)
     {
         var noticeOrigin = (_attachedPageOwner ?? _reservedPageOwner, _rawPageEpoch, Volatile.Read(ref _calibrationDeviceSessionGeneration));
         var manualToken = holdCts.Token;
@@ -6114,7 +6167,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         await ExecuteManualFocusJogAsync(session, request, linkedStepCts.Token, noticeOrigin);
                         completedFirstJog = true;
 
-                        if (manualToken.IsCancellationRequested)
+                        if (singleStep || manualToken.IsCancellationRequested)
                             break;
 
                         await Task.Delay(ManualFocusHoldRepeatDelayMs, manualToken);
@@ -7476,6 +7529,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private async Task RunAutoCalibrationAsync(Func<IScanSessionService, ScanParameterSnapshot, ScanCalibrationRoiSettings, Func<ScanCalibrationPrompt, Task<bool>>, Action<string>, Action<ScanParameterSnapshot>, Action<byte[], int, string>, CancellationToken, Task<ScanAutoCalibrationCandidateResult>> operation, string successMessage, ScanDebugRuntimeCommandKind command)
     {
+        // Async commands may also be invoked directly, bypassing CanExecute.
+        if (IsCalibrationAwaitingReview)
+            return;
+
         if (!IsConnected)
         {
             StatusText = "ScanDebug_Runtime_StatusScannerNotConnected".GetLocalized();
@@ -7522,7 +7579,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
 
         if (!_motionRuntimeState.IsCurrent(producer) || !IsCurrentCalibrationContext(context)
-            || _roiSettings != validatedRoiSettings || HasUnappliedCalibrationGuideRoiInputs())
+            || IsCalibrationAwaitingReview || _roiSettings != validatedRoiSettings || HasUnappliedCalibrationGuideRoiInputs())
         {
             runtimeClaim?.Dispose();
             return;
@@ -7619,9 +7676,39 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanApplyIllumination))]
+    [RelayCommand(CanExecute = nameof(CanTurnOffIllumination))]
     private Task TestIlluminationOff()
-        => ApplySessionIlluminationTestAsync(SessionIlluminationTestKind.Off);
+        => TurnOffIlluminationAsync();
+
+    public async Task<bool> TurnOffEngineeringIlluminationAsync()
+    {
+        // A navigation request may arrive while the original write is awaiting USB
+        // completion. Never send a late shutoff to a newly connected scanner.
+        if (!HasPendingEngineeringIllumination) return true;
+        var generation = _engineeringIlluminationGeneration;
+        if (!IsConnected || generation != Volatile.Read(ref _calibrationDeviceSessionGeneration)) return false;
+        try
+        {
+            var operations = new[] { ApplyIlluminationCommand, TestIlluminationSteadyCommand,
+                TestIlluminationAcquisitionSyncCommand, TestIlluminationOffCommand, RefreshIlluminationCommand };
+            await Task.WhenAll(operations.Select(command => command.ExecutionTask).OfType<Task>().Where(task => !task.IsCompleted))
+                .WaitAsync(TimeSpan.FromSeconds(5));
+            if (!HasPendingEngineeringIllumination) return true;
+            if (generation != Volatile.Read(ref _calibrationDeviceSessionGeneration)
+                || !TestIlluminationOffCommand.CanExecute(null)) return false;
+            await TestIlluminationOffCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
+            return !HasPendingEngineeringIllumination;
+        }
+        catch (TimeoutException) { return false; }
+        catch (OperationCanceledException) { return false; }
+    }
+
+    private async Task TurnOffIlluminationAsync()
+    {
+        if (!CanTurnOffIllumination() || !_runtimeOperationClaims.TryClaim(CreateDerivedRuntimeOperationSnapshot(),
+                ScanDebugRuntimeCommandKind.ApplyIllumination, out var claim, out _)) return;
+        await WriteEngineeringIlluminationAsync(null, claim, raw: false);
+    }
 
     [RelayCommand(CanExecute = nameof(CanApplyIllumination))]
     private Task TestIlluminationSteady()
@@ -7630,6 +7717,25 @@ public partial class ScanDebugViewModel : ObservableRecipient
     [RelayCommand(CanExecute = nameof(CanApplyIllumination))]
     private Task TestIlluminationAcquisitionSync()
         => ApplySessionIlluminationTestAsync(SessionIlluminationTestKind.AcquisitionSync);
+
+    // Readback is independent of both the editor and the profile. Only this
+    // explicit action replaces all four engineering inputs with the last read.
+    internal bool TryFillRawFromSnapshot()
+    {
+        if (!IsConnected || DeviceIlluminationSnapshot is null || IsApplyingIllumination)
+            return false;
+
+        (RawLed1Level, RawLed2Level, RawLed3Level, RawLed4Level) =
+            (DeviceLed1Level, DeviceLed2Level, DeviceLed3Level, DeviceLed4Level);
+        (RawLed1PulseClock, RawLed2PulseClock, RawLed3PulseClock, RawLed4PulseClock) =
+            (DeviceLed1PulseClock, DeviceLed2PulseClock, DeviceLed3PulseClock, DeviceLed4PulseClock);
+        (IsRawLed1SteadyEnabled, IsRawLed2SteadyEnabled, IsRawLed3SteadyEnabled, IsRawLed4SteadyEnabled) =
+            (IsDeviceLed1SteadyEnabled, IsDeviceLed2SteadyEnabled, IsDeviceLed3SteadyEnabled, IsDeviceLed4SteadyEnabled);
+        (IsRawLed1SyncEnabled, IsRawLed2SyncEnabled, IsRawLed3SyncEnabled, IsRawLed4SyncEnabled) =
+            (IsDeviceLed1SyncEnabled, IsDeviceLed2SyncEnabled, IsDeviceLed3SyncEnabled, IsDeviceLed4SyncEnabled);
+        RawIlluminationValidationIssues = Array.Empty<ScanIlluminationValidationIssue>();
+        return true;
+    }
 
     [RelayCommand]
     private void CopyRawIlluminationToDraft()
@@ -7694,7 +7800,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     private bool CanAcceptPendingCalibration() => PendingCalibrationResult?.CanAccept == true;
-    private bool CanCancelPendingCalibration() => PendingCalibrationResult?.State == PendingCalibrationResultState.Pending;
+    private bool CanCancelPendingCalibration() => IsCalibrationAwaitingReview;
 
     private static string FormatPendingCalibrationMetric(decimal? before, decimal? after, string suffix)
     {
@@ -8391,12 +8497,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return;
 
         OnPropertyChanged(nameof(HasUnpublishedWorkbenchInput));
-        HasUnsavedProfileChanges = _isNewFilmProfilePendingExport
-            || ScanFilmProfileDirtyState.IsDirty(_filmProfileWorkspace.Snapshot.IsDirty, HasFilmProfileEditorInputChanges());
+        HasUnsavedProfileChanges = _isNewFilmProfilePendingExport || HasUnsavedWorkbenchEdits;
         RefreshCalibrationChannelItems();
         NotifyAcquisitionCalibrationPresentation();
         SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveFilmProfileFile));
+        OnPropertyChanged(nameof(CanSaveFilmProfileForScan));
         OnPropertyChanged(nameof(FilmProfileSaveHintText));
         NotifyCalibrationGuideChanged();
         NotifyWorkflowGuideChanged();
@@ -8578,6 +8684,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         CurrentFilmProfileValidationIssues = validation.Issues;
         SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveFilmProfileFile));
+        OnPropertyChanged(nameof(CanSaveFilmProfileForScan));
         OnPropertyChanged(nameof(FilmProfileSaveHintText));
     }
 
@@ -9448,6 +9555,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
         RecordVisualQaColumnSampleEditAttempt("updateColumnSample", _columnSampleRange, imageWidth);
 #endif
         InvalidateColumnSampleCache();
+        // An explicit selection replaces both fields, including a partially typed range.
+        RefreshColumnSampleInputTexts();
         RefreshColumnSampleStatus();
     }
 
@@ -9456,11 +9565,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!int.TryParse(ColumnSampleStartInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)
             || !int.TryParse(ColumnSampleEndInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out var endInclusive))
         {
-            InvalidateColumnSampleCache();
-            ColumnSampleStatusText = "ScanDebug_Runtime_ColumnSampleInvalidInput".GetLocalized();
-            ColumnSampleOverlayVersion++;
-            NotifyColumnSampleAvailabilityChanged();
-            NotifyRoiValidationIssuesChanged();
+            RefreshColumnSampleStatus();
             return;
         }
 
@@ -9526,8 +9631,17 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void RefreshColumnSampleStatus()
     {
-        if (AreColumnSampleInputsParseable())
-            RefreshColumnSampleInputTexts();
+        // A new frame must not reactivate the last valid range during an unfinished edit.
+        if (!AreColumnSampleInputsParseable())
+        {
+            InvalidateColumnSampleCache();
+            ColumnSampleStatusText = "ScanDebug_Runtime_ColumnSampleInvalidInput".GetLocalized();
+            ColumnSampleOverlayVersion++;
+            NotifyColumnSampleAvailabilityChanged();
+            NotifyRoiValidationIssuesChanged();
+            return;
+        }
+
         NotifyRoiValidationIssuesChanged();
 
         if (PreviewFrame is null || PreviewFrame.Width <= 0 || !_hasValidScanBuffer || _previewRows <= 0)
@@ -9770,6 +9884,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
         OnPropertyChanged(nameof(FocusRoiTargetText));
         OnPropertyChanged(nameof(AdcRoiInputStatusText));
         OnPropertyChanged(nameof(FocusRoiInputStatusText));
+        OnPropertyChanged(nameof(PendingFocusRoiSelection));
+        OnPropertyChanged(nameof(PendingFocusRoiVisibility));
+        OnPropertyChanged(nameof(PendingFocusRoiText));
+        OnPropertyChanged(nameof(FocusRoiStatusVisibility));
+        OnPropertyChanged(nameof(CanApplyFocusRoiInput));
+        OnPropertyChanged(nameof(CanRevertFocusRoiInput));
         ApplyAdcRoiInputsCommand.NotifyCanExecuteChanged();
         ApplyWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
         ReloadWorkbenchAdcRangesCommand.NotifyCanExecuteChanged();
@@ -9829,7 +9949,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 || !TryBuildRoiEditCandidate(selection, new ScanColumnRange(start, end), GetRoiEditingWidth(), out candidate, out _))
                 return;
             _roiSettings = candidate;
-            _roiNumericDrafts[(SelectedCalibrationChannel.ToUpperInvariant(), selection)] = draft with { AppliedRange = new ScanColumnRange(start, end) };
+            _roiNumericDrafts[(SelectedCalibrationChannel.ToUpperInvariant(), selection)] = new RoiNumericDraft(
+                start.ToString(CultureInfo.InvariantCulture), end.ToString(CultureInfo.InvariantCulture), new ScanColumnRange(start, end));
             RefreshRoiStatus();
             SynchronizeFilmProfileDraftFromInputs();
         }
@@ -10367,6 +10488,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void NotifyColumnSampleAvailabilityChanged()
     {
+        OnPropertyChanged(nameof(ColumnSampleMeanText));
         SaveColumnSampleAsBlackLevelCommand.NotifyCanExecuteChanged();
         SaveColumnSampleAsWhiteLevelCommand.NotifyCanExecuteChanged();
         NotifyManualReferenceAvailabilityChanged();
@@ -10680,6 +10802,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         OnPropertyChanged(nameof(PreviewEmptyStateVisibility));
         OnPropertyChanged(nameof(PreviewEmptyStateTitleText));
         OnPropertyChanged(nameof(PreviewEmptyStateDescriptionText));
+        OnPropertyChanged(nameof(ShowPreviewEmptyStateDescription));
     }
 
     private void NotifyScanAcquisitionSettingsEditabilityChanged()
@@ -10732,7 +10855,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     {
         OnPropertyChanged(nameof(CanEditWhiteSource));
         OnPropertyChanged(nameof(CanSaveFilmProfileFile));
-        OnPropertyChanged(nameof(CanUseEditingDraftFiles));
+        OnPropertyChanged(nameof(CanSaveFilmProfileForScan));
         OnPropertyChanged(nameof(FilmProfileSaveHintText));
         NotifyCalibrationGuideChanged();
         NotifyWorkflowGuideChanged();
@@ -10749,6 +10872,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
         ApplyParametersCommand.NotifyCanExecuteChanged();
         RefreshIlluminationCommand.NotifyCanExecuteChanged();
         ApplyIlluminationCommand.NotifyCanExecuteChanged();
+        TestIlluminationSteadyCommand.NotifyCanExecuteChanged();
+        TestIlluminationAcquisitionSyncCommand.NotifyCanExecuteChanged();
+        TestIlluminationOffCommand.NotifyCanExecuteChanged();
         RefreshMotionCommand.NotifyCanExecuteChanged();
         EnableMotorCommand.NotifyCanExecuteChanged();
         DisableMotorCommand.NotifyCanExecuteChanged();
@@ -10854,6 +10980,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void NotifyChannelProfileOverviewChanged()
     {
+        ClearChannelProfileCommand.NotifyCanExecuteChanged();
         NotifyAcquisitionCalibrationPresentation();
         OnPropertyChanged(nameof(ProfileChannelOverviewText));
         NotifyPreviewStatePropertiesChanged();
@@ -10942,8 +11069,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return "ScanDebug_DisabledReasonOutputRunning".GetLocalized();
         if (IsManualFocusing)
             return "ScanDebug_DisabledReasonDeviceBusy".GetLocalized();
+        // The source line already indicates when there is no complete capture.
         if (SelectedSampleOutput is null)
-            return "ScanDebug_DisabledReasonNoCapture".GetLocalized();
+            return string.Empty;
         return "ScanDebug_DisabledReasonUnavailable".GetLocalized();
     }
 
@@ -10992,7 +11120,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private async Task LoadIlluminationStateAsync(CancellationToken ct)
     {
-        var state = await _illumination.GetStateAsync(_session, ct);
+        var generation = Volatile.Read(ref _calibrationDeviceSessionGeneration);
+        var session = _session;
+        var state = await _illumination.GetStateAsync(session, ct);
+        if (_isCleanedUp || !ReferenceEquals(_session, session)
+            || generation != Volatile.Read(ref _calibrationDeviceSessionGeneration))
+            throw new OperationCanceledException();
         ApplyDeviceIlluminationSnapshot(state);
     }
 
@@ -11034,8 +11167,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
     }
 
+    private static bool IsIlluminationOff(ScanIlluminationState state)
+        => state.SteadyMask == 0 && state.SyncMask == 0 && state.SyncActiveMask == 0;
+
     private void ApplyDeviceIlluminationSnapshot(ScanIlluminationState state)
     {
+        if (IsIlluminationOff(state)
+            && _engineeringIlluminationGeneration == Volatile.Read(ref _calibrationDeviceSessionGeneration))
+            HasPendingEngineeringIllumination = false;
         _deviceIlluminationSnapshot = state;
         OnPropertyChanged(nameof(DeviceIlluminationSnapshot));
         OnPropertyChanged(nameof(DeviceLed1Level));
@@ -11192,12 +11331,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
         Motor1MoveDirection = MotorDirectionLabels[0];
         Motor2MoveDirection = MotorDirectionLabels[0];
         Motor3MoveDirection = MotorDirectionLabels[0];
-        Motor1MoveValue = "200";
-        Motor2MoveValue = "200";
-        Motor3MoveValue = "200";
         Motor1MoveUnit = MotorUnitSteps;
         Motor2MoveUnit = MotorUnitSteps;
         Motor3MoveUnit = MotorUnitSteps;
+        Motor1MoveValue = "200";
+        Motor2MoveValue = "200";
+        Motor3MoveValue = "200";
         Motor1MoveSteps = "200";
         Motor2MoveSteps = "200";
         Motor3MoveSteps = "200";
@@ -11214,6 +11353,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void UpdateMotorSemanticProjection()
     {
+        MoveMotorCommand.NotifyCanExecuteChanged();
         UpdateMotorDirectionDisplayOptions();
         for (byte motorId = 0; motorId < ScanDebugConstants.MotionMotorCount; motorId++)
         {
@@ -11378,19 +11518,44 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ApplyIllumination, out var runtimeClaim))
             return;
 
+        await WriteEngineeringIlluminationAsync(state, runtimeClaim, raw: false);
+    }
+
+    private async Task WriteEngineeringIlluminationAsync(ScanIlluminationState? state,
+        ScanDebugRuntimeOperationClaims.ScanDebugRuntimeOperationLease? runtimeClaim, bool raw)
+    {
+        var generation = Volatile.Read(ref _calibrationDeviceSessionGeneration);
+        var expectedSession = _session;
+        if (state is not null && (state.SteadyMask != 0 || state.SyncMask != 0))
+        {
+            _engineeringIlluminationGeneration = generation;
+            HasPendingEngineeringIllumination = true;
+        }
         IsApplyingIllumination = true;
         try
         {
             StatusText = "ScanDebug_Runtime_StatusApplyingIllumination".GetLocalized();
-            await _sessionCoordinator.UseConnectedSessionAsync(
+            if (raw)
+                await EnsureDeviceSettingsInitializedAsync();
+            var snapshot = await _sessionCoordinator.UseConnectedSessionAsync(
                 async (session, token) =>
                 {
-                    await _illumination.ApplyStateWithSafeTransitionAsync(session, state, token);
-                    return true;
+                    if (!ReferenceEquals(session, expectedSession) || generation != Volatile.Read(ref _calibrationDeviceSessionGeneration))
+                        throw new OperationCanceledException();
+                    if (state is null)
+                        await _illumination.TurnOffAsync(session, token);
+                    else
+                        await _illumination.ApplyStateWithSafeTransitionAsync(session, state, token);
+                    return await _illumination.GetStateAsync(session, token);
                 },
-                CancellationToken.None);
+                expectedSession.ConnectionToken);
 
-            await LoadIlluminationStateAsync(_session.ConnectionToken);
+            if (_isCleanedUp || !ReferenceEquals(_session, expectedSession)
+                || generation != Volatile.Read(ref _calibrationDeviceSessionGeneration))
+                return;
+            ApplyDeviceIlluminationSnapshot(snapshot);
+            if (state is null && !IsIlluminationOff(snapshot))
+                throw new InvalidOperationException("Engineering_OffUnconfirmed".GetLocalized());
             StatusText = "ScanDebug_Runtime_StatusIlluminationUpdated".GetLocalized();
         }
         catch (OperationCanceledException)
@@ -11400,7 +11565,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         catch (Exception ex)
         {
             StatusText = "ScanDebug_Runtime_StatusIlluminationUpdateFailed".GetLocalizedFormat(ex.Message);
-            ReportOperationFailure("IlluminationTest", StatusText);
+            ReportOperationFailure(raw ? "Illumination" : "IlluminationTest", StatusText);
         }
         finally
         {
@@ -11416,18 +11581,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
             || ledNumber < 1
             || ledNumber > ScanDebugConstants.IlluminationChannelCount)
         {
-            error = "rawIllumination.session.ledIndex";
+            error = $"{"ScanDebug_SessionTestLedIndexTextBox.Header".GetLocalized()} (1–{ScanDebugConstants.IlluminationChannelCount})";
             return false;
         }
 
-        if (kind == SessionIlluminationTestKind.Off)
-        {
-            error = string.Empty;
-            return true;
-        }
-
-        if (!TryParseLedLevel(SessionTestLedLevel, "rawIllumination.session.level", out var level, out error)
-            || !TryParsePulseClock(SessionTestPulseClock, "rawIllumination.session.pulseClock", out var pulseClock, out error))
+        if (!TryParseLedLevel(SessionTestLedLevel, "ScanDebug_IlluminationLevelHeader".GetLocalized(), out var level, out error)
+            || !TryParsePulseClock(SessionTestPulseClock, "ScanDebug_IlluminationPulseClockHeader".GetLocalized(), out var pulseClock, out error))
         {
             return false;
         }
@@ -11535,7 +11694,19 @@ public partial class ScanDebugViewModel : ObservableRecipient
     }
 
     private static string FormatIlluminationValidation(ScanIlluminationValidationResult validation)
-        => string.Join("; ", validation.Issues.Select(issue => $"{issue.FieldPath}:{issue.Code}"));
+    {
+        var first = validation.Issues[0];
+        if (first.Code == ScanIlluminationValidationCode.SteadySyncOverlap)
+            return "ScanDebug_Runtime_ErrorSteadySyncOverlap".GetLocalized();
+        if (first.Code == ScanIlluminationValidationCode.SyncPulseClockBelowMinimum)
+        {
+            var led = first.FieldPath.Split('.')[^2].ToUpperInvariant();
+            var pulseClock = "ScanDebug_IlluminationPulseClockHeader".GetLocalized();
+            return "ScanDebug_Runtime_ErrorSyncPulseMinimum".GetLocalizedFormat(
+                $"{led} {pulseClock}", ScanDebugConstants.IlluminationMinSyncPulseClock);
+        }
+        return $"{first.FieldPath}: {first.Code}";
+    }
 
     private bool TryBuildIlluminationRequest(out IlluminationRequest request, out string error, bool clearUnusedInputs = true)
     {
@@ -11688,6 +11859,59 @@ public partial class ScanDebugViewModel : ObservableRecipient
             _ => throw new ArgumentOutOfRangeException(nameof(motorId))
         };
 
+    private void ConvertMotorMoveUnit(byte motorId, string? oldUnit, string newUnit)
+    {
+        if (_motionInputBindingInitializationDepth > 0 || oldUnit is null)
+            return;
+
+        // Convert the actual step count. Never reinterpret an invalid number in another unit.
+        var text = string.Empty;
+        if (TryBuildMotorMoveSteps(motorId, GetMotorMoveInputs(motorId).MoveValueText, oldUnit, out var steps, out _))
+        {
+            var mechanics = _deviceSettings.Settings.GetMotorSettings(motorId);
+            text = newUnit switch
+            {
+                MotorUnitSteps => steps.ToString(CultureInfo.InvariantCulture),
+                MotorUnitMillimeters => ScanTimingMath.ConvertMotorStepsToMillimeters(steps, mechanics).ToString("G15", CultureInfo.InvariantCulture),
+                MotorUnitMicrometers => ScanTimingMath.ConvertMotorStepsToMicrometers(steps, mechanics).ToString("G15", CultureInfo.InvariantCulture),
+                _ => string.Empty
+            };
+            if (!TryBuildMotorMoveSteps(motorId, text, newUnit, out var roundTrip, out _) || roundTrip != steps)
+                text = string.Empty;
+        }
+
+        switch (motorId)
+        {
+            case 0: Motor1MoveValue = text; break;
+            case 1: Motor2MoveValue = text; break;
+            case 2: Motor3MoveValue = text; break;
+        }
+        UpdateMotorSemanticProjection();
+    }
+
+    private void ConvertMotorSpeedUnit(byte motorId, string? oldUnit, string newUnit)
+    {
+        if (_isApplyingDerivedMotorSpeed || _motionInputBindingInitializationDepth > 0 || oldUnit is null)
+            return;
+
+        // Parsing a rounded speed back through Ceiling can drift by one or more ns per edit.
+        // Keep the exact interval until a new speed is typed, just as when loading a plan.
+        if (MotorUnitLabels.Contains(newUnit)
+            && TryBuildMotorIntervalFromInputs(motorId, GetMotorMoveInputs(motorId).SpeedValueText, oldUnit, out var intervalNs, out _))
+        {
+            ApplyMotorSpeedFromIntervalNs(motorId, intervalNs, newUnit);
+            return;
+        }
+
+        switch (motorId)
+        {
+            case 0: Motor1SpeedValue = string.Empty; break;
+            case 1: Motor2SpeedValue = string.Empty; break;
+            case 2: Motor3SpeedValue = string.Empty; break;
+        }
+        UpdateMotorSemanticProjection();
+    }
+
     private bool TryBuildMotorMoveSteps(byte motorId, string moveValueText, string moveUnitText, out uint steps, out string error)
     {
         steps = 0;
@@ -11706,9 +11930,9 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return true;
         }
 
-        if (!double.TryParse(moveValueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var distanceValue) || !double.IsFinite(distanceValue) || distanceValue <= 0.0)
+        if (unit is null || !double.TryParse(moveValueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var distanceValue) || !double.IsFinite(distanceValue) || distanceValue <= 0.0)
         {
-            error = "ScanDebug_Runtime_ErrorMotorMoveValuePositive".GetLocalizedFormat(displayMotorId, unit);
+            error = "ScanDebug_Runtime_ErrorMotorMoveValuePositive".GetLocalizedFormat(displayMotorId, unit ?? string.Empty);
             return false;
         }
 
@@ -11725,20 +11949,22 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool TryBuildMotorIntervalFromInputs(byte motorId, string speedValueText, string speedUnitText, out uint intervalNs, out string error)
     {
-        intervalNs = 0;
-        var unit = NormalizeMotorUnit(speedUnitText);
-        var displayMotorId = motorId + 1;
-
-        if (unit == MotorUnitSteps && TryGetDerivedMotorIntervalNs(motorId, out var preservedIntervalNs))
+        if (NormalizeMotorUnit(speedUnitText) is not null && TryGetDerivedMotorIntervalNs(motorId, out intervalNs))
         {
-            intervalNs = preservedIntervalNs;
             error = string.Empty;
             return true;
         }
+        return TryParseMotorSpeedInterval(motorId, speedValueText, speedUnitText, out intervalNs, out error);
+    }
 
-        if (!double.TryParse(speedValueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var speedValue) || !double.IsFinite(speedValue) || speedValue <= 0.0)
+    private bool TryParseMotorSpeedInterval(byte motorId, string speedValueText, string speedUnitText, out uint intervalNs, out string error)
+    {
+        intervalNs = 0;
+        var unit = NormalizeMotorUnit(speedUnitText);
+        var displayMotorId = motorId + 1;
+        if (unit is null || !double.TryParse(speedValueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var speedValue) || !double.IsFinite(speedValue) || speedValue <= 0.0)
         {
-            error = "ScanDebug_Runtime_ErrorMotorSpeedValuePositive".GetLocalizedFormat(displayMotorId, unit);
+            error = "ScanDebug_Runtime_ErrorMotorSpeedValuePositive".GetLocalizedFormat(displayMotorId, unit ?? string.Empty);
             return false;
         }
 
@@ -11767,12 +11993,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
         return true;
     }
 
-    private static string NormalizeMotorUnit(string? unitText)
+    private static string? NormalizeMotorUnit(string? unitText)
         => unitText?.Trim().ToLowerInvariant() switch
         {
             MotorUnitMicrometers => MotorUnitMicrometers,
             MotorUnitMillimeters => MotorUnitMillimeters,
-            _ => MotorUnitSteps
+            MotorUnitSteps => MotorUnitSteps,
+            _ => null
         };
 
     private static string FormatMotorSpeedStepsPerSecond(uint intervalNs)
@@ -12122,6 +12349,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         RefreshActiveIlluminationChannelBindings();
         RefreshCalibrationChannelItems();
         NotifyCurrentCalibrationIlluminationChannelChanged();
+        OnPropertyChanged(nameof(CanReverseCurrentChannel));
     }
 
     private void NotifyCurrentCalibrationIlluminationChannelChanged()
@@ -12243,6 +12471,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         OnPropertyChanged(nameof(AcquisitionChannelsInDisplayOrder));
         NotifyAcquisitionPlanChanged();
         OnPropertyChanged(nameof(CanSaveFilmProfileFile));
+        OnPropertyChanged(nameof(CanSaveFilmProfileForScan));
         OnPropertyChanged(nameof(FilmProfileSaveHintText));
     }
 
@@ -12388,27 +12617,33 @@ public partial class ScanDebugViewModel : ObservableRecipient
             SynchronizeFilmProfileDraftFromInputs();
     }
 
-    private void ApplyMotorSpeedFromIntervalNs(byte motorId, uint intervalNs)
+    private void ApplyMotorSpeedFromIntervalNs(byte motorId, uint intervalNs, string unit = MotorUnitSteps)
     {
+        var mechanics = _deviceSettings.Settings.GetMotorSettings(motorId);
+        var speedValue = unit switch
+        {
+            MotorUnitMillimeters => ScanTimingMath.ConvertMotorIntervalToMillimetersPerSecond(intervalNs, mechanics).ToString("G12", CultureInfo.InvariantCulture),
+            MotorUnitMicrometers => ScanTimingMath.ConvertMotorIntervalToMicrometersPerSecond(intervalNs, mechanics).ToString("G12", CultureInfo.InvariantCulture),
+            _ => FormatMotorSpeedStepsPerSecond(intervalNs)
+        };
         _isApplyingDerivedMotorSpeed = true;
         try
         {
-            var speedValue = FormatMotorSpeedStepsPerSecond(intervalNs);
             switch (motorId)
             {
                 case 0:
                     Motor1SpeedValue = speedValue;
-                    Motor1SpeedUnit = MotorUnitSteps;
+                    Motor1SpeedUnit = unit;
                     Motor1IntervalNs = intervalNs.ToString(CultureInfo.InvariantCulture);
                     break;
                 case 1:
                     Motor2SpeedValue = speedValue;
-                    Motor2SpeedUnit = MotorUnitSteps;
+                    Motor2SpeedUnit = unit;
                     Motor2IntervalNs = intervalNs.ToString(CultureInfo.InvariantCulture);
                     break;
                 case 2:
                     Motor3SpeedValue = speedValue;
-                    Motor3SpeedUnit = MotorUnitSteps;
+                    Motor3SpeedUnit = unit;
                     Motor3IntervalNs = intervalNs.ToString(CultureInfo.InvariantCulture);
                     break;
                 default:
@@ -12421,6 +12656,21 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
 
         SetMotorSpeedDerivedFromInterval(motorId, true);
+        UpdateMotorSemanticProjection();
+    }
+
+    private void RefreshDerivedMotorSpeedUnits()
+    {
+        // A restored draft or a change to microstepping can change the physical
+        // speed represented by the saved interval. Keep the readout consistent.
+        for (byte motorId = 0; motorId < ScanDebugConstants.MotionMotorCount; motorId++)
+        {
+            var unit = GetMotorMoveInputs(motorId).SpeedUnitText;
+            if (unit is MotorUnitMillimeters or MotorUnitMicrometers
+                && TryGetDerivedMotorIntervalNs(motorId, out var intervalNs))
+                ApplyMotorSpeedFromIntervalNs(motorId, intervalNs, unit);
+        }
+        UpdateMotorSemanticProjection();
     }
 
     private void ClearMotorIntervalInput(byte motorId)
@@ -12506,18 +12756,12 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private bool CanTestFocusMapping()
         => CanUseManualFocusSurface()
-           && TryBuildFocusMotorMappingFromInputs(out _, out _)
+           && TryGetValidatedFocusMotorMapping(_deviceSettings.Settings, out _, out _)
            && ScanMotorIntervalText.TryParseMicroseconds(AutofocusMotorIntervalUs, out var intervalNs)
            && intervalNs >= ScanDebugConstants.MotionMinIntervalNs;
 
     private async Task TestFocusMappingMotorAsync(bool left)
     {
-        if (!TryBuildFocusMotorMappingFromInputs(out var mapping, out var error))
-        {
-            SetFocusMappingValidation(error);
-            return;
-        }
-
         var producer = _motionRuntimeState.CaptureProducer();
         if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.MoveMotor, out var runtimeClaim))
             return;
@@ -12530,7 +12774,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         var mappingTestCts = CancellationTokenSource.CreateLinkedTokenSource(_session.ConnectionToken, producer.CancellationToken);
         _focusMappingTestCts = mappingTestCts;
         IsManualFocusing = true;
-        _activeManualFocusMappingSnapshot = mapping;
+        ScanFocusMotorMapping? mapping = null;
         var noticeOrigin = (_attachedPageOwner ?? _reservedPageOwner, _rawPageEpoch, Volatile.Read(ref _calibrationDeviceSessionGeneration));
         try
         {
@@ -12538,7 +12782,15 @@ public partial class ScanDebugViewModel : ObservableRecipient
             if (!_motionRuntimeState.IsCurrent(producer))
                 return;
             mappingTestCts.Token.ThrowIfCancellationRequested();
+            // Settings can save a new assignment without reloading the tuning page.
+            // Resolve both axes, direction and mechanics from one saved snapshot.
             var settings = _deviceSettings.Settings.Normalize();
+            if (!TryGetValidatedFocusMotorMapping(settings, out mapping, out var error))
+            {
+                SetFocusMappingValidation(error);
+                return;
+            }
+            _activeManualFocusMappingSnapshot = mapping;
             var motorId = left ? mapping.LeftMotorId : mapping.RightMotorId;
             if (!ScanTimingMath.TryConvertMillimetersToMotorSteps(FocusMappingTestMoveMm, settings.GetMotorSettings(motorId), out var steps) || steps == 0)
             {
@@ -12909,6 +13161,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
     {
         request = new ScanAutofocusRequest(0, 0, 0, 0, 0, 0, ScanCalibrationRoiSettings.CreateDefault(), new ScanFocusMotorMapping());
 
+        // All three focus regions are consumed, even if the editor shows only one.
+        if (PendingFocusRoiSelection is { } pending)
+        {
+            error = FormatRoiNumericStatus(pending);
+            return false;
+        }
+
         if (!_deviceSettingsInitializationTask.IsCompletedSuccessfully)
         {
             error = "ScanDebug_Runtime_StatusLoadingParameters".GetLocalized();
@@ -13071,10 +13330,10 @@ public partial class ScanDebugViewModel : ObservableRecipient
     internal static string GetCalibrationChannelDisplayName(string channelRole)
         => channelRole switch
         {
-            "Red" => "Scan_Runtime_ChannelRoleRed".GetLocalized(),
-            "Green" => "Scan_Runtime_ChannelRoleGreen".GetLocalized(),
-            "Blue" => "Scan_Runtime_ChannelRoleBlue".GetLocalized(),
-            "White" => "Scan_Runtime_ChannelRoleWhite".GetLocalized(),
+            "Red" or "RED" => "Scan_Runtime_ChannelRoleRed".GetLocalized(),
+            "Green" or "GREEN" => "Scan_Runtime_ChannelRoleGreen".GetLocalized(),
+            "Blue" or "BLUE" => "Scan_Runtime_ChannelRoleBlue".GetLocalized(),
+            "White" or "WHITE" => "Scan_Runtime_ChannelRoleWhite".GetLocalized(),
             "IR" => "Scan_Runtime_ChannelRoleIr".GetLocalized(),
             _ => channelRole
         };
@@ -13121,7 +13380,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private enum SessionIlluminationTestKind
     {
-        Off,
         Steady,
         AcquisitionSync
     }
@@ -13344,6 +13602,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         {
             _hasAppliedDeviceSettingsFocusMapping = false;
             await EnsureDeviceSettingsInitializedAsync();
+            RefreshDerivedMotorSpeedUnits();
             RefreshDerivedMotorDistanceFromCurrentInterval();
             NotifyChannelProfileOverviewChanged();
         }

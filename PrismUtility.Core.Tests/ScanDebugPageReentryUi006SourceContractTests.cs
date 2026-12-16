@@ -199,6 +199,7 @@ public sealed class ScanDebugPageReentryUi006SourceContractTests
         var namedPropertyCallbacks = new (string Name, string Invocation, int Count)[]
         {
             ("Motor axis role labels", "EnqueueForCurrentActivation(UpdateMotorAxisLabels);", 1),
+            ("Close resolved notices", "EnqueueForCurrentActivation(() => { if (ViewModel.OperationNotices.Count == 0) WorkbenchFeedbackButton.Flyout.Hide(); });", 1),
             ("Workbench status and identity layout", "EnqueueForCurrentActivation(UpdateWorkbenchPreviewLayout);", 1),
             ("Closed calibration review focus", "EnqueueForCurrentActivation(() => { if (ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible) CloseCandidateReview(returnFocus: true); });", 1),
             ("Trial sampling row editor synchronization", "EnqueueForCurrentActivation(SynchronizeTrialRowsEditor);", 1),

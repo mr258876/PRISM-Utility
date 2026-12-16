@@ -24,9 +24,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var inputOrder = new[] { "SysClockMhz", "ExposureMicroseconds", "Adc1Offset", "Adc1Gain", "Adc2Offset", "Adc2Gain" };
         Assert.Equal(inputOrder, vm.CurrentFilmProfileValidationIssueDisplays.Select(display => display.FieldPath.Split('.').Last()));
         Assert.Equal(InfoBarSeverity.Informational, vm.CurrentFilmProfileValidationSeverity);
-        Assert.Equal("FilmProfile_Validation_SaveHintPending".GetLocalizedFormatOrFallback(
-            "Fill in {0} setting(s) before saving a complete configuration. You can save a draft now.", 6), vm.FilmProfileSaveHintText);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.Equal("ScanDebug_SaveHintIncomplete".GetLocalizedOrFallback(
+            "Save now and finish the remaining settings before scanning."), vm.FilmProfileSaveHintText);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
         var initialPresentation = (vm.WorkbenchValidationActionText, vm.CurrentFilmProfileValidationHeadline,
             vm.CurrentFilmProfileValidationSeverity, vm.FilmProfileSaveHintText);
 
@@ -62,7 +63,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Same(source, vm.CurrentFilmProfileValidationIssues);
         Assert.Equal(parameters, source.Where(FilmProfileValidationTextPresenter.IsPendingInput));
         Assert.False(vm.IsCurrentFilmProfileValidationValid);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
     }
 
     [Fact]
@@ -88,7 +90,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
             Assert.True(remaining.Remove($"ChannelProfiles.Selected.Parameters.{field}"));
             Assert.Equal(remaining.OrderBy(path => path), vm.CurrentFilmProfileValidationIssues.Select(issue => issue.FieldPath).OrderBy(path => path));
             Assert.All(vm.CurrentFilmProfileValidationIssues, issue => Assert.True(FilmProfileValidationTextPresenter.IsPendingInput(issue)));
-            Assert.False(vm.CanSaveFilmProfileFile);
+            Assert.True(vm.CanSaveFilmProfileFile);
+            Assert.False(vm.CanSaveFilmProfileForScan);
             Assert.False(vm.ApplyParametersCommand.CanExecute(null));
         }
         vm.Adc2Gain = "64";
@@ -120,7 +123,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssues, issue => issue.Code == ScanFilmProfileValidationCode.InvalidChannelParameters);
         Assert.DoesNotContain(harness.ViewModel.CurrentFilmProfileValidationIssues, FilmProfileValidationTextPresenter.IsPendingInput);
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.CurrentFilmProfileValidationSeverity);
-        Assert.False(harness.ViewModel.CanSaveFilmProfileFile);
+        Assert.True(harness.ViewModel.CanSaveFilmProfileFile);
+        Assert.False(harness.ViewModel.CanSaveFilmProfileForScan);
     }
 
     [Fact]
@@ -139,7 +143,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(vm.CurrentFilmProfileValidationIssues, issue => issue.Code == ScanFilmProfileValidationCode.InvalidChannelParameters);
         Assert.DoesNotContain(vm.CurrentFilmProfileValidationIssues, FilmProfileValidationTextPresenter.IsPendingInput);
         Assert.Equal(InfoBarSeverity.Error, vm.CurrentFilmProfileValidationSeverity);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
     }
 
     [Theory]
@@ -147,7 +152,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [InlineData("   ", true)]
     [InlineData("29", false)]
     [InlineData("unfinished", false)]
-    public async Task FilmProfileCheck_ClockInputPresentationDistinguishesPendingWhileKeepingDraftAndSafetyRules(string clockInput, bool pending)
+    public async Task FilmProfileCheck_ClockInputPresentationDistinguishesPendingWhileAllowingSaveAndBlockingApply(string clockInput, bool pending)
     {
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateIntervalBasedTransportDraft(100_000),
             deviceSettings: CreateFullV6DeviceSettings());
@@ -161,7 +166,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(pending, FilmProfileValidationTextPresenter.IsPendingInput(issue));
         Assert.Equal(pending ? InfoBarSeverity.Informational : InfoBarSeverity.Error, vm.CurrentFilmProfileValidationSeverity);
         Assert.False(vm.IsCurrentFilmProfileValidationValid);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
         Assert.False(vm.ApplyDeviceClockCommand.CanExecute(null));
         Assert.False(vm.ApplyParametersCommand.CanExecute(null));
         var display = Assert.Single(vm.CurrentFilmProfileValidationIssueDisplays);
@@ -169,20 +175,21 @@ public sealed partial class ScanDebugCalibrationStatusTests
         if (pending)
         {
             Assert.Equal("FilmProfile_Validation_PendingCount".GetLocalizedFormatOrFallback("{0} to fill in", 1), vm.CurrentFilmProfileValidationHeadline);
-            Assert.Equal("FilmProfile_Validation_SaveHintPending".GetLocalizedFormatOrFallback(
-                "Fill in {0} setting(s) before saving a complete configuration. You can save a draft now.", 1), vm.FilmProfileSaveHintText);
+            Assert.Equal("ScanDebug_SaveHintIncomplete".GetLocalizedOrFallback(
+                "Save now and finish the remaining settings before scanning."), vm.FilmProfileSaveHintText);
         }
         Assert.Equal(FilmProfileValidationTextPresenter.GetValidationIssueText(issue), vm.ChannelClockValidationMessage);
         Assert.Empty(vm.OperationNotices);
 
-        var gateway = new EditingDraftMemoryGateway();
-        await vm.SaveEditingDraftAsync(gateway);
+        var gateway = UseProfileFiles(harness);
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
 
-        var saved = Assert.IsType<ScanFilmProfileDraftFile>(new ScanFilmProfileDraftFileService().Parse(gateway.SavedText).DraftFile);
+        var saved = Assert.IsType<ScanFilmProfileEditState>(new ScanFilmProfileEditStateService().Parse(gateway.SavedText).EditState);
         Assert.Equal(clockInput, saved.ChannelRawFields[vm.SelectedCalibrationChannel][nameof(vm.SysClockMhz)]);
-        Assert.False(vm.CanSaveFilmProfileFile);
-        AssertEditingDraftDidNotWriteLibrary(harness);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
+        AssertProfileDidNotWriteLibrary(harness);
 
         vm.SysClockMhz = "52";
         vm.ValidateFilmProfileCommand.Execute(null);
@@ -208,7 +215,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(vm.CurrentFilmProfileValidationIssues, issue => issue.Code == ScanFilmProfileValidationCode.InvalidAcquisitionInput);
         Assert.Equal(InfoBarSeverity.Error, vm.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Error, vm.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
     }
 
     [Theory]
@@ -245,9 +253,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [Fact]
     public async Task FilmProfileCheck_PreservesARealFileFailureWhileShowingInputIssuesInReview()
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
-        await vm.SaveEditingDraftAsync(new EditingDraftMemoryGateway { WriteFailure = new IOException("disk rejected draft") });
+        UseProfileFiles(harness, new ProfileMemoryGateway { WriteFailure = new IOException("disk rejected profile") });
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         var notice = Assert.Single(vm.OperationNotices);
         Assert.Equal(InfoBarSeverity.Error, notice.Severity);
         var feedback = (vm.FilmProfileOperationMessage, vm.FilmProfileOperationSeverity, vm.FilmProfileOperationIsOpen);
@@ -267,41 +276,45 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task FilmProfileSave_RechecksInvalidInputAndRequestsReviewWithoutExportOrDuplicateFailure()
+    public async Task FilmProfileSave_PreservesInvalidInputWithoutForcingReviewOrPublishingARunnableConfiguration()
     {
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"));
         var vm = harness.ViewModel;
         vm.SelectedRows = "unfinished rows";
         var reviews = 0;
         vm.FilmProfileValidationReviewRequested += (_, _) => reviews++;
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
 
-        // Exercise the command's final validation gate even if a stale UI invocation reaches it.
+        var gateway = UseProfileFiles(harness);
         await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
 
-        Assert.Equal(1, reviews);
+        Assert.Equal(0, reviews);
         Assert.NotEmpty(vm.CurrentFilmProfileValidationIssues);
         Assert.Empty(vm.OperationNotices);
-        Assert.False(vm.FilmProfileOperationIsOpen);
-        Assert.Null(harness.FilmProfileFiles.ExportedProfile);
+        var state = new ScanFilmProfileEditStateService().Parse(gateway.SavedText).EditState;
+        Assert.Equal("unfinished rows", state!.RawFields[nameof(vm.SelectedRows)]);
+        Assert.False(vm.HasUnsavedProfileChanges);
+        Assert.Null(harness.Workspace.LastSavedDocument);
         Assert.Equal(0, vm.FilmProfileExportVersion);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FilmProfilePicker_CancellationKeepsCurrentDraftAndRealFailureFeedback(bool save)
+    public async Task FilmProfilePicker_CancellationKeepsCurrentInputsAndRealFailureFeedback(bool save)
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
-        await vm.SaveEditingDraftAsync(new EditingDraftMemoryGateway { WriteFailure = new IOException("disk rejected draft") });
+        UseProfileFiles(harness, new ProfileMemoryGateway { WriteFailure = new IOException("disk rejected profile") });
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         var feedback = (vm.FilmProfileOperationMessage, vm.FilmProfileOperationSeverity, vm.FilmProfileOperationIsOpen);
         var notice = Assert.Single(vm.OperationNotices);
         var snapshot = harness.Workspace.Snapshot;
         var fileName = vm.FilmProfileFileName;
         var exportVersion = vm.FilmProfileExportVersion;
-        harness.FilmProfileFiles.ImportResult = new ScanFilmProfileFileImportResult(true, null, null);
+        UseProfileFiles(harness, new ProfileMemoryGateway { CancelRead = true, CancelWrite = true });
 
         if (save)
             await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
@@ -323,7 +336,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [InlineData(true)]
     public async Task FilmProfileImport_UsesStagedReviewWithoutRepeatingResultInRunBarOrNotification(bool damaged)
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
         var document = harness.Workspace.BuildExportDocument().Document.Document!;
         vm.SelectedRows = "unfinished rows";
@@ -361,7 +374,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [Fact]
     public async Task FilmProfileImport_IoFailureRemainsVisibleWithoutReplacingRunStatus()
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
         var snapshot = harness.Workspace.Snapshot;
         var runText = vm.RunPresentationText;
@@ -383,14 +396,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [Fact]
     public async Task RunNotice_FileFailureRetainsHistoryWithoutMaskingPreviousRuntimeFailure()
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
         await vm.SaveColumnSampleAsBlackLevelCommand.ExecuteAsync(null);
         var runtimeNotice = Assert.Single(vm.OperationNotices);
         Assert.Equal("ColumnSample", runtimeNotice.Target);
         var context = vm.RunContextText;
 
-        await vm.SaveEditingDraftAsync(new EditingDraftMemoryGateway { WriteFailure = new IOException("file write failed") });
+        UseProfileFiles(harness, new ProfileMemoryGateway { WriteFailure = new IOException("file write failed") });
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
 
         Assert.Equal(2, vm.OperationNotices.Count);
         Assert.Equal("FilmProfile", vm.OperationNotices[^1].Target);
@@ -410,7 +424,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [InlineData(true, true)]
     public async Task FilmProfileImport_SelectAnotherFileNeedsNoConfirmationAndPreservesEditor(bool pendingError, bool cancel)
     {
-        var harness = await CreateEditingDraftHarnessAsync();
+        var harness = await CreateProfileHarnessAsync();
         var vm = harness.ViewModel;
         var replacement = harness.Workspace.BuildExportDocument().Document.Document! with { ProfileName = "Replacement profile" };
         if (pendingError)

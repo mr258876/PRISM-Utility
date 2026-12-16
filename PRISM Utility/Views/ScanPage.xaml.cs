@@ -49,6 +49,8 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         ViewModel = App.GetService<ScanViewModel>();
         ViewModel.TryPublishWorkspaceDraft = () => !App.TryGetCreatedScanDebugViewModel(out var editor)
             || editor is null || editor.TryPublishWorkbenchDraftForScan();
+        ViewModel.ReadPendingRecipeInputs = () => App.TryGetCreatedScanDebugViewModel(out var editor)
+            ? editor?.ReadPendingRecipeInputs() : null;
         ViewModel.PublishEditedWorkspaceDraft = draft =>
         {
             if (App.TryGetCreatedScanDebugViewModel(out var editor) && editor is not null)
@@ -115,10 +117,9 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
     {
         base.OnNavigatedTo(e);
         RefreshFilmProfileEditorSession();
-        if (e.Parameter is ScanFilmProfileIssueEditorTarget target)
-            _pendingPlanFocus = target;
         await ViewModel.SynchronizeWorkspaceDraftAsync();
-        if (_isLoaded && _pendingPlanFocus is { } field) FocusPlanField(field);
+        if (e.Parameter is ScanFilmProfileIssueEditorTarget target)
+            FocusPlanField(target);
     }
 
     internal void FocusPlanField(ScanFilmProfileIssueEditorTarget target)
@@ -129,7 +130,31 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         {
             if (!_isLoaded || _pendingPlanFocus != target) return;
             _pendingPlanFocus = null;
-            Control control = target switch
+            Control? outputField = target switch
+            {
+                ScanFilmProfileIssueEditorTarget.ColorManagement => ScanColorManagementToggleSwitch,
+                ScanFilmProfileIssueEditorTarget.AlignmentMode => ScanAlignmentModeComboBox,
+                ScanFilmProfileIssueEditorTarget.DngExportMode => ViewModel.IsDualFileDngExportAvailable
+                    ? ScanDngModeComboBox : ColorManagementExpander,
+                ScanFilmProfileIssueEditorTarget.RedWavelength => ScanRedWavelengthTextBox,
+                ScanFilmProfileIssueEditorTarget.GreenWavelength => ScanGreenWavelengthTextBox,
+                ScanFilmProfileIssueEditorTarget.BlueWavelength => ScanBlueWavelengthTextBox,
+                ScanFilmProfileIssueEditorTarget.OutputGamma => ScanOutputGammaTextBox,
+                ScanFilmProfileIssueEditorTarget.TargetWhitePointMode => ScanTargetWhitePointComboBox,
+                ScanFilmProfileIssueEditorTarget.ManualWhitePointColorTemperature => ViewModel.IsManualWhitePointSelected
+                    ? ScanWhitePointTemperatureTextBox : ScanTargetWhitePointComboBox,
+                _ => null
+            };
+            if (outputField is not null)
+            {
+                ColorManagementExpander.IsExpanded = true;
+                ColorManagementExpander.UpdateLayout();
+                // A validation link should never turn on spectral mapping or switch
+                // the white point. Focus the controlling option when a field is hidden.
+                if (!outputField.IsEnabled)
+                    outputField = ScanColorManagementToggleSwitch.IsEnabled ? ScanColorManagementToggleSwitch : ColorManagementExpander;
+            }
+            Control control = outputField ?? target switch
             {
                 ScanFilmProfileIssueEditorTarget.ChannelAssignment => ScanPassList,
                 ScanFilmProfileIssueEditorTarget.MotorDistancePerLine => ScanLineDistanceTextBox,
@@ -147,9 +172,33 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                         control = toggle;
                 }
             }
-            control.StartBringIntoView();
             control.Focus(FocusState.Programmatic);
+            if (outputField is null)
+                control.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+            else
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+                    () => ScrollToOutputField(control));
         });
+    }
+
+    private void ScrollToOutputField(Control field)
+    {
+        if (!_isLoaded || !ColorManagementExpander.IsExpanded || _pendingPlanFocus is not null)
+            return;
+
+        // The expander translates its content while opening. Use the final layout
+        // relative to that content so the animated offset cannot hide the field.
+        WorkflowScrollViewer.UpdateLayout();
+        double top = ColorManagementExpander.TransformToVisual((UIElement)WorkflowScrollViewer.Content)
+            .TransformPoint(default).Y;
+        var height = WorkflowScrollViewer.ViewportHeight;
+        if (ColorManagementExpander.ActualHeight > height && field != ColorManagementExpander
+            && ColorManagementExpander.Content is FrameworkElement panel)
+        {
+            top += ColorManagementExpander.ActualHeight - panel.ActualHeight
+                + field.TransformToVisual(panel).TransformPoint(default).Y - (height - field.ActualHeight) / 2;
+        }
+        WorkflowScrollViewer.ChangeView(null, Math.Clamp(top, 0, WorkflowScrollViewer.ScrollableHeight), null, true);
     }
 
     private static CheckBox? FindEnabledCheckBox(DependencyObject parent)
@@ -243,10 +292,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
                 ChooseProfile_Click(sender, e);
                 break;
             case ScanPreparationAction.ReviewColorSettings:
-                ColorManagementExpander.IsExpanded = true;
-                ColorManagementExpander.UpdateLayout();
-                ColorManagementExpander.StartBringIntoView();
-                ColorManagementExpander.Focus(FocusState.Programmatic);
+                FocusPlanField(ViewModel.GetColorInputTarget());
                 break;
             case ScanPreparationAction.ReviewMotionSettings:
                 BringBlockingCardIntoView(step.CardId);
@@ -288,7 +334,7 @@ public sealed partial class ScanPage : Page, IPageViewModelHost<ScanViewModel>
         // Inspect only an editor that has already been opened; scanning must not construct it.
         var hasEditableDraft = App.TryGetCreatedScanDebugViewModel(out var editor)
             && editor is not null
-            && (editor.HasUnsavedProfileChanges || !string.IsNullOrWhiteSpace(editor.EditingDraftFileName));
+            && (editor.HasUnsavedProfileChanges || editor.HasSavedIncompleteProfile);
         ViewModel.UpdateFilmProfileEditorSession(hasEditableDraft);
     }
 

@@ -106,13 +106,25 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         await harness.ViewModel.CleanupAsync();
     }
 
-    private static Harness CreateHarness(bool holdRepositoryWrite = false, IScanOutputLocationService? outputLocationService = null)
+    internal static ScanViewModel CreateScanForEditingDraft(ScanFilmProfileWorkspace workspace,
+        RecordingCalibrationProfileRepository repository, ScanDebugViewModel editor)
+    {
+        var scan = CreateHarness(sharedWorkspace: workspace, sharedRepository: repository).ViewModel;
+        scan.ReadPendingRecipeInputs = editor.ReadPendingRecipeInputs;
+        scan.TryPublishWorkspaceDraft = editor.TryPublishWorkbenchDraftForScan;
+        scan.PublishEditedWorkspaceDraft = editor.PublishFormalScanDraft;
+        return scan;
+    }
+
+    private static Harness CreateHarness(bool holdRepositoryWrite = false, IScanOutputLocationService? outputLocationService = null,
+        ScanFilmProfileWorkspace? sharedWorkspace = null, RecordingCalibrationProfileRepository? sharedRepository = null)
     {
         var document = new ScanFilmProfileDocumentService().Parse(File.ReadAllText(
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "FilmProfile", "full-v6.json"))).Document!;
-        var repository = new RecordingCalibrationProfileRepository();
-        var workspace = new ScanFilmProfileWorkspace(repository, new ScanFilmProfileDocumentService());
-        workspace.MarkExported(document);
+        var repository = sharedRepository ?? new RecordingCalibrationProfileRepository();
+        var workspace = sharedWorkspace ?? new ScanFilmProfileWorkspace(repository, new ScanFilmProfileDocumentService());
+        if (sharedWorkspace is null)
+            workspace.MarkExported(document);
         var manager = DispatchProxy.Create<IScannerDeviceSessionManager, OfflineSessionManager>();
         var usb = new UsbUsageCoordinator();
         var settings = new ScanDeviceSettingsService(new Set003RecordingLocalSettings());

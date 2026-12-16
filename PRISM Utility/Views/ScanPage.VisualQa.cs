@@ -58,6 +58,9 @@ public sealed partial class ScanPage
             case "planDistance":
                 FocusPlanField(ScanFilmProfileIssueEditorTarget.MotorDistancePerLine);
                 break;
+            case "planOutput":
+                FocusPlanField(ScanFilmProfileIssueEditorTarget.OutputGamma);
+                break;
             case "previewTools":
                 ViewModel.IsPreviewEnabled = true;
                 ViewModel.IsOutputAvailable = true;
@@ -221,7 +224,10 @@ public sealed partial class ScanPage
             {
                 rows = ContainsScanVisualQaFocus(ScanRowsComboBox),
                 channels = ContainsScanVisualQaFocus(ScanPassList),
-                distance = ContainsScanVisualQaFocus(ScanLineDistanceTextBox)
+                distance = ContainsScanVisualQaFocus(ScanLineDistanceTextBox),
+                output = ContainsScanVisualQaFocus(ScanOutputGammaTextBox),
+                outputVisible = IsScanVisualQaVisible(ScanOutputGammaTextBox)
+                    && IsScanVisualQaWithinViewport(ScanOutputGammaTextBox)
             },
             canStart = ViewModel.StartScanCommand.CanExecute(null), canStop = ViewModel.StopScanCommand.CanExecute(null),
             canExport = ViewModel.ExportDngChannelsCommand.CanExecute(null), canSaveRgb = ViewModel.SaveRgbImageCommand.CanExecute(null),

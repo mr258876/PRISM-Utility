@@ -9,6 +9,21 @@ namespace PrismUtility.Core.Tests;
 
 public sealed partial class ScanDebugCalibrationStatusTests
 {
+    [Fact]
+    public async Task SampleOutput_NoCaptureUsesSourceLineAndKeepsBusyExplanation()
+    {
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
+        var vm = harness.ViewModel;
+        Assert.False(vm.ExportDngCommand.CanExecute(null));
+        Assert.Equal("ScanDebug_SampleOutputUnavailable".GetLocalizedOrFallback("No complete capture available."), vm.SampleOutputSourceText);
+        Assert.Empty(vm.ExportDngDisabledReasonText);
+
+        vm.IsRunning = true;
+        Assert.Equal("ScanDebug_DisabledReasonScanRunning".GetLocalized(), vm.ExportDngDisabledReasonText);
+        vm.IsRunning = false;
+        Assert.Empty(vm.ExportDngDisabledReasonText);
+    }
+
     [Theory]
     [InlineData(true, true, false)]
     [InlineData(true, false, false)]
@@ -309,12 +324,14 @@ public sealed partial class ScanDebugCalibrationStatusTests
     private static async Task ExportSampleAsync(ScanDebugViewModel vm, StatusChannelImages images, Action? whileChoosingFolder = null)
     {
         Assert.True(vm.ExportDngCommand.CanExecute(null), vm.ExportDngDisabledReasonText);
+        Assert.Empty(vm.ExportDngDisabledReasonText);
         var picker = new TaskCompletionSource<StorageFolder?>(TaskCreationOptions.RunContinuationsAsynchronously);
         images.PickSampleOutputFolder = () => picker.Task;
         var export = vm.ExportDngCommand.ExecuteAsync(null);
         try
         {
             Assert.False(export.IsCompleted);
+            Assert.Equal("ScanDebug_DisabledReasonOutputRunning".GetLocalized(), vm.ExportDngDisabledReasonText);
             whileChoosingFolder?.Invoke();
             if (OperatingSystem.IsWindows())
             {

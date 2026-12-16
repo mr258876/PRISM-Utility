@@ -86,6 +86,29 @@ public sealed class ScanDeviceSettingsEditorTests
     }
 
     [Fact]
+    public async Task MotorTestsFollowSavedAssignmentsAndBlockUnsavedMechanicalInputs()
+    {
+        var editor = await CreateEditorAsync(new ScanDeviceSettingsService(new Set003RecordingLocalSettings()));
+        Assert.True(editor.CanTestSavedMotors);
+        Assert.EndsWith("M1", editor.TestLeftMotorLabel);
+        editor.DeviceLeftFocusMotor = "Motor3";
+        editor.DeviceRightFocusMotor = "Motor1";
+        Assert.False(editor.CanTestSavedMotors);
+        Assert.EndsWith("M1", editor.TestLeftMotorLabel);
+        await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
+        Assert.True(editor.CanTestSavedMotors);
+        Assert.EndsWith("M3", editor.TestLeftMotorLabel);
+        Assert.EndsWith("M1", editor.TestRightMotorLabel);
+
+        editor.DeviceMotorMechanics[2].LeadLengthMm = "";
+        Assert.False(editor.CanTestSavedMotors);
+        editor.RevertDeviceSettingsCommand.Execute(null);
+        Assert.True(editor.CanTestSavedMotors);
+        editor.DeviceChannel1Role = "Unused";
+        Assert.True(editor.CanTestSavedMotors);
+    }
+
+    [Fact]
     public async Task EditorSavesSwappedMotorAndChannelAssignmentsTogetherAndReopensLatestValues()
     {
         var store = new Set003RecordingLocalSettings();

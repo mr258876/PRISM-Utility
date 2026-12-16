@@ -38,7 +38,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             var changes = new List<string?>();
             scan.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
             scan.UpdateFilmProfileEditorSession(editor.ViewModel.HasUnsavedProfileChanges
-                || !string.IsNullOrWhiteSpace(editor.ViewModel.EditingDraftFileName));
+                || editor.ViewModel.HasSavedIncompleteProfile);
             scan.Activate();
 
             Assert.Equal("Continue editing configuration", scan.FilmProfileEditorActionText);

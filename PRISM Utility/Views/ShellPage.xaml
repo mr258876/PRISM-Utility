@@ -181,30 +181,24 @@
                         Visibility="{x:Bind ViewModel.ProfileBarVisibility, Mode=OneWay}">
                     <controls:WrapPanel HorizontalSpacing="10" VerticalSpacing="8">
                         <DropDownButton x:Name="ProfilePicker" MinWidth="220" MaxWidth="360"
-                            Content="{x:Bind ViewModel.Tuning.CurrentProfileNameText, Mode=OneWay}"
+                            Content="{x:Bind ViewModel.ProfilePickerText, Mode=OneWay}"
                             IsEnabled="{x:Bind ViewModel.CanEditProfile, Mode=OneWay}">
                             <DropDownButton.Flyout>
                                 <Flyout x:Name="ProfilePickerFlyout">
                                     <StackPanel MinWidth="280" Spacing="8">
                                         <Button x:Uid="PrototypeShell_OpenProfile" Click="OpenProfile_Click" HorizontalAlignment="Stretch"/>
                                         <Button x:Uid="PrototypeShell_NewProfile" Click="NewProfile_Click" HorizontalAlignment="Stretch"/>
-                                        <Border Height="1" Background="{ThemeResource WorkbenchBorderBrush}" Margin="0,4"/>
-                                        <Button x:Uid="PrototypeShell_OpenDraft" Click="OpenDraft_Click" HorizontalAlignment="Stretch"/>
-                                        <Button x:Uid="PrototypeShell_SaveDraft" Click="SaveDraft_Click" HorizontalAlignment="Stretch"/>
                                     </StackPanel>
                                 </Flyout>
                             </DropDownButton.Flyout>
                         </DropDownButton>
-                        <Button x:Name="ProfileChangesButton" Content="{x:Bind ViewModel.ProfileStateText, Mode=OneWay}"
-                                Click="ProfileChanges_Click" Style="{StaticResource WorkbenchCompactButtonStyle}" Background="Transparent" BorderThickness="0"/>
                         <Button x:Name="ValidateProfileButton" Content="{x:Bind ViewModel.Tuning.WorkbenchValidationActionText, Mode=OneWay}" Click="ValidateProfile_Click"
                                 ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"
                                 AutomationProperties.HelpText="{x:Bind ViewModel.Tuning.WorkbenchParameterStatusText, Mode=OneWay}"/>
                         <Button x:Name="SaveProfileButton" x:Uid="PrototypeShell_SaveProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
                                 IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"/>
                         <Button x:Name="SaveProfileAsButton" x:Uid="PrototypeShell_SaveAsProfile" Command="{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}"
-                                CommandParameter="SaveAs" IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"
-                                ToolTipService.ToolTip="{x:Bind ViewModel.Tuning.FilmProfileSaveHintText, Mode=OneWay}"/>
+                                CommandParameter="SaveAs" IsEnabled="{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}"/>
                     </controls:WrapPanel>
                 </Border>
                 <Border Grid.Row="1" Style="{StaticResource WorkbenchSurfaceStyle}" Padding="12,8" Margin="0,0,0,10"
@@ -270,7 +264,11 @@
                                         </ItemsControl>
                                     </StackPanel>
                                     <StackPanel x:Name="IssuesContent" Visibility="Collapsed" Spacing="12">
-                                        <TextBlock Text="{x:Bind ViewModel.Tuning.CurrentFilmProfileValidationStateText, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{x:Bind ViewModel.Tuning.CurrentFilmProfileValidationStateText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                            <HyperlinkButton x:Name="ProfileChangesButton" Grid.Column="1" x:Uid="PrototypeShell_ViewChanges" Click="ProfileChanges_Click"/>
+                                        </Grid>
                                         <ItemsControl ItemsSource="{x:Bind ViewModel.Tuning.CurrentFilmProfileValidationIssueDisplays, Mode=OneWay}">
                                             <ItemsControl.ItemTemplate><DataTemplate>
                                                 <Button Tag="{Binding}" Click="LocateProfileIssue_Click" IsEnabled="{Binding CanNavigate}"

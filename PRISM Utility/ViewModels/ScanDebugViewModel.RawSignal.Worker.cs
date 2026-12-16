@@ -30,7 +30,7 @@ public partial class ScanDebugViewModel
                             RawSignalSourceText = "ScanDebug_RawSignalSource".GetLocalizedFormatOrFallback(
                                 "Capture {0}, pass {1}, role {2}, version {3}, row {4}, columns {5}-{6}, completed {7}",
                                 work.CaptureId, work.PassIndex, work.Role,
-                                work.PassIndex < 0 ? "ScanDebug_CaptureUnknown".GetLocalized() : work.ResultGeneration.ToString(CultureInfo.InvariantCulture), work.Row,
+                                work.PassIndex < 0 ? "ScanDebug_CaptureUnknown".GetLocalized() : work.ResultGeneration.ToString(CultureInfo.InvariantCulture), work.Row + 1,
                                 work.Columns.Start, work.Columns.EndInclusive, _rawCompletedRows);
                             if (_lastWorkflowResult is not null && GetSingleActiveRoleIndex(_lastWorkflowChannelAssignment ?? BuildCapturedWorkflowChannelAssignment(_lastWorkflowResult)) < 0)
                                 RawSignalSourceText += "ScanDebug_RawSignalCompositeCoordinates".GetLocalized();

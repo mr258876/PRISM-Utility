@@ -19,8 +19,7 @@ public sealed class FilmProfileSourceContractTests
         "SaveConfigurationFileButton",
         "SaveAndOpenScanButton",
         "WorkbenchCalibrationStatusButton",
-        "SaveFilmProfileDraftButton",
-        "LoadFilmProfileDraftButton",
+        "SaveCurrentConfigurationButton",
         "FilmProfileWorkflowGuide",
         "FilmProfileWorkflowNextButton",
         "FilmProfileWorkflowFlyout",
@@ -40,11 +39,7 @@ public sealed class FilmProfileSourceContractTests
         "DiscardStagedFilmProfileImportButton",
         "StartScanActionButton",
         "StopScanActionButton",
-        "SessionTestLedIndexTextBox",
-        "SessionTestLedLevelTextBox",
         "CalibrationChannelSelectorBar",
-        "WorkbenchAuxiliaryHeader",
-        "WorkbenchAuxiliaryTitle",
         "PendingCalibrationCandidateReviewCard",
         "ObservationFeedbackPanel",
         "PendingCalibrationCandidateReviewEntry",
@@ -53,12 +48,8 @@ public sealed class FilmProfileSourceContractTests
         "CalibrationCandidateReviewScrollViewer",
         "CalibrationCandidateActions",
         "ObservationCompareButton",
-        "ObservationCompareFlyout",
-        "ObservationCompareScrollViewer",
         "ObservationCompareContent",
         "ObservationSelectionButton",
-        "ObservationSelectionFlyout",
-        "ObservationSelectionScrollViewer",
         "ObservationSelectionContent",
         "FreezeObservationButton",
         "CurrentCalibrationIlluminationEditorGrid",
@@ -70,7 +61,6 @@ public sealed class FilmProfileSourceContractTests
         "AdvancedAutofocusResults",
         "ManualFocusNegativeButton",
         "ManualFocusPositiveButton",
-        "IlluminationContent",
         "MotionContent",
         "MotionExpander",
         "MotorActionGrid",
@@ -107,17 +97,18 @@ public sealed class FilmProfileSourceContractTests
         "RawSignalProfileModeItem",
         "PreviewDisplayToolsButton",
         "PreviewAuxiliaryToolsButton",
+        "PreviewToolsFlyout",
+        "PreviewToolsScrollViewer",
+        "PreviewToolsContent",
+        "PreviewToolsSelectorBar",
         "PreviewHeaderGrid",
         "PreviewToolbar",
         "PreviewDisplayToolsContent",
-        "PreviewDisplayToolsFlyout",
-        "PreviewDisplayToolsScrollViewer",
         "OverlayToolsContent",
         "OverlayToolsButton",
-        "OverlayToolsFlyout",
-        "OverlayToolsScrollViewer",
         "AdcRoiEditorCard",
         "AdcRoiTargetComboBox",
+        "AdcRoiEditToggleButton",
         "AdcRoiStartTextBox",
         "AdcRoiEndTextBox",
         "Adc1OffsetTextBox",
@@ -147,6 +138,7 @@ public sealed class FilmProfileSourceContractTests
         "LiveCalibrationScrollViewer",
         "FocusRoiEditorCard",
         "FocusRoiTargetComboBox",
+        "FocusRoiEditToggleButton",
         "FocusRoiStartTextBox",
         "FocusRoiEndTextBox",
         "AutofocusSampleRowsTextBox",
@@ -170,6 +162,7 @@ public sealed class FilmProfileSourceContractTests
         "RawSignalAxisSwatch",
         "RawSignalProfileSwatch",
         "RawSignalHistogramSwatch",
+        "RawHistogramAxisHint",
         "RawSignalGridSwatch",
         "CalibrationChannelFallbackComboBox",
         "ChannelCalibrationScrollViewer",
@@ -188,11 +181,8 @@ public sealed class FilmProfileSourceContractTests
         "WorkbenchTaskComboBox",
         "WorkbenchWorkspaceHeader",
         "WorkspacePreviewToolbar",
-        "ReturnToWorkbenchTaskButton",
-        "BasicInfoSection",
         "ChannelCalibrationSection",
         "LiveCalibrationSection",
-        "EngineeringToolsSection",
         "WorkbenchContentSplitGrid",
         "WorkbenchEditorColumn",
         "WorkbenchEditorColumnContent",
@@ -207,17 +197,6 @@ public sealed class FilmProfileSourceContractTests
         "WaterfallPreviewOptionsPanel",
         "CurrentFilmProfileValidationInspector",
         "CurrentFilmProfileValidationIssues",
-        "BasicInfoScrollViewer",
-        "BasicCurrentFilmProfileValidationIssueScrollViewer",
-        "ProfileAlignmentModeComboBox",
-        "ProfileDngExportModeComboBox",
-        "ProfileColorManagementToggleSwitch",
-        "ProfileRedWavelengthTextBox",
-        "ProfileGreenWavelengthTextBox",
-        "ProfileBlueWavelengthTextBox",
-        "ProfileOutputGammaTextBox",
-        "ProfileTargetWhitePointComboBox",
-        "ProfileManualWhitePointColorTemperatureTextBox",
         "ExposureMicrosecondsTextBox",
         "WorkbenchRunBar",
         "WorkbenchRunContentGrid",
@@ -226,10 +205,8 @@ public sealed class FilmProfileSourceContractTests
         "RunStatusTextPanel",
         "RunRecoveryActionsPanel",
         "RunProgressBar",
-        "EngineeringToolsScrollViewer",
         "MotionTaskSection",
         "MotionScrollViewer",
-        "OperationLatestMessageLabel",
         "SamplingTaskButton",
         "BlackWhiteTaskButton",
         "FocusTaskButton",
@@ -246,17 +223,14 @@ public sealed class FilmProfileSourceContractTests
         "ExposureTaskStack",
         "PrototypeAxisStatusPanel",
         "PrototypeChannelHeaderHost",
+        "PrototypeMotorHeaderHost",
+        "MotorAxisSelectorBar",
         "PrototypeMotor1Row",
         "PrototypeMotor1Select",
-        "PrototypeMotor1StopHost",
         "PrototypeMotor2Row",
         "PrototypeMotor2Select",
-        "PrototypeMotor2StopHost",
         "PrototypeMotor3Row",
         "PrototypeMotor3Select",
-        "PrototypeMotor3StopHost",
-        "PrototypeSampleOutputContentHost",
-        "PrototypeSampleOutputPane",
         "PrototypeSamplingBar",
         "SampleOutputButton",
         "StartTrialSampleButton",
@@ -267,10 +241,10 @@ public sealed class FilmProfileSourceContractTests
         "WorkbenchFeedbackButton",
         "AdcShieldRoiEndTextBox",
         "AdcShieldRoiStartTextBox",
-        "BlackWhiteExposureContext",
         "CalibrationModeComboBox",
         "OpticalAdcGrid",
         "OpticalReferenceDetails",
+        "ChannelPresetDetails",
     ];
 
     private static readonly IReadOnlyDictionary<string, int> ExpectedCommandBindingCounts =
@@ -281,7 +255,7 @@ public sealed class FilmProfileSourceContractTests
             ["ExportDngCommand"] = 1,
             ["NewFilmProfileCommand"] = 1,
             ["ValidateFilmProfileCommand"] = 1,
-            ["SaveFilmProfileJsonCommand"] = 1,
+            ["SaveFilmProfileJsonCommand"] = 2,
             ["LoadFilmProfileJsonCommand"] = 2,
             ["ApplyStagedFilmProfileImportCommand"] = 1,
             ["DiscardStagedFilmProfileImportCommand"] = 1,
@@ -294,15 +268,12 @@ public sealed class FilmProfileSourceContractTests
             ["AutoCalibrateCommand"] = 1,
             ["AcceptPendingCalibrationCommand"] = 1,
             ["AcceptAndSavePendingCalibrationCommand"] = 1,
-            ["RestorePendingCalibrationCommand"] = 1,
             ["CancelPendingCalibrationCommand"] = 1,
             ["ApplyManualReferenceLevelsCommand"] = 1,
             ["RevertManualReferenceLevelsCommand"] = 1,
             ["ClearManualReferenceLevelsCommand"] = 1,
             ["UseColumnSampleAsManualBlackLevelCommand"] = 1,
             ["UseColumnSampleAsManualWhiteLevelCommand"] = 1,
-            ["TestLeftFocusMappingCommand"] = 1,
-            ["TestRightFocusMappingCommand"] = 1,
             ["ToggleObservationFreezeCommand"] = 1,
             ["SetObservationBaselineCommand"] = 1,
             ["ToggleObservationBaselineCommand"] = 1,
@@ -310,17 +281,10 @@ public sealed class FilmProfileSourceContractTests
             ["UseObservationRangeForCalibrationCommand"] = 1,
             ["StopAllFocusCommand"] = 1,
             ["StopAllMotorsCommand"] = 2,
-            ["RefreshIlluminationCommand"] = 1,
-            ["ApplyIlluminationCommand"] = 1,
-            ["CopyRawIlluminationToDraftCommand"] = 1,
-            ["TestIlluminationOffCommand"] = 1,
-            ["TestIlluminationSteadyCommand"] = 1,
-            ["TestIlluminationAcquisitionSyncCommand"] = 1,
             ["RefreshMotionCommand"] = 1,
             ["MoveMotorCommand"] = 3,
             ["StopMotorCommand"] = 3,
             ["ApplyMotorConfigCommand"] = 3,
-            ["ResetAllRoisCommand"] = 1,
             ["ApplyFocusRoiInputsCommand"] = 1,
             ["ResetFocusRoiCommand"] = 1,
             ["ReloadFocusRoiInputsCommand"] = 1,
@@ -336,21 +300,17 @@ public sealed class FilmProfileSourceContractTests
         new Dictionary<string, int>(StringComparer.Ordinal)
         {
             ["Click=SaveAndOpenScanButton_Click"] = 1,
-            ["Click=SaveCurrentConfigurationButton_Click"] = 1,
-            ["Click=LoadFilmProfileDraftButton_Click"] = 1,
             ["Click=FilmProfileWorkflowNextButton_Click"] = 1,
             ["Click=FilmProfileWorkflowStepButton_Click"] = 4,
-            ["Loaded=PairedField_Loaded"] = 28,
+            ["Loaded=PairedField_Loaded"] = 18,
+            ["Expanding=ExposureDetails_Expanding"] = 2,
+            ["Collapsed=OpticalReferenceDetails_Collapsed"] = 1,
             ["TextChanged=CurrentCalibrationIlluminationLevelTextBox_TextChanged"] = 1,
             ["TextChanged=CurrentCalibrationIlluminationPulseClockTextBox_TextChanged"] = 1,
             ["SelectionChanged=CurrentCalibrationIlluminationWorkModeComboBox_SelectionChanged"] = 1,
             ["SelectionChanged=WhiteLightSourceComboBox_SelectionChanged"] = 1,
-            ["Expanding=DeferredExpander_Expanding"] = 1,
-            ["PointerPressed=ManualFocusNegativeButton_PointerPressed"] = 1,
-            ["PointerPressed=ManualFocusPositiveButton_PointerPressed"] = 1,
-            ["PointerReleased=ManualFocusButton_PointerReleased"] = 2,
-            ["PointerCanceled=ManualFocusButton_PointerCanceled"] = 2,
-            ["PointerCaptureLost=ManualFocusButton_PointerCaptureLost"] = 2,
+            ["PreviewKeyDown=ManualFocusButton_PreviewKeyDown"] = 2,
+            ["Click=PendingFocusRoi_Click"] = 1,
             ["Click=AutoFocusButton_Click"] = 1,
             ["Click=ZoomOutButton_Click"] = 1,
             ["Click=ZoomInButton_Click"] = 1,
@@ -359,8 +319,7 @@ public sealed class FilmProfileSourceContractTests
             ["PreviewKeyDown=LineProfilePreview_KeyDown"] = 1,
             ["SelectionChanged=ZoomScaleComboBox_SelectionChanged"] = 1,
             ["SelectionChanged=RawSignalModeSelector_SelectionChanged"] = 1,
-            ["Tapped=WorkbenchTaskButton_Tapped"] = 4,
-            ["Click=OpenDevicePropertiesButton_Click"] = 2,
+            ["Click=OpenDevicePropertiesButton_Click"] = 1,
             ["SizeChanged=ScanDebugRootGrid_SizeChanged"] = 1,
             ["Click=PreviewToggleButton_Click"] = 1,
             ["Click=CalibrationGuideNextButton_Click"] = 1,
@@ -369,21 +328,18 @@ public sealed class FilmProfileSourceContractTests
             ["SelectionChanged=WorkbenchTaskSelectorBar_SelectionChanged"] = 1,
             ["SelectionChanged=WorkbenchTaskComboBox_SelectionChanged"] = 1,
             ["Click=OpenBlackWhiteTaskButton_Click"] = 2,
-            ["Click=OpenConfigurationButton_Click"] = 2,
-            ["Click=ReturnToWorkbenchTaskButton_Click"] = 1,
             ["Click=CloseValidationReviewButton_Click"] = 1,
-            ["Click=BwConfigureChannelButton_Click"] = 1,
             ["Click=BwReviewCandidateButton_Click"] = 1,
             ["Click=CandidateReturnToParametersButton_Click"] = 1,
-            ["Opening=ObservationCompareFlyout_Opening"] = 1,
-            ["Opening=ObservationSelectionFlyout_Opening"] = 1,
+            ["Click=ObservationDragButton_Click"] = 1,
+            ["Click=ObservationCopyRangeButton_Click"] = 1,
             ["SelectionChanged=CalibrationChannelFallbackComboBox_SelectionChanged"] = 1,
             ["SelectionChanged=CalibrationChannelSelectorBar_SelectionChanged"] = 1,
             ["SizeChanged=ChannelCalibrationContentWidthHost_SizeChanged"] = 1,
             ["DragDelta=PreviewSplitter_DragDelta"] = 1,
             ["KeyDown=PreviewSplitter_KeyDown"] = 1,
-            ["Opening=PreviewDisplayToolsFlyout_Opening"] = 1,
-            ["Opening=OverlayToolsFlyout_Opening"] = 1,
+            ["Opening=PreviewToolsFlyout_Opening"] = 1,
+            ["SelectionChanged=PreviewToolsSelectorBar_SelectionChanged"] = 1,
             ["Opening=WorkbenchDataExportFlyout_Opening"] = 1,
             ["SizeChanged=PreviewScrollViewer_SizeChanged"] = 1,
             ["ViewChanged=PreviewScrollViewer_ViewChanged"] = 1,
@@ -406,17 +362,14 @@ public sealed class FilmProfileSourceContractTests
             ["PointerCanceled=PreviewCanvasControl_PointerCanceled"] = 1,
             ["PointerCaptureLost=PreviewCanvasControl_PointerCaptureLost"] = 1,
             ["PointerExited=PreviewCanvasControl_PointerExited"] = 1,
-            ["Click=ClosePrototypeOutput_Click"] = 1,
-            ["Click=OpenAdvancedButton_Click"] = 1,
-            ["Click=OpenPrototypeScanPlan_Click"] = 1,
-            ["Click=PrototypeMotorSelect_Click"] = 3,
+            ["Closed=WorkbenchFeedbackFlyout_Closed"] = 1,
+            ["SelectionChanged=MotorAxisSelectorBar_SelectionChanged"] = 1,
             ["SelectionChanged=TrialRowsComboBox_SelectionChanged"] = 1,
             ["TextSubmitted=TrialRowsComboBox_TextSubmitted"] = 1,
             ["Loaded=TrialRowsComboBox_Loaded"] = 1,
             ["DropDownClosed=TrialRowsComboBox_DropDownClosed"] = 1,
             ["PreviewKeyDown=TrialRowsComboBox_PreviewKeyDown"] = 1,
             ["SelectionChanged=CalibrationModeComboBox_SelectionChanged"] = 1,
-            ["Click=OpenMotorSettings_Click"] = 1,
         };
 
     private static readonly IReadOnlyDictionary<string, string> ExpectedPackageReferences =
@@ -490,7 +443,6 @@ public sealed class FilmProfileSourceContractTests
             "ScanDebug_AutoWhiteButton",
             "ScanDebug_AutoCalibrateButton",
             "ScanDebug_RunAutofocusButton",
-            "ScanDebug_ApplyIlluminationButton",
             "ScanDebug_Motor1MoveButton",
             "ScanDebug_Motor1StopButton",
             "ScanDebug_Motor2MoveButton",
@@ -538,32 +490,22 @@ public sealed class FilmProfileSourceContractTests
         Assert.Null(save.Attribute("Width"));
         var saveIcon = Assert.Single(save.Descendants(), element => element.Name.LocalName == "SymbolIcon");
         Assert.Equal("Save", (string?)saveIcon.Attribute("Symbol"));
-        var draft = Named("SaveFilmProfileDraftButton");
-        Assert.Null(draft.Attribute("Style"));
-        Assert.DoesNotContain(draft.Ancestors(), element => element.Name.LocalName == "Flyout");
-        Assert.Equal("{x:Bind ViewModel.CanUseEditingDraftFiles, Mode=OneWay}", (string?)draft.Attribute("IsEnabled"));
-        Assert.Equal("SaveCurrentConfigurationButton_Click", (string?)draft.Attribute("Click"));
-        var advancedEntry = Assert.Single(document.Descendants(), element =>
-            (string?)element.Attribute("Click") == "OpenAdvancedButton_Click");
-        Assert.Equal("MenuFlyoutItem", advancedEntry.Name.LocalName);
-        Assert.Contains(advancedEntry, Named("WorkspacePreviewToolbar").Descendants());
+        var saveCurrent = Named("SaveCurrentConfigurationButton");
+        Assert.Equal("ScanDebug_SaveCurrentConfigurationButton", (string?)saveCurrent.Attribute(x + "Uid"));
+        Assert.Equal("SaveCurrentConfigurationButton", (string?)saveCurrent.Attribute("AutomationProperties.AutomationId"));
+        Assert.Equal((string?)save.Attribute("Command"), (string?)saveCurrent.Attribute("Command"));
+        Assert.Null(saveCurrent.Attribute("Click"));
+        Assert.Null(saveCurrent.Attribute("IsEnabled"));
+        Assert.DoesNotContain(Named("WorkspacePreviewToolbar").Descendants(), item => item.Name.LocalName == "MenuFlyoutItem");
         var page = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-        var saveCurrent = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
-            ReadAppSource("Views", "ScanDebugPage.UiRefinement.cs"), "SaveCurrentConfigurationButton_Click");
-        Assert.Contains("ViewModel.SaveFilmProfileJsonCommand.CanExecute(null)", saveCurrent, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);", saveCurrent, StringComparison.Ordinal);
-        Assert.Contains("else if (ViewModel.CanUseEditingDraftFiles)", saveCurrent, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.SaveEditingDraftAsync", saveCurrent, StringComparison.Ordinal);
-        Assert.Equal("Save full configuration…", FilmProfileContractSource.ReadResources("en-us")["ScanDebug_ConfigurationFileSaveItem.Text"]);
-        Assert.Equal("保存完整配置…", FilmProfileContractSource.ReadResources("zh-CN")["ScanDebug_ConfigurationFileSaveItem.Text"]);
         var saveAndScan = Named("SaveAndOpenScanButton");
         Assert.Equal("ScanDebug_SaveAndOpenScanButton", (string?)saveAndScan.Attribute(x + "Uid"));
         Assert.Equal("{StaticResource AccentButtonStyle}", (string?)saveAndScan.Attribute("Style"));
-        Assert.Equal("{x:Bind ViewModel.CanSaveFilmProfileFile, Mode=OneWay}", (string?)saveAndScan.Attribute("IsEnabled"));
+        Assert.Equal("{x:Bind ViewModel.CanSaveFilmProfileForScan, Mode=OneWay}", (string?)saveAndScan.Attribute("IsEnabled"));
         Assert.Equal("SaveAndOpenScanButton_Click", (string?)saveAndScan.Attribute("Click"));
         Assert.Null(saveAndScan.Attribute("Command"));
         var handoff = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "SaveAndOpenScanButton_Click");
-        Assert.Contains("if (!ViewModel.SaveFilmProfileJsonCommand.CanExecute(null))", handoff, StringComparison.Ordinal);
+        Assert.Contains("if (!ViewModel.CanSaveFilmProfileForScan)", handoff, StringComparison.Ordinal);
         Assert.Contains("ViewModel.ValidateFilmProfileCommand.Execute(null);", handoff, StringComparison.Ordinal);
         Assert.Contains("ShowFilmProfileReview();", handoff, StringComparison.Ordinal);
         Assert.Contains("await ViewModel.EnsureSavedFilmProfileForScanAsync()", handoff, StringComparison.Ordinal);
@@ -571,7 +513,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("ScanViewModel.UseSavedFilmProfileNavigationParameter", handoff, StringComparison.Ordinal);
         foreach (var (key, english, chinese) in new[]
         {
-            ("ScanDebug_SaveFilmProfileDraftButton.Content", "Save configuration…", "保存配置…"),
+            ("ScanDebug_SaveCurrentConfigurationButton.Content", "Save configuration", "保存方案"),
             ("ScanDebug_SaveAndOpenScanButton.Content", "Save and use for scanning", "保存并用于扫描"),
             ("ScanDebug_ReviewBeforeScanAction", "Check configuration…", "检查配置…"),
             ("ScanDebug_SaveChannelButton.Content", "Save channel preset", "另存为通道预设"),
@@ -802,7 +744,7 @@ public sealed class FilmProfileSourceContractTests
 
         Assert.Contains("x:Uid=\"ScanDebug_WorkbenchDataExportButton\"", preview, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"WorkbenchDataExportScrollViewer\"", preview, StringComparison.Ordinal);
-        Assert.Contains("ConfigureLocalFlyoutBounds(WorkbenchDataExportFlyout, WorkbenchDataExportScrollViewer, WorkbenchDataExportContent);", ReadAppSource("Views", "ScanDebugPage.xaml.cs"), StringComparison.Ordinal);
+        Assert.Contains("ConfigureLocalFlyoutBounds(WorkbenchDataExportFlyout, WorkbenchDataExportScrollViewer, WorkbenchDataExportContent, 340);", ReadAppSource("Views", "ScanDebugPage.xaml.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.StatusText", run, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.StartScanCommand}\"", run, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.StopScanCommand}\"", run, StringComparison.Ordinal);
@@ -812,12 +754,24 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Visibility=\"{x:Bind ViewModel.ScanReadProgressVisibility, Mode=OneWay}\"", run, StringComparison.Ordinal);
         Assert.Contains("Visibility=\"{x:Bind ViewModel.DngAlignmentWarningVisibility, Mode=OneWay}\"", preview, StringComparison.Ordinal);
         Assert.Contains("ViewModel.TrialCaptureMode", GetNamedElement(xaml, "PrototypeSamplingBar").ToString(), StringComparison.Ordinal);
-        Assert.Contains("MinWidth=\"180\"", preview, StringComparison.Ordinal);
-        Assert.Contains("MaxWidth=\"320\"", preview, StringComparison.Ordinal);
+        var export = GetNamedElement(xaml, "WorkbenchDataExportContent");
+        var source = Assert.Single(export.Elements(), item => (string?)item.Attribute("Text") == "{x:Bind ViewModel.SampleOutputSourceText, Mode=OneWay}");
+        var mode = Assert.Single(export.Elements(), item => item.Name.LocalName == "ComboBox");
+        var warning = Assert.Single(export.Elements(), item => item.Name.LocalName == "InfoBar");
+        var reason = Assert.Single(export.Elements(), item => (string?)item.Attribute("AutomationProperties.AutomationId") == "ExportDngDisabledReasonText");
+        var save = Assert.Single(export.Elements(), item => item.Name.LocalName == "Button");
+        Assert.Equal(new[] { source, mode, warning, reason, save }, export.Elements());
+        Assert.Equal("{x:Bind ViewModel.SelectedDebugDngExportMode, Mode=TwoWay}", (string?)mode.Attribute("SelectedItem"));
+        Assert.Equal("{x:Bind ViewModel.DngAlignmentWarningVisibility, Mode=OneWay}", (string?)warning.Attribute("Visibility"));
+        Assert.Equal("{x:Bind ViewModel.DngAlignmentWarningMessage, Mode=OneWay}", (string?)warning.Attribute("Message"));
+        Assert.Equal("{x:Bind RunContextVisibility(ViewModel.ExportDngDisabledReasonText), Mode=OneWay}", (string?)reason.Attribute("Visibility"));
+        Assert.Equal("{x:Bind ViewModel.ExportDngCommand}", (string?)save.Attribute("Command"));
+        Assert.Equal("Stretch", (string?)mode.Attribute("HorizontalAlignment"));
+        Assert.Equal("Stretch", (string?)save.Attribute("HorizontalAlignment"));
         Assert.DoesNotContain("StartScanCommand", header, StringComparison.Ordinal);
         Assert.DoesNotContain("StartScanCommand", live, StringComparison.Ordinal);
         Assert.DoesNotContain("ExportDngCommand", live, StringComparison.Ordinal);
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "MotionTaskSection");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
         Assert.Contains("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", engineering, StringComparison.Ordinal);
         Assert.DoesNotContain("SessionIlluminationTestCard", acquisition, StringComparison.Ordinal);
         Assert.DoesNotContain("SessionIlluminationTestCard", live, StringComparison.Ordinal);
@@ -913,12 +867,21 @@ public sealed class FilmProfileSourceContractTests
         var runPresentation = Assert.Single(runStatus.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.WorkbenchDeviceStatusText, Mode=OneWay}");
         Assert.Equal("Polite", (string?)runPresentation.Attribute("AutomationProperties.LiveSetting"));
         Assert.Single(runStatus.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.RunContextText, Mode=OneWay}");
-        var notices = Assert.Single(runStatus.Descendants(), element => (string?)element.Attribute("ItemsSource") == "{x:Bind ViewModel.OperationNotices, Mode=OneWay}");
-        var acknowledge = Assert.Single(notices.Descendants(), element => (string?)element.Attribute("Command") == "{Binding DataContext.AcknowledgeOperationNoticeCommand, ElementName=ScanDebugRootGrid}");
+        var feedback = Named("WorkbenchFeedbackButton");
+        Assert.Same(Named("WorkspacePreviewToolbar"), feedback.Parent);
+        Assert.Equal("Polite", (string?)feedback.Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("{x:Bind ViewModel.OperationFeedbackActionText, Mode=OneWay}", (string?)feedback.Attribute("Content"));
+        Assert.Equal("{x:Bind RunContextVisibility(ViewModel.OperationFeedbackActionText), Mode=OneWay}", (string?)feedback.Attribute("Visibility"));
+        var feedbackFlyout = Assert.Single(feedback.Descendants(), item => item.Name.LocalName == "Flyout");
+        Assert.Equal("WorkbenchFeedbackFlyout_Closed", (string?)feedbackFlyout.Attribute("Closed"));
+        var notices = Assert.Single(document.Descendants(), item => (string?)item.Attribute("ItemsSource") == "{x:Bind ViewModel.OperationNotices, Mode=OneWay}");
+        Assert.Contains(notices, feedbackFlyout.Descendants());
+        var acknowledge = Assert.Single(notices.Descendants(), item => (string?)item.Attribute("Command") == "{Binding AcknowledgeCommand}");
         Assert.Equal("{Binding Id}", (string?)acknowledge.Attribute("CommandParameter"));
-        Assert.Contains(notices.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Message}");
-        var diagnostic = Assert.Single(runStatus.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.CurrentDiagnosticText, Mode=OneWay}");
-        Assert.Equal("{x:Bind OperationLatestMessageLabel}", (string?)diagnostic.Attribute("AutomationProperties.LabeledBy"));
+        Assert.Equal("{Binding Message}", (string?)acknowledge.Attribute("AutomationProperties.HelpText"));
+        Assert.Contains(notices.Descendants(), item => (string?)item.Attribute("Text") == "{Binding Message}");
+        Assert.DoesNotContain("CurrentDiagnosticText", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("OperationLatestMessageLabel", xaml, StringComparison.Ordinal);
         Assert.Equal("2", (string?)work.Attribute("Grid.Row"));
         foreach (var (section, scrollOwner) in new[]
         {
@@ -930,8 +893,8 @@ public sealed class FilmProfileSourceContractTests
             Assert.Contains(Named(scrollOwner), Named(section).Descendants());
             Assert.Contains(Named(section), Named("WorkbenchEditorColumnContent").Descendants());
         }
-        Assert.Contains(Named("EngineeringToolsScrollViewer"), Named("EngineeringToolsSection").Descendants());
-        Assert.DoesNotContain(Named("EngineeringToolsScrollViewer"), Named("MotionTaskSection").Descendants());
+        Assert.DoesNotContain("EngineeringToolsSection", xaml, StringComparison.Ordinal);
+        Assert.Contains("EngineeringToolsPanel", ReadAppSource("Views", "SettingsPage.xaml"), StringComparison.Ordinal);
 
         foreach (var uid in new[] { "ScanDebug_StartButton", "ScanDebug_StopButton", "ScanDebug_StopAllMotorsButton" })
         {
@@ -968,7 +931,7 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage01V_PreviewHeaderKeepsImageToolsBesideCanvasAndSecondaryToolsInAuxiliaryMenu()
+    public void Stage01V_PreviewHeaderKeepsImageToolsAndDngExportAnchoredBesideCanvas()
     {
         var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -976,7 +939,7 @@ public sealed class FilmProfileSourceContractTests
         var workspace = Named("WorkbenchWorkspaceHeader");
         var toolbar = Named("WorkspacePreviewToolbar");
         var preview = Named("WorkbenchPreviewColumnContent");
-        var display = Named("PreviewDisplayToolsButton");
+        var imageToolbar = Named("PreviewToolbar");
         var auxiliary = Named("PreviewAuxiliaryToolsButton");
         var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
         var compose = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "ComposeWorkspaceHeader");
@@ -987,7 +950,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("0", (string?)workspace.Attribute("Grid.Row"));
         Assert.Contains(Named("WorkbenchTaskSelectorBar"), workspace.Descendants());
         Assert.Contains(Named("WorkbenchTaskComboBox"), workspace.Descendants());
-        Assert.Contains(Named("ReturnToWorkbenchTaskButton"), Named("WorkbenchAuxiliaryHeader").Descendants());
+        Assert.DoesNotContain("WorkbenchAuxiliaryHeader", document.ToString(), StringComparison.Ordinal);
         Assert.Contains(Named("RawSignalModeSelector"), preview.Descendants());
         Assert.Contains(Named("PreviewToolbar"), preview.Descendants());
         Assert.Equal("Visible", (string?)Named("PreviewHeaderGrid").Attribute("Visibility"));
@@ -996,16 +959,15 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains(Named("FitPreviewButton"), Named("PreviewToolbar").Descendants());
         Assert.Contains(Named("ActualSizePreviewButton"), Named("PreviewToolbar").Descendants());
         Assert.Equal("ToggleButton", Named("FitPreviewButton").Name.LocalName);
-        Assert.Contains(display, auxiliary.Descendants());
-        Assert.Contains(Named("PreviewDisplayToolsFlyout"), display.Descendants());
-        Assert.Contains(Named("OverlayToolsButton"), auxiliary.Descendants());
-        Assert.Contains(Named("WorkbenchDataExportFlyout"), auxiliary.Descendants());
+        Assert.Same(imageToolbar, auxiliary.Parent);
+        Assert.Same(imageToolbar, Named("SampleOutputButton").Parent);
+        Assert.DoesNotContain(Named("WorkbenchDataExportFlyout"), auxiliary.Descendants());
+        Assert.DoesNotContain(Named("WorkbenchFeedbackButton"), imageToolbar.Descendants());
+        Assert.Same(Named("PreviewToolsContent"), Named("FreezeObservationButton").Parent);
         Assert.DoesNotContain("CaptureModeComboBox", compose, StringComparison.Ordinal);
         Assert.DoesNotContain("PreviewHeaderGrid.Children.Remove(RawSignalModeSelector);", compose, StringComparison.Ordinal);
         Assert.DoesNotContain("PreviewHeaderGrid.Children.Remove(PreviewToolbar);", compose, StringComparison.Ordinal);
-        Assert.DoesNotContain("auxiliaryTools.Children.Remove(PreviewDisplayToolsButton);", compose, StringComparison.Ordinal);
-        Assert.DoesNotContain("PreviewToolbar.Children.Insert(PreviewToolbar.Children.IndexOf(PreviewAuxiliaryToolsButton), PreviewDisplayToolsButton);", compose, StringComparison.Ordinal);
-        Assert.Contains(Named("ObservationCompareButton"), auxiliary.Descendants());
+        Assert.DoesNotContain("FreezeObservationButton", compose, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspacePreviewToolbar.Children.Insert(0, RawSignalModeSelector);", compose, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspacePreviewToolbar.Children.Insert(1, PreviewToolbar);", compose, StringComparison.Ordinal);
         Assert.Contains("PreviewToolbar.Children.Insert(PreviewToolbar.Children.IndexOf(ZoomScaleComboBox), ZoomOutButton);", compose, StringComparison.Ordinal);
@@ -1015,20 +977,25 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
         Assert.Equal("1", (string?)toolbar.Attribute("Grid.Column"));
         Assert.Equal("Right", (string?)toolbar.Attribute("HorizontalAlignment"));
-        Assert.Contains(Named("PreviewToggleButton"), toolbar.Elements());
-        Assert.Single(toolbar.Descendants(), element => (string?)element.Attribute(x + "Uid") == "Prototype_ParametersMenu");
+        Assert.Equal(new[] { Named("WorkbenchFeedbackButton"), Named("PreviewToggleButton") }, toolbar.Elements());
         var prototype = ReadAppSource("Views", "ScanDebugPage.PrototypeLayout.cs");
         var prototypeCompose = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(prototype, "ComposePrototypeWorkbench");
-        Assert.Contains("SampleOutputButton.Flyout = null;", prototypeCompose, StringComparison.Ordinal);
-        Assert.Contains("PreviewToolbar.Children.Add(SampleOutputButton);", prototypeCompose, StringComparison.Ordinal);
-        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;", prototypeCompose, StringComparison.Ordinal);
-        Assert.Contains("SampleOutputButton.Click += OpenPrototypeOutput_Click;", prototypeCompose, StringComparison.Ordinal);
-        Assert.Contains("MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, PreviewToolbar);", prototypeCompose, StringComparison.Ordinal);
+        Assert.DoesNotContain("WorkbenchFeedbackButton", prototypeCompose, StringComparison.Ordinal);
+        Assert.DoesNotContain("SampleOutputButton", prototypeCompose, StringComparison.Ordinal);
+        foreach (var obsolete in new[] { "PrototypeSampleOutputPane", "PrototypeSampleOutputContentHost", "_isSampleOutputOpen", "OpenPrototypeOutput_Click", "ClosePrototypeOutput_Click", "SampleOutputButton.Flyout = null" })
+            Assert.DoesNotContain(obsolete, document + code + prototype, StringComparison.Ordinal);
+        var retire = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(prototype, "RetireWorkbenchNavigationReady");
+        foreach (var flyout in new[] { "PreviewToolsFlyout", "WorkbenchDataExportFlyout" })
+        {
+            Assert.Contains($"{flyout}.Hide();", retire, StringComparison.Ordinal);
+            Assert.Contains($"{flyout}.Hide();", layout, StringComparison.Ordinal);
+        }
+        Assert.Contains("var reviewVisible = FilmProfileLifecycleDetailsScrollViewer.Visibility == Visibility.Visible;", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetRow(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumnSpan(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
-        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - channelContextWidth - spacing * 3);", layout, StringComparison.Ordinal);
-        Assert.Contains("var isTaskSelectorBarAvailable = !_isAuxiliaryPanelOpen && taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
-        Assert.Contains("WorkspacePreviewToolbar.Visibility = ToVisibility(!isPropertiesPanelOpen);", layout, StringComparison.Ordinal);
+        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - contextWidth - spacing * 3);", layout, StringComparison.Ordinal);
+        Assert.Contains("var isTaskSelectorBarAvailable = taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("WorkspacePreviewToolbar.Visibility =", layout, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1049,12 +1016,26 @@ public sealed class FilmProfileSourceContractTests
         XNamespace shellX = "http://schemas.microsoft.com/winfx/2006/xaml";
         var picker = Assert.Single(shellDocument.Descendants(), element => (string?)element.Attribute(shellX + "Name") == "ProfilePicker");
         var save = Assert.Single(shellDocument.Descendants(), element => (string?)element.Attribute(shellX + "Name") == "SaveProfileButton");
-        Assert.Equal("{x:Bind ViewModel.Tuning.CurrentProfileNameText, Mode=OneWay}", (string?)picker.Attribute("Content"));
+        Assert.Equal("{x:Bind ViewModel.ProfilePickerText, Mode=OneWay}", (string?)picker.Attribute("Content"));
         Assert.Equal("{x:Bind ViewModel.CanEditProfile, Mode=OneWay}", (string?)picker.Attribute("IsEnabled"));
         Assert.Equal("WrapPanel", picker.Parent!.Name.LocalName);
         Assert.Same(picker.Parent, save.Parent);
         Assert.DoesNotContain(picker.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
-        Assert.Equal("{x:Bind ViewModel.ProfileStateText, Mode=OneWay}", (string?)GetNamedElement(shell, "ProfileChangesButton").Attribute("Content"));
+        Assert.Equal(new[] { "ProfilePicker", "ValidateProfileButton", "SaveProfileButton", "SaveProfileAsButton" },
+            picker.Parent.Elements().Select(element => (string?)element.Attribute(shellX + "Name")));
+        Assert.Equal(new[] { "OpenProfile_Click", "NewProfile_Click" },
+            picker.Descendants().Where(element => element.Name.LocalName == "Button").Select(element => (string?)element.Attribute("Click")));
+        var saveAs = GetNamedElement(shell, "SaveProfileAsButton");
+        Assert.Equal("{x:Bind ViewModel.Tuning.SaveFilmProfileJsonCommand}", (string?)save.Attribute("Command"));
+        Assert.Null(save.Attribute("CommandParameter"));
+        Assert.Equal((string?)save.Attribute("Command"), (string?)saveAs.Attribute("Command"));
+        Assert.Equal("SaveAs", (string?)saveAs.Attribute("CommandParameter"));
+        Assert.Equal("{x:Bind ViewModel.CanSaveProfile, Mode=OneWay}", (string?)save.Attribute("IsEnabled"));
+        Assert.Equal((string?)save.Attribute("IsEnabled"), (string?)saveAs.Attribute("IsEnabled"));
+        var changes = Assert.Single(shellDocument.Descendants(), element => (string?)element.Attribute(shellX + "Name") == "ProfileChangesButton");
+        Assert.Contains(changes.Ancestors(), element => (string?)element.Attribute(shellX + "Name") == "IssuesContent");
+        Assert.Equal("PrototypeShell_ViewChanges", (string?)changes.Attribute(shellX + "Uid"));
+        Assert.Equal("ProfileChanges_Click", (string?)changes.Attribute("Click"));
         Assert.Contains("Visibility=\"{x:Bind ViewModel.TaskBarVisibility, Mode=OneWay}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.TaskDetail, Mode=OneWay}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind ViewModel.StopActiveTaskCommand}\"", shell, StringComparison.Ordinal);
@@ -1187,7 +1168,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("FocusManager.GetFocusedElement(root)", responsiveLayout, StringComparison.Ordinal);
         Assert.True(responsiveLayout.IndexOf("FindWorkbenchFocusReplacement(focusedElement", StringComparison.Ordinal)
             < responsiveLayout.IndexOf("WorkbenchTaskSelectorBar.Visibility =", StringComparison.Ordinal));
-        Assert.True(responsiveLayout.IndexOf("ManualFocusNegativeButton.ReleasePointerCaptures();", StringComparison.Ordinal)
+        Assert.True(responsiveLayout.IndexOf("CancelManualFocusInteraction();", StringComparison.Ordinal)
             < responsiveLayout.IndexOf("WorkbenchEditorColumnContent.Visibility = ToVisibility", StringComparison.Ordinal));
         Assert.True(responsiveLayout.IndexOf("WorkbenchPreviewColumnContent.Visibility =", StringComparison.Ordinal)
             < responsiveLayout.IndexOf("DispatcherQueue.TryEnqueue(() =>", StringComparison.Ordinal));
@@ -1199,8 +1180,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchTaskSelectorBar)", handoff, StringComparison.Ordinal);
         Assert.Contains("return WorkbenchTaskComboBox;", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchTaskComboBox)", handoff, StringComparison.Ordinal);
-        Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchAuxiliaryHeader)", handoff, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(handoff, "return GetActiveWorkbenchTaskButton();"));
+        Assert.Equal(1, CountOccurrences(handoff, "return GetActiveWorkbenchTaskButton();"));
         Assert.Contains("IsFocusedWithin(focusedElement, WorkbenchEditorColumnContent)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, RawSignalModeSelector)", handoff, StringComparison.Ordinal);
         Assert.Contains("IsFocusedWithin(focusedElement, PreviewToolbar)", handoff, StringComparison.Ordinal);
@@ -1234,23 +1214,23 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("StartBringIntoView", task, StringComparison.Ordinal);
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var live = GetNamedElement(xaml, "LiveCalibrationSection").ToString();
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
+        var motion = GetNamedElement(xaml, "MotionTaskSection").ToString();
         Assert.True(live.IndexOf("x:Name=\"LiveFocusCard\"", StringComparison.Ordinal) < live.IndexOf("x:Name=\"AdvancedAutofocusContent\"", StringComparison.Ordinal));
         Assert.DoesNotContain("SessionIlluminationTestCard", live, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"WorkbenchTaskSelectorBar\"", xaml, StringComparison.Ordinal);
         Assert.Contains("SelectionChanged=\"WorkbenchTaskSelectorBar_SelectionChanged\"", xaml, StringComparison.Ordinal);
         Assert.Contains("SelectionChanged=\"WorkbenchTaskComboBox_SelectionChanged\"", xaml, StringComparison.Ordinal);
         Assert.Contains("IsSelected=\"True\"", GetOpeningTag(xaml, "SamplingTaskButton"), StringComparison.Ordinal);
-        Assert.Contains("Tag=\"MotionContent\"", engineering, StringComparison.Ordinal);
+        Assert.Contains("Tag=\"MotionContent\"", motion, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.", task, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", task, StringComparison.Ordinal);
-        Assert.Contains("_isAuxiliaryPanelOpen = sectionIndex == 0", currentIssue, StringComparison.Ordinal);
+        Assert.DoesNotContain("_isAuxiliaryPanelOpen", currentIssue, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(sectionIndex);", currentIssue, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(sectionIndex);", roiIssue, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Stage01V_TaskSelectorsShareOneGuardedSectionIndexAndClearSelectionInAuxiliaryProperties()
+    public void Stage01V_TaskSelectorsShareOneGuardedSectionIndexForAllFourTasks()
     {
         var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -1267,9 +1247,8 @@ public sealed class FilmProfileSourceContractTests
         Assert.Equal("0", (string?)compactSelector.Attribute("SelectedIndex"));
         Assert.Contains("[1, 2, 3, 5]", code, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(WorkbenchTaskSectionIndices[taskIndex]);", select, StringComparison.Ordinal);
-        Assert.Contains("_lastWorkbenchTaskSectionIndex", synchronize, StringComparison.Ordinal);
-        Assert.Contains("var selectedTaskIndex = _isAuxiliaryPanelOpen && index != 2 ? -1 : taskIndex;", synchronize, StringComparison.Ordinal);
-        Assert.Contains("var selectedTask = selectedTaskIndex >= 0 ? WorkbenchTaskSelectorBar.Items[selectedTaskIndex] : null;", synchronize, StringComparison.Ordinal);
+        Assert.Contains("Array.IndexOf(WorkbenchTaskSectionIndices, index)", synchronize, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchTaskSelectorBar.Items[selectedTaskIndex]", synchronize, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskSelectorBar.SelectedItem = selectedTask;", synchronize, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskComboBox.SelectedIndex = selectedTaskIndex;", synchronize, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingWorkbenchSection = true;", code, StringComparison.Ordinal);
@@ -1321,10 +1300,10 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Workbench_BlackWhiteExposureShortcutFocusesTheExistingInputWithoutApplyingIt()
+    public void Workbench_CalibrationGuideFocusesTheExistingExposureInputWithoutApplyingIt()
     {
         var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-        var configure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "BwConfigureChannelButton_Click");
+        var configure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "FocusChannelExposure");
         var focus = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "TryCompleteIssueTargetFocus");
         Assert.Contains("ViewModel.CancelPendingCurrentFilmProfileIssueNavigation();", configure, StringComparison.Ordinal);
         Assert.Contains("SetActiveWorkbenchSection(1);", configure, StringComparison.Ordinal);
@@ -1362,7 +1341,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("TryResolveCurrentFilmProfileNavigationTarget(request, out var sectionIndex, out var scroller, out var target)", navigate, StringComparison.Ordinal);
         Assert.Contains("or ScanFilmProfileIssueEditorTarget.ChannelStatus or ScanFilmProfileIssueEditorTarget.ChannelParameters", resolve, StringComparison.Ordinal);
         Assert.Contains("scroller = ExposureScrollViewer;", resolve, StringComparison.Ordinal);
-        Assert.Contains("ScanFilmProfileIssueNavigationSection.ChannelCalibration => ChannelCalibrationScrollViewer", resolve, StringComparison.Ordinal);
+        Assert.Contains("scroller = ChannelCalibrationScrollViewer;", resolve, StringComparison.Ordinal);
         Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelRoiSettings => AdcRoiStartTextBox", resolve, StringComparison.Ordinal);
         Assert.Contains("BeginIssueTargetFocus(sectionIndex, scroller, target, request.ChannelRole", navigate, StringComparison.Ordinal);
         Assert.Contains("ScanFilmProfileIssueEditorTarget.ChannelStatus => ExposureMicrosecondsTextBox", code, StringComparison.Ordinal);
@@ -1397,7 +1376,6 @@ public sealed class FilmProfileSourceContractTests
         var channel = Named("ChannelCalibrationSection");
         var focus = Named("LiveCalibrationSection");
         var motion = Named("MotionTaskSection");
-        var engineering = Named("EngineeringToolsSection");
         Assert.Contains(Named("TrialRowsComboBox"), acquisition.Descendants());
         Assert.Contains(Named("TrialTargetComboBox"), acquisition.Descendants());
         Assert.DoesNotContain("AcquisitionPlanSection", xaml, StringComparison.Ordinal);
@@ -1410,6 +1388,15 @@ public sealed class FilmProfileSourceContractTests
             var card = Named($"{owner}RoiEditorCard");
             var selector = Named($"{owner}RoiTargetComboBox");
             Assert.Contains(selector, card.Descendants());
+            var selectOnImage = Named($"{owner}RoiEditToggleButton");
+            Assert.Equal("ToggleButton", selectOnImage.Name.LocalName);
+            Assert.Equal("ScanDebug_RoiEditToggleButton", (string?)selectOnImage.Attribute(x + "Uid"));
+            Assert.Equal("{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}", (string?)selectOnImage.Attribute("IsChecked"));
+            Assert.Equal("{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}", (string?)selectOnImage.Attribute("IsEnabled"));
+            Assert.Equal("Grid", selector.Parent!.Name.LocalName);
+            Assert.Same(selector.Parent, selectOnImage.Parent);
+            Assert.Equal((int?)selector.Attribute("Grid.Row") ?? 0, (int?)selectOnImage.Attribute("Grid.Row") ?? 0);
+            Assert.NotEqual((int?)selector.Attribute("Grid.Column") ?? 0, (int?)selectOnImage.Attribute("Grid.Column") ?? 0);
             Assert.Equal($"{{x:Bind ViewModel.{owner}RoiSelectionOptions, Mode=OneWay}}", (string?)selector.Attribute("ItemsSource"));
             Assert.Equal($"{{x:Bind ViewModel.Selected{owner}RoiSelection, Mode=TwoWay}}", (string?)selector.Attribute("SelectedItem"));
             Assert.DoesNotContain(card.Descendants(), element =>
@@ -1419,7 +1406,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains(channel.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ApplyWorkbenchAdcRangesCommand}");
         Assert.Contains(focus.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.ApplyFocusRoiInputsCommand}");
         Assert.Contains(Named("MotionScrollViewer"), motion.Descendants());
-        Assert.Contains(Named("EngineeringToolsScrollViewer"), engineering.Descendants());
+        Assert.DoesNotContain("EngineeringToolsSection", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.ApplySelectedRoiInputsCommand}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.ResetSelectedRoiCommand}\"", xaml, StringComparison.Ordinal);
         var viewModel = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
@@ -1483,20 +1470,27 @@ public sealed class FilmProfileSourceContractTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement Named(string name) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == name);
         var motion = Named("MotionContent");
-        var selector = Named("PrototypeAxisStatusPanel");
+        var motorHeader = Named("PrototypeMotorHeaderHost");
+        var selector = Named("MotorAxisSelectorBar");
+        var status = Named("PrototypeAxisStatusPanel");
         var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
         var selectAxis = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "SelectMotorAxis");
         var actionGrid = Named("MotorActionGrid");
         var motionTask = Named("MotionTaskSection");
         var motionScroll = Named("MotionScrollViewer");
-        var effectiveSummary = Assert.Single(motion.Elements(), element =>
+        var effectiveSummary = Assert.Single(status.Descendants(), element =>
             (string?)element.Attribute("Text") == "{x:Bind ViewModel.MotionSummaryText, Mode=OneWay}");
         var motionChildren = motion.Elements().ToList();
 
         Assert.Equal("False", (string?)motion.Attribute(x + "Load"));
-        Assert.Equal(3, selector.Descendants().Count(element => element.Name.LocalName == "ToggleButton"));
+        Assert.Contains(selector, motorHeader.Descendants());
+        Assert.Contains(Named("SelectedMotorLabel"), motorHeader.Descendants());
+        Assert.DoesNotContain(selector, motion.Descendants());
+        Assert.Equal("SelectorBar", selector.Name.LocalName);
+        Assert.Equal("MotorAxisSelectorBar_SelectionChanged", (string?)selector.Attribute("SelectionChanged"));
+        Assert.Equal(3, selector.Elements().Count(element => element.Name.LocalName == "SelectorBarItem"));
         Assert.DoesNotContain(motion.Descendants(), element => (string?)element.Attribute(x + "Name") == "MotorAxisComboBox");
-        Assert.Single(motion.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.RefreshMotionCommand}");
+        Assert.Single(status.Descendants(), element => (string?)element.Attribute("Command") == "{x:Bind ViewModel.RefreshMotionCommand}");
         Assert.Same(motionTask, actionGrid.Parent);
         Assert.Equal("1", (string?)actionGrid.Attribute("Grid.Row"));
         Assert.Same(motionTask, motionScroll.Parent);
@@ -1528,18 +1522,20 @@ public sealed class FilmProfileSourceContractTests
             Assert.Equal($"ScanDebug_Motor{motor}MoveButton", (string?)move.Attribute(x + "Uid"));
             Assert.Equal($"ScanDebug_Motor{motor}StopButton", (string?)stop.Attribute(x + "Uid"));
             Assert.Same(actionGrid, move.Parent);
-            Assert.Same(actionGrid, stop.Parent);
+            Assert.Contains(stop, Named($"PrototypeMotor{motor}Row").Descendants());
             Assert.Equal($"Motor{motor}StopButton", (string?)stop.Attribute("AutomationProperties.AutomationId"));
             var apply = Named($"Motor{motor}ApplyConfigButton");
             Assert.Equal("Button", apply.Name.LocalName);
-            Assert.Same(motion, apply.Parent);
+            Assert.Contains(apply, status.Descendants());
+            Assert.Equal($"ScanDebug_Motor{motor}ApplyConfigButton", (string?)apply.Attribute(x + "Uid"));
             Assert.Equal(motor == 1 ? null : "Collapsed", (string?)apply.Attribute("Visibility"));
             Assert.Equal("{x:Bind ViewModel.ApplyMotorConfigCommand}", (string?)apply.Attribute("Command"));
             Assert.Equal(motor.ToString(), (string?)apply.Attribute("CommandParameter"));
-            var axisButton = Named($"PrototypeMotor{motor}Select");
-            Assert.Contains(axisButton, selector.Descendants());
-            Assert.Equal("PrototypeMotorSelect_Click", (string?)axisButton.Attribute("Click"));
-            Assert.Equal(motor.ToString(), (string?)axisButton.Attribute("Tag"));
+            var axisItem = Named($"PrototypeMotor{motor}Select");
+            Assert.Same(selector, axisItem.Parent);
+            Assert.Equal("SelectorBarItem", axisItem.Name.LocalName);
+            Assert.Equal($"M{motor}", (string?)axisItem.Attribute("Text"));
+            Assert.Equal(motor.ToString(), (string?)axisItem.Attribute("Tag"));
             Assert.Equal("ScanDebug_MotorMoveDirectionComboBox", (string?)direction.Attribute(x + "Uid"));
             Assert.Equal($"{{x:Bind ViewModel.Motor{motor}MoveDirectionOptions, Mode=OneWay}}", (string?)direction.Attribute("ItemsSource"));
             Assert.Equal("{StaticResource ScanMappedMotorDirectionOptionTemplate}", (string?)direction.Attribute("ItemTemplate"));
@@ -1557,7 +1553,7 @@ public sealed class FilmProfileSourceContractTests
             Assert.Equal(motor == 1 ? null : "Collapsed", (string?)move.Attribute("Visibility"));
             Assert.Equal($"{{x:Bind ViewModel.Motor{motor}ApplyConfigEffectText, Mode=OneWay}}", (string?)apply.Attribute("ToolTipService.ToolTip"));
             Assert.Equal((string?)apply.Attribute("ToolTipService.ToolTip"), (string?)apply.Attribute("AutomationProperties.HelpText"));
-            Assert.True(motionChildren.IndexOf(axis) < motionChildren.IndexOf(apply));
+            Assert.True(motionChildren.IndexOf(axis) < motionChildren.IndexOf(status));
             Assert.True(elements.IndexOf(direction) < elements.IndexOf(moveValue));
             Assert.True(elements.IndexOf(moveValue) < elements.IndexOf(moveUnit));
             Assert.True(elements.IndexOf(moveUnit) < elements.IndexOf(speedValue));
@@ -1568,35 +1564,35 @@ public sealed class FilmProfileSourceContractTests
         }
 
         Assert.Contains("editors[index].Visibility = apply[index].Visibility = moves[index].Visibility = ToVisibility(selected);", selectAxis, StringComparison.Ordinal);
-        Assert.Contains("selectors[index].IsChecked = selected;", selectAxis, StringComparison.Ordinal);
+        Assert.Contains("MotorAxisSelectorBar.SelectedItem = MotorAxisSelectorBar.Items[axis - 1];", selectAxis, StringComparison.Ordinal);
+        var selectionChanged = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
+            ReadAppSource("Views", "ScanDebugPage.PrototypeLayout.cs"), "MotorAxisSelectorBar_SelectionChanged");
+        Assert.Contains("_activeWorkbenchSectionIndex != 5", selectionChanged, StringComparison.Ordinal);
+        Assert.Contains("MotionContent is null", selectionChanged, StringComparison.Ordinal);
+        Assert.Contains("_isSynchronizingWorkbenchSection", selectionChanged, StringComparison.Ordinal);
+        Assert.Contains("sender.SelectedItem = sender.Items[_selectedMotorAxis - 1];", selectionChanged, StringComparison.Ordinal);
+        Assert.Contains("SelectMotorAxis(axis);", selectionChanged, StringComparison.Ordinal);
+        Assert.DoesNotContain("CalibrationChannel", selectionChanged + selectAxis, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.", selectionChanged, StringComparison.Ordinal);
+        Assert.DoesNotContain("Command.Execute", selectionChanged, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangeView(", selectAxis, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.", selectAxis, StringComparison.Ordinal);
         Assert.DoesNotContain("Command.Execute", selectAxis, StringComparison.Ordinal);
         Assert.DoesNotContain("MoveMotorCommand", selectAxis, StringComparison.Ordinal);
         Assert.DoesNotContain("StopMotorCommand", selectAxis, StringComparison.Ordinal);
         Assert.DoesNotContain("Motor1MoveValue", selectAxis, StringComparison.Ordinal);
-        Assert.Equal(7, actionGrid.Elements().Count(element => element.Name.LocalName == "Button"));
-        Assert.Equal("1", (string?)Named("Motor1StopButton").Attribute("Grid.Column"));
-        Assert.Equal("1", (string?)Named("Motor2StopButton").Attribute("Grid.Row"));
-        Assert.Equal("1", (string?)Named("Motor3StopButton").Attribute("Grid.Row"));
-        Assert.Equal("1", (string?)Named("Motor3StopButton").Attribute("Grid.Column"));
+        Assert.Equal(4, actionGrid.Elements().Count(element => element.Name.LocalName == "Button"));
+        Assert.Single(actionGrid.Elements(), element =>
+            (string?)element.Attribute("Command") == "{x:Bind ViewModel.StopAllMotorsCommand}");
         Assert.Equal("TextBlock", effectiveSummary.Name.LocalName);
         Assert.Contains(effectiveSummary, motionScroll.Descendants());
         Assert.True(motionTask.Elements().ToList().IndexOf(motionScroll) < motionTask.Elements().ToList().IndexOf(actionGrid));
-        var composeMotion = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
-            ReadAppSource("Views", "ScanDebugPage.PrototypeLayout.cs"), "ComposePrototypeMotionStatus");
         Assert.Contains(Named("PrototypeAxisStatusPanel"), motion.Descendants());
         Assert.DoesNotContain(Named("PrototypeAxisStatusPanel"), Named("WorkbenchPreviewColumnContent").Descendants());
-        Assert.Contains("MotionContent.Children.Insert(MotionContent.Children.IndexOf(PrototypeAxisStatusPanel), MotorActionGrid);", composeMotion, StringComparison.Ordinal);
-        Assert.Contains("var stops = new[] { Motor1StopButton, Motor2StopButton, Motor3StopButton };", composeMotion, StringComparison.Ordinal);
-        Assert.Contains("hosts[index].Content = stops[index];", composeMotion, StringComparison.Ordinal);
-        foreach (var motor in new[] { 1, 2, 3 })
-            Assert.Contains(Named($"PrototypeMotor{motor}StopHost"), Named("PrototypeAxisStatusPanel").Descendants());
-        Assert.DoesNotContain("Command.Execute", composeMotion, StringComparison.Ordinal);
         var updateAxisLabels = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "UpdateMotorAxisLabels");
         Assert.Contains("if (SelectedMotorLabel is null)", updateAxisLabels, StringComparison.Ordinal);
         Assert.Contains("ViewModel.Motor1RoleText, ViewModel.Motor2RoleText, ViewModel.Motor3RoleText", updateAxisLabels, StringComparison.Ordinal);
-        Assert.Contains("SelectedMotorLabel.Text = label;", updateAxisLabels, StringComparison.Ordinal);
+        Assert.Contains("SelectedMotorLabel.Text = roles[index];", updateAxisLabels, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(selectors[index], label);", updateAxisLabels, StringComparison.Ordinal);
         Assert.Contains("EnqueueForCurrentActivation(UpdateMotorAxisLabels);", code, StringComparison.Ordinal);
 
@@ -1606,34 +1602,18 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage01V_ConfigurationReturnRestoresPriorTaskEvenIfItsSelectionHasNotChanged()
+    public void ColorAndPlanIssues_RouteToTheSameScanWorkspaceWithoutOpeningATuningSubpage()
     {
-        var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var returnButton = Assert.Single(document.Descendants(), element =>
-            (string?)element.Attribute(x + "Name") == "ReturnToWorkbenchTaskButton");
-        var code = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
-        var returnAction = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "ReturnToWorkbenchTaskButton_Click");
-        var changeSection = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "SetActiveWorkbenchSection");
-
-        Assert.Equal("Button", returnButton.Name.LocalName);
-        Assert.Contains(returnButton, document.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "WorkbenchAuxiliaryHeader").Descendants());
-        Assert.Null(returnButton.Attribute("Style"));
-        Assert.Equal("ReturnToWorkbenchTaskButton", (string?)returnButton.Attribute("AutomationProperties.AutomationId"));
-        Assert.Equal("ScanDebug_ReturnToWorkbenchTaskButton", (string?)returnButton.Attribute(x + "Uid"));
-        Assert.Equal("ReturnToWorkbenchTaskButton_Click", (string?)returnButton.Attribute("Click"));
-        Assert.Contains("ReturnToWorkbenchTaskButton.Visibility = ToVisibility(_isAuxiliaryPanelOpen);", code, StringComparison.Ordinal);
-        Assert.Contains("if ((!_isAuxiliaryPanelOpen || index == 2) && Array.IndexOf(WorkbenchTaskSectionIndices, index) >= 0)", changeSection, StringComparison.Ordinal);
-        Assert.Contains("_isAuxiliaryPanelOpen = false;", returnAction, StringComparison.Ordinal);
-        Assert.Contains("SetActiveWorkbenchSection(_lastWorkbenchTaskSectionIndex);", returnAction, StringComparison.Ordinal);
-        Assert.Contains("GetActiveWorkbenchTaskButton().Focus(FocusState.Programmatic)", returnAction, StringComparison.Ordinal);
-        Assert.Contains("? WorkbenchTaskComboBox : WorkbenchTaskSelectorBar.SelectedItem ?? (Control)WorkbenchTaskSelectorBar", code, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.", returnAction, StringComparison.Ordinal);
-        Assert.DoesNotContain("Command.Execute", returnAction, StringComparison.Ordinal);
-        var english = FilmProfileContractSource.ReadResources("en-us");
-        var chinese = FilmProfileContractSource.ReadResources("zh-CN");
-        Assert.Equal("← Back to task", english["ScanDebug_ReturnToWorkbenchTaskButton.Content"]);
-        Assert.Equal("← 返回任务", chinese["ScanDebug_ReturnToWorkbenchTaskButton.Content"]);
+        var shell = ReadAppSource("Views", "ShellPage.Workbench.cs");
+        var locate = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(shell, "LocateProfileIssue_Click");
+        var route = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(shell, "OnShellProfileIssueNavigationRequested");
+        foreach (var handler in new[] { locate, route })
+            Assert.Contains("ScanFilmProfileIssueNavigationSection.AcquisitionPlan or ScanFilmProfileIssueNavigationSection.BasicInfo", handler, StringComparison.Ordinal);
+        Assert.Contains("TryRequestCurrentFilmProfileIssueNavigationAsync(issue)", locate, StringComparison.Ordinal);
+        Assert.Contains("scanPage.FocusPlanField(request.EditorTarget)", route, StringComparison.Ordinal);
+        Assert.Contains("NavigateTo(AppRoute.Scan, request.EditorTarget)", route, StringComparison.Ordinal);
+        Assert.Contains("SaveProfileAsButton.Focus", route, StringComparison.Ordinal);
+        Assert.DoesNotContain("ProfileAlignmentModeComboBox", ReadAppSource("Views", "ScanDebugPage.xaml.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1786,17 +1766,22 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void TuningMoreMenu_HasOneAccessibleEntryPerDestination()
+    public void TuningHeader_ShowsPendingNoticesIndependentlyOfPreviewAndRestoresFocusAfterLastAcknowledgment()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var toolbar = GetNamedElement(xaml, "WorkspacePreviewToolbar");
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var links = toolbar.Descendants().Where(element => element.Name.LocalName == "MenuFlyoutItem").ToArray();
-        Assert.Equal(new[] { "OpenPrototypeScanPlan_Click", "OpenConfigurationButton_Click",
-            "OpenDevicePropertiesButton_Click", "OpenAdvancedButton_Click" }, links.Select(element => (string?)element.Attribute("Click")));
-        foreach (var link in links)
-            foreach (var culture in new[] { "en-us", "zh-CN" })
-                Assert.False(string.IsNullOrWhiteSpace(FilmProfileContractSource.ReadResources(culture)[$"{link.Attribute(x + "Uid")?.Value}.Text"]));
+        Assert.Equal(new[] { "OperationFeedbackButton", "PreviewToggleButton" },
+            toolbar.Elements().Select(item => (string?)item.Attribute("AutomationProperties.AutomationId")));
+        var page = ReadAppSource("Views", "ScanDebugPage.xaml.cs");
+        var closed = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "WorkbenchFeedbackFlyout_Closed");
+        Assert.Contains("ViewModel.OperationNotices.Count == 0", closed, StringComparison.Ordinal);
+        Assert.Contains("PreviewToggleButton.Focus(FocusState.Programmatic)", closed, StringComparison.Ordinal);
+        var changed = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "OnViewModelPropertyChanged");
+        Assert.Contains("nameof(ScanDebugViewModel.OperationFeedbackActionText)", changed, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchFeedbackButton.Flyout.Hide();", changed, StringComparison.Ordinal);
+        Assert.DoesNotContain("WorkspaceMoreButton", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("BasicInfoSection", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("EngineeringToolsSection", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchSectionSelectorBar", xaml, StringComparison.Ordinal);
         Assert.Equal(4, GetNamedElement(xaml, "WorkbenchTaskSelectorBar").Elements().Count());
     }
@@ -1805,7 +1790,7 @@ public sealed class FilmProfileSourceContractTests
     public void TuningSections_KeepEngineeringSeparateAndDelegateFormalPlanAndSettings()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        foreach (var root in new[] { "BasicInfoSection", "ChannelCalibrationSection", "LiveCalibrationSection", "EngineeringToolsSection" })
+        foreach (var root in new[] { "ChannelCalibrationSection", "LiveCalibrationSection" })
         {
             var element = GetNamedElement(xaml, root);
             Assert.Equal(root, (string?)element.Attribute("AutomationProperties.AutomationId"));
@@ -1813,7 +1798,7 @@ public sealed class FilmProfileSourceContractTests
         }
         Assert.DoesNotContain("AcquisitionPlanSection", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("DeviceSettingsSection", xaml, StringComparison.Ordinal);
-        var engineering = GetNamedElement(xaml, "EngineeringToolsSection").ToString();
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
         Assert.Contains("OpenMotorSettings_Click", engineering, StringComparison.Ordinal);
         Assert.DoesNotContain("MotionContent", engineering, StringComparison.Ordinal);
     }
@@ -1826,16 +1811,12 @@ public sealed class FilmProfileSourceContractTests
         var mainWindow = ReadAppSource("MainWindow.xaml");
 
         Assert.Contains("private bool _isSynchronizingWorkbenchSection;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("_isAuxiliaryPanelOpen = false;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("_isAuxiliaryPanelOpen = true;", codeBehind, StringComparison.Ordinal);
+        Assert.DoesNotContain("_isAuxiliaryPanelOpen", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SelectionChanged=\"WorkbenchTaskSelectorBar_SelectionChanged\"", xaml, StringComparison.Ordinal);
         Assert.Contains("SelectionChanged=\"WorkbenchTaskComboBox_SelectionChanged\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Click=\"OpenConfigurationButton_Click\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Click=\"OpenConfigurationButton_Click\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"PropertiesEngineeringTab\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Click=\"OpenAdvancedButton_Click\"", xaml, StringComparison.Ordinal);
-        var advancedEntry = XDocument.Parse(xaml).Descendants().Single(element => (string?)element.Attribute("Click") == "OpenAdvancedButton_Click");
-        Assert.Equal("MenuFlyoutItem", advancedEntry.Name.LocalName);
-        Assert.Null(advancedEntry.Attribute("Command"));
+        Assert.DoesNotContain("OpenAdvancedButton_Click", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchPreviewSplitMinimumWidth", codeBehind, StringComparison.Ordinal);
         Assert.Contains("private int _activeWorkbenchSectionIndex = 1;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("private bool _isNarrowPreviewOpen;", codeBehind, StringComparison.Ordinal);
@@ -1848,14 +1829,12 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("if (_isSynchronizingWorkbenchSection || !IsWorkbenchSectionUiReady())", codeBehind, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingWorkbenchSection = true;", codeBehind, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingWorkbenchSection = false;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("if ((uint)index >= 6)", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("if (!WorkbenchTaskSectionIndices.Contains(index))", codeBehind, StringComparison.Ordinal);
         Assert.Contains("SynchronizeWorkbenchSectionSelectors(_activeWorkbenchSectionIndex);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskSelectorBar.SelectedItem", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskComboBox.SelectedIndex", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("_lastWorkbenchTaskSectionIndex = index;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("EngineeringToolsSection.Visibility = index == 5 && _isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("MotionTaskSection.Visibility = index == 5 && !_isAuxiliaryPanelOpen ? Visibility.Visible : Visibility.Collapsed;", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("SetActiveWorkbenchSection(_lastWorkbenchTaskSectionIndex);", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("MotionTaskSection.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;", codeBehind, StringComparison.Ordinal);
+        Assert.DoesNotContain("EngineeringToolsSection", codeBehind, StringComparison.Ordinal);
         Assert.Contains("ManualFocusNegativeButton.ReleasePointerCaptures();", codeBehind, StringComparison.Ordinal);
 
         Assert.DoesNotContain("<AdaptiveTrigger", xaml, StringComparison.Ordinal);
@@ -1868,14 +1847,12 @@ public sealed class FilmProfileSourceContractTests
         var normalizedXaml = xaml.Replace("\r\n", "\n", StringComparison.Ordinal);
         var splitGridStart = normalizedXaml.IndexOf("x:Name=\"WorkbenchContentSplitGrid\"", StringComparison.Ordinal);
         Assert.True(splitGridStart >= 0, "The task/preview split must be hosted by the bounded work row.");
-        var categories = GetNamedElement(xaml, "ReturnToWorkbenchTaskButton");
+        var categories = GetNamedElement(xaml, "WorkbenchTaskSelectorBar");
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        Assert.Contains(categories.Ancestors(), element => (string?)element.Attribute(x + "Name") == "WorkbenchAuxiliaryHeader");
         Assert.Contains(categories.Ancestors(), element => (string?)element.Attribute(x + "Name") == "WorkbenchWorkspaceHeader");
         Assert.DoesNotContain(categories.Ancestors(), element => element.Name.LocalName is "ScrollViewer" or "Flyout");
-        Assert.Contains("WorkbenchAuxiliaryHeader.Visibility = ToVisibility(_isAuxiliaryPanelOpen);", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskSelectorBar.Visibility = ToVisibility(isTaskSelectorBarAvailable);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchTaskComboBox.Visibility = ToVisibility(!_isAuxiliaryPanelOpen && !isTaskSelectorBarAvailable);", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchTaskComboBox.Visibility = ToVisibility(!isTaskSelectorBarAvailable);", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("<NavigationView", xaml[xaml.IndexOf("Grid.Row=\"1\"", StringComparison.Ordinal)..], StringComparison.Ordinal);
         Assert.DoesNotContain("<TabView", xaml, StringComparison.Ordinal);
     }
@@ -1908,7 +1885,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("reviewReservedWidth", codeBehind, StringComparison.Ordinal);
         Assert.Contains("IsPreviewCollapsed: _previewCollapsedOverride ?? false", codeBehind, StringComparison.Ordinal);
         Assert.Contains("HasImage: HasValidPreviewFrame()", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("_isAuxiliaryPanelOpen ? _auxiliaryPanelEditorRatio : _workbenchPreviewEditorRatio,", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("_workbenchPreviewEditorRatio, editorDelta,", codeBehind, StringComparison.Ordinal);
         Assert.Contains("WorkbenchEditorRow.Height = new GridLength(1, GridUnitType.Star);", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchPreviewRow", xaml + codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("SetWorkbenchContentSplitMode", codeBehind, StringComparison.Ordinal);
@@ -1926,7 +1903,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("PreviewSplitter.Visibility = ToVisibility(layout.IsSplitterVisible);", codeBehind, StringComparison.Ordinal);
         var scan = ReadAppSource("Views", "ScanPage.xaml");
         Assert.Contains("x:Name=\"ScanPassList\"", scan, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("EngineeringToolsPanel", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.ComputedMotorSummaryText, Mode=OneWay}\"", scan, StringComparison.Ordinal);
     }
 
@@ -1937,7 +1914,7 @@ public sealed class FilmProfileSourceContractTests
         var codeBehind = ReadAppSource("Views", "ScanDebugPage.xaml.cs") + ReadAppSource("Views", "ScanDebugPage.CandidateReview.cs");
 
         Assert.True(
-            xaml.IndexOf("x:Name=\"WorkbenchTaskSelectorBar\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"BasicInfoSection\"", StringComparison.Ordinal),
+            xaml.IndexOf("x:Name=\"WorkbenchTaskSelectorBar\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"ExposureTaskSection\"", StringComparison.Ordinal),
             "Selector controls are declared before section roots, so initialization-time selection events must be guarded.");
         Assert.Contains("private bool IsWorkbenchSectionUiReady()", codeBehind, StringComparison.Ordinal);
         Assert.Contains("if (_isSynchronizingWorkbenchSection || !IsWorkbenchSectionUiReady())", codeBehind, StringComparison.Ordinal);
@@ -1976,71 +1953,55 @@ public sealed class FilmProfileSourceContractTests
         }
 
         Assert.Equal(ExpectedNamedElements.Order(StringComparer.Ordinal), FilmProfileContractSource.GetXamlNames(xaml));
-        Assert.Contains("x:Name=\"BasicInfoSection\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"BasicInfoSection\"", xaml, StringComparison.Ordinal);
         Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedDebugDngExportMode, Mode=TwoWay}\"", ExtractNamedRegion(xaml, "WorkbenchPreviewColumnContent", "PreviewScrollViewer"), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Todo9SourceContract_BasicInfoSectionOwnsOnlyProfileAndRecipeEditingSurface()
+    public void Todo9SourceContract_ScanOwnsRecipeEditingEvenBeforeProfileIsComplete()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var basic = GetNamedElement(xaml, "BasicInfoSection").ToString();
+        var tuning = ReadAppSource("Views", "ScanDebugPage.xaml");
+        Assert.DoesNotContain("BasicInfoSection", tuning, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.SelectedProfileDngExportMode,", tuning, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.SelectedProfileAlignmentMode,", tuning, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.ScanRecipeOutputGamma,", tuning, StringComparison.Ordinal);
 
-        foreach (var uid in new[]
+        var scan = ReadAppSource("Views", "ScanPage.xaml");
+        var output = GetNamedElement(scan, "ColorManagementExpander");
+        Assert.Null(output.Attribute("Visibility"));
+        Assert.DoesNotContain(output.AncestorsAndSelf(), element =>
+            element.Attribute("Visibility")?.Value.Contains("IsConfigProfileLoaded", StringComparison.Ordinal) == true);
+        var fields = new (string Name, string Property, string Binding)[]
         {
-            "ScanDebug_FilmProfileWorkbenchBasicMetadataTitle",
-            "ScanDebug_FilmProfileWorkbenchBasicRecipeTitle",
-            "ScanDebug_ProfileAlignmentModeComboBox",
-            "ScanDebug_ProfileDngExportModeComboBox",
-            "ScanDebug_FilmProfileWorkbenchBasicColorManagementToggleSwitch",
-            "ScanDebug_FilmProfileWorkbenchBasicRedWavelengthTextBox",
-            "ScanDebug_FilmProfileWorkbenchBasicGreenWavelengthTextBox",
-            "ScanDebug_FilmProfileWorkbenchBasicBlueWavelengthTextBox",
-            "ScanDebug_FilmProfileWorkbenchBasicOutputGammaTextBox",
-            "ScanDebug_FilmProfileWorkbenchBasicTargetWhitePointComboBox",
-            "ScanDebug_FilmProfileWorkbenchBasicManualWhitePointColorTemperatureTextBox"
-        })
+            ("ScanAlignmentModeComboBox", "SelectedItem", "SelectedAlignmentMode"),
+            ("ScanDngModeComboBox", "SelectedItem", "SelectedDngExportMode"),
+            ("ScanColorManagementToggleSwitch", "IsOn", "IsColorManagementEnabled"),
+            ("ScanRedWavelengthTextBox", "Text", "RedWavelengthNm"),
+            ("ScanGreenWavelengthTextBox", "Text", "GreenWavelengthNm"),
+            ("ScanBlueWavelengthTextBox", "Text", "BlueWavelengthNm"),
+            ("ScanOutputGammaTextBox", "Text", "OutputGamma"),
+            ("ScanTargetWhitePointComboBox", "SelectedValue", "SelectedTargetWhitePointMode"),
+            ("ScanWhitePointTemperatureTextBox", "Text", "ManualWhitePointColorTemperatureK")
+        };
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var navigation = ReadAppSource("Views", "ScanPage.xaml.cs");
+        foreach (var (name, property, binding) in fields)
         {
-            Assert.Contains($"x:Uid=\"{uid}\"", basic, StringComparison.Ordinal);
+            var field = Assert.Single(output.Descendants(), e => (string?)e.Attribute(x + "Name") == name);
+            var trigger = property == "Text" ? ", UpdateSourceTrigger=PropertyChanged" : string.Empty;
+            Assert.Equal($"{{x:Bind ViewModel.{binding}, Mode=TwoWay{trigger}}}", (string?)field.Attribute(property));
+            Assert.NotNull(field.Attribute("IsEnabled"));
+            Assert.Contains(name, navigation, StringComparison.Ordinal);
         }
 
-        foreach (var binding in new[]
-        {
-            "ItemsSource=\"{x:Bind ViewModel.AlignmentModeOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedProfileAlignmentMode, Mode=TwoWay}\"",
-            "ItemsSource=\"{x:Bind ViewModel.DngExportModeOptions, Mode=OneWay}\"",
-            "SelectedItem=\"{x:Bind ViewModel.SelectedProfileDngExportMode, Mode=TwoWay}\"",
-            "ItemTemplate=\"{StaticResource ProfileDngExportModeOptionTemplate}\"",
-            "ToolTipService.ToolTip=\"{x:Bind ViewModel.SelectedProfileDngExportModeAccessibleText, Mode=OneWay}\"",
-            "IsOn=\"{x:Bind ViewModel.IsScanRecipeColorManagementEnabled, Mode=TwoWay}\"",
-            "Text=\"{x:Bind ViewModel.ScanRecipeRedWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.ScanRecipeGreenWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.ScanRecipeBlueWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.ScanRecipeOutputGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "SelectedValue=\"{x:Bind ViewModel.SelectedScanRecipeTargetWhitePointMode, Mode=TwoWay}\"",
-            "Text=\"{x:Bind ViewModel.ScanRecipeManualWhitePointColorTemperatureK, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Message=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueCountText, Mode=OneWay}\"",
-            "ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\"",
-            "Severity=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationSeverity, Mode=OneWay}\""
-        })
-        {
-            Assert.Contains(binding, basic, StringComparison.Ordinal);
-        }
-
-        Assert.Contains("HorizontalScrollBarVisibility=\"Disabled\"", basic, StringComparison.Ordinal);
-        Assert.Contains("Style=\"{StaticResource ScanDebugSectionCardStyle}\"", basic, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"WrapWholeWords\"", basic, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"Wrap\"", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Margin=\"0,0,0,96\"", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProfileNameTextBox", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.FilmProfileName, Mode=TwoWay", xaml, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.IsScanRecipeColorManagementEnabled, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.IsScanRecipeManualWhitePointColorTemperatureEnabled, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedDebugDngExportMode", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("DebugDngExportModes", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExportDngCommand", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("StartScanCommand", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("StopScanCommand", basic, StringComparison.Ordinal);
+        var content = output.ToString();
+        Assert.Contains("ViewModel.IsSpectralEditingEnabled", content, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.IsManualWhitePointSelected", content, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.ColorInputError", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("SelectedDebugDngExportMode", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("ExportDngCommand", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("StartScanCommand", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("StopScanCommand", content, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2051,10 +2012,9 @@ public sealed class FilmProfileSourceContractTests
         var viewModel = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
         var currentInspector = GetNamedElement(xaml, "CurrentFilmProfileValidationInspector").ToString();
         var stagedReview = GetNamedElement(xaml, "StagedFilmProfileImportReview").ToString();
-        var basic = GetNamedElement(xaml, "BasicInfoSection").ToString();
         var acquisition = ReadAppSource("Views", "ScanPage.xaml");
         var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
 
         Assert.DoesNotContain("MaxHeight=", GetOpeningTag(xaml, "FilmProfileLifecycleHeader"), StringComparison.Ordinal);
         Assert.Null(GetNamedElement(xaml, "FilmProfileLifecycleDetailsScrollViewer").Attribute("MaxHeight"));
@@ -2102,14 +2062,8 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("StagedFilmProfileImportValidationSummary", stagedReview, StringComparison.Ordinal);
         Assert.DoesNotContain("NavigateToCurrentFilmProfileValidationIssueCommand", stagedReview, StringComparison.Ordinal);
 
-        Assert.Contains("x:Name=\"BasicCurrentFilmProfileValidationIssueScrollViewer\"", basic, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.Contains("Message=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueCountText, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.Contains("Severity=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationSeverity, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("x:Uid=\"ScanDebug_BasicInformationValidationTitle\"", basic, StringComparison.Ordinal);
-        Assert.Contains("MaxHeight=\"160\"", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationHeadline, Mode=OneWay}\"", basic, StringComparison.Ordinal);
-        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.CurrentFilmProfileValidationSummary, Mode=OneWay}\"", basic, StringComparison.Ordinal);
+        Assert.DoesNotContain("BasicCurrentFilmProfileValidationIssueScrollViewer", xaml, StringComparison.Ordinal);
+        Assert.Contains("ColorManagementExpander", acquisition, StringComparison.Ordinal);
 
         Assert.DoesNotContain("AcquisitionCurrentFilmProfileValidationIssueScrollViewer", acquisition, StringComparison.Ordinal);
         Assert.DoesNotContain("CurrentFilmProfileValidationIssueDisplays", acquisition, StringComparison.Ordinal);
@@ -2233,7 +2187,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Null(emptyStateStart.Attribute("Click"));
         foreach (var startAction in startActions.Append(legacyStart))
             Assert.DoesNotContain(startAction.Ancestors(), element => element.Name.LocalName == "ScrollViewer");
-        Assert.Contains(runElement.Descendants(), element => element.Name.LocalName == "ScrollViewer"
+        Assert.Contains(Named("WorkbenchFeedbackButton").Descendants(), element => element.Name.LocalName == "ScrollViewer"
             && element.Descendants().Any(child => (string?)child.Attribute("ItemsSource") == "{x:Bind ViewModel.OperationNotices, Mode=OneWay}"));
     }
 
@@ -2314,20 +2268,24 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Todo9VerifierFix_SaveCommandCanExecuteAndCurrentValidationSeverityAreBoundToCurrentValidity()
+    public void ConfigurationSave_AllowsUnfinishedInputWhileScanHandoffRequiresValidInput()
     {
         var source = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
         var save = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "SaveFilmProfileJson");
-        var canSave = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "CanSaveFilmProfile");
+        var inputs = ReadAppSource("ViewModels", "ScanDebugViewModel.EditorInputs.cs");
+        var handoff = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "EnsureSavedFilmProfileForScanAsync");
         var synchronize = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "SynchronizeFilmProfileDraftFromInputs");
         var setCurrentValidation = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "SetCurrentFilmProfileValidation");
 
         Assert.Contains("[RelayCommand(CanExecute = nameof(CanSaveFilmProfile))]", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("[RelayCommand(CanExecute = nameof(CanRunFilmProfileLifecycleOperation))]\r\n    private async Task SaveFilmProfileJson(string? mode)", source, StringComparison.Ordinal);
-        Assert.Contains("CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveFilmProfileJson)", canSave, StringComparison.Ordinal);
-        Assert.DoesNotContain("HasUnsavedProfileChanges", canSave, StringComparison.Ordinal);
-        Assert.Contains("IsCurrentFilmProfileValidationValid", canSave, StringComparison.Ordinal);
-        Assert.Contains("!_hasInvalidFilmProfileInput", canSave, StringComparison.Ordinal);
+        Assert.Contains("private bool CanSaveFilmProfile() => CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveFilmProfileJson);",
+            source, StringComparison.Ordinal);
+        Assert.Contains("CanSaveFilmProfileForScan => CanSaveFilmProfile() && !RequiresIncompleteProfileSave", source, StringComparison.Ordinal);
+        Assert.Contains("RequiresIncompleteProfileSave => !IsCurrentFilmProfileValidationValid", inputs, StringComparison.Ordinal);
+        Assert.Contains("if (!CanSaveFilmProfileForScan)", handoff, StringComparison.Ordinal);
+        Assert.Contains("HasMatchingSavedFilmProfile()", handoff, StringComparison.Ordinal);
+        Assert.Contains("if (!SynchronizeFilmProfileDraftFromInputs() || RequiresIncompleteProfileSave)", save, StringComparison.Ordinal);
+        Assert.Contains("await SaveIncompleteProfileAsync(target);", save, StringComparison.Ordinal);
         Assert.Contains("SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();", synchronize, StringComparison.Ordinal);
         Assert.Contains("SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();", setCurrentValidation, StringComparison.Ordinal);
         Assert.True(save.IndexOf("SynchronizeFilmProfileDraftFromInputs", StringComparison.Ordinal) < save.IndexOf("BuildExportDocument", StringComparison.Ordinal));
@@ -2341,8 +2299,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Matches(@"issues\.Count > 0\s*\? InfoBarSeverity\.Informational", source);
         Assert.Contains("public bool IsCurrentFilmProfileValidationValid => new ScanFilmProfileValidationResult(CurrentFilmProfileValidationIssues).IsValid;", source, StringComparison.Ordinal);
 
-        // Pending input has informational presentation, but remains a validation
-        // error used by the existing save gate and the final export check above.
+        // Pending input is informational in the editor and still prevents scanning.
         var presenter = ReadAppSource("Helpers", "FilmProfileValidationTextPresenter.cs");
         var inputIssue = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(presenter, "CreateChannelParameterInputIssue");
         Assert.Contains("FilmProfile.Validation.SystemClockInputMissing", inputIssue, StringComparison.Ordinal);
@@ -2352,28 +2309,31 @@ public sealed class FilmProfileSourceContractTests
     [Fact]
     public void Todo9VerifierFix_ProfileDngSelectionUsesConciseReadableTextWithFullAccessibleValue()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
+        var xaml = ReadAppSource("Views", "ScanPage.xaml");
         var converter = ReadAppSource("Helpers", "ScanSelectorDisplayNameConverter.cs");
-        var basic = GetNamedElement(xaml, "BasicInfoSection").ToString();
+        var selector = GetNamedElement(xaml, "ScanDngModeComboBox");
         var english = FilmProfileContractSource.ReadResources("en-us");
         var chinese = FilmProfileContractSource.ReadResources("zh-CN");
 
-        Assert.Contains("ProfileDngExportModeOptionTemplate", xaml, StringComparison.Ordinal);
-        Assert.Contains("ConverterParameter=ProfileDngExportMode", xaml, StringComparison.Ordinal);
-        Assert.Contains("TextTrimming=\"CharacterEllipsis\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("SelectedProfileDngExportModeAccessibleText", basic, StringComparison.Ordinal);
-        Assert.Contains("Scan_Runtime_ProfileDngExportModeLinearRaw4", converter, StringComparison.Ordinal);
-        Assert.Contains("Scan_Runtime_ProfileDngExportModeLinearRgbIrw", converter, StringComparison.Ordinal);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var template = Assert.Single(XDocument.Parse(xaml).Descendants(),
+            element => (string?)element.Attribute(x + "Key") == "ScanDngExportModeOptionTemplate");
+        Assert.Equal("{StaticResource ScanDngExportModeOptionTemplate}", (string?)selector.Attribute("ItemTemplate"));
+        Assert.Contains("ConverterParameter=DngExportMode", template.ToString(), StringComparison.Ordinal);
+        Assert.Contains("TextTrimming=\"CharacterEllipsis\"", template.ToString(), StringComparison.Ordinal);
+        Assert.Equal("{Binding ElementName=DngModeLabel}", (string?)selector.Attribute("AutomationProperties.LabeledBy"));
+        foreach (var property in new[] { "AutomationProperties.HelpText", "ToolTipService.ToolTip" })
+            Assert.Equal("{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}", (string?)selector.Attribute(property));
+        Assert.Contains("Scan_Runtime_DngExportModeLinearRaw4", converter, StringComparison.Ordinal);
+        Assert.Contains("Scan_Runtime_DngExportModeLinearRgbIrw", converter, StringComparison.Ordinal);
         // A selected W capture can add an auxiliary file. The mode names describe
         // the layout; the result page reports the actual file count for the selected capture.
-        Assert.Equal("Raw channel DNG", english["Scan_Runtime_ProfileDngExportModeLinearRaw4"]);
-        Assert.Equal("RGB composite and auxiliary DNG", english["Scan_Runtime_ProfileDngExportModeLinearRgbIrw"]);
-        Assert.Equal("原始通道 DNG", chinese["Scan_Runtime_ProfileDngExportModeLinearRaw4"]);
-        Assert.Equal("RGB 合成及辅助通道 DNG", chinese["Scan_Runtime_ProfileDngExportModeLinearRgbIrw"]);
+        Assert.Equal("Raw channel DNG", english["Scan_Runtime_DngExportModeLinearRaw4"]);
+        Assert.Equal("RGB composite and auxiliary DNG", english["Scan_Runtime_DngExportModeLinearRgbIrw"]);
+        Assert.Equal("原始通道 DNG", chinese["Scan_Runtime_DngExportModeLinearRaw4"]);
+        Assert.Equal("RGB 合成及辅助通道 DNG", chinese["Scan_Runtime_DngExportModeLinearRgbIrw"]);
         foreach (var resources in new[] { english, chinese })
         {
-            Assert.Equal(resources["Scan_Runtime_ProfileDngExportModeLinearRaw4"], resources["Scan_Runtime_DngExportModeLinearRaw4"]);
-            Assert.Equal(resources["Scan_Runtime_ProfileDngExportModeLinearRgbIrw"], resources["Scan_Runtime_DngExportModeLinearRgbIrw"]);
             Assert.Contains("{0}", resources["Scan_Runtime_DngOutputPlan"], StringComparison.Ordinal);
             Assert.Contains("{1}", resources["Scan_Runtime_DngOutputPlan"], StringComparison.Ordinal);
         }
@@ -2473,15 +2433,30 @@ public sealed class FilmProfileSourceContractTests
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var codeBehind = ReadAppSource("Views", "ScanDebugPage.xaml.cs") + ReadAppSource("Views", "ScanDebugPage.CandidateReview.cs");
         var preview = ExtractNamedRegion(xaml, "WorkbenchPreviewColumnContent", "PreviewCanvasControl");
-        var displayStart = preview.IndexOf("PreviewDisplayToolsButton", StringComparison.Ordinal);
-        var overlayStart = preview.IndexOf("OverlayToolsButton", StringComparison.Ordinal);
-        var scrollStart = preview.IndexOf("PreviewScrollViewer", StringComparison.Ordinal);
-        Assert.True(displayStart >= 0, "Preview display tools trigger should remain present.");
-        Assert.True(overlayStart > displayStart, "Overlay tools trigger should follow display tools.");
-        Assert.True(scrollStart > overlayStart, "Preview scroll viewer should follow local flyouts.");
-        var displayFlyout = preview[displayStart..overlayStart];
-        var overlayFlyout = preview[overlayStart..scrollStart];
-
+        var doc = XDocument.Parse(xaml);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement Named(string name) => Assert.Single(doc.Descendants(), e => (string?)e.Attribute(x + "Name") == name);
+        var tools = Named("PreviewToolsContent");
+        var selector = Named("PreviewToolsSelectorBar");
+        Assert.Same(tools, selector.Parent);
+        Assert.Equal("SelectorBar", selector.Name.LocalName);
+        Assert.Equal("PreviewToolsSelectorBar_SelectionChanged", (string?)selector.Attribute("SelectionChanged"));
+        string[] tabs = ["PreviewDisplayTools", "OverlayTools", "ObservationSelection", "ObservationCompare"];
+        Assert.Equal(tabs.Select(name => name + "Button"), selector.Elements().Select(item => (string?)item.Attribute(x + "Name")));
+        var changed = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(codeBehind, "PreviewToolsSelectorBar_SelectionChanged");
+        foreach (var tab in tabs)
+        {
+            Assert.Equal("SelectorBarItem", Named(tab + "Button").Name.LocalName);
+            var panel = Named(tab + "Content");
+            Assert.Same(tools, panel.Parent);
+            if (tab != "PreviewDisplayTools")
+                Assert.Equal("Collapsed", (string?)panel.Attribute("Visibility"));
+            Assert.Contains($"{tab}Content.Visibility = ToVisibility(selected == {tab}Button);", changed, StringComparison.Ordinal);
+        }
+        Assert.Contains("PreviewToolsScrollViewer.ChangeView(null, 0, null", changed, StringComparison.Ordinal);
+        var opening = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(codeBehind, "PreviewToolsFlyout_Opening");
+        Assert.Contains("PreviewToolsSelectorBar.SelectedItem = PreviewDisplayToolsButton;", opening, StringComparison.Ordinal);
+        var display = ExtractNamedRegion(xaml, "PreviewDisplayToolsContent", "OverlayToolsContent");
         foreach (var required in new[]
         {
             "x:Name=\"PreviewGammaToggleSwitch\"",
@@ -2501,25 +2476,35 @@ public sealed class FilmProfileSourceContractTests
             "x:Uid=\"ScanDebug_WhiteLevelPreviewToggleSwitch\""
         })
         {
-            Assert.Contains(required, preview, StringComparison.Ordinal);
+            Assert.Contains(required, display, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain("x:Uid=\"ScanDebug_GammaCorrectionToggleSwitch\"", displayFlyout, StringComparison.Ordinal);
-        Assert.DoesNotContain("x:Uid=\"ScanDebug_GammaTextBox\"", displayFlyout, StringComparison.Ordinal);
-        Assert.DoesNotContain("IsEnabled=\"{x:Bind ViewModel.IsWaterfallEnabled, Mode=OneWay}\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"PreviewGammaToggleSwitch\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"PreviewGammaTextBox\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_WaterfallToggleSwitch\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("IsOn=\"{x:Bind ViewModel.IsWaterfallEnabled, Mode=TwoWay}\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"PreviewDisplayToolsScrollViewer\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"OverlayToolsScrollViewer\"", overlayFlyout, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Uid=\"ScanDebug_GammaCorrectionToggleSwitch\"", display, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Uid=\"ScanDebug_GammaTextBox\"", display, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsEnabled=\"{x:Bind ViewModel.IsWaterfallEnabled, Mode=OneWay}\"", display, StringComparison.Ordinal);
+        var overlays = Named("OverlayToolsContent");
+        foreach (var property in new[] { "IsBwActiveRoiOverlayVisible", "IsBwShieldRoiOverlayVisible", "IsFocusLeftRoiOverlayVisible",
+            "IsFocusRightRoiOverlayVisible", "IsFocusOverallRoiOverlayVisible", "IsImageReferenceOverlayVisible", "IsAllRoiLabelsVisible" })
+            Assert.Single(overlays.Descendants(), item => (string?)item.Attribute("IsChecked") == $"{{x:Bind ViewModel.{property}, Mode=TwoWay}}");
+
+        var selection = Named("ObservationSelectionContent");
+        var drag = Assert.Single(selection.Descendants(), item => (string?)item.Attribute("Click") == "ObservationDragButton_Click");
+        Assert.Equal("{x:Bind ViewModel.CanEditObservationFromPreview, Mode=OneWay}", (string?)drag.Attribute("IsEnabled"));
+        Assert.Equal("{x:Bind ViewModel.IsObservationSelectionEnabled, Mode=TwoWay}", (string?)drag.Attribute("IsChecked"));
+        var copy = Assert.Single(selection.Descendants(), item => (string?)item.Attribute("Click") == "ObservationCopyRangeButton_Click");
+        Assert.Equal("{x:Bind ViewModel.UseObservationRangeForCalibrationCommand}", (string?)copy.Attribute("Command"));
+        Assert.Contains("PreviewToolsFlyout.Hide();", ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(codeBehind, "ObservationDragButton_Click"), StringComparison.Ordinal);
+        Assert.Matches(@"private void ObservationCopyRangeButton_Click\(.*?\)\s*=>\s*PreviewToolsFlyout\.Hide\(\);", codeBehind);
+        var compare = Named("ObservationCompareContent");
+        foreach (var command in new[] { "SetObservationBaselineCommand", "ToggleObservationBaselineCommand", "ClearObservationBaselineCommand" })
+            Assert.Single(compare.Descendants(), item => (string?)item.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+        Assert.Equal("{x:Bind ViewModel.ToggleObservationFreezeCommand}", (string?)Named("FreezeObservationButton").Attribute("Command"));
+
         Assert.DoesNotContain("MinWidth=\"760\"", preview, StringComparison.Ordinal);
         Assert.DoesNotContain("MaxWidth=\"1040\"", preview, StringComparison.Ordinal);
         Assert.DoesNotContain("MinWidth=\"860\"", preview, StringComparison.Ordinal);
         Assert.DoesNotContain("MaxWidth=\"1120\"", preview, StringComparison.Ordinal);
-        Assert.Contains("ConfigureLocalFlyoutBounds(PreviewDisplayToolsFlyout, PreviewDisplayToolsScrollViewer, PreviewDisplayToolsContent);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("ConfigureLocalFlyoutBounds(OverlayToolsFlyout, OverlayToolsScrollViewer, OverlayToolsContent);", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("const double targetFlyoutWidth = 420;", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("ConfigureLocalFlyoutBounds(PreviewToolsFlyout, PreviewToolsScrollViewer, PreviewToolsContent, 380);", opening, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2543,9 +2528,9 @@ public sealed class FilmProfileSourceContractTests
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var codeBehind = ReadAppSource("Views", "ScanDebugPage.xaml.cs") + ReadAppSource("Views", "ScanDebugPage.CandidateReview.cs");
-        var preview = ExtractNamedRegion(xaml, "WorkbenchPreviewColumnContent", "PreviewCanvasControl");
-        var displayFlyout = preview[preview.IndexOf("PreviewDisplayToolsButton", StringComparison.Ordinal)..preview.IndexOf("OverlayToolsButton", StringComparison.Ordinal)];
-        var overlayFlyout = preview[preview.IndexOf("OverlayToolsButton", StringComparison.Ordinal)..preview.IndexOf("PreviewScrollViewer", StringComparison.Ordinal)];
+        var document = XDocument.Parse(xaml);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement Named(string name) => Assert.Single(document.Descendants(), item => (string?)item.Attribute(x + "Name") == name);
         var owner = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(codeBehind, "ConfigureLocalFlyoutBounds");
         var presenterBaseStyleStart = xaml.IndexOf("<Style x:Key=\"ScanDebugLocalFlyoutPresenterBaseStyle\"", StringComparison.Ordinal);
         Assert.True(presenterBaseStyleStart >= 0, "The bounded local flyouts must share a page-local FlyoutPresenter base style.");
@@ -2555,26 +2540,36 @@ public sealed class FilmProfileSourceContractTests
 
         Assert.Contains("TargetType=\"FlyoutPresenter\"", presenterBaseStyle, StringComparison.Ordinal);
         Assert.Contains("BasedOn=\"{StaticResource DefaultFlyoutPresenterStyle}\"", presenterBaseStyle, StringComparison.Ordinal);
-        Assert.DoesNotContain("Property=\"Padding\"", presenterBaseStyle, StringComparison.Ordinal);
+        Assert.Contains("Property=\"Padding\" Value=\"12\"", presenterBaseStyle, StringComparison.Ordinal);
         Assert.DoesNotContain("Property=\"BorderThickness\"", presenterBaseStyle, StringComparison.Ordinal);
         Assert.DoesNotContain("Property=\"Template\"", presenterBaseStyle, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"PreviewDisplayToolsFlyout\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("FlyoutPresenterStyle=\"{StaticResource ScanDebugLocalFlyoutPresenterBaseStyle}\"", displayFlyout, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"OverlayToolsFlyout\"", overlayFlyout, StringComparison.Ordinal);
-        Assert.Contains("FlyoutPresenterStyle=\"{StaticResource ScanDebugLocalFlyoutPresenterBaseStyle}\"", overlayFlyout, StringComparison.Ordinal);
-        foreach (var innerDeclaration in new[]
+        var toolbar = Named("PreviewToolbar");
+        foreach (var (buttonName, prefix) in new[] { ("PreviewAuxiliaryToolsButton", "PreviewTools"), ("SampleOutputButton", "WorkbenchDataExport") })
         {
-            GetOpeningTag(xaml, "PreviewDisplayToolsScrollViewer"),
-            GetOpeningTag(xaml, "PreviewDisplayToolsContent"),
-            GetOpeningTag(xaml, "OverlayToolsScrollViewer"),
-            GetOpeningTag(xaml, "OverlayToolsContent")
-        })
-        {
-            Assert.DoesNotContain("Width=", innerDeclaration, StringComparison.Ordinal);
-            Assert.DoesNotContain("MaxWidth=", innerDeclaration, StringComparison.Ordinal);
+            var button = Named(buttonName);
+            Assert.Same(toolbar, button.Parent);
+            var flyout = Assert.Single(button.Descendants(), item => item.Name.LocalName is "Flyout" or "MenuFlyout");
+            Assert.Equal("Button.Flyout", flyout.Parent?.Name.LocalName);
+            Assert.Same(button, flyout.Parent?.Parent);
+            Assert.Same(Named(prefix + "Flyout"), flyout);
+            Assert.Equal("Bottom", (string?)flyout.Attribute("Placement"));
+            Assert.Equal(prefix + "Flyout_Opening", (string?)flyout.Attribute("Opening"));
+            Assert.Equal("{StaticResource ScanDebugLocalFlyoutPresenterBaseStyle}", (string?)flyout.Attribute("FlyoutPresenterStyle"));
+            var scroll = Assert.Single(flyout.Descendants(), item => item.Name.LocalName == "ScrollViewer");
+            Assert.Same(Named(prefix + "ScrollViewer"), scroll);
+            Assert.Same(flyout, scroll.Parent);
+            Assert.Equal("Disabled", (string?)scroll.Attribute("HorizontalScrollMode"));
+            Assert.Equal("Auto", (string?)scroll.Attribute("VerticalScrollMode"));
+            var content = Named(prefix + "Content");
+            Assert.Same(scroll, content.Parent);
+            foreach (var inner in new[] { scroll, content })
+            {
+                Assert.Null(inner.Attribute("Width"));
+                Assert.Null(inner.Attribute("MaxWidth"));
+            }
         }
 
-        Assert.Contains("private void ConfigureLocalFlyoutBounds(Flyout flyout, ScrollViewer scrollViewer, FrameworkElement content)", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("private void ConfigureLocalFlyoutBounds(Flyout flyout, ScrollViewer scrollViewer, FrameworkElement content, double targetFlyoutWidth)", codeBehind, StringComparison.Ordinal);
         Assert.Contains("new Style(typeof(FlyoutPresenter))", owner, StringComparison.Ordinal);
         Assert.Contains("BasedOn = (Style)Resources[\"ScanDebugLocalFlyoutPresenterBaseStyle\"]", owner, StringComparison.Ordinal);
         Assert.Contains("new Setter(FrameworkElement.WidthProperty, width)", owner, StringComparison.Ordinal);
@@ -2582,17 +2577,21 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("new Setter(FrameworkElement.MaxHeightProperty, height)", owner, StringComparison.Ordinal);
         Assert.Contains("flyout.FlyoutPresenterStyle = boundedPresenterStyle;", owner, StringComparison.Ordinal);
         Assert.Contains("Math.Min(targetFlyoutWidth, rootSize.Width - edgePadding)", owner, StringComparison.Ordinal);
+        Assert.Contains("scrollViewer.Width = Math.Max(0, width - 26);", owner, StringComparison.Ordinal);
+        Assert.Contains("scrollViewer.MaxHeight = Math.Max(0, height - 26);", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("scrollViewer.Width = width;", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("content.Width = width;", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("content.MaxWidth = width;", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("BasedOn = flyout.FlyoutPresenterStyle", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("320", owner, StringComparison.Ordinal);
         Assert.DoesNotContain("446", xaml + codeBehind, StringComparison.Ordinal);
-        Assert.DoesNotContain("26", owner, StringComparison.Ordinal);
+        // Subtract the padding and border from the inner viewport. Adding them
+        // to the presenter would make the flyout wider than its advertised size.
+        Assert.DoesNotContain("width +", owner, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Todo10SourceContract_AcquisitionEditsSynchronizeDraftAndInvalidInputsBlockSaveWithoutProjection()
+    public void AcquisitionEditsSynchronizeDraftAndInvalidInputsPreserveTheEditorBaseline()
     {
         var source = ReadAppSource("ViewModels", "ScanDebugViewModel.cs");
         var build = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(source, "TryBuildCurrentFilmProfileDraft");
@@ -2759,50 +2758,49 @@ public sealed class FilmProfileSourceContractTests
     [Fact]
     public void Todo16SourceContract_DeviceSnapshotValuesAndModesHaveTruthfulAccessibility()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
+        var snapshot = GetNamedElement(engineering, "DeviceSnapshot");
+        Assert.Contains("SnapshotVisibility(ViewModel.IsConnected, ViewModel.DeviceIlluminationSnapshot)",
+            (string?)snapshot.Attribute("Visibility"), StringComparison.Ordinal);
 
         foreach (var led in Enumerable.Range(1, 4))
         {
-            var levelText = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}LevelText");
-            var pulseClockText = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}PulseClockText");
-            var steadyState = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}SteadyState");
-            var syncState = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}SyncState");
-
-            Assert.Contains($"x:Uid=\"ScanDebug_DeviceLed{led}LevelText\"", levelText, StringComparison.Ordinal);
-            Assert.Contains($"x:Uid=\"ScanDebug_DeviceLed{led}PulseClockText\"", pulseClockText, StringComparison.Ordinal);
-
-            foreach (var modeState in new[] { steadyState, syncState })
+            foreach (var field in new[] { "Level", "PulseClock" })
             {
-                Assert.Contains("IsEnabled=\"False\"", modeState, StringComparison.Ordinal);
-                Assert.Contains("IsHitTestVisible=\"False\"", modeState, StringComparison.Ordinal);
-                Assert.Contains("IsTabStop=\"False\"", modeState, StringComparison.Ordinal);
+                var id = $"DeviceLed{led}{field}Text";
+                var value = Assert.Single(snapshot.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
+                Assert.Equal("TextBlock", value.Name.LocalName);
+                Assert.Equal($"ScanDebug_{id}", (string?)value.Attribute(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")));
+                Assert.Equal($"{{x:Bind ViewModel.DeviceLed{led}{field}, Mode=OneWay}}", (string?)value.Attribute("Text"));
             }
         }
+        Assert.DoesNotContain("Mode=TwoWay", snapshot.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Todo16SourceContract_DeviceModeStatesHaveLedSpecificAccessibleNamesAndRemainReadOnly()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
-
+        var panel = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
+        var snapshot = GetNamedElement(panel, "DeviceSnapshot");
+        var editor = GetNamedElement(panel, "RawEditor");
         foreach (var led in Enumerable.Range(1, 4))
         {
-            var steadyState = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}SteadyState");
-            var syncState = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"DeviceLed{led}SyncState");
+            var display = Assert.Single(snapshot.Descendants(), element =>
+                (string?)element.Attribute("AutomationProperties.AutomationId") == $"DeviceLed{led}Mode");
+            Assert.Equal("TextBlock", display.Name.LocalName);
+            Assert.Equal($"{{x:Bind DeviceMode(ViewModel.IsDeviceLed{led}SteadyEnabled, ViewModel.IsDeviceLed{led}SyncEnabled), Mode=OneWay}}",
+                (string?)display.Attribute("Text"));
+            Assert.Contains($"FieldName('LED {led}', 'ScanDebug_IlluminationWorkModeHeader')",
+                (string?)display.Attribute("AutomationProperties.Name"), StringComparison.Ordinal);
 
-            Assert.Contains($"x:Uid=\"ScanDebug_DeviceLed{led}SteadyState\"", steadyState, StringComparison.Ordinal);
-            Assert.Contains($"x:Uid=\"ScanDebug_DeviceLed{led}SyncState\"", syncState, StringComparison.Ordinal);
-
-            foreach (var modeState in new[] { steadyState, syncState })
-            {
-                Assert.Contains("IsEnabled=\"False\"", modeState, StringComparison.Ordinal);
-                Assert.Contains("IsHitTestVisible=\"False\"", modeState, StringComparison.Ordinal);
-                Assert.Contains("IsTabStop=\"False\"", modeState, StringComparison.Ordinal);
-                Assert.Contains($"IsOn=\"{{x:Bind ViewModel.IsDeviceLed{led}", modeState, StringComparison.Ordinal);
-                Assert.Contains("Mode=OneWay}", modeState, StringComparison.Ordinal);
-            }
+            var selector = Assert.Single(editor.Descendants(), element =>
+                (string?)element.Attribute("AutomationProperties.AutomationId") == $"RawLed{led}Mode");
+            Assert.Equal("ComboBox", selector.Name.LocalName);
+            Assert.Equal("RawMode_SelectionChanged", (string?)selector.Attribute("SelectionChanged"));
+            Assert.Equal($"{{x:Bind ModeIndex(ViewModel.IsRawLed{led}SteadyEnabled, ViewModel.IsRawLed{led}SyncEnabled), Mode=OneWay}}",
+                (string?)selector.Attribute("SelectedIndex"));
+            Assert.Equal($"{led}", (string?)selector.Attribute("Tag"));
+            Assert.Contains($"LED {led}", (string?)selector.Attribute("AutomationProperties.Name"), StringComparison.Ordinal);
         }
     }
 
@@ -2824,124 +2822,65 @@ public sealed class FilmProfileSourceContractTests
     [Fact]
     public void Todo16SourceContract_EngineeringIlluminationExpanderSeparatesDeviceRawAndSessionScopes()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
-        var live = GetNamedElement(xaml, "LiveCalibrationSection").ToString();
-        var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
-
-        var exposure = GetNamedElement(xaml, "ExposureTaskSection").ToString();
-        Assert.Contains("x:Name=\"CurrentCalibrationIlluminationLevelTextBox\"", exposure, StringComparison.Ordinal);
-        Assert.DoesNotContain("CurrentCalibrationIlluminationLevelTextBox", engineering, StringComparison.Ordinal);
+        var tuning = ReadAppSource("Views", "ScanDebugPage.xaml");
         var acquisition = ReadAppSource("Views", "ScanPage.xaml");
-        var engineeringTools = ExtractNamedRegion(xaml, "EngineeringToolsSection", "MotionTaskSection");
-        Assert.Contains("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", engineeringTools, StringComparison.Ordinal);
-        Assert.DoesNotContain("SessionIlluminationTestCard", acquisition, StringComparison.Ordinal);
-        Assert.DoesNotContain("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", live, StringComparison.Ordinal);
-        Assert.DoesNotContain("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("ActiveIlluminationChannels", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("LevelHeader", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("PulseClockHeader", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkModeOptions", engineering, StringComparison.Ordinal);
+        var settings = ReadAppSource("Views", "SettingsPage.xaml");
+        var panel = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
+        var session = Assert.Single(XDocument.Parse(panel).Descendants(), element =>
+            (string?)element.Attribute("AutomationProperties.AutomationId") == "SessionIlluminationTestCard").ToString();
+        var engineering = GetNamedElement(panel, "RawIlluminationExpander").ToString();
 
-        foreach (var uid in new[]
-        {
-            "ScanDebug_IlluminationDeviceSnapshotTitle",
-            "ScanDebug_IlluminationRawEditTitle",
-            "ScanDebug_RawIlluminationValidationTitle",
-            "ScanDebug_IlluminationRawApplyScopeText",
-            "ScanDebug_IlluminationRawCopyScopeText",
-            "ScanDebug_CopyRawIlluminationToDraftButton"
-        })
-        {
-            Assert.Contains($"x:Uid=\"{uid}\"", engineering, StringComparison.Ordinal);
-        }
-
-        foreach (var uid in new[]
-        {
-            "ScanDebug_IlluminationSessionTestTitle",
-            "ScanDebug_IlluminationSessionTestHelpText",
-            "ScanDebug_TestIlluminationOffButton",
-            "ScanDebug_TestIlluminationSteadyButton",
-            "ScanDebug_TestIlluminationAcquisitionSyncButton"
-        })
-        {
-            Assert.Contains($"x:Uid=\"{uid}\"", engineeringTools, StringComparison.Ordinal);
-            Assert.DoesNotContain($"x:Uid=\"{uid}\"", acquisition, StringComparison.Ordinal);
-            Assert.DoesNotContain($"x:Uid=\"{uid}\"", live, StringComparison.Ordinal);
-            Assert.DoesNotContain($"x:Uid=\"{uid}\"", engineering, StringComparison.Ordinal);
-        }
+        Assert.Contains("EngineeringToolsPanel", GetNamedElement(settings, "EngineeringSettingsPanel").ToString(), StringComparison.Ordinal);
+        Assert.Contains("CurrentCalibrationIlluminationLevelTextBox", GetNamedElement(tuning, "ExposureTaskSection").ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("CurrentCalibrationIlluminationLevelTextBox", panel, StringComparison.Ordinal);
+        Assert.DoesNotContain("ActiveIlluminationChannels", panel, StringComparison.Ordinal);
+        Assert.DoesNotContain("SessionTestLed", engineering, StringComparison.Ordinal);
+        Assert.DoesNotContain("RawLed", session, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.HasPendingEngineeringIllumination", session, StringComparison.Ordinal);
 
         foreach (var led in Enumerable.Range(1, 4))
         {
-            Assert.Contains($"x:Uid=\"ScanDebug_IlluminationLed{led}RowTitle\"", engineering, StringComparison.Ordinal);
-            Assert.Equal(1, CountOccurrences(engineering, $"Text=\"{{x:Bind ViewModel.DeviceLed{led}Level, Mode=OneWay}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"Text=\"{{x:Bind ViewModel.DeviceLed{led}PulseClock, Mode=OneWay}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"IsOn=\"{{x:Bind ViewModel.IsDeviceLed{led}SteadyEnabled, Mode=OneWay}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"IsOn=\"{{x:Bind ViewModel.IsDeviceLed{led}SyncEnabled, Mode=OneWay}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"Text=\"{{x:Bind ViewModel.RawLed{led}Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"Text=\"{{x:Bind ViewModel.RawLed{led}PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"IsOn=\"{{x:Bind ViewModel.IsRawLed{led}SteadyEnabled, Mode=TwoWay}}\""));
-            Assert.Equal(1, CountOccurrences(engineering, $"IsOn=\"{{x:Bind ViewModel.IsRawLed{led}SyncEnabled, Mode=TwoWay}}\""));
+            foreach (var field in new[] { "Level", "PulseClock" })
+            {
+                var editor = GetOpeningTagByAttribute(engineering, "AutomationProperties.AutomationId", $"RawLed{led}{field}TextBox");
+                Assert.Contains($"ViewModel.RawLed{led}{field}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged", editor, StringComparison.Ordinal);
+                Assert.Contains($"FieldName('LED {led}', 'ScanDebug_Illumination{field}Header')", editor, StringComparison.Ordinal);
+            }
+            Assert.DoesNotContain($"ViewModel.Led{led}Level, Mode=TwoWay", panel, StringComparison.Ordinal);
         }
 
-        foreach (var binding in new[]
-        {
-            "ItemsSource=\"{x:Bind ViewModel.RawIlluminationValidationIssues, Mode=OneWay}\"",
-            "Text=\"{Binding FieldPath}\"",
-            "Text=\"{Binding Code}\"",
-            "Command=\"{x:Bind ViewModel.RefreshIlluminationCommand}\"",
-            "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
-            "Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\""
-        })
-        {
-            Assert.Equal(1, CountOccurrences(engineering, binding));
-        }
+        foreach (var field in new[] { "SessionTestLedIndex", "SessionTestLedLevel", "SessionTestPulseClock" })
+            Assert.Contains($"ViewModel.{field}, Mode=TwoWay", session, StringComparison.Ordinal);
 
-        foreach (var binding in new[]
+        foreach (var (area, command) in new[]
         {
-            "Text=\"{x:Bind ViewModel.SessionTestLedIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.SessionTestLedLevel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Text=\"{x:Bind ViewModel.SessionTestPulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
-            "Command=\"{x:Bind ViewModel.TestIlluminationOffCommand}\"",
-            "Command=\"{x:Bind ViewModel.TestIlluminationSteadyCommand}\"",
-            "Command=\"{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}\""
+            (engineering, "RefreshIlluminationCommand"), (engineering, "ApplyIlluminationCommand"),
+            (engineering, "CopyRawIlluminationToDraftCommand"), (session, "TestIlluminationOffCommand"),
+            (session, "TestIlluminationSteadyCommand"), (session, "TestIlluminationAcquisitionSyncCommand")
         })
         {
-            Assert.Equal(1, CountOccurrences(engineeringTools, binding));
+            var binding = $"Command=\"{{x:Bind ViewModel.{command}}}\"";
+            Assert.Equal(1, CountOccurrences(area, binding));
+            Assert.Equal(1, CountOccurrences(panel, binding));
             Assert.DoesNotContain(binding, acquisition, StringComparison.Ordinal);
-            Assert.DoesNotContain(binding, live, StringComparison.Ordinal);
-            Assert.DoesNotContain(binding, engineering, StringComparison.Ordinal);
+            Assert.DoesNotContain(binding, tuning, StringComparison.Ordinal);
         }
-
-        Assert.DoesNotContain("RawLed1Level", live, StringComparison.Ordinal);
-        Assert.DoesNotContain("Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\"", live, StringComparison.Ordinal);
-
-        Assert.DoesNotContain("ViewModel.Led1Level, Mode=TwoWay", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.Led2Level, Mode=TwoWay", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.Led3Level, Mode=TwoWay", engineering, StringComparison.Ordinal);
-        Assert.DoesNotContain("ViewModel.Led4Level, Mode=TwoWay", engineering, StringComparison.Ordinal);
-        Assert.Contains("IsTabStop=\"False\"", engineering, StringComparison.Ordinal);
-        Assert.Contains("IsHitTestVisible=\"False\"", engineering, StringComparison.Ordinal);
-        Assert.Contains("TextWrapping=\"WrapWholeWords\"", engineering, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Todo16SourceContract_RawValidationSummaryStaysWithRawActionScope()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
-
-        var validationCardIndex = engineering.IndexOf("AutomationProperties.AutomationId=\"RawIlluminationValidationCard\"", StringComparison.Ordinal);
-        var rawApplyScopeIndex = engineering.IndexOf("x:Uid=\"ScanDebug_IlluminationRawApplyScopeText\"", StringComparison.Ordinal);
-        var rawCopyButtonIndex = engineering.IndexOf("AutomationProperties.AutomationId=\"CopyRawIlluminationToDraftButton\"", StringComparison.Ordinal);
-
-        Assert.DoesNotContain("AutomationProperties.AutomationId=\"SessionIlluminationTestCard\"", engineering, StringComparison.Ordinal);
-        Assert.True(validationCardIndex >= 0);
-        Assert.True(rawApplyScopeIndex >= 0);
-        Assert.True(rawCopyButtonIndex >= 0);
-        Assert.Equal(1, CountOccurrences(engineering, "AutomationProperties.AutomationId=\"RawIlluminationValidationCard\""));
-        Assert.True(validationCardIndex < rawApplyScopeIndex, "Raw validation must sit immediately with the raw apply/copy action scope.");
-        Assert.True(validationCardIndex < rawCopyButtonIndex, "Raw validation must be visible before the raw-to-Draft command that can trigger it.");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
+        var code = ReadAppSource("Views", "EngineeringToolsPanel.xaml.cs");
+        var editor = GetNamedElement(engineering, "RawEditor").ToString();
+        var feedback = editor.IndexOf("RawIlluminationValidationCard", StringComparison.Ordinal);
+        Assert.True(feedback >= 0);
+        Assert.True(feedback < editor.IndexOf("ApplyRawIlluminationButton", StringComparison.Ordinal));
+        Assert.True(feedback < editor.IndexOf("CopyRawIlluminationToDraftButton", StringComparison.Ordinal));
+        Assert.Contains("SetFeedback(RawFeedback", code, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.RawIlluminationValidationIssues", code, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StatusText", code, StringComparison.Ordinal);
+        Assert.Equal("Polite", (string?)GetNamedElement(engineering, "RawFeedback").Attribute("AutomationProperties.LiveSetting"));
     }
 
     [Fact]
@@ -2953,7 +2892,7 @@ public sealed class FilmProfileSourceContractTests
         var channel = ExtractNamedRegion(xaml, "ChannelCalibrationSection", "LiveCalibrationSection");
         var live = GetNamedElement(xaml, "LiveCalibrationSection").ToString();
         var deviceSettings = ReadAppSource("Views", "SettingsPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
 
         foreach (var transportBinding in new[] { "ViewModel.IsAlternateMotorDirectionEnabled", "ViewModel.SelectedStartingDirection" })
         {
@@ -2974,8 +2913,8 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("Visibility=\"{x:Bind TextVisibility(Workbench.ClockInputErrorText), Mode=OneWay}\"", deviceSettings, StringComparison.Ordinal);
         Assert.Contains("Command=\"{x:Bind Workbench.ApplyDeviceClockCommand}\"", deviceSettings, StringComparison.Ordinal);
         Assert.Contains("[RelayCommand(CanExecute = nameof(CanApplyDeviceClock))]", viewModel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.SessionIlluminationDisabledReasonText, Mode=OneWay}\"", engineering, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"SessionIlluminationDisabledReasonText\"", engineering, StringComparison.Ordinal);
+        Assert.Contains("IlluminationFeedback", engineering, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.SessionIlluminationDisabledReasonText", engineering, StringComparison.Ordinal);
         Assert.DoesNotContain("SessionIlluminationDisabledReasonText", acquisition, StringComparison.Ordinal);
         var run = GetNamedElement(xaml, "WorkbenchRunBar").ToString();
         Assert.Contains("Text=\"{x:Bind ViewModel.WorkbenchDeviceStatusText, Mode=OneWay}\"", run, StringComparison.Ordinal);
@@ -3028,7 +2967,7 @@ public sealed class FilmProfileSourceContractTests
         {
             ("ScanDebug_AcquisitionTransportStrategyTitle.Text", "Transport strategy", "传送策略"),
             ("ScanDebug_AcquisitionTransportStrategyHelpText.Text", "Return to start scans every selected channel in the same physical direction, then returns before the next channel. Alternate direction scans adjacent selected channels in opposite directions and relies on matching geometry.", "返回起点会让每个所选通道按相同物理方向扫描，并在下一个通道前返回。交替方向会让相邻所选通道按相反方向扫描，并依赖匹配的几何。"),
-            ("ScanDebug_AcquisitionTransportStrategySafetyText.Text", "Changes the current profile draft transport strategy only. Geometry and timing checks still block unsafe motion.", "仅修改当前草稿的传送策略。\n几何与时序预检仍会阻止不安全运动。"),
+            ("ScanDebug_AcquisitionTransportStrategySafetyText.Text", "Changes the current configuration transport strategy only. Geometry and timing checks still block unsafe motion.", "仅修改当前配置的传送策略。\n几何与时序预检仍会阻止不安全运动。"),
             ("ScanDebug_AdvancedAdcAdjustmentTitle.Text", "Advanced ADC manual adjustment", "高级 ADC 手动调整"),
             ("ScanDebug_AdvancedAdcAdjustmentHelpText.Text", "Manual ADC offset and gain overrides for the selected channel.", "手动调整 ADC 偏移与增益。\n仅影响所选通道。"),
             ("ScanDebug_AdvancedAdcAdjustmentScopeText.Text", "Apply current channel to device uses these parameters on the scanner. Save channel preset keeps them for reuse.", "“应用当前通道到设备”使参数在设备上生效；“另存为通道预设”保留参数供复用。"),
@@ -3050,78 +2989,51 @@ public sealed class FilmProfileSourceContractTests
     [Fact]
     public void Todo16LocalizationContract_EngineeringIlluminationSurfaceIsBilingualAndScoped()
     {
-        var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "IlluminationContent", "MotionContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
         var english = FilmProfileContractSource.ReadResources("en-us");
         var chinese = FilmProfileContractSource.ReadResources("zh-CN");
-        var expected = new (string Key, string English, string Chinese)[]
+
+        foreach (var (key, en, zh) in new[]
         {
-            ("ScanDebug_IlluminationDeviceSnapshotTitle.Text", "Device snapshot", "设备快照"),
-            ("ScanDebug_IlluminationRawEditTitle.Text", "Raw engineering edit", "工程原始编辑"),
-            ("ScanDebug_IlluminationSessionTestTitle.Text", "Illumination test (this session)", "照明测试（本次会话）"),
-            ("ScanDebug_IlluminationRawApplyScopeText.Text", "Apply raw edits sends the values to the device only; it does not update the current profile draft.", "应用原始编辑只会把数值发送到设备，不会更新当前配置 Draft。"),
-            ("ScanDebug_IlluminationRawCopyScopeText.Text", "Copy raw edits to the current profile draft updates the Draft only; it sends no device command.", "复制原始编辑到当前配置 Draft 只会更新 Draft，不会发送设备命令。"),
-            ("ScanDebug_IlluminationSessionTestHelpText.Text", "Tests send illumination commands to the device immediately, but do not change acquisition settings. Turn the lights off when done.", "测试会立即向设备发出照明命令；不会修改采集配置。结束测试时请关闭照明。"),
-            ("ScanDebug_IlluminationPulseClockHardwareHint.Text", "Pulse clocks are raw hardware cycles/clocks; no physical-time conversion is applied here.", "脉冲时钟数是原始硬件 cycles/clocks；此处不进行物理时间换算。"),
-            ("ScanDebug_RawIlluminationValidationTitle.Text", "Raw validation", "原始值验证"),
-            ("ScanDebug_IlluminationDeviceLevelLabel.Text", "Current device level", "设备当前电平"),
-            ("ScanDebug_IlluminationDevicePulseClockLabel.Text", "Current pulse clocks", "设备当前脉冲时钟数"),
-            ("ScanDebug_DeviceLed1LevelText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED1 current device level", "LED1 设备当前电平"),
-            ("ScanDebug_DeviceLed1PulseClockText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED1 current device pulse clocks", "LED1 设备当前脉冲时钟数"),
-            ("ScanDebug_DeviceLed2LevelText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED2 current device level", "LED2 设备当前电平"),
-            ("ScanDebug_DeviceLed2PulseClockText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED2 current device pulse clocks", "LED2 设备当前脉冲时钟数"),
-            ("ScanDebug_DeviceLed3LevelText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED3 current device level", "LED3 设备当前电平"),
-            ("ScanDebug_DeviceLed3PulseClockText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED3 current device pulse clocks", "LED3 设备当前脉冲时钟数"),
-            ("ScanDebug_DeviceLed4LevelText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED4 current device level", "LED4 设备当前电平"),
-            ("ScanDebug_DeviceLed4PulseClockText.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED4 current device pulse clocks", "LED4 设备当前脉冲时钟数"),
-            ("ScanDebug_DeviceLed1SteadyState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED1 device steady mode", "LED1 设备常亮模式"),
-            ("ScanDebug_DeviceLed1SyncState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED1 device acquisition-sync mode", "LED1 设备采集同步模式"),
-            ("ScanDebug_DeviceLed2SteadyState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED2 device steady mode", "LED2 设备常亮模式"),
-            ("ScanDebug_DeviceLed2SyncState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED2 device acquisition-sync mode", "LED2 设备采集同步模式"),
-            ("ScanDebug_DeviceLed3SteadyState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED3 device steady mode", "LED3 设备常亮模式"),
-            ("ScanDebug_DeviceLed3SyncState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED3 device acquisition-sync mode", "LED3 设备采集同步模式"),
-            ("ScanDebug_DeviceLed4SteadyState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED4 device steady mode", "LED4 设备常亮模式"),
-            ("ScanDebug_DeviceLed4SyncState.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "LED4 device acquisition-sync mode", "LED4 设备采集同步模式"),
-            ("ScanDebug_IlluminationRawLevelTextBox.Header", "Raw edit level", "原始编辑电平"),
-            ("ScanDebug_IlluminationRawPulseClockTextBox.Header", "Raw edit pulse clocks", "原始编辑脉冲时钟数"),
-            ("ScanDebug_TestIlluminationOffButton.Content", "All off (session)", "全部关闭（会话）"),
+            ("Engineering_Apply.Content", "Write all 4 LEDs to device", "写入设备全部四路"),
+            ("Engineering_Copy.Content", "Copy all 4 LEDs to configuration", "复制四路到方案"),
+            ("Engineering_FillFromSnapshot.Content", "Fill all 4 from device", "用设备值填入四路"),
+            ("Engineering_Off.Content", "Turn off all LEDs", "关闭全部照明"),
+            ("Engineering_Pending.Text", "Test lighting may be on", "测试照明未确认关闭"),
             ("ScanDebug_TestIlluminationSteadyButton.Content", "Steady test", "常亮测试"),
-            ("ScanDebug_TestIlluminationAcquisitionSyncButton.Content", "Acquisition-sync test", "采集同步测试"),
-            ("ScanDebug_ApplyIlluminationButton.Content", "Apply raw edits", "应用原始编辑"),
-            ("ScanDebug_CopyRawIlluminationToDraftButton.Content", "Copy raw edits to current profile Draft", "复制原始编辑到当前配置 Draft")
-        };
-
-        foreach (var (key, expectedEnglish, expectedChinese) in expected)
+            ("ScanDebug_TestIlluminationAcquisitionSyncButton.Content", "Acquisition-sync test", "采集同步测试")
+        })
         {
-            Assert.Equal(expectedEnglish, english[key]);
-            Assert.Equal(expectedChinese, chinese[key]);
+            Assert.Equal(en, english[key]);
+            Assert.Equal(zh, chinese[key]);
         }
 
-        var expectedDeviceModeNameKeys = expected
-            .Where(item => item.Key.Contains("State.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", StringComparison.Ordinal))
-            .Select(item => item.Key)
-            .ToArray();
-        Assert.Equal(8, expectedDeviceModeNameKeys.Length);
-        Assert.Equal(8, expectedDeviceModeNameKeys.Select(key => english[key]).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(8, expectedDeviceModeNameKeys.Select(key => chinese[key]).Distinct(StringComparer.Ordinal).Count());
-
-        var engineeringUids = Regex.Matches(engineering, "x:Uid=\"(?<uid>[^\"]+)\"")
-            .Select(match => match.Groups["uid"].Value)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        foreach (var uid in engineeringUids)
+        foreach (var locale in new[] { english, chinese })
         {
-            Assert.Contains(english.Keys, key => key.StartsWith(uid + ".", StringComparison.Ordinal));
-            Assert.Contains(chinese.Keys, key => key.StartsWith(uid + ".", StringComparison.Ordinal));
+            var fieldNames = new HashSet<string>();
+            foreach (var led in Enumerable.Range(1, 4))
+                foreach (var field in new[] { "Level", "PulseClock" })
+                {
+                    var name = locale[$"ScanDebug_DeviceLed{led}{field}Text.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"];
+                    Assert.Contains($"LED{led}", name, StringComparison.Ordinal);
+                    Assert.True(fieldNames.Add(name));
+                }
+            foreach (var key in new[] { "ScanDebug_IlluminationWorkModeHeader", "ScanDebug_IlluminationLevelHeader",
+                "ScanDebug_IlluminationPulseClockHeader", "ScanDebug_IlluminationPulseClockHardwareHint.Text",
+                "ScanDebug_IlluminationWorkModeOff", "ScanDebug_IlluminationWorkModeSteady", "ScanDebug_IlluminationWorkModeSync",
+                "Engineering_Copied", "Engineering_OffUnconfirmed", "Engineering_LeaveTitle", "Engineering_LeaveOff",
+                "Engineering_LeaveOn", "Engineering_LeaveCancel", "Engineering_Retry" })
+                Assert.False(string.IsNullOrWhiteSpace(locale[key]));
+
+            foreach (var uid in XDocument.Parse(engineering).Descendants()
+                .Attributes(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")).Select(attribute => attribute.Value))
+                Assert.Contains(locale.Keys, key => key.StartsWith(uid + ".", StringComparison.Ordinal));
         }
-
-        var hardCodedVisibleEnglish = Regex.Matches(engineering, "\\b(?:Text|Header|Content|PlaceholderText)=\"(?<value>[^\"]*[A-Za-z][^\"]*)\"")
-            .Select(match => match.Groups["value"].Value)
-            .Where(value => !value.StartsWith('{'))
-            .ToArray();
-
-        Assert.Empty(hardCodedVisibleEnglish);
+        var literals = XDocument.Parse(engineering).Descendants().Attributes()
+            .Where(a => a.Name.LocalName is "Text" or "Header" or "Content" or "PlaceholderText")
+            .Select(a => a.Value)
+            .Where(value => !value.StartsWith('{') && !Regex.IsMatch(value, "^LED [1-4]$"));
+        Assert.Empty(literals);
     }
 
     [Fact]
@@ -3142,7 +3054,7 @@ public sealed class FilmProfileSourceContractTests
         var expected = new (string Key, string English, string Chinese)[]
         {
             ("ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle.Text", "Acquisition setup", "采集设置"),
-            ("ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text", "Plan and channel settings belong to the draft; transport settings apply only to that capture mode.", "计划和通道设置属于配置草稿；传送设置仅用于对应采集方式。"),
+            ("ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text", "Plan and channel settings belong to the configuration; transport settings apply only to that capture mode.", "计划和通道设置属于配置；传送设置仅用于对应采集方式。"),
             ("ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugTitle.Text", "Engineering tools", "工程工具"),
             ("ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription.Text", "Illumination tests and raw-value application can act on the device immediately. Follow the hardware validation procedure.", "照明测试与原始值应用可立即作用于设备；仅按硬件验证流程操作。")
         };
@@ -3159,9 +3071,9 @@ public sealed class FilmProfileSourceContractTests
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var codeBehind = FilmProfileContractSource.ReadScanDebugPageCodeBehindSource();
-        var presets = GetNamedElement(xaml, "OpticalReferenceDetails").ToString();
+        var presets = GetNamedElement(xaml, "ChannelPresetDetails").ToString();
         var channelContext = GetNamedElement(xaml, "PrototypeChannelHeaderHost").ToString();
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
 
         Assert.Equal(ExpectedNamedElements.Order(StringComparer.Ordinal), FilmProfileContractSource.GetXamlNames(xaml));
         Assert.Equal(ExpectedCommandBindingCounts.OrderBy(pair => pair.Key), FilmProfileContractSource.GetXamlCommandBindingCounts(xaml));
@@ -3214,11 +3126,14 @@ public sealed class FilmProfileSourceContractTests
         var clearLibrary = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(viewModel, "ClearChannelProfile");
         Assert.Contains("TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.ClearChannelProfile", clearLibrary, StringComparison.Ordinal);
         Assert.Contains("RequestCalibrationPromptAsync(new ScanCalibrationPrompt(", clearLibrary, StringComparison.Ordinal);
+        Assert.Contains("\"ScanDebug_ChannelCalibrationRemoveConfirmationMessage\".GetLocalizedFormat(channelDisplayName)", clearLibrary, StringComparison.Ordinal);
         Assert.Contains("_calibrationProfiles.ClearProfileAsync(channelRole", clearLibrary, StringComparison.Ordinal);
         Assert.True(clearLibrary.IndexOf("RequestCalibrationPromptAsync", StringComparison.Ordinal)
             < clearLibrary.IndexOf("ClearProfileAsync", StringComparison.Ordinal));
         var clearManual = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(viewModel, "ClearManualReferenceLevels");
         Assert.Contains("RequestFilmProfileImportConfirmationAsync(new ScanFilmProfileDiscardConfirmationRequest(", clearManual, StringComparison.Ordinal);
+        Assert.Contains("\"ScanDebug_ManualReferenceClearMessage\"", clearManual, StringComparison.Ordinal);
+        Assert.DoesNotContain("ClearProfileAsync", clearManual, StringComparison.Ordinal);
         Assert.True(clearManual.IndexOf("RequestFilmProfileImportConfirmationAsync", StringComparison.Ordinal)
             < clearManual.IndexOf("CommitManualReferenceLevels(null, null);", StringComparison.Ordinal));
         AssertCurrentRuntimeGatedCommandInventory(xaml, codeBehind, viewModel);
@@ -3300,7 +3215,7 @@ public sealed class FilmProfileSourceContractTests
     }
 
     [Fact]
-    public void Stage02LocalizationContract_ManualDraftActionsAndLegacySampleSaveScopeStayDistinctInBothLocales()
+    public void ManualReferenceActionsAndLegacySampleSaveScopeStayDistinctInBothLocales()
     {
         var document = XDocument.Parse(ReadAppSource("Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -3317,12 +3232,12 @@ public sealed class FilmProfileSourceContractTests
         foreach (var (key, expectedEnglish, expectedChinese) in new[]
         {
             ("ScanDebug_ManualReferenceLevelsTitle.Text", "Channel black/white reference (RAW 16-bit ADU)", "通道黑白参考值（RAW 16 位 ADU）"),
-            ("ScanDebug_ManualReferenceLevelsHelpText.Text", "Black: 0–65535; white: 1–65535. Use integers with black below white. After editing or filling a sample, choose Update reference levels.", "黑值：0–65535；白值：1–65535，使用整数且黑值小于白值。编辑或填入采样值后，点击“更新参考值”。"),
+            ("ScanDebug_ManualReferenceLevelsHelpText.Text", "Black 0–65535, white 1–65535. Keep black below white, then choose Update references.", "黑值 0–65535，白值 1–65535，黑值须小于白值。输入后选择“更新参考值”。"),
             ("ScanDebug_UseSampleAsManualBlackLevelButton.Content", "Fill black value", "填入黑值"),
             ("ScanDebug_UseSampleAsManualWhiteLevelButton.Content", "Fill white value", "填入白值"),
-            ("ScanDebug_ApplyManualReferenceLevelsButton.Content", "Update reference levels", "更新参考值"),
-            ("ScanDebug_RevertManualReferenceLevelsButton.Content", "Revert this edit", "撤销本次编辑"),
-            ("ScanDebug_ClearManualReferenceLevelsButton.Content", "Clear channel references...", "清除通道参考值…"),
+            ("ScanDebug_ApplyManualReferenceLevelsButton.Content", "Update references", "更新参考值"),
+            ("ScanDebug_RevertManualReferenceLevelsButton.Content", "Revert", "撤销"),
+            ("ScanDebug_ClearManualReferenceLevelsButton.Content", "Clear…", "清空…"),
             ("ScanDebug_ManualReferenceClearHelpText.Text", "Clear this channel's black and white reference levels to enter or sample new values.", "清除当前通道的黑白参考值，随后可重新输入或采样。"),
             ("ScanDebug_SaveColumnBlackLevelButton.Content", "Save black to preset", "保存黑值到预设"),
             ("ScanDebug_SaveColumnWhiteLevelButton.Content", "Save white to preset", "保存白值到预设")
@@ -3338,7 +3253,7 @@ public sealed class FilmProfileSourceContractTests
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var channel = GetNamedElement(xaml, "ChannelCalibrationSection").ToString();
-        foreach (var name in new[] { "ChannelCalibrationScrollViewer", "AdcRoiEditorCard", "AutoCalibrationActions", "BlackWhiteExposureContext" })
+        foreach (var name in new[] { "ChannelCalibrationScrollViewer", "AdcRoiEditorCard", "AutoCalibrationActions", "CalibrationModeComboBox", "AdcRoiEditToggleButton" })
             Assert.Contains($"x:Name=\"{name}\"", channel, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.AutomationId=\"ChannelCalibrationScrollViewer\"", channel, StringComparison.Ordinal);
         Assert.Null(GetNamedElement(xaml, "ChannelCalibrationScrollViewer").Attribute("MaxHeight"));
@@ -3384,7 +3299,7 @@ public sealed class FilmProfileSourceContractTests
     public void VisualQaCaptureContract_ChannelLibraryActionsUseSharedVisibleKeyboardFocusStyle()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var channel = GetNamedElement(xaml, "OpticalReferenceDetails").ToString();
+        var channel = GetNamedElement(xaml, "ChannelPresetDetails").ToString();
 
         Assert.Contains("x:Key=\"ScanDebugChannelLibraryActionButtonStyle\"", xaml, StringComparison.Ordinal);
         Assert.Contains("BasedOn=\"{StaticResource DefaultButtonStyle}\"", xaml, StringComparison.Ordinal);
@@ -3420,11 +3335,9 @@ public sealed class FilmProfileSourceContractTests
             "Text=\"{x:Bind ViewModel.PendingCalibrationValidationIssuesText, Mode=OneWay}\"",
             "Command=\"{x:Bind ViewModel.AcceptPendingCalibrationCommand}\"",
             "Command=\"{x:Bind ViewModel.AcceptAndSavePendingCalibrationCommand}\"",
-            "Command=\"{x:Bind ViewModel.RestorePendingCalibrationCommand}\"",
             "Command=\"{x:Bind ViewModel.CancelPendingCalibrationCommand}\"",
             "AutomationProperties.AutomationId=\"PendingCalibrationAcceptDeviceOnlyButton\"",
             "AutomationProperties.AutomationId=\"PendingCalibrationAcceptAndSaveButton\"",
-            "AutomationProperties.AutomationId=\"PendingCalibrationRestoreOriginalButton\"",
             "AutomationProperties.AutomationId=\"PendingCalibrationCancelButton\"",
             "TextWrapping=\"WrapWholeWords\""
         })
@@ -3433,6 +3346,8 @@ public sealed class FilmProfileSourceContractTests
         }
 
         Assert.Contains("Style=\"{StaticResource AccentButtonStyle}\"", review, StringComparison.Ordinal);
+        Assert.DoesNotContain("RestorePendingCalibrationCommand", review, StringComparison.Ordinal);
+        Assert.Contains("Visibility=\"{x:Bind ViewModel.CalibrationStartVisibility, Mode=OneWay}\"", channel, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.SaveChannelProfileCommand}\"", review, StringComparison.Ordinal);
         Assert.DoesNotContain("Command=\"{x:Bind ViewModel.SaveFilmProfileJsonCommand}\"", review, StringComparison.Ordinal);
         Assert.DoesNotContain("#", review, StringComparison.Ordinal);
@@ -3499,12 +3414,12 @@ public sealed class FilmProfileSourceContractTests
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
         var live = GetNamedElement(xaml, "LiveCalibrationSection").ToString();
         var deviceSettings = ReadAppSource("Views", "SettingsPage.xaml");
-        var engineering = ExtractNamedRegion(xaml, "EngineeringToolsSection", "WorkbenchPreviewColumnContent");
-        var liveFocus = ExtractNamedRegion(live, "LiveFocusCard", "AdvancedAutofocusContent");
+        var engineering = ReadAppSource("Views", "EngineeringToolsPanel.xaml");
+        var liveFocus = GetNamedElement(xaml, "LiveFocusCard").ToString();
         var advancedStart = xaml.IndexOf("x:Name=\"AdvancedAutofocusContent\"", StringComparison.Ordinal);
         var advancedExpanderStart = xaml.LastIndexOf("<Expander IsExpanded=\"False\"", advancedStart, StringComparison.Ordinal);
         Assert.True(advancedExpanderStart >= 0, "Advanced autofocus content must be hosted by a default-collapsed expander.");
-        var advanced = xaml[advancedExpanderStart..xaml.IndexOf("x:Name=\"EngineeringToolsSection\"", StringComparison.Ordinal)];
+        var advanced = xaml[advancedExpanderStart..xaml.IndexOf("</Expander>", advancedStart, StringComparison.Ordinal)];
 
         Assert.Contains("x:Name=\"LiveFocusCard\"", live, StringComparison.Ordinal);
         Assert.DoesNotContain("x:Name=\"LiveFocusCard\"\r\n                                      x:Load=\"False\"", live, StringComparison.Ordinal);
@@ -3517,6 +3432,7 @@ public sealed class FilmProfileSourceContractTests
         })
         {
             Assert.Contains($"x:Uid=\"{uid}\"", liveFocus, StringComparison.Ordinal);
+            Assert.DoesNotContain($"x:Uid=\"{uid}\"", advanced, StringComparison.Ordinal);
         }
 
         Assert.Contains("<Expander IsExpanded=\"False\"", advanced, StringComparison.Ordinal);
@@ -3561,8 +3477,9 @@ public sealed class FilmProfileSourceContractTests
         Assert.DoesNotContain("ApplyDeviceClockCommand", live, StringComparison.Ordinal);
         Assert.Contains("ViewModel.DeviceLeftFocusMotor, Mode=TwoWay", deviceSettings, StringComparison.Ordinal);
         Assert.Contains("ViewModel.DeviceRightFocusMotor, Mode=TwoWay", deviceSettings, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_TestLeftFocusMappingButton\"", engineering, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_TestRightFocusMappingButton\"", engineering, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding TestLeftMotorLabel}\"", engineering, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding TestRightMotorLabel}\"", engineering, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(engineering, "IsEnabled=\"{Binding CanTestSavedMotors}\""));
         Assert.Contains("Click=\"OpenMotorSettings_Click\"", engineering, StringComparison.Ordinal);
         Assert.DoesNotContain("FocusMappingLeftMotorComboBox", live, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveFocusMappingCommand", live, StringComparison.Ordinal);
@@ -3903,7 +3820,7 @@ public sealed class FilmProfileSourceContractTests
         var counts = new Dictionary<string, int>(FilmProfileContractSource.GetXamlEventHandlerBindingCounts(xaml), StringComparer.Ordinal);
         var supplementalHandlers = XDocument.Parse(xaml).Descendants()
             .Attributes()
-            .Where(attribute => attribute.Name.LocalName is "ActualThemeChanged" or "DropDownClosed" or "PreviewKeyDown" or "TextSubmitted")
+            .Where(attribute => attribute.Name.LocalName is "ActualThemeChanged" or "Closed" or "DropDownClosed" or "PreviewKeyDown" or "TextSubmitted")
             .GroupBy(attribute => $"{attribute.Name.LocalName}={attribute.Value}", StringComparer.Ordinal);
         foreach (var handlers in supplementalHandlers)
             counts.Add(handlers.Key, handlers.Count());

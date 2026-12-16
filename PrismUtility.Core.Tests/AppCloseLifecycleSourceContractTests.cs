@@ -61,13 +61,12 @@ public sealed class AppCloseLifecycleSourceContractTests
         AssertBefore(closing, "Interlocked.Exchange(ref _windowShutdownStarted, 0);", "await ShutdownAsync();");
         AssertBefore(decision, "HasDeviceSettingsChanges", "await ShowDecisionAsync(");
         AssertBefore(decision, "HasUnsavedWorkbenchEdits", "await ShowDecisionAsync(");
-        AssertBefore(decision, "HasUnpublishedScanInput", "await ShowDecisionAsync(");
-        Assert.Contains("var canSave = !incompleteScan", decision, StringComparison.Ordinal);
+        Assert.DoesNotContain("!incompleteScan", decision, StringComparison.Ordinal);
+        Assert.Contains("!profileEdited || ViewModel.CanSaveProfile", decision, StringComparison.Ordinal);
         Assert.Contains("DefaultButton = ContentDialogButton.Close", decision, StringComparison.Ordinal);
         AssertBefore(decision, "choice != ContentDialogResult.Primary || !canSave", "await settings!.SaveCurrentSettingsAsync();");
-        AssertBefore(decision, "settings.ViewModel.HasDeviceSettingsChanges) return false;", "await tuning.SaveEditingDraftAsync(");
-        AssertBefore(decision, "!await tuning.EnsureSavedFilmProfileForScanAsync()", "!tuning.HasUnsavedWorkbenchEdits");
-        Assert.Contains("!ViewModel.Scan.HasUnpublishedScanInput", decision, StringComparison.Ordinal);
+        AssertBefore(decision, "settings.ViewModel.HasDeviceSettingsChanges) return false;", "await tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null)");
+        AssertBefore(decision, "await tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null)", "!tuning.HasUnsavedWorkbenchEdits");
     }
 
     [Fact]

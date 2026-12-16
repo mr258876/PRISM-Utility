@@ -34,7 +34,7 @@ public partial class ScanDebugViewModel
                 _filmProfileWorkspace.DiscardStagedImport();
                 _stagedFilmProfileSaveTarget = null;
                 _stagedFilmProfileFileName = null;
-                if (string.IsNullOrWhiteSpace(FilmProfileFileName) && string.IsNullOrWhiteSpace(EditingDraftFileName))
+                if (string.IsNullOrWhiteSpace(FilmProfileFileName))
                     FilmProfileFileName = request.FileName;
                 RefreshFilmProfileWorkspaceProjection();
                 return true;
@@ -59,7 +59,8 @@ public partial class ScanDebugViewModel
             _isNewFilmProfilePendingExport = false;
             _filmProfileSaveTarget = null;
             FilmProfileFileName = request.FileName;
-            EditingDraftFileName = null;
+            _savedEditState = null;
+            ScanEditor?.RestorePendingScanInputs(null);
             _stagedFilmProfileSaveTarget = null;
             _stagedFilmProfileFileName = null;
             SetFilmProfileImportNone();

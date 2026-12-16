@@ -110,8 +110,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, WhiteTestDraft(includeComposite: true), attachRuntimeBindings: true);
         await harness.SelectChannelAsync("White");
+        Assert.False(harness.ViewModel.ClearChannelProfileCommand.CanExecute(null));
         await harness.ViewModel.SaveChannelProfileCommand.ExecuteAsync(null);
         await harness.FlushAsync();
+        Assert.True(harness.ViewModel.ClearChannelProfileCommand.CanExecute(null));
         var dedicated = harness.Repository.Snapshot.WhiteChannelSettings!.DedicatedLed;
         Assert.Equal((ushort)30, dedicated!.Profile!.Parameters.ExposureTicks);
 
@@ -125,19 +127,20 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.CalibrationPromptRequested += (_, request) => request.CompletionSource.TrySetResult(true);
         await harness.ViewModel.ClearChannelProfileCommand.ExecuteAsync(null);
         await harness.FlushAsync();
+        Assert.False(harness.ViewModel.ClearChannelProfileCommand.CanExecute(null));
         Assert.Null(harness.Repository.Snapshot.WhiteChannelSettings!.RgbComposite!.Profile);
         Assert.Equal(dedicated, harness.Repository.Snapshot.WhiteChannelSettings.DedicatedLed);
     }
 
     [Fact]
-    public async Task WhiteSource_EditingDraftPreservesInvalidLightingTextAndItsDirtyState()
+    public async Task WhiteSource_IncompleteProfilePreservesInvalidLightingTextAndItsDirtyState()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, WhiteTestDraft(includeComposite: true), attachRuntimeBindings: true);
         var vm = harness.ViewModel;
         await harness.SelectChannelAsync("White");
         await vm.ChangeWhiteLightSourceAsync(WhiteLightSource.RgbComposite);
-        var gateway = new EditingDraftMemoryGateway();
-        await vm.SaveEditingDraftAsync(gateway);
+        var gateway = UseProfileFiles(harness);
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         Assert.False(vm.HasUnsavedProfileChanges);
         var typedLighting = harness.Workspace.Snapshot.CurrentDraft.WhiteChannelSettings.RgbComposite!.Lighting;
@@ -147,8 +150,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         red.PulseClock = "unfinished pulse";
         Assert.True(vm.HasUnsavedProfileChanges);
         Assert.Equal(Visibility.Visible, vm.WhiteLightingValidationVisibility);
-        Assert.False(vm.CanSaveFilmProfileFile);
-        await vm.SaveEditingDraftAsync(gateway);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         var raw = JObject.Parse(gateway.SavedText!)["RawFields"]!;
         Assert.Equal("  70000  ", raw["WhiteLighting.Red.Level"]!.Value<string>());
@@ -157,7 +161,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         red.Level = "303";
         red.PulseClock = "44";
-        await vm.LoadEditingDraftAsync(gateway);
+        await vm.LoadFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         red = Assert.Single(vm.WhiteLightComponents, component => component.Role == "Red");
         Assert.Equal("  70000  ", red.Level);
@@ -165,44 +169,108 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Visible, vm.WhiteLightingValidationVisibility);
         Assert.Equal(typedLighting, harness.Workspace.Snapshot.CurrentDraft.WhiteChannelSettings.RgbComposite!.Lighting);
         Assert.False(vm.HasUnsavedProfileChanges);
-        Assert.False(vm.CanSaveFilmProfileFile);
-        AssertEditingDraftDidNotWriteLibrary(harness);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
+        AssertProfileDidNotWriteLibrary(harness);
     }
 
     [Fact]
-    public async Task WhiteSource_OlderEditingDraftWithoutOptionalWhiteRawKeysStillOpens()
+    public async Task ChannelDirection_AvailabilityTracksSelectedChannelAndPhysicalMapping()
     {
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, WhiteTestDraft(includeComposite: true), attachRuntimeBindings: true);
-        var gateway = new EditingDraftMemoryGateway();
-        await harness.ViewModel.SaveEditingDraftAsync(gateway);
-        var old = JObject.Parse(gateway.SavedText!);
-        foreach (var property in ((JObject)old["RawFields"]!).Properties().Where(property =>
-            property.Name.StartsWith("WhiteLighting.", StringComparison.Ordinal) || property.Name == "VirtualWhiteChannelReversed").ToArray())
-            property.Remove();
-        gateway.TextToRead = old.ToString();
-        harness.ViewModel.SelectedRows = "unfinished rows";
-        await harness.ViewModel.LoadEditingDraftAsync(gateway);
-        await harness.FlushAsync();
-        Assert.Equal(gateway.FileName, harness.ViewModel.EditingDraftFileName);
-        Assert.NotEqual("unfinished rows", harness.ViewModel.SelectedRows);
-        Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, attachRuntimeBindings: true);
+        var vm = harness.ViewModel;
+        await harness.SelectChannelAsync("Red");
+        Assert.True(vm.CanReverseCurrentChannel);
+
+        var availability = new List<bool>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.CanReverseCurrentChannel))
+                availability.Add(vm.CanReverseCurrentChannel);
+        };
+
+        await harness.SelectChannelAsync("IR");
+        Assert.False(vm.CanReverseCurrentChannel);
+        Assert.Contains(false, availability);
+        availability.Clear();
+
+        await ConfigureDeviceChannelRolesAsync(harness, "Blue", "IR", "Red", "Green");
+        Assert.Equal("IR", vm.SelectedCalibrationChannel);
+        Assert.True(vm.CanReverseCurrentChannel);
+        Assert.Contains(true, availability);
+        availability.Clear();
+
+        await ConfigureDeviceChannelRolesAsync(harness, "Blue", "White", "Red", "Green");
+        Assert.Equal("IR", vm.SelectedCalibrationChannel);
+        Assert.False(vm.CanReverseCurrentChannel);
+        Assert.Contains(false, availability);
     }
 
     [Fact]
-    public async Task WhiteSource_EditingDraftRestoresVirtualChannelReverse()
+    public async Task ColumnSampleMean_ReportsOnlyValidSamplesForTheCurrentChannel()
+    {
+        const ushort rawSample = 321;
+        var session = new StatusSession(isConnected: true,
+            startScan: (rows, _, _) => Task.FromResult(new ScanStartResult(true, "sampled", new byte[rows * ScanDebugConstants.BytesPerLine])));
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000) }, "Red"),
+            connected: true, previewSample: rawSample, scanSession: session);
+        var vm = harness.ViewModel;
+        foreach (var channel in vm.AcquisitionChannels)
+            channel.IsSelected = channel.Role == "Red";
+        vm.IsPreviewEnabled = true;
+        Assert.Empty(vm.ColumnSampleMeanText);
+
+        await InvokeRunSingleScanAsync(vm, 1, CancellationToken.None);
+        var width = ScanDebugConstants.DecodedPixelsPerLine;
+        vm.PreviewFrame = new ScanPreviewFrame(new byte[width * 4], width, 1, width * 4, ScanPreviewPixelFormat.Bgra8, 1);
+        var reported = new List<string>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.ColumnSampleMeanText))
+                reported.Add(vm.ColumnSampleMeanText);
+        };
+
+        vm.UpdateColumnSampleRange(100, 120, width);
+        Assert.Contains("321", vm.ColumnSampleMeanText);
+        Assert.Contains(vm.ColumnSampleMeanText, reported);
+        reported.Clear();
+
+        vm.ColumnSampleStartInput = "invalid";
+        Assert.Empty(vm.ColumnSampleMeanText);
+        Assert.Contains(string.Empty, reported);
+        vm.IsColumnSampleEditModeEnabled = true;
+        Assert.Empty(vm.ColumnSampleMeanText);
+        Assert.False(vm.UseColumnSampleAsManualBlackLevelCommand.CanExecute(null));
+
+        vm.UpdateColumnSampleRange(104, 118, width);
+        Assert.Equal("104", vm.ColumnSampleStartInput);
+        Assert.Equal("118", vm.ColumnSampleEndInput);
+        Assert.Contains("321", vm.ColumnSampleMeanText);
+        reported.Clear();
+        await harness.SelectChannelAsync("Green");
+        Assert.Empty(vm.ColumnSampleMeanText);
+        Assert.Contains(string.Empty, reported);
+    }
+
+    [Fact]
+    public async Task WhiteSource_IncompleteProfileRestoresVirtualChannelReverse()
     {
         var draft = WhiteTestDraft(includeComposite: true).SwitchWhiteLightSource(WhiteLightSource.RgbComposite);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, draft, attachRuntimeBindings: true,
             deviceSettings: new StatusDeviceSettings(ScanDeviceSettings.CreateDefault() with { Channel2Role = "IR" }));
         await harness.SelectChannelAsync("White");
+        Assert.Null(harness.ViewModel.CurrentCalibrationIlluminationChannel);
+        Assert.True(harness.ViewModel.CanReverseCurrentChannel);
         harness.ViewModel.CurrentCalibrationChannelReversed = true;
-        var gateway = new EditingDraftMemoryGateway();
-        await harness.ViewModel.SaveEditingDraftAsync(gateway);
+        harness.ViewModel.SelectedRows = "incomplete";
+        var gateway = UseProfileFiles(harness);
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         Assert.Equal(bool.TrueString, JObject.Parse(gateway.SavedText!)["RawFields"]!["VirtualWhiteChannelReversed"]!.Value<string>());
         harness.ViewModel.CurrentCalibrationChannelReversed = false;
         Assert.True(harness.ViewModel.HasUnsavedProfileChanges);
-        await harness.ViewModel.LoadEditingDraftAsync(gateway);
+        await harness.ViewModel.LoadFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         Assert.True(harness.ViewModel.CurrentCalibrationChannelReversed);
         Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
@@ -297,7 +365,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var white = Assert.Single(vm.WhiteLightComponents);
         white.Level = "unfinished";
         vm.ValidateFilmProfileCommand.Execute(null);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
         Assert.Contains(vm.CurrentFilmProfileValidationIssues, issue => issue.FieldPath == "AcquisitionSettings.WhiteChannelSettings.Lighting");
 
         white.Level = "101";
@@ -306,6 +375,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Collapsed, vm.WhiteLightingValidationVisibility);
         Assert.DoesNotContain(vm.CurrentFilmProfileValidationIssues, issue => issue.FieldPath == "AcquisitionSettings.WhiteChannelSettings.Lighting");
         Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileForScan);
     }
 
     [Theory]

@@ -157,10 +157,11 @@ def main():
         report["states"].append({"scenario": name, "requestedViewport": viewport, "state": state})
         return state
 
-    def offline_page_state(section=None, destination=None, *, window_width=None):
+    def offline_page_state(section=None, destination=None, *, window_width=None, field=None):
         deadline = time.monotonic() + args.timeout_seconds
         while True:
-            state = request(kind="state", theme=args.theme, scenario=section, rootWidth=window_width)["state"]
+            state = request(kind="state", theme=args.theme, scenario=section, rootWidth=window_width,
+                            targetAutomationId=field or "ApplicationShell")["state"]
             if args.page != "Settings" or state.get("isDeviceSettingsLoaded") is True:
                 break
             if time.monotonic() >= deadline:
@@ -175,11 +176,25 @@ def main():
             raise RuntimeError("The Results capture must use the real empty state, without seeded captures.")
         if args.page == "Settings" and state.get("hasDeviceSettingsChanges") is not False:
             raise RuntimeError("The Settings capture must use untouched default settings.")
-        if args.page == "Settings" and (not state.get("settingsHeading")
-                                        or state["settingsHeading"] != state.get("settingsMenuLabel")):
-            raise RuntimeError(f"The visible section heading does not match its Settings menu item: {state}")
-        if section is not None and state.get("settingsSection") != (destination or section):
-            raise RuntimeError(f"Settings did not select the requested category {section}: {state}")
+        if args.page == "Settings":
+            expected = destination or section or "Connection"
+            if (not state.get("settingsMenuLabel") or state.get("settingsSelectedTab") != expected
+                    or state.get("settingsSection") != expected):
+                raise RuntimeError(f"Settings did not select the requested tab {expected}: {state}")
+            tabs, pane = state["settingsTabBounds"], state["settingsPaneBounds"]
+            if (not tabs or not pane or not tabs["isVisible"] or not pane["isVisible"]
+                    or min(tabs["width"], tabs["height"], pane["width"], pane["height"]) <= 0
+                    or tabs["x"] < -1 or tabs["x"] + tabs["width"] > pane["x"] + 1
+                    or pane["x"] + pane["width"] > state["rootWidth"] + 1
+                    or tabs["y"] >= pane["y"] + pane["height"] or pane["y"] >= tabs["y"] + tabs["height"]):
+                raise RuntimeError(f"Settings tabs must remain to the left of the editor: {tabs}, {pane}")
+            # Check shortcut positioning before capture can scroll the target into view.
+            if field:
+                bounds = state["targetGeometry"]
+                if (not bounds or not bounds["isVisible"] or min(bounds["width"], bounds["height"]) <= 0
+                        or bounds["y"] < pane["y"] - 1
+                        or bounds["y"] + bounds["height"] > pane["y"] + pane["height"] + 1):
+                    raise RuntimeError(f"Settings shortcut {section} did not reveal {field}: {bounds}, {pane}")
         report["states"].append({"scenario": section or "initial", "state": state})
         return state
 
@@ -321,18 +336,90 @@ def main():
 
             # The page is still in its empty startup state, without a seeded scan or scheme.
             if args.page == "ScanDebug":
+                def check_exposure_panel(state, expected):
+                    if (state["referenceExpanded"] != (expected == "references")
+                            or state["channelPresetExpanded"] != (expected == "presets")):
+                        raise RuntimeError(f"Expected exposure panel {expected}, got references="
+                                           f"{state['referenceExpanded']}, presets={state['channelPresetExpanded']}.")
+                    for key in ("activeSection", "selectedChannel", "profileDraftSha256"):
+                        if state[key] != initial[key]:
+                            raise RuntimeError(f"Opening {expected} changed {key}.")
+
                 initial = scenario("fluentSampling")
                 if initial["footerVisibility"] != "Collapsed" or initial["visibleObservationLabel"] is not None:
                     raise RuntimeError("Empty tuning preview shows a sample label.")
                 scenario("trialHardwareOverrides")
-                check_preview_buttons("header", ("PreviewToggleButton", "WorkspaceMoreButton"))
+                check_preview_buttons("header", ("PreviewToggleButton",))
                 capture_pair("initial-exposure")
                 sections = {"fluentSampling": initial.get("activeSection")}
+                def visible_element(state, name):
+                    return any(item["name"] == name and item["visible"] and item["width"] > 0 and item["height"] > 0
+                               for item in state["elements"])
+
+                def check_preview_popups(sample):
+                    if visible_element(sample, "OperationFeedbackButton"):
+                        raise RuntimeError("An empty pending notice queue must not take toolbar space.")
+                    tabs = {"previewTools": "PreviewDisplayToolsContent", "overlays": "OverlayToolsContent",
+                            "range": "ObservationSelectionContent", "compare": "ObservationCompareContent"}
+                    for name, panel in tabs.items():
+                        state = scenario(name)
+                        if (not state["previewToolsOpen"] or state["exportToolsOpen"]
+                                or [p for p in tabs.values() if visible_element(state, p)] != [panel]
+                                or not visible_element(state, "FreezeObservationButton")):
+                            raise RuntimeError(f"Expected one active tools panel, {panel}.")
+                        capture(f"tools-{name}", "PreviewToolsPopup")
+                    baseline = scenario("baseline")
+                    if not baseline["hasObservationBaseline"]:
+                        raise RuntimeError("Could not take an observation baseline.")
+                    scenario("compare")
+                    capture("tools-baseline", "PreviewToolsPopup")
+                    scenario("clearBaseline")
+                    export = scenario("exportTools")
+                    if not export["exportToolsOpen"] or export["previewToolsOpen"]:
+                        raise RuntimeError("DNG export must open in its own flyout.")
+                    for key in ("activeSection", "previewVisible", "previewPanelWidth", "editorPanelWidth", "profileDraftSha256"):
+                        if export[key] != sample[key]:
+                            raise RuntimeError(f"Opening DNG export changed {key}.")
+                    capture("export-dng", "DataExportPopup")
+                    hidden = scenario("previewHidden")
+                    if hidden["exportToolsOpen"] or hidden["previewVisible"]:
+                        raise RuntimeError("Collapsing preview left the export tools open.")
+                    notice = scenario("toolbarNotice")
+                    if notice["operationNoticeCount"] != 1 or not visible_element(notice, "OperationFeedbackButton"):
+                        raise RuntimeError("A pending notice must be reachable without the preview.")
+                    capture("pending-notice", "ApplicationShell")
+                    if not scenario("toolbarFeedback")["feedbackOpen"]:
+                        raise RuntimeError("Could not inspect pending notices.")
+                    capture("notice-list", "PendingNoticesPopup")
+                    done = scenario("toolbarAcknowledge")
+                    if (done["operationNoticeCount"] or done["feedbackOpen"]
+                            or done["focusedControl"] != "PreviewToggleButton" or visible_element(done, "OperationFeedbackButton")):
+                        raise RuntimeError("Acknowledging the last notice must close and hide its entry.")
+                    scenario("fluentPreview")
+
+                def check_editor_header(state, motion):
+                    if (visible_element(state, "MotorAxisSelectorBar") != motion
+                            or visible_element(state, "PrototypeChannelHeaderHost") == motion):
+                        raise RuntimeError("The editor must show either the optical channel or the motor axis.")
+                    if motion:
+                        axis = state["selectedMotorAxis"]
+                        if (state["motorSelector"] != str(axis)
+                                or state["selectedMotorControls"] != [axis == n for n in (1, 2, 3)]):
+                            raise RuntimeError("Motor selector and visible editor disagree.")
+
+                def check_roi_row(state, target):
+                    controls = {item["name"]: item for item in state["elements"]}
+                    box, toggle = (controls[target + "Roi" + suffix] for suffix in ("TargetComboBox", "EditToggleButton"))
+                    if (not box["visible"] or not toggle["visible"] or min(box["width"], toggle["width"]) <= 0
+                            or abs(box["y"] - toggle["y"]) > 1 or abs(box["height"] - toggle["height"]) > 1
+                            or abs(toggle["x"] - box["x"] - box["width"] - 8) > 1):
+                        raise RuntimeError(f"ROI target and image selection must share one row: {box}, {toggle}")
+
                 views = [
                     ("exposure", "fluentSampling", "ExposureMicrosecondsTextBox", "ManualReferenceLevelsCard"),
-                    ("black-white", "fluentBlackWhite", "BlackWhiteExposureContext", "AutoCalibrationActions"),
+                    ("black-white", "fluentBlackWhite", "CalibrationModeComboBox", "AutoCalibrationActions"),
                     ("focus", "fluentFocus", None, None),
-                    ("motion", "fluentMotion", "SelectedMotorLabel", "PrototypeAxisStatusPanel"),
+                    ("motion", "fluentMotion", "Motor1DetailsExpander", "PrototypeAxisStatusPanel"),
                 ]
                 for size_name, viewport in [("wide", args.wide_size), ("narrow", args.narrow_size)]:
                     for index, (label, name, top_target, lower_target) in enumerate(views):
@@ -344,19 +431,108 @@ def main():
                         if name in sections and sections[name] != section:
                             raise RuntimeError(f"The {name} section changed between window sizes.")
                         sections[name] = section
+                        check_editor_header(state, name == "fluentMotion")
+                        if name == "fluentBlackWhite":
+                            check_roi_row(state, "Adc")
+                            if visible_element(state, "ChannelCalibrationPrimaryActions"):
+                                raise RuntimeError("Black / white repeats the offline status.")
+                        if name == "fluentFocus":
+                            check_roi_row(state, "Focus")
+                            if visible_element(state, "AutofocusSummaryText"):
+                                raise RuntimeError("Focus repeats the offline status.")
                         capture_pair(f"{size_name}-{label}", top_target)
-                        if lower_target is not None:
-                            if name == "fluentSampling":
-                                scenario("fluentReferences")
+                        if name == "fluentSampling":
+                            check_exposure_panel(state, "closed")
+                            check_exposure_panel(scenario("fluentReferences"), "references")
                             capture(f"{size_name}-{label}-lower-shell", "ApplicationShell", lower_target)
-                scenario("sample", args.wide_size)
+                            black_white = scenario("fluentBlackWhite")
+                            if black_white["activeSection"] == initial["activeSection"]:
+                                raise RuntimeError("Could not leave Exposure for Black / white.")
+                            exposure = scenario("returnToExposure")
+                            check_exposure_panel(exposure, "references")
+                            presets = scenario("manageChannelLibrary")
+                            check_exposure_panel(presets, "presets")
+                            if not presets["copySourceInView"]:
+                                raise RuntimeError("Expanding channel presets did not reveal the source field.")
+                            capture(f"{size_name}-exposure-presets-shell", "ApplicationShell", "ChannelCalibrationLibraryCard")
+                            check_exposure_panel(scenario("fluentReferences"), "references")
+                        elif lower_target is not None:
+                            capture(f"{size_name}-{label}-lower-shell", "ApplicationShell", lower_target)
+                # Use the actual unit selectors. The offline default M1 has 400 steps per mm.
+                for axis in (2, 3, 1):
+                    selected = scenario(f"alignmentMotion{axis}", args.wide_size)
+                    check_editor_header(selected, True)
+                    if selected["selectedMotorAxis"] != axis:
+                        raise RuntimeError(f"Could not switch to motor M{axis}.")
+                    for key in ("selectedChannel", "profileDraftSha256"):
+                        if selected[key] != initial[key]:
+                            raise RuntimeError(f"Selecting M{axis} changed {key}.")
+                    if axis == 2:
+                        capture("motion-axis-2", "ApplicationShell")
+                steps = selected
+                mm = scenario("motionMillimeters")
+                if (mm["motorDistanceUnit"] != "mm" or mm["motorSpeedUnit"] != "mm"
+                        or float(mm["motorDistance"]) != float(steps["motorDistance"]) / 400
+                        or float(mm["motorSpeed"]) != float(steps["motorSpeed"]) / 400):
+                    raise RuntimeError("M1 unit selection changed the physical move.")
+                capture("motion-millimeters", "ApplicationShell")
+                restored = scenario("motionSteps")
+                if mm["profileDraftSha256"] != steps["profileDraftSha256"]:
+                    raise RuntimeError("Changing units modified the profile draft.")
+                for field in ("motorDistance", "motorSpeed", "motorDistanceUnit", "motorSpeedUnit",
+                              "motorRequestPreview", "profileDraftSha256"):
+                    if restored[field] != steps[field]:
+                        raise RuntimeError(f"Changing units did not preserve {field}.")
+                sample = scenario("sample", args.wide_size)
+                check_preview_popups(sample)
                 check_preview_buttons("zoom", ("FitPreviewButton", "ActualSizePreviewButton"),
                                       ("ZoomOutButton", "ZoomInButton"), allow_wrap=True)
                 capture("preview-zoom-tools", "PreviewToolbar")
+                # A synthetic frame keeps the preview visible while switching the editor's owner.
+                focus = scenario("fluentFocus")
+                if focus["roiTarget"] != focus["focusTarget"] or focus["roiEdit"]:
+                    raise RuntimeError("The preview is still editing the previous task's area.")
+                capture("focus-sample", "ApplicationShell")
+                scenario("alignmentFocus")
+                capture("focus-search", "ApplicationShell", "AutofocusMaxZIterationsTextBox")
+                waiting = scenario("pending")
+                if (waiting["roiTarget"] != waiting["adcTarget"] or waiting["roiEdit"]
+                        or visible_element(waiting, "AutoCalibrationActions")
+                        or not visible_element(waiting, "PendingCalibrationCandidateReviewEntry")):
+                    raise RuntimeError("A pending calibration must replace the start action and use the ADC target.")
+                capture("pending-approval", "ApplicationShell", "PendingCalibrationCandidateReviewEntry")
+                candidate = scenario("candidate")
+                if not candidate["candidateReviewOpen"] or any(not visible_element(candidate, name) for name in
+                        ("PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
+                         "PendingCalibrationCancelButton")):
+                    raise RuntimeError("Calibration review did not expose all three actions.")
+                capture("calibration-review", "ApplicationShell")
+                scenario("return")
+                scenario("sample")
                 history = scenario("rawInteractive")
                 expected_label = "历史样本" if args.language == "zh-CN" else "Historical sample"
                 if history["footerVisibility"] != "Visible" or history["visibleObservationLabel"] != expected_label:
                     raise RuntimeError(f"Unexpected historical sample label: {history['visibleObservationLabel']!r}")
+                if not history["rawReadout"] or not visible_element(history, "RawSignalReadout"):
+                    raise RuntimeError("The collapsed line profile must show a numeric summary.")
+                capture("line-profile", "ApplicationShell")
+                details = scenario("rawDetails")
+                if details["rawReadout"] != history["rawReadout"] or not visible_element(details, "RawSignalStatisticsText"):
+                    raise RuntimeError("Opening the details changed or hid the displayed signal.")
+                capture("line-profile-details", "ApplicationShell", "RawSignalStatisticsText")
+                baseline = scenario("baseline")
+                if "ADU" not in baseline["baselineReadout"] or "#" not in baseline["baselineReadout"]:
+                    raise RuntimeError("The saved baseline is missing its RAW reading or capture identifier.")
+                scenario("compare")
+                capture("tools-baseline-raw", "PreviewToolsPopup")
+                scenario("clearBaseline")
+                export = scenario("exportTools")
+                if (not export["exportToolsOpen"] or not export["sampleOutputSource"]
+                        or export["sampleOutputSource"] != history["sampleOutputSource"]
+                        or export["sampleOutputSource"] == sample["sampleOutputSource"]
+                        or export["previewPanelWidth"] != history["previewPanelWidth"]):
+                    raise RuntimeError("The export flyout must keep the displayed RAW source and preview width.")
+                capture("export-dng-raw", "DataExportPopup")
             elif args.page == "Scan":
                 def check_rows(state, expected):
                     if state["selectedRows"] != expected or state["displayedRows"] != expected:
@@ -390,6 +566,11 @@ def main():
                             raise RuntimeError("The scan line distance and its unit are not aligned.")
                     capture_pair(name)
                 check_rows(scenario("planCustomRows"), "777")
+                output = scenario("planOutput")
+                if (not output["planFocus"]["output"] or not output["planFocus"]["outputVisible"]
+                        or not output["processingSettings"]["isExpanded"]):
+                    raise RuntimeError("Opening a color issue must expand the output editor and focus gamma.")
+                capture_pair("planOutput")
                 scenario("previewTools")
                 check_preview_buttons("zoom", ("PreviewFitButton", "PreviewActualSizeButton"),
                                       ("PreviewZoomOutButton", "PreviewZoomInButton"), allow_wrap=True)
@@ -400,7 +581,11 @@ def main():
                 if args.page == "Results":
                     check_results_workspace()
                 elif args.page == "Settings":
-                    clock = offline_page_state("clock", "Connection")
+                    # Choose both sides of the LED layout breakpoint explicitly. The initial
+                    # window may already be compact on a high-DPI display.
+                    offline_page_state("engineeringEntry", "Engineering", window_width=1250)
+                    capture("settings-engineering-entry", "ApplicationShell")
+                    clock = offline_page_state("clock", "Connection", field="SettingsSystemClockTextBox")
                     if clock.get("focusedControl") != "SettingsSystemClockTextBox":
                         raise RuntimeError("The device clock link did not focus the clock input.")
                     capture("settings-clock-shell", "ApplicationShell", "SettingsSystemClockTextBox")
@@ -412,14 +597,29 @@ def main():
                             and abs(button["y"] + button["height"] - field["y"] - field["height"]) <= 1)
                     ):
                         raise RuntimeError("The clock input and Apply action overlap or are misaligned.")
-                    for section in ["Motors", "Lights", "Geometry", "Transfer", "Output", "Application", "About"]:
+                    for section in ["Motors", "Channels", "Application", "Engineering", "Connection"]:
                         state = offline_page_state(section)
                         capture(f"settings-{section.lower()}-shell", "ApplicationShell")
-                        if section == "Lights":
+                        if section == "Engineering":
+                            offline_page_state(section, window_width=900)
+                            capture("settings-engineering-compact", "ApplicationShell")
+                            offline_page_state("engineeringRaw", "Engineering")
+                            capture("settings-engineering-raw", "ApplicationShell", "RawLed4Mode")
+                            offline_page_state(section, window_width=state["windowRootWidth"])
+                        if section == "Channels":
                             check_led_layout(4)
-                            offline_page_state(section, window_width=960)
+                            offline_page_state(section, window_width=900)
                             check_led_layout(2)
+                            fields = [visible_bounds(name) for name in
+                                      ("FieldDngActiveStart", "FieldDngActiveEndInclusive", "FieldDngMaskedRanges")]
+                            if any(abs(field["y"] - fields[0]["y"]) > 1
+                                   or abs(field["width"] - fields[0]["width"]) > 1 for field in fields[1:]):
+                                raise RuntimeError(f"Expected three aligned sensor fields in a narrow window: {fields}")
                             capture("settings-lights-two-columns", "ApplicationShell")
+                            offline_page_state(section, window_width=state["windowRootWidth"])
+                        if section in ("Connection", "Application"):
+                            offline_page_state(section, window_width=900)
+                            capture(f"settings-{section.lower()}-compact", "ApplicationShell")
                             offline_page_state(section, window_width=state["windowRootWidth"])
                         if section == "Motors":
                             for field, label in [("FieldDeviceDefaultScanMotor", "TransportMotorLabel"),
@@ -432,6 +632,13 @@ def main():
                                 if (not heading["isVisible"] or abs(heading["x"] - field_bounds["x"]) > 1
                                         or not 0 <= field_bounds["y"] - heading["y"] - heading["height"] <= 12):
                                     raise RuntimeError(f"The label {label} is not aligned with {field}.")
+                    for shortcut, tab, field in [("Lights", "Channels", "FieldDeviceChannel1Role"),
+                                                 ("Transfer", "Connection", "MultiBufferLabel"),
+                                                 ("Output", "Application", "SpectralMappingLabel"),
+                                                 ("About", "Application", "AboutSettingsSection"),
+                                                 ("Geometry", "Channels", "FieldDngActiveStart")]:
+                        offline_page_state(shortcut, tab, field=field)
+                        capture(f"settings-{shortcut.lower()}-shell", "ApplicationShell")
                     draft = offline_page_state("clockDraft", "Connection")
                     if (draft.get("clockDraftText") != "100" or not draft.get("clockStatus")
                             or draft.get("deviceClock") != clock.get("deviceClock")):

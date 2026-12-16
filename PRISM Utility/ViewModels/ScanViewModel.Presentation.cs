@@ -236,6 +236,11 @@ public partial class ScanViewModel
     {
         if (!CanRestoreLoadedSettings() || _loadedSettingsBaseline is not { } baseline)
             return;
+        ApplyScanSettings(baseline);
+    }
+
+    private void ApplyScanSettings(LoadedScanSettings baseline)
+    {
         _isRestoringLoadedSettings = true;
         _isApplyingDerivedMotorDistance = true;
         try

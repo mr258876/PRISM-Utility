@@ -119,9 +119,7 @@ public partial class ScanDebugViewModel
         ? AutofocusSummaryText
         : IsManualFocusing
             ? RunActivityText
-            : !IsConnected
-                ? "ScanDebug_WorkbenchDeviceOffline".GetLocalizedOrFallback("Device not connected")
-                : AutofocusSummaryText;
+            : IsConnected ? AutofocusSummaryText : string.Empty;
 
     private void NotifyWorkbenchStatusChanged()
     {

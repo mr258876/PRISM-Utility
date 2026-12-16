@@ -16,19 +16,21 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var task = Named(xaml, "ChannelCalibrationTaskStack");
         var scroller = Named(xaml, "ChannelCalibrationScrollViewer");
         Assert.Contains(task, scroller.Descendants());
-        Assert.Contains(Named(xaml, "BlackWhiteExposureContext"), task.Elements());
+        Assert.Same(Named(xaml, "CalibrationModeComboBox"), task.Elements().First());
+        Assert.DoesNotContain("Prototype_EditExposure", task.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("WorkbenchExposureSummaryText", task.ToString(), StringComparison.Ordinal);
         Assert.Contains(Named(xaml, "AdcRoiEditorCard"), task.Elements());
         Assert.Contains(Named(xaml, "AutoCalibrationActions"), task.Elements());
         Assert.Equal(4, Named(xaml, "WorkbenchTaskSelectorBar").Elements().Count());
         Assert.Equal(4, Named(xaml, "WorkbenchTaskComboBox").Elements().Count());
         Assert.DoesNotContain(task.Descendants(), element => element.Name.LocalName == "Expander");
-        foreach (var obsolete in new[] { "ChannelCalibrationDetailsGrid", "ChannelCalibrationCompactScrollViewer",
+        foreach (var obsolete in new[] { "BlackWhiteExposureContext", "ChannelCalibrationDetailsGrid", "ChannelCalibrationCompactScrollViewer",
             "ChannelCalibrationIssuePanel", "ChannelCalibrationIssueItemsControl", "BwViewIssuesButton", "BwReturnToParametersButton", "CalibrationGuideOverviewFlyout" })
             Assert.DoesNotContain(xaml.Descendants(), element =>
                 (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == obsolete);
         Assert.Equal("CandidateReturnToParametersButton_Click",
             (string?)Named(xaml, "CandidateReturnToParametersButton").Attribute("Click"));
-        var editExposure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "BwConfigureChannelButton_Click");
+        var editExposure = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "FocusChannelExposure");
         Assert.Contains("SetActiveWorkbenchSection(1);", editExposure, StringComparison.Ordinal);
         Assert.Contains("ExposureScrollViewer", editExposure, StringComparison.Ordinal);
         var issueNavigation = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "OnCurrentFilmProfileIssueNavigationRequested");
@@ -44,9 +46,9 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var exposure = Named(xaml, "ExposureTaskStack");
         var references = Named(xaml, "OpticalReferenceDetails");
         foreach (var control in new[] { "WhiteSourceEditor", "ExposureMicrosecondsTextBox",
-            "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationEditorGrid", "OpticalAdcGrid", "ChannelCalibrationLibraryCard" })
+            "CurrentCalibrationIlluminationLevelTextBox", "CurrentCalibrationIlluminationEditorGrid", "OpticalAdcGrid", "OpticalReferenceDetails" })
             Assert.Contains(Named(xaml, control), exposure.Descendants());
-        foreach (var control in new[] { "ManualReferenceLevelsCard", "ImageReferenceRoiEditorCard", "ChannelCalibrationLibraryCard" })
+        foreach (var control in new[] { "ManualReferenceLevelsCard", "ImageReferenceRoiEditorCard" })
             Assert.Contains(Named(xaml, control), references.Descendants());
         foreach (var command in new[] { "UseColumnSampleAsManualBlackLevelCommand", "UseColumnSampleAsManualWhiteLevelCommand",
             "ApplyManualReferenceLevelsCommand", "RevertManualReferenceLevelsCommand", "ClearManualReferenceLevelsCommand" })
@@ -56,6 +58,36 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal(1, source.Split("TextChanged=\"CurrentCalibrationIlluminationLevelTextBox_TextChanged\"", StringSplitOptions.None).Length - 1);
         Assert.Equal(1, source.Split("TextChanged=\"CurrentCalibrationIlluminationPulseClockTextBox_TextChanged\"", StringSplitOptions.None).Length - 1);
         Assert.Equal(1, source.Split("SelectionChanged=\"CurrentCalibrationIlluminationWorkModeComboBox_SelectionChanged\"", StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
+    public void Exposure_SeparatesDraftReferencesFromReusablePresetsAndImageDirection()
+    {
+        var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var exposure = Named(page, "ExposureTaskStack");
+        var references = Named(page, "OpticalReferenceDetails");
+        var presets = Named(page, "ChannelPresetDetails");
+        Assert.Same(references.Parent, presets.Parent);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        Assert.Equal("Prototype_OpticalReferenceDetails", (string?)references.Attribute(x + "Uid"));
+        Assert.Equal("Prototype_ChannelPresetDetails", (string?)presets.Attribute(x + "Uid"));
+        foreach (var panel in new[] { references, presets })
+        {
+            Assert.Contains(panel, exposure.Descendants());
+            Assert.Equal("Expander", panel.Name.LocalName);
+            Assert.Equal("ExposureDetails_Expanding", (string?)panel.Attribute("Expanding"));
+        }
+        Assert.Equal("OpticalReferenceDetails_Collapsed", (string?)references.Attribute("Collapsed"));
+        Assert.Contains(Named(page, "ChannelCalibrationLibraryCard"), presets.Descendants());
+        Assert.Contains(Named(page, "CalibrationCopySourceComboBox"), presets.Descendants());
+        foreach (var command in new[] { "CopyCalibrationProfileFromChannelCommand", "SaveChannelProfileCommand", "ClearChannelProfileCommand" })
+            Assert.Single(presets.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
+
+        var reverse = Assert.Single(exposure.Descendants(), element =>
+            (string?)element.Attribute("IsOn") == "{x:Bind ViewModel.CurrentCalibrationChannelReversed, Mode=TwoWay}");
+        Assert.DoesNotContain(reverse.Ancestors(), parent => parent == references || parent == presets);
+        Assert.Equal("ScanDebug_CurrentChannelReverseToggleSwitch", (string?)reverse.Attribute(x + "Uid"));
+        Assert.Equal("{x:Bind ViewModel.CanReverseCurrentChannel, Mode=OneWay}", (string?)reverse.Attribute("IsEnabled"));
     }
 
     [Fact]
@@ -193,7 +225,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("OpenScannerConnectionFlyout(origin);", calibration, StringComparison.Ordinal);
         Assert.Contains("shellPage.ShowScannerConnectionFlyout(origin);", connection, StringComparison.Ordinal);
         Assert.Contains("OpenDevicePropertiesButton_Click(this, new RoutedEventArgs());", route, StringComparison.Ordinal);
-        Assert.Contains("BwConfigureChannelButton_Click", route, StringComparison.Ordinal);
+        Assert.Contains("FocusChannelExposure();", route, StringComparison.Ordinal);
         Assert.Contains("FocusAdcRoiEditor();", route, StringComparison.Ordinal);
         Assert.Contains("OpenCandidateReview();", route, StringComparison.Ordinal);
         Assert.Contains("shellPage.FocusWorkbenchSaveAction();", route, StringComparison.Ordinal);
@@ -280,7 +312,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("{x:Bind ViewModel.SelectedRows, Mode=TwoWay}", (string?)rows.Attribute("Text"));
         Assert.Equal("True", (string?)rows.Attribute("IsEditable"));
         Assert.Equal("{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}", (string?)rows.Attribute("IsEnabled"));
-        var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var page = ReadSource("PRISM Utility", "Views", "EngineeringToolsPanel.xaml.cs");
         Assert.Contains("NavigateTo(AppRoute.Settings, \"motors\")", page, StringComparison.Ordinal);
     }
 
@@ -308,9 +340,10 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var advanced = Named(xaml, "AdvancedAutofocusContent");
         var results = Named(xaml, "AdvancedAutofocusResults");
 
-        Assert.Contains(status, focus.Descendants());
+        Assert.Equal("{x:Bind ViewModel.AutofocusDisplayStatusText, Mode=OneWay}", (string?)status.Attribute("Text"));
+        Assert.Equal("{x:Bind RunContextVisibility(ViewModel.AutofocusDisplayStatusText), Mode=OneWay}", (string?)status.Attribute("Visibility"));
         Assert.DoesNotContain(roiSummary.Ancestors(), element => element.Name.LocalName is "Expander" or "Flyout");
-        Assert.Contains(Named(xaml, "FocusRoiTargetComboBox"), roiSummary.Elements());
+        Assert.Contains(Named(xaml, "FocusRoiTargetComboBox"), roiSummary.Descendants());
         var preset = Assert.Single(focus.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AutofocusPresetComboBox");
         Assert.DoesNotContain(preset, advanced.Descendants());
         Assert.DoesNotContain(preset.Ancestors(), element => element.Name.LocalName == "Expander");
@@ -322,17 +355,21 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         {
             ("AutofocusResolutionLimitsText", "AutofocusResolutionLimitsText"),
             ("AutofocusEstimatedCapturesText", "AutofocusEstimatedCapturesText"),
-            ("AutofocusCumulativeTravelText", "AutofocusCumulativeTravelText"),
-            ("AutofocusEstimatedDurationText", "AutofocusEstimatedDurationText")
+            ("AutofocusCumulativeTravelText", "AutofocusCumulativeTravelText")
         })
         {
             var readout = Assert.Single(results.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
             Assert.Equal($"{{x:Bind ViewModel.{property}, Mode=OneWay}}", (string?)readout.Attribute("Text"));
         }
-        Assert.Equal("{x:Bind ViewModel.AutofocusBoundsText, Mode=OneWay}",
-            (string?)advanced.Elements().Last().Attribute("Text"));
-        Assert.Equal("{x:Bind ViewModel.AutofocusBoundsErrorVisibility, Mode=OneWay}",
-            (string?)advanced.Elements().Last().Attribute("Visibility"));
+        var expander = Assert.Single(advanced.Ancestors(), element => element.Name.LocalName == "Expander");
+        var header = Assert.Single(expander.Elements(), element => element.Name.LocalName == "Expander.Header");
+        var estimate = Assert.Single(header.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AutofocusEstimatedDurationText");
+        Assert.Equal("{x:Bind ViewModel.AutofocusEstimatedDurationText, Mode=OneWay}", (string?)estimate.Attribute("Text"));
+        var error = Assert.Single(header.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "AdvancedAutofocusBoundsText");
+        Assert.Equal("{x:Bind ViewModel.AutofocusBoundsText, Mode=OneWay}", (string?)error.Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.AutofocusBoundsErrorVisibility, Mode=OneWay}", (string?)error.Attribute("Visibility"));
+        Assert.True(XNode.DocumentOrderComparer.Compare(preset, expander) < 0);
+        Assert.True(XNode.DocumentOrderComparer.Compare(expander, Named(xaml, "ManualFocusNegativeButton")) < 0);
         Assert.Contains("非实测", Resource("zh-CN", "ScanDebug_AutofocusEstimateDisclaimer.Text"), StringComparison.Ordinal);
         Assert.Contains("Not measured", Resource("en-us", "ScanDebug_AutofocusEstimateDisclaimer.Text"), StringComparison.Ordinal);
         foreach (var locale in new[] { "en-us", "zh-CN" })
@@ -372,7 +409,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     }
 
     [Fact]
-    public void ValidationReview_UsesAllocatedColumnAndKeepsFeedbackOutOfHeaderFlow()
+    public void ValidationReview_ReservesItsOwnColumnAndKeepsFileStatusInTheShell()
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
@@ -387,6 +424,7 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains(Named(xaml, "WorkbenchValidationReviewColumn"), split.Descendants());
         Assert.Contains(status, Named(shellXaml, "PageContentHost").Descendants());
         Assert.DoesNotContain(xaml.Descendants(), element => element.Attribute("AutomationProperties.AutomationId")?.Value == "FilmProfileOperationInfoBar");
+        Assert.Contains("var reviewVisible = FilmProfileLifecycleDetailsScrollViewer.Visibility == Visibility.Visible;", page, StringComparison.Ordinal);
         Assert.Contains("IsReviewOpen: reviewVisible", page, StringComparison.Ordinal);
         Assert.Contains("WorkbenchValidationReviewColumn.Width = new GridLength(layout.ReviewWidth + layout.ReviewGapWidth);", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumnSpan(FilmProfileLifecycleDetailsScrollViewer", page, StringComparison.Ordinal);
@@ -404,23 +442,62 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     }
 
     [Fact]
+    public void WorkbenchTasks_ShareSectionSpacingAndInlineRangeSpacing()
+    {
+        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var sections = new[]
+        {
+            Named(xaml, "ExposureTaskStack"),
+            Named(xaml, "ChannelCalibrationTaskStack"),
+            Named(xaml, "LiveFocusCard").Parent!,
+            Named(xaml, "MotionContent")
+        };
+        Assert.All(sections, section => Assert.Equal("{StaticResource ScanDebugSectionSpacing}", (string?)section.Attribute("Spacing")));
+        foreach (var owner in new[] { "Adc", "Focus" })
+        {
+            var row = Named(xaml, $"{owner}RoiTargetComboBox").Parent!;
+            Assert.Equal("{StaticResource ScanDebugInlineSpacing}", (string?)row.Attribute("ColumnSpacing"));
+            Assert.Equal("{StaticResource ScanDebugInlineSpacing}", (string?)row.Parent!.Attribute("Spacing"));
+        }
+    }
+
+    [Fact]
     public void RoiEditors_KeepRangeInputsValidationAndRecoveryInline()
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         foreach (var (owner, commands) in new[]
         {
             ("Adc", new[] { "ApplyWorkbenchAdcRangesCommand", "ReloadWorkbenchAdcRangesCommand", "ResetWorkbenchAdcRangesCommand" }),
-            ("Focus", new[] { "ApplyFocusRoiInputsCommand", "ReloadFocusRoiInputsCommand", "ResetFocusRoiCommand", "ResetAllRoisCommand" })
+            ("Focus", new[] { "ApplyFocusRoiInputsCommand", "ReloadFocusRoiInputsCommand", "ResetFocusRoiCommand" })
         })
         {
             var card = Named(xaml, $"{owner}RoiEditorCard");
             Assert.DoesNotContain(card.DescendantsAndSelf().SelectMany(element => element.Ancestors()),
                 element => element.Name.LocalName is "Flyout" or "Expander");
-            foreach (var command in commands)
-                Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
-            Assert.Contains(Named(xaml, $"{owner}RoiStartTextBox"), card.Descendants());
-            Assert.Contains(Named(xaml, $"{owner}RoiEndTextBox"), card.Descendants());
+            var actions = commands.Select(command => Assert.Single(card.Descendants(), element =>
+                (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}")).ToArray();
+            var row = actions[0].Parent!;
+            Assert.Equal("Grid", row.Name.LocalName);
+            Assert.All(actions, action =>
+            {
+                Assert.Same(row, action.Parent);
+                Assert.Equal(0, (int?)action.Attribute("Grid.Row") ?? 0);
+                Assert.Equal("Stretch", (string?)action.Attribute("HorizontalAlignment"));
+            });
+            Assert.Equal([0, 1, 2], actions.Select(action => (int?)action.Attribute("Grid.Column") ?? 0));
+            Assert.Equal(["*", "*", "*"], row.Elements().Single(element => element.Name.LocalName == "Grid.ColumnDefinitions")
+                .Elements().Select(column => (string?)column.Attribute("Width") ?? "*"));
+            var fields = card.Descendants().ToList();
+            var target = Named(xaml, $"{owner}RoiTargetComboBox");
+            var start = Named(xaml, $"{owner}RoiStartTextBox");
+            var end = Named(xaml, $"{owner}RoiEndTextBox");
+            Assert.Contains(target, fields);
+            Assert.Contains(start, fields);
+            Assert.Contains(end, fields);
+            Assert.True(fields.IndexOf(target) < fields.IndexOf(start));
+            Assert.True(fields.IndexOf(end) < fields.IndexOf(row));
         }
+        Assert.DoesNotContain("ResetAllRoisCommand", Named(xaml, "FocusRoiEditorCard").ToString(), StringComparison.Ordinal);
         var adc = Named(xaml, "AdcRoiEditorCard");
         Assert.Contains(Named(xaml, "AdcShieldRoiStartTextBox"), adc.Descendants());
         Assert.Contains(Named(xaml, "AdcShieldRoiEndTextBox"), adc.Descendants());
@@ -439,10 +516,9 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
 
         Assert.Contains("MeasureNaturalWidth(WorkspacePreviewToolbar)", layout, StringComparison.Ordinal);
         Assert.Contains("MeasureNaturalWidth(WorkbenchTaskSelectorBar)", layout, StringComparison.Ordinal);
-        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - channelContextWidth - spacing * 3);", layout, StringComparison.Ordinal);
-        Assert.Contains("var isTaskSelectorBarAvailable = !_isAuxiliaryPanelOpen && taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
-        Assert.Contains(Named(xaml, "WorkbenchAuxiliaryHeader"), Named(xaml, "WorkbenchWorkspaceHeader").Descendants());
-        Assert.DoesNotContain(Named(xaml, "WorkbenchAuxiliaryHeader"), Named(xaml, "WorkbenchEditorColumnContent").Descendants());
+        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - contextWidth - spacing * 3);", layout, StringComparison.Ordinal);
+        Assert.Contains("var isTaskSelectorBarAvailable = taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("WorkbenchAuxiliaryHeader", page, StringComparison.Ordinal);
         Assert.Contains("WorkbenchTaskComboBox.MaxWidth = Math.Max(WorkbenchTaskComboBox.MinWidth, taskNavigationWidth);", layout, StringComparison.Ordinal);
         var toolbar = Named(xaml, "WorkspacePreviewToolbar");
         Assert.Equal("0", (string?)toolbar.Attribute("Grid.Row"));
@@ -453,8 +529,23 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Equal("0", (string?)channels.Attribute("Grid.Row"));
         Assert.Equal("2", (string?)channels.Attribute("Grid.Column"));
         Assert.Null(channels.Attribute("Grid.ColumnSpan"));
+        var motors = Named(xaml, "PrototypeMotorHeaderHost");
+        Assert.Same(Named(xaml, "WorkbenchWorkspaceHeader"), motors.Parent);
+        Assert.Same(channels.Parent, motors.Parent);
+        Assert.Equal(0, (int?)motors.Attribute("Grid.Row") ?? 0);
+        Assert.Equal("2", (string?)motors.Attribute("Grid.Column"));
+        Assert.Equal("Collapsed", (string?)motors.Attribute("Visibility"));
+        Assert.Null(motors.Attribute("Grid.ColumnSpan"));
         Assert.Contains("var channelTabsWidth = MeasureNaturalWidth(CalibrationChannelSelectorBar) + 8;", layout, StringComparison.Ordinal);
-        Assert.Contains("var channelContextWidth = channelTabsFit ? channelTabsWidth : 130;", layout, StringComparison.Ordinal);
+        Assert.Contains("var motion = _activeWorkbenchSectionIndex == 5;", layout, StringComparison.Ordinal);
+        Assert.Contains("PrototypeChannelHeaderHost.Visibility = ToVisibility(!motion);", layout, StringComparison.Ordinal);
+        Assert.Contains("PrototypeMotorHeaderHost.Visibility = ToVisibility(motion);", layout, StringComparison.Ordinal);
+        Assert.Contains("MeasureNaturalWidth(MotorAxisSelectorBar)", layout, StringComparison.Ordinal);
+        Assert.Contains("MeasureNaturalWidth(SelectedMotorLabel)", layout, StringComparison.Ordinal);
+        Assert.Contains("SelectedMotorLabel.Visibility = ToVisibility(showRole);", layout, StringComparison.Ordinal);
+        Assert.Contains("CalibrationChannelSelectorBar.Visibility = ToVisibility(channelTabsFit);", layout, StringComparison.Ordinal);
+        Assert.Contains("CalibrationChannelFallbackComboBox.Visibility = ToVisibility(!channelTabsFit);", layout, StringComparison.Ordinal);
+        Assert.Contains("contextWidth = channelTabsFit ? channelTabsWidth : CalibrationChannelFallbackComboBox.MaxWidth;", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetRow(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumn(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("var isTaskSelectorBarAvailable = availableWidth >= ScanWorkbenchPreviewLayout.WideThreshold;", layout, StringComparison.Ordinal);
@@ -510,7 +601,6 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     public void PrototypeTaskLayout_UsesExposureEditorsAndKeepsAxisStatusBesideMotionParameters()
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
-        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
         Assert.Equal("0", (string?)Named(xaml, "WorkbenchPreviewColumnContent").Attribute("Grid.Column"));
         Assert.Equal("2", (string?)Named(xaml, "WorkbenchEditorColumnContent").Attribute("Grid.Column"));
         Assert.Contains(Named(xaml, "ExposureMicrosecondsTextBox"), Named(xaml, "ExposureTaskStack").Descendants());
@@ -518,9 +608,40 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "MotionContent").Descendants());
         Assert.DoesNotContain(Named(xaml, "PrototypeAxisStatusPanel"), Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
         Assert.Contains("ViewModel.StopAllMotorsCommand", Named(xaml, "MotorActionGrid").ToString(), StringComparison.Ordinal);
-        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer", composition, StringComparison.Ordinal);
-        Assert.Contains("SampleOutputButton.Flyout = null", composition, StringComparison.Ordinal);
-        Assert.Equal("3", (string?)Named(xaml, "PrototypeSampleOutputPane").Attribute("Grid.Column"));
+    }
+
+    [Fact]
+    public void WorkspaceFeedback_OnlyPendingErrorsUseTheHeaderAndRemainAccessibleWhenPreviewIsHidden()
+    {
+        var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var toolbar = Named(xaml, "WorkspacePreviewToolbar");
+        var feedback = Named(xaml, "WorkbenchFeedbackButton");
+        Assert.Same(toolbar, feedback.Parent);
+        Assert.Same(Named(xaml, "PreviewToggleButton"), feedback.ElementsAfterSelf().First());
+        Assert.DoesNotContain(feedback, Named(xaml, "WorkbenchPreviewColumnContent").Descendants());
+        Assert.Equal("{x:Bind RunContextVisibility(ViewModel.OperationFeedbackActionText), Mode=OneWay}",
+            (string?)feedback.Attribute("Visibility"));
+        Assert.Equal("{x:Bind ViewModel.OperationFeedbackActionText, Mode=OneWay}", (string?)feedback.Attribute("Content"));
+
+        var flyout = Assert.Single(feedback.Descendants(), node => node.Name.LocalName == "Flyout");
+        Assert.DoesNotContain(flyout.Descendants(), node =>
+            (string?)node.Attribute("Text") == "{x:Bind ViewModel.CurrentDiagnosticText, Mode=OneWay}");
+        var items = Assert.Single(flyout.Descendants(), node =>
+            (string?)node.Attribute("ItemsSource") == "{x:Bind ViewModel.OperationNotices, Mode=OneWay}");
+        var acknowledge = Assert.Single(items.Descendants(), node =>
+            (string?)node.Attribute("AutomationProperties.AutomationId") == "AcknowledgeOperationNoticeButton");
+        Assert.Equal("{Binding Id}", (string?)acknowledge.Attribute("CommandParameter"));
+        Assert.Equal("{Binding AcknowledgeCommand}",
+            (string?)acknowledge.Attribute("Command"));
+
+        var changes = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "OnViewModelPropertyChanged");
+        Assert.Contains("if (ViewModel.OperationNotices.Count == 0)", changes, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchFeedbackButton.Flyout.Hide();", changes, StringComparison.Ordinal);
+        Assert.Equal("WorkbenchFeedbackFlyout_Closed", (string?)flyout.Attribute("Closed"));
+        var close = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "WorkbenchFeedbackFlyout_Closed");
+        Assert.Contains("if (ViewModel.OperationNotices.Count == 0)", close, StringComparison.Ordinal);
+        Assert.Contains("PreviewToggleButton.Focus(FocusState.Programmatic)", close, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -528,8 +649,8 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
     {
         var xaml = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
-        Assert.Same(Named(xaml, "RunRecoveryActionsPanel"), Named(xaml, "WorkbenchFeedbackButton").Parent);
-        Assert.Contains("MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, PreviewToolbar)", composition, StringComparison.Ordinal);
+        Assert.DoesNotContain("MovePrototypeElement(WorkbenchFeedbackButton", composition, StringComparison.Ordinal);
+        Assert.DoesNotContain("SampleOutputButton.Flyout = null", composition, StringComparison.Ordinal);
         // Optical and channel controls now have their final owners in XAML.
         Assert.Contains(Named(xaml, "CalibrationChannelSelectorBar"), Named(xaml, "PrototypeChannelHeaderHost").Descendants());
         Assert.Contains(Named(xaml, "CalibrationChannelFallbackComboBox"), Named(xaml, "PrototypeChannelHeaderHost").Descendants());
@@ -544,8 +665,10 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         var move = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(composition, "MovePrototypeElement");
         Assert.True(move.IndexOf("DetachPrototypeElement(element, owner);", StringComparison.Ordinal)
             < move.IndexOf("target.Children.Add(element);", StringComparison.Ordinal));
-        Assert.Contains("DetachPrototypeElement(stops[index], MotorActionGrid);", composition, StringComparison.Ordinal);
-        Assert.Contains("DetachPrototypeElement(MotorActionGrid, MotionTaskSection);", composition, StringComparison.Ordinal);
+        Assert.DoesNotContain("DetachPrototypeElement(MotorActionGrid", composition, StringComparison.Ordinal);
+        Assert.Same(Named(xaml, "MotionTaskSection"), Named(xaml, "MotorActionGrid").Parent);
+        for (var axis = 1; axis <= 3; axis++)
+            Assert.Contains(Named(xaml, $"Motor{axis}StopButton"), Named(xaml, $"PrototypeMotor{axis}Row").Descendants());
         Assert.Contains("_prototypePreviewSamplingHost.Children.Contains(PrototypeSamplingBar)", composition, StringComparison.Ordinal);
     }
 
@@ -604,11 +727,10 @@ public sealed class ScanDebugTaskRailLayoutSourceTests
         Assert.Contains("layout.IsPreviewVisible ? _hidePreviewActionLabel : _openPreviewActionLabel", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("PreviewToggleButton.Visibility = ToVisibility", layout, StringComparison.Ordinal);
         Assert.Contains("BackToEditorButton.Visibility = ToVisibility(layout.IsBackToEditorButtonVisible);", layout, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchTaskComboBox.Visibility = ToVisibility(!_isAuxiliaryPanelOpen && !isTaskSelectorBarAvailable);", layout, StringComparison.Ordinal);
-        Assert.Contains("WorkbenchAuxiliaryHeader.Visibility = ToVisibility(_isAuxiliaryPanelOpen);", layout, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchTaskComboBox.Visibility = ToVisibility(!isTaskSelectorBarAvailable);", layout, StringComparison.Ordinal);
         Assert.Contains("var toolbarWidth = MeasureNaturalWidth(WorkspacePreviewToolbar);", layout, StringComparison.Ordinal);
-        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - channelContextWidth - spacing * 3);", layout, StringComparison.Ordinal);
-        Assert.Contains("var isTaskSelectorBarAvailable = !_isAuxiliaryPanelOpen && taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
+        Assert.Contains("var taskNavigationWidth = Math.Max(0, availableWidth - toolbarWidth - contextWidth - spacing * 3);", layout, StringComparison.Ordinal);
+        Assert.Contains("var isTaskSelectorBarAvailable = taskNavigationWidth >= taskSelectorWidth;", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetRow(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("Grid.SetColumn(WorkspacePreviewToolbar", layout, StringComparison.Ordinal);
         Assert.Contains("(IsFocusedWithin(focusedElement, RawSignalModeSelector) || IsFocusedWithin(focusedElement, PreviewToolbar))", focus, StringComparison.Ordinal);

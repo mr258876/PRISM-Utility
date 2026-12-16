@@ -9,12 +9,12 @@ public sealed class ScanDebugSampleActionLabelTests
     private static readonly XNamespace XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     [Theory]
-    [InlineData("en-us", "Use sample", "Use column sample as black reference",
-        "Use column sample as white reference", "Update reference levels", "save")]
-    [InlineData("zh-CN", "取采样值", "将列采样值用作黑值",
+    [InlineData("en-us", "Fill black", "Fill white", "Use column sample as black reference",
+        "Use column sample as white reference", "Update references", "save")]
+    [InlineData("zh-CN", "填入黑值", "填入白值", "将列采样值用作黑值",
         "将列采样值用作白值", "更新参考值", "保存")]
     public void LocalizedButtons_DistinguishFillingReferencesFromApplyingEdits(
-        string culture, string expectedFill, string expectedBlackAccessibleName,
+        string culture, string expectedBlackFill, string expectedWhiteFill, string expectedBlackAccessibleName,
         string expectedWhiteAccessibleName, string expectedApply, string saveVerb)
     {
         var resources = FilmProfileContractSource.ReadResources(culture);
@@ -22,8 +22,9 @@ public sealed class ScanDebugSampleActionLabelTests
         var whiteFill = resources["Prototype_UseSampleWhite.Content"];
         var apply = resources["ScanDebug_ApplyManualReferenceLevelsButton.Content"];
 
-        Assert.Equal(expectedFill, blackFill);
-        Assert.Equal(expectedFill, whiteFill);
+        Assert.Equal(expectedBlackFill, blackFill);
+        Assert.Equal(expectedWhiteFill, whiteFill);
+        Assert.NotEqual(blackFill, whiteFill);
         Assert.Equal(expectedBlackAccessibleName,
             resources["Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"]);
         Assert.Equal(expectedWhiteAccessibleName,
@@ -46,7 +47,9 @@ public sealed class ScanDebugSampleActionLabelTests
         {
             ("Prototype_UseSampleBlack", "UseColumnSampleAsManualBlackLevelCommand"),
             ("Prototype_UseSampleWhite", "UseColumnSampleAsManualWhiteLevelCommand"),
-            ("ScanDebug_ApplyManualReferenceLevelsButton", "ApplyManualReferenceLevelsCommand")
+            ("ScanDebug_ApplyManualReferenceLevelsButton", "ApplyManualReferenceLevelsCommand"),
+            ("ScanDebug_RevertManualReferenceLevelsButton", "RevertManualReferenceLevelsCommand"),
+            ("ScanDebug_ClearManualReferenceLevelsButton", "ClearManualReferenceLevelsCommand")
         })
         {
             var button = Assert.Single(page.Descendants(), element => element.Name.LocalName == "Button"

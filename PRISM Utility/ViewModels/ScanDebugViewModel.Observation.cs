@@ -98,6 +98,7 @@ public partial class ScanDebugViewModel
     private string _observationFeedback = string.Empty;
     private string _observationStartInput = "0";
     private string _observationEndInput = (ScanDebugConstants.DecodedPixelsPerLine - 1).ToString(CultureInfo.InvariantCulture);
+    private string? _observationCopyTarget;
     private bool _isObservationSelectionEnabled;
     private bool _isObservationInverted;
     private bool _wasObservationSnapshotVisible;
@@ -124,6 +125,24 @@ public partial class ScanDebugViewModel
     {
         get => VisibleObservationCopy?.RowInput ?? RawSignalRowInput;
         set { if (IsObservationLive) RawSignalRowInput = value; }
+    }
+
+    // Follow the editor until an explicit copy destination is chosen. Changing the
+    // destination must never redirect the active preview drag or its highlight.
+    public string ObservationCopyTarget
+    {
+        get => _observationCopyTarget ?? SelectedRoiSelection;
+        set
+        {
+            if (IsAdcRoiSelection(value) || IsFocusRoiSelection(value))
+                SetProperty(ref _observationCopyTarget, value == SelectedRoiSelection ? null : value);
+        }
+    }
+
+    partial void OnSelectedRoiSelectionChanged(string oldValue, string newValue)
+    {
+        if (_observationCopyTarget is null)
+            OnPropertyChanged(nameof(ObservationCopyTarget));
     }
 
     public bool IsObservationSelectionEnabled
@@ -153,6 +172,10 @@ public partial class ScanDebugViewModel
         ? "ScanDebug_ObservationSelectionSummary".GetLocalizedFormat(range.Start, range.EndInclusive)
         : "ScanDebug_ObservationSelectionInvalid".GetLocalized();
 
+    public string ObservationSelectionHintText => IsObservationLive
+        && TryGetObservationRange(_imageDecoder.GetDecodedPixelsPerLine(), out _)
+        ? string.Empty : ObservationSelectionStatusText;
+
     public bool TryGetObservationRange(int width, out ScanColumnRange range)
     {
         range = new ScanColumnRange(0, 0);
@@ -177,6 +200,7 @@ public partial class ScanDebugViewModel
     {
         RefreshRawRoiIfChanged();
         OnPropertyChanged(nameof(ObservationSelectionStatusText));
+        OnPropertyChanged(nameof(ObservationSelectionHintText));
         UseObservationRangeForCalibrationCommand.NotifyCanExecuteChanged();
     }
 
@@ -184,9 +208,11 @@ public partial class ScanDebugViewModel
     private void UseObservationRangeForCalibration()
     {
         var width = _imageDecoder.GetDecodedPixelsPerLine();
-        if (!IsObservationLive || !TryGetObservationRange(width, out var range))
+        var target = ObservationCopyTarget;
+        if (!IsObservationLive || !CanEditProfileDraft() || !IsRoiNumericChannelReady()
+            || !TryGetObservationRange(width, out var range))
             return;
-        if (!TryBuildRoiEditCandidate(range, width, out _, out var issue))
+        if (!TryBuildRoiEditCandidate(target, range, width, out _, out var issue))
         {
             _observationFeedback = FormatRoiEditIssue(issue);
             OnPropertyChanged(nameof(ObservationFeedbackText));
@@ -198,13 +224,9 @@ public partial class ScanDebugViewModel
         using (runtimeClaim)
         {
             // Fill the owner-specific numeric draft. Its existing Apply command remains the commit boundary.
-            if (IsAdcRoiSelection(SelectedRoiSelection))
-                SelectedAdcRoiSelection = SelectedRoiSelection;
-            else
-                SelectedFocusRoiSelection = SelectedRoiSelection;
-            SetRoiNumericDraft(SelectedRoiSelection, range.Start.ToString(CultureInfo.InvariantCulture), isStart: true);
-            SetRoiNumericDraft(SelectedRoiSelection, range.EndInclusive.ToString(CultureInfo.InvariantCulture), isStart: false);
-            _observationFeedback = "ScanDebug_ObservationSelectionCopied".GetLocalizedFormat(GetRoiSelectionDisplayName(SelectedRoiSelection));
+            SetRoiNumericDraft(target, range.Start.ToString(CultureInfo.InvariantCulture), isStart: true);
+            SetRoiNumericDraft(target, range.EndInclusive.ToString(CultureInfo.InvariantCulture), isStart: false);
+            _observationFeedback = "ScanDebug_ObservationSelectionCopied".GetLocalizedFormat(GetRoiSelectionDisplayName(target));
             OnPropertyChanged(nameof(ObservationFeedbackText));
             OnPropertyChanged(nameof(ObservationFeedbackVisibility));
         }
@@ -227,10 +249,22 @@ public partial class ScanDebugViewModel
     public ScanRawSignalResult? ObservationRawSignalResult => VisibleObservationCopy is { } copy ? copy.Data.Signal : RawSignalResult;
     public string ObservationRawStatusText => VisibleObservationCopy?.RawStatus ?? RawSignalStatusText;
     public string ObservationRawSourceText => VisibleObservationCopy?.RawSource ?? RawSignalSourceText;
+    public string ObservationRawReadoutText => ObservationRawSignalResult is { } raw
+        ? "Prototype_RawReadout".GetLocalizedFormatOrFallback("Mean {0:F2} · Range {1}–{2} ADU",
+            raw.Mean, raw.Minimum, raw.Maximum)
+        : string.Empty;
+
     public string ObservationRawStatisticsText => VisibleObservationCopy?.RawStatistics ?? RawSignalStatisticsText;
+    public string ObservationRawSampleCountText => ObservationRawSignalResult is { SampleCount: > 0 } raw
+        ? "Prototype_RawSampleCount".GetLocalizedFormatOrFallback("Samples {0:N0} · Saturated {1:N0} ({2:P2})",
+            raw.SampleCount, raw.FullScaleCount, raw.SaturationRatio)
+        : string.Empty;
+
     public string ObservationRawContextText => VisibleObservationCopy?.RawContext ?? (RawSignalResult is { } raw
-        ? "ScanDebug_ObservationRawContext".GetLocalizedFormat(_rawRole ?? "ScanDebug_CaptureUnknown".GetLocalized(),
-            raw.ProfileRow, raw.Columns.Start, raw.Columns.EndInclusive)
+        ? "ScanDebug_ObservationRawContext".GetLocalizedFormatOrFallback("RAW {0} · Row {1} · Columns {2}–{3} · {4}",
+            string.IsNullOrWhiteSpace(_rawRole) ? "ScanDebug_CaptureUnknown".GetLocalized() : GetCalibrationChannelDisplayName(_rawRole),
+            raw.ProfileRow + 1, raw.Columns.Start, raw.Columns.EndInclusive,
+            _rawCaptureId == Guid.Empty ? "ScanDebug_CaptureUnknown".GetLocalized() : $"#{_rawCaptureId.ToString("N")[..8]}")
         : string.Empty);
     public string ObservationFeedbackText => _observationFeedback;
     public string ObservationModeText
@@ -257,6 +291,28 @@ public partial class ScanDebugViewModel
         : "ScanDebug_ShowBaselineObservation").GetLocalized();
 
     public string ObservationFullSourceText => BuildCaptureSourceText(VisibleObservationEvidence);
+    public string ObservationBaselineReadoutText
+    {
+        get
+        {
+            if (_baselineObservation is not { } baseline)
+                return string.Empty;
+
+            // The selected RAW pass may differ from the image source in a multi-pass capture.
+            var role = baseline.RawRole ?? baseline.Evidence?.Role;
+            var parts = new List<string> { "A" };
+            if (!string.IsNullOrWhiteSpace(role))
+                parts.Add(GetCalibrationChannelDisplayName(role));
+            if (baseline.Data.Signal is { } signal)
+                parts.Add("ScanDebug_ObservationMean".GetLocalizedFormatOrFallback("Mean {0:F2} ADU", signal.Mean));
+            else
+                parts.Add($"{baseline.Data.Frame.Width} × {baseline.Data.Frame.Height}");
+            if (baseline.Evidence is { } evidence && evidence.Id != Guid.Empty)
+                parts.Add($"#{evidence.Id.ToString("N")[..8]}");
+            return string.Join(" · ", parts);
+        }
+    }
+
     public string ObservationBaselineSummaryText => _baselineObservation is not { } baseline
         ? string.Empty
         : "ScanDebug_ObservationBaselineSummary".GetLocalizedFormat(
@@ -357,12 +413,12 @@ public partial class ScanDebugViewModel
         }
         foreach (var property in new[] { nameof(ObservationFrame), nameof(ObservationRawSignalResult),
             nameof(ObservationRawStatusText), nameof(ObservationRawSourceText), nameof(ObservationRawStatisticsText),
-            nameof(ObservationRawContextText),
+            nameof(ObservationRawContextText), nameof(ObservationRawReadoutText), nameof(ObservationRawSampleCountText),
             nameof(ObservationRawRowInput), nameof(ObservationStartInput), nameof(ObservationEndInput),
-            nameof(ObservationSelectionStatusText), nameof(ObservationFooterText), nameof(ObservationFooterVisibility),
+            nameof(ObservationSelectionStatusText), nameof(ObservationSelectionHintText), nameof(ObservationFooterText), nameof(ObservationFooterVisibility),
             nameof(ObservationFullSourceText), nameof(ObservationModeText), nameof(ObservationFreezeActionText),
             nameof(ObservationBaselineActionText), nameof(HasObservationSample), nameof(ObservationRawSourceVisibility),
-            nameof(ObservationFeedbackVisibility), nameof(ObservationBaselineSummaryText), nameof(ObservationFeedbackText),
+            nameof(ObservationFeedbackVisibility), nameof(ObservationBaselineSummaryText), nameof(ObservationBaselineReadoutText), nameof(ObservationFeedbackText),
             nameof(HasObservationBaseline), nameof(IsObservationLive), nameof(CanEditObservationGamma), nameof(CanEditRoiSelection),
             nameof(CanEditColumnSampleSelection), nameof(CanMutateRoiFromPreview), nameof(CanMutateColumnSampleFromPreview),
             nameof(CanEditObservationFromPreview), nameof(CanMutateObservationFromPreview) })

@@ -15,15 +15,13 @@ namespace PRISM_Utility.Views;
 public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsViewModel>
 {
     private readonly IPrismLogger _logger = App.GetService<IPrismLogger>();
-    private enum SettingsSection { Connection, Motors, Lights, Geometry, Transfer, Output, Application, About }
+    private enum SettingsSection { Connection, Motors, Channels, Application, Engineering }
     private SettingsSection _section;
     private readonly Dictionary<SettingsSection, double> _sectionOffsets = [];
-    private bool _isSynchronizingSection;
     private bool _isLeaveDialogOpen;
     private bool _allowNavigationAfterSave;
     private bool _isActive;
-    private bool _isNarrow;
-    private bool _focusClockOnLoad;
+    private FrameworkElement? _pendingSectionTarget;
 
     public SettingsViewModel ViewModel { get; }
     public ScanDebugViewModel Workbench { get; }
@@ -50,82 +48,92 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
     internal bool TryNavigateWithinSettings(object? parameter)
     {
-        var target = parameter as string;
-        var section = target switch
+        // Existing workspace shortcuts still point to individual controls within the tabs.
+        (SettingsSection Section, FrameworkElement? Target) route = parameter switch
         {
-            SettingsViewModel.DeviceChannelsNavigationParameter or "lights" => SettingsSection.Lights,
-            "motors" or "motion" => SettingsSection.Motors,
-            "geometry" => SettingsSection.Geometry,
-            "usb" or "transfer" or "advanced" => SettingsSection.Transfer,
-            "application" or "app" => SettingsSection.Application,
-            "about" => SettingsSection.About,
-            "output" => SettingsSection.Output,
-            "connection" or "clock" => SettingsSection.Connection,
-            _ => _section
+            "clock" => (SettingsSection.Connection, SettingsSystemClockTextBox),
+            "connection" or "overview" => (SettingsSection.Connection, ConnectionSettingsPanel),
+            "usb" or "transfer" or "advanced" => (SettingsSection.Connection, TransferSettingsPanel),
+            "motors" or "motion" => (SettingsSection.Motors, null),
+            SettingsViewModel.DeviceChannelsNavigationParameter or "lights" => (SettingsSection.Channels, LightSettingsPanel),
+            "geometry" => (SettingsSection.Channels, GeometrySettingsPanel),
+            "channels" => (SettingsSection.Channels, null),
+            "application" or "app" => (SettingsSection.Application, ApplicationSettingsPanel),
+            "output" => (SettingsSection.Application, OutputSettingsPanel),
+            "about" => (SettingsSection.Application, AboutSettingsPanel),
+            "engineering" => (SettingsSection.Engineering, null),
+            _ => (_section, null)
         };
-        var changed = section != _section;
-        if (changed) SetSection(section);
-        if (target == "clock")
-        {
-            _focusClockOnLoad = true;
-            QueueClockInputFocus();
-        }
-        return changed || target == "clock";
+        if (route.Section == _section && route.Target is null) return false;
+        _ = ShowSectionAsync(route.Section, route.Target);
+        return true;
     }
 
-    private void SettingsCategoryList_SelectionChanged(object sender, SelectionChangedEventArgs args)
+    private async void SettingsCategoryList_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (_isSynchronizingSection || SettingsCategoryList.SelectedItem is not ListViewItem { Tag: string tag }) return;
-        if (Enum.TryParse<SettingsSection>(tag, out var section)) SetSection(section);
+        if (SettingsCategoryList.SelectedItem is null)
+        {
+            if (IsLoaded) SelectCurrentTab();
+            return;
+        }
+        if (SettingsCategoryList.SelectedItem is not ListViewItem { Tag: string tag }
+            || !Enum.TryParse<SettingsSection>(tag, out var section) || section == _section)
+            return;
+
+        // Keep the highlighted tab and the editor together while the leave dialog is open.
+        if (_section == SettingsSection.Engineering && Workbench.HasPendingEngineeringIllumination)
+            SelectCurrentTab();
+        await ShowSectionAsync(section);
+    }
+
+    private void SelectCurrentTab()
+    {
+        var tag = _section.ToString();
+        var tab = SettingsCategoryList.Items.OfType<ListViewItem>().Single(item => item.Tag as string == tag);
+        SettingsCategoryList.SelectedItem = tab;
+        if (IsLoaded) SettingsCategoryList.ScrollIntoView(tab);
+    }
+
+    private async Task<bool> ShowSectionAsync(SettingsSection section, FrameworkElement? target = null)
+    {
+        if (_section == SettingsSection.Engineering && section != _section)
+        {
+            try
+            {
+                if (!await ConfirmEngineeringLeaveAsync() || !_isActive || _section != SettingsSection.Engineering)
+                    return false;
+            }
+            catch (Exception error)
+            {
+                _logger.TryLog(PrismLogLevel.Error, "Settings", "Unable to leave engineering settings.", error);
+                return false;
+            }
+        }
+
+        if (section != _section) SetSection(section);
+        _pendingSectionTarget = target;
+        QueueSectionScroll();
+        return true;
     }
 
     private void SetSection(SettingsSection section)
     {
-        if (SettingsScrollViewer is null) return;
-        _focusClockOnLoad = false;
-        _sectionOffsets[_section] = SettingsScrollViewer.VerticalOffset;
+        if (IsLoaded) _sectionOffsets[_section] = SettingsScrollViewer.VerticalOffset;
         _section = section;
-        _isSynchronizingSection = true;
-        try
-        {
-            SettingsCategoryList.SelectedItem = SettingsCategoryList.Items.OfType<ListViewItem>().First(item => Equals(item.Tag, section.ToString()));
-        }
-        finally { _isSynchronizingSection = false; }
-        ConnectionSettingsPanel.Visibility = section == SettingsSection.Connection ? Visibility.Visible : Visibility.Collapsed;
+        SelectCurrentTab();
+        ConnectionGroup.Visibility = section == SettingsSection.Connection ? Visibility.Visible : Visibility.Collapsed;
         MotorSettingsPanel.Visibility = section == SettingsSection.Motors ? Visibility.Visible : Visibility.Collapsed;
-        LightSettingsPanel.Visibility = section == SettingsSection.Lights ? Visibility.Visible : Visibility.Collapsed;
-        GeometrySettingsPanel.Visibility = section == SettingsSection.Geometry ? Visibility.Visible : Visibility.Collapsed;
-        TransferSettingsPanel.Visibility = section == SettingsSection.Transfer ? Visibility.Visible : Visibility.Collapsed;
-        OutputSettingsPanel.Visibility = section == SettingsSection.Output ? Visibility.Visible : Visibility.Collapsed;
-        ApplicationSettingsPanel.Visibility = section == SettingsSection.Application ? Visibility.Visible : Visibility.Collapsed;
-        AboutSettingsPanel.Visibility = section == SettingsSection.About ? Visibility.Visible : Visibility.Collapsed;
+        ChannelsGroup.Visibility = section == SettingsSection.Channels ? Visibility.Visible : Visibility.Collapsed;
+        ApplicationGroup.Visibility = section == SettingsSection.Application ? Visibility.Visible : Visibility.Collapsed;
+        EngineeringSettingsPanel.Visibility = section == SettingsSection.Engineering ? Visibility.Visible : Visibility.Collapsed;
         UpdateDeviceEditingState();
-        if (IsLoaded)
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!IsLoaded || _section != section) return;
-                UpdateLayout();
-                SettingsScrollViewer.ChangeView(null, _sectionOffsets.GetValueOrDefault(section), null, true);
-            });
     }
 
-    private void SettingsRoot_SizeChanged(object sender, SizeChangedEventArgs args)
+    private void MotorAssignments_SizeChanged(object sender, SizeChangedEventArgs args)
     {
-        var narrow = args.NewSize.Width < 760;
-        if (_isNarrow == narrow) return;
-        _isNarrow = narrow;
-        SettingsCategoryColumn.Width = narrow ? new GridLength(0) : new GridLength(180);
-        Grid.SetColumnSpan(SettingsCategoryList, narrow ? 2 : 1);
-        Grid.SetRowSpan(SettingsCategoryList, narrow ? 1 : 3);
-        SettingsCategoryList.Margin = new Thickness(0, 0, 0, narrow ? 14 : 0);
-        Grid.SetColumn(SettingsSectionHeading, narrow ? 0 : 1);
-        Grid.SetColumnSpan(SettingsSectionHeading, narrow ? 2 : 1);
-        Grid.SetColumn(SettingsScrollViewer, narrow ? 0 : 1);
-        Grid.SetColumnSpan(SettingsScrollViewer, narrow ? 2 : 1);
-        SettingsCategoryList.ItemsPanel = (ItemsPanelTemplate)Resources[narrow ? "SettingsCategoryHorizontalPanel" : "SettingsCategoryVerticalPanel"];
-        SettingsCategoryList.MaxHeight = narrow ? 64 : double.PositiveInfinity;
-        ScrollViewer.SetHorizontalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
-        ScrollViewer.SetVerticalScrollBarVisibility(SettingsCategoryList, narrow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+        var grid = (CommunityToolkit.WinUI.Controls.UniformGrid)sender;
+        var count = grid.Children.Count;
+        grid.Columns = args.NewSize.Width >= count * 176 + (count - 1) * grid.ColumnSpacing ? count : 1;
     }
 
     private void LedMappingGrid_SizeChanged(object sender, SizeChangedEventArgs args)
@@ -148,31 +156,37 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
             SettingsDisconnectButton.Command = shell.ViewModel.DisconnectScannerCommand;
         }
         UpdateDeviceEditingState();
-        QueueClockInputFocus();
+        QueueSectionScroll();
 #if PRISM_VISUAL_QA
         PrismVisualQaCaptureService.Start(this);
 #endif
     }
 
-    private void QueueClockInputFocus()
+    private void QueueSectionScroll()
     {
-        if (!_focusClockOnLoad || !IsLoaded) return;
+        if (!IsLoaded) return;
+        var section = _section;
+        var target = _pendingSectionTarget;
+        _pendingSectionTarget = null;
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (!_focusClockOnLoad || !IsLoaded || _section != SettingsSection.Connection) return;
-            _focusClockOnLoad = false;
+            if (!IsLoaded || section != _section) return;
             UpdateLayout();
-            SettingsSystemClockTextBox.StartBringIntoView(new BringIntoViewOptions
+            if (target is null)
             {
-                AnimationDesired = false,
-                VerticalAlignmentRatio = 0.5
-            });
-            if (SettingsSystemClockTextBox.Focus(FocusState.Programmatic))
+                SettingsScrollViewer.ChangeView(null, _sectionOffsets.GetValueOrDefault(section), null, true);
+                return;
+            }
+            target.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0 });
+            if (target == SettingsSystemClockTextBox && SettingsSystemClockTextBox.Focus(FocusState.Programmatic))
                 SettingsSystemClockTextBox.SelectAll();
         });
     }
 
     private void OnSettingsStateChanged(object? sender, PropertyChangedEventArgs args) => UpdateDeviceEditingState();
+
+    private Visibility WarningVisibility(string message)
+        => string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
 
     private void UpdateDeviceEditingState()
     {
@@ -183,16 +197,18 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         ConnectionClockPanel.IsEnabled = !IsHardwareOperationRunning;
         TransferSettingsPanel.IsEnabled = !IsHardwareOperationRunning;
         DeviceSaveBar.IsEnabled = editable;
-        DeviceSaveBar.Visibility = _section is SettingsSection.Motors or SettingsSection.Lights or SettingsSection.Geometry
+        DeviceSaveBar.Visibility = _section is SettingsSection.Motors or SettingsSection.Channels
             || ViewModel.HasDeviceSettingsChanges ? Visibility.Visible : Visibility.Collapsed;
         SettingsBusyInfo.IsOpen = IsHardwareOperationRunning && (_section is SettingsSection.Connection or SettingsSection.Motors
-            or SettingsSection.Lights or SettingsSection.Geometry or SettingsSection.Transfer);
+            or SettingsSection.Channels);
     }
 
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
-        if (_allowNavigationAfterSave || !ViewModel.HasDeviceSettingsChanges) return;
+        if (_allowNavigationAfterSave) return;
+        var checkIllumination = _section == SettingsSection.Engineering && Workbench.HasPendingEngineeringIllumination;
+        if (!checkIllumination && !ViewModel.HasDeviceSettingsChanges) return;
         e.Cancel = true;
         if (_isLeaveDialogOpen) return;
         var mode = e.NavigationMode;
@@ -202,6 +218,8 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         try
         {
             if (!await ConfirmDeviceSettingsLeaveAsync()) return;
+            if (checkIllumination && !await ConfirmEngineeringLeaveAsync()) return;
+            if (!IsLoaded || !ReferenceEquals(Frame?.Content, this)) return;
             _allowNavigationAfterSave = true;
             var navigation = App.GetService<INavigationService>();
             if (mode == NavigationMode.Back) navigation.GoBack();
@@ -262,11 +280,10 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
         var section = issue.Group switch
         {
-            DeviceSettingsGroup.Lights => SettingsSection.Lights,
-            DeviceSettingsGroup.Geometry => SettingsSection.Geometry,
+            DeviceSettingsGroup.Lights or DeviceSettingsGroup.Geometry => SettingsSection.Channels,
             _ => SettingsSection.Motors
         };
-        if (section != _section) SetSection(section);
+        if (section != _section && !await ShowSectionAsync(section)) return;
         DispatcherQueue.TryEnqueue(() =>
         {
             if (!IsLoaded || _section != section || ViewModel.DeviceSettingsValidationIssue != issue) return;
@@ -306,11 +323,19 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
 
 #if PRISM_VISUAL_QA
     internal string VisualQaSection => _section.ToString();
+    internal string? VisualQaMenuLabel => (SettingsCategoryList.SelectedItem as ListViewItem)?.Content is StackPanel row
+        ? row.Children.OfType<TextBlock>().Single().Text : null;
     internal bool VisualQaLeaveDialogOpen => _isLeaveDialogOpen;
 
     internal void SelectVisualQaSection(string? section)
     {
         if (section is null) return;
+        if (section == "engineeringRaw" && _section == SettingsSection.Engineering)
+        {
+            var raw = (Expander)EngineeringTools.FindName("RawIlluminationExpander");
+            raw.IsExpanded = true;
+            return;
+        }
         if (section is "clock" or "clockDraft")
         {
             TryNavigateWithinSettings("clock");
@@ -318,26 +343,18 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
                 SettingsSystemClockTextBox.Text = "100";
             return;
         }
-        var requested = section switch
-        {
-            "Connection" => SettingsSection.Connection,
-            "Motors" => SettingsSection.Motors,
-            "Lights" => SettingsSection.Lights,
-            "Geometry" => SettingsSection.Geometry,
-            "Transfer" => SettingsSection.Transfer,
-            "Output" => SettingsSection.Output,
-            "Application" => SettingsSection.Application,
-            "About" => SettingsSection.About,
-            _ => throw new InvalidOperationException($"Unsupported settings visual QA section '{section}'.")
-        };
-        SetSection(requested);
+        if (section is "Connection" or "Motors" or "Channels" or "Application" or "Engineering"
+            or "Lights" or "Geometry" or "Transfer" or "Output" or "About")
+            TryNavigateWithinSettings(section.ToLowerInvariant());
+        else
+            throw new InvalidOperationException($"Unsupported settings visual QA section '{section}'.");
     }
 #endif
 
     private async void OnUnloaded(object sender, RoutedEventArgs args)
     {
         _isActive = false;
-        _focusClockOnLoad = false;
+        _pendingSectionTarget = null;
         ViewModel.PropertyChanged -= OnSettingsStateChanged;
         Workbench.PropertyChanged -= OnSettingsStateChanged;
         Scan.PropertyChanged -= OnSettingsStateChanged;

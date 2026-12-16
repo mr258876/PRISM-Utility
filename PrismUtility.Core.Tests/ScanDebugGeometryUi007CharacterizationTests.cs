@@ -349,7 +349,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     }
 
     [Fact]
-    public void Ui007_RoiLayout_SourceOnly_EditorsWrapActionsAndKeepTechnicalPathsSecondary()
+    public void Ui007_RoiLayout_SourceOnly_EditorsGroupActionsAndKeepTechnicalPathsSecondary()
     {
         var document = XDocument.Parse(ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -357,7 +357,16 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         foreach (var name in new[] { "AdcRoiEditorCard", "ManualReferenceLevelsCard", "FocusRoiEditorCard" })
         {
             var editor = Named(name);
-            Assert.Contains(editor.Descendants(), element => element.Name.LocalName == "WrapPanel");
+            if (name == "ManualReferenceLevelsCard")
+                Assert.Contains(editor.Descendants(), element => element.Name.LocalName == "WrapPanel");
+            else
+            {
+                var toggle = Assert.Single(editor.Descendants(), element => element.Name.LocalName == "ToggleButton");
+                var selector = Assert.Single(editor.Descendants(), element => element.Name.LocalName == "ComboBox");
+                Assert.Same(selector.Parent, toggle.Parent);
+                Assert.Equal("Grid", toggle.Parent!.Name.LocalName);
+                Assert.Equal("1", (string?)toggle.Attribute("Grid.Column"));
+            }
             Assert.Contains(editor.Descendants(), element => (string?)element.Attribute("ItemTemplate") == "{StaticResource PrototypeRoiIssueTemplate}");
             Assert.DoesNotContain(editor.Descendants(), element => (string?)element.Attribute("Text") == "{Binding TechnicalPath}");
         }
@@ -382,7 +391,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
     {
         var xaml = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml");
         var codeBehind = ReadHostSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        var split = ExtractNamedRegion(xaml, "WorkbenchContentSplitGrid", "BasicInfoSection");
+        var split = ExtractNamedRegion(xaml, "WorkbenchContentSplitGrid", "ExposureTaskSection");
         var owner = ExtractMemberBodyAtDeclaration(codeBehind, "private void UpdateWorkbenchPreviewLayout(double availableWidth)");
 
         Assert.DoesNotContain("<AdaptiveTrigger", xaml, StringComparison.Ordinal);
@@ -418,7 +427,7 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         foreach (var (editor, owner) in new[] { (adc, "Adc"), (focus, "Focus") })
         {
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Selected{owner}RoiSelection, Mode=TwoWay}}\"", editor, StringComparison.Ordinal);
-            Assert.Contains("IsOn=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"", editor, StringComparison.Ordinal);
+            Assert.Contains("IsChecked=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiStartInput,", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiEndInput,", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ApplySelectedRoiInputsCommand", editor, StringComparison.Ordinal);
@@ -450,8 +459,8 @@ public sealed class ScanDebugGeometryUi007CharacterizationTests
         foreach (var binding in new[]
         {
             "IsEnabled=\"{x:Bind ViewModel.CanEditRoiSelection, Mode=OneWay}\"",
-            "IsOn=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"",
-            "Command=\"{x:Bind ViewModel.ResetAllRoisCommand}\"",
+            "IsChecked=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"",
+            "Visibility=\"{x:Bind ViewModel.PendingFocusRoiVisibility, Mode=OneWay}\"",
             "IsChecked=\"{x:Bind ViewModel.IsBwActiveRoiOverlayVisible, Mode=TwoWay}\"",
             "IsChecked=\"{x:Bind ViewModel.IsBwShieldRoiOverlayVisible, Mode=TwoWay}\"",
             "IsChecked=\"{x:Bind ViewModel.IsFocusOverallRoiOverlayVisible, Mode=TwoWay}\"",

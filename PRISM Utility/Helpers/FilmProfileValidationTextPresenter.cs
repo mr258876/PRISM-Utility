@@ -128,7 +128,7 @@ public static class FilmProfileValidationTextPresenter
             "FilmProfile.Validation.ExposureInputMissing" => "{0}: Exposure time is not entered. Set it in Tune → Exposure, in μs.",
             "FilmProfile.Validation.AdcOffsetInputMissing" => "{0}: {1} offset is not entered. Enter an integer from −255 to +255 in Tune → Exposure.",
             "FilmProfile.Validation.AdcGainInputMissing" => "{0}: {1} gain is not entered. Enter an integer from 0–63 in Tune → Exposure.",
-            "FilmProfile.Validation.SystemClockInputMissing" => "System clock is not set. In Settings → Connection and clock, enter 30–200 MHz with at most three decimal places. You can save a draft now.",
+            "FilmProfile.Validation.SystemClockInputMissing" => "System clock is not set. In Settings → Connection and clock, enter 30–200 MHz with at most three decimal places.",
             "FilmProfile.Validation.SystemClockInputInvalid" => "In Settings → Connection and clock, enter a system clock from 30–200 MHz with at most three decimal places.",
             "FilmProfile.Validation.AdcOffsetInputInvalid" => "{0}: Enter an integer from −255 to +255 for {1} offset.",
             "FilmProfile.Validation.AdcGainInputInvalid" => "{0}: Enter an integer from 0–63 for {1} gain.",

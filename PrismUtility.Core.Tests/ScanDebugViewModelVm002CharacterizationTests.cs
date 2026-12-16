@@ -16,6 +16,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         var shellViewModel = ReadHostSource("PRISM Utility", "ViewModels", "ShellViewModel.cs");
 
         Assert.Contains("NavigationCacheMode=\"Enabled\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{x:Bind ViewModel.CurrentDiagnosticText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("public event EventHandler<ScanCalibrationPromptRequest>? CalibrationPromptRequested;", viewModel, StringComparison.Ordinal);
         Assert.Contains("public event EventHandler<ScanNoticeRequest>? NoticeRequested;", viewModel, StringComparison.Ordinal);
         Assert.Contains("public event EventHandler? CalibrationSectionRequested;", viewModel, StringComparison.Ordinal);
@@ -25,8 +26,9 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Text=\"{x:Bind ViewModel.WorkbenchDeviceStatusText, Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.RunContextText, Mode=OneWay}\"",
             "ItemsSource=\"{x:Bind ViewModel.OperationNotices, Mode=OneWay}\"",
-            "Command=\"{Binding DataContext.AcknowledgeOperationNoticeCommand, ElementName=ScanDebugRootGrid}\"",
-            "Text=\"{x:Bind ViewModel.CurrentDiagnosticText, Mode=OneWay}\"",
+            "Command=\"{Binding AcknowledgeCommand}\"",
+            "Content=\"{x:Bind ViewModel.OperationFeedbackActionText, Mode=OneWay}\"",
+            "Visibility=\"{x:Bind RunContextVisibility(ViewModel.OperationFeedbackActionText), Mode=OneWay}\"",
             "Text=\"{x:Bind ViewModel.ObservationFooterText, Mode=OneWay}\"",
             "Visibility=\"{x:Bind ViewModel.ObservationFooterVisibility, Mode=OneWay}\"",
             "Command=\"{x:Bind ViewModel.StartScanCommand}\"",
@@ -61,14 +63,12 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.DiscardStagedFilmProfileImportCommand}\"",
             "IsEnabled=\"{x:Bind ViewModel.CanRunAutoFocusAction, Mode=OneWay}\"",
             "Click=\"AutoFocusButton_Click\"",
-            "Command=\"{x:Bind ViewModel.RefreshIlluminationCommand}\"",
-            "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
             "Command=\"{x:Bind ViewModel.RefreshMotionCommand}\"",
             "Command=\"{x:Bind ViewModel.ToggleWorkbenchMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.MoveMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.StopMotorCommand}\"",
             "Command=\"{x:Bind ViewModel.ApplyMotorConfigCommand}\"",
-            "IsOn=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"",
+            "IsChecked=\"{x:Bind ViewModel.IsRoiEditModeEnabled, Mode=TwoWay}\"",
             "ItemsSource=\"{x:Bind ViewModel.AdcRoiSelectionOptions, Mode=OneWay}\"",
             "ItemsSource=\"{x:Bind ViewModel.FocusRoiSelectionOptions, Mode=OneWay}\"",
             "SelectedItem=\"{x:Bind ViewModel.SelectedAdcRoiSelection, Mode=TwoWay}\"",
@@ -87,21 +87,29 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             "Command=\"{x:Bind ViewModel.ApplyFocusRoiInputsCommand}\"",
             "Command=\"{x:Bind ViewModel.ResetFocusRoiCommand}\"",
             "Command=\"{x:Bind ViewModel.ReloadFocusRoiInputsCommand}\"",
-            "Command=\"{x:Bind ViewModel.ResetAllRoisCommand}\""
+            "Content=\"{x:Bind ViewModel.PendingFocusRoiText, Mode=OneWay}\""
         })
         {
             Assert.Contains(binding, xaml, StringComparison.Ordinal);
         }
         var settings = ReadHostSource("PRISM Utility", "Views", "SettingsPage.xaml");
+        var engineering = ReadHostSource("PRISM Utility", "Views", "EngineeringToolsPanel.xaml");
+        Assert.Contains("<local:EngineeringToolsPanel ", settings, StringComparison.Ordinal);
+        foreach (var command in new[] { "RefreshIlluminationCommand", "ApplyIlluminationCommand",
+            "TestIlluminationOffCommand", "TestIlluminationSteadyCommand", "TestIlluminationAcquisitionSyncCommand" })
+        {
+            Assert.Contains($"Command=\"{{x:Bind ViewModel.{command}}}\"", engineering, StringComparison.Ordinal);
+            Assert.DoesNotContain($"ViewModel.{command}", xaml, StringComparison.Ordinal);
+        }
+        Assert.Contains("ViewModel.HasPendingEngineeringIllumination", engineering, StringComparison.Ordinal);
         var scan = ReadHostSource("PRISM Utility", "Views", "ScanPage.xaml");
         Assert.Contains("Command=\"{x:Bind Workbench.ApplyDeviceClockCommand}\"", settings, StringComparison.Ordinal);
         Assert.Contains("IsOn=\"{x:Bind ViewModel.IsPreviewEnabled, Mode=TwoWay}\"", scan, StringComparison.Ordinal);
-        foreach (var editor in new[]
+        var tuningDocument = System.Xml.Linq.XDocument.Parse(xaml);
+        var elementName = System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml");
+        foreach (var editorName in new[] { "AdcRoiEditorCard", "FocusRoiEditorCard" })
         {
-            System.Xml.Linq.XDocument.Parse(xaml).Descendants().Single(element => (string?)element.Attribute(System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "AdcRoiEditorCard").ToString(),
-            ExtractNamedRegion(xaml, "FocusRoiEditorCard", "ScanDebug_AdvancedAutofocusExpander")
-        })
-        {
+            var editor = tuningDocument.Descendants().Single(element => (string?)element.Attribute(elementName) == editorName).ToString();
             Assert.DoesNotContain("ViewModel.RoiStartInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiEndInput", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.RoiInputStatusText", editor, StringComparison.Ordinal);
@@ -109,11 +117,9 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
             Assert.DoesNotContain("ViewModel.ApplySelectedRoiInputsCommand", editor, StringComparison.Ordinal);
             Assert.DoesNotContain("ViewModel.ResetSelectedRoiCommand", editor, StringComparison.Ordinal);
         }
-        var roiDocument = System.Xml.Linq.XDocument.Parse(xaml);
         foreach (var (owner, command) in new[] { ("Adc", "ResetWorkbenchAdcRangesCommand"), ("Focus", "ResetFocusRoiCommand") })
         {
-            var card = roiDocument.Descendants().Single(element => (string?)element.Attribute(
-                System.Xml.Linq.XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == owner + "RoiEditorCard");
+            var card = tuningDocument.Descendants().Single(element => (string?)element.Attribute(elementName) == owner + "RoiEditorCard");
             Assert.Single(card.Descendants(), element => (string?)element.Attribute("Command") == $"{{x:Bind ViewModel.{command}}}");
         }
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.StatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
@@ -354,7 +360,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("TryBuildCurrentFilmProfileDraft", synchronize, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.SetCurrentDraft(draft);", synchronize, StringComparison.Ordinal);
         Assert.Contains("_hasInvalidFilmProfileInput = true;", synchronize, StringComparison.Ordinal);
-        Assert.Contains("ScanFilmProfileDirtyState.IsDirty", projection, StringComparison.Ordinal);
+        Assert.Contains("HasUnsavedWorkbenchEdits", projection, StringComparison.Ordinal);
         Assert.Contains("ApplyProfileAcquisitionSettings(_selectedFilmAcquisitionSettings);", applyDraft, StringComparison.Ordinal);
         Assert.Contains("ApplyScanRecipeSettings(draft.ScanRecipeSettings);", applyDraft, StringComparison.Ordinal);
         Assert.Contains("ApplyCalibrationSnapshotProjection(profile.Parameters);", applyDraft, StringComparison.Ordinal);
@@ -566,15 +572,6 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
 
     private static string ReadHostSource(params string[] path)
         => File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), Path.Combine(path)));
-
-    private static string ExtractNamedRegion(string source, string startName, string endName)
-    {
-        var start = source.IndexOf(startName, StringComparison.Ordinal);
-        Assert.True(start >= 0, $"Could not find region start: {startName}");
-        var end = source.IndexOf(endName, start, StringComparison.Ordinal);
-        Assert.True(end > start, $"Could not find region end: {endName}");
-        return source[start..end];
-    }
 
     private static string ExtractMemberBodyAtDeclaration(string source, string declaration)
     {

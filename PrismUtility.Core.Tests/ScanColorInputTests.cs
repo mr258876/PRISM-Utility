@@ -19,6 +19,111 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         return harness;
     }
 
+    [Fact]
+    public async Task ScanColor_EmptyDraftCanSetOutputBeforeChannelsAreCalibrated()
+    {
+        var harness = CreateHarness();
+        var vm = harness.ViewModel;
+        try
+        {
+            var empty = ScanFilmProfileDraft.CreateDefault();
+            harness.Workspace.SetCurrentDraft(empty);
+            await vm.SynchronizeWorkspaceDraftAsync();
+            Assert.False(vm.IsConfigProfileLoaded);
+            Assert.True(vm.IsSetupEditingEnabled);
+            Assert.True(vm.IsDualFileDngExportAvailable);
+
+            vm.SelectedAlignmentMode = ScanChannelAlignmentMode.MutualInformation;
+            vm.SelectedDngExportMode = ScanDngExportMode.LinearRgbIrw;
+            vm.IsColorManagementEnabled = true;
+            vm.OutputGamma = "2.6";
+            vm.RedWavelengthNm = "635";
+            vm.SelectedTargetWhitePointMode = nameof(ScanTargetWhitePointMode.ManualColorTemperature);
+            vm.ManualWhitePointColorTemperatureK = "5600";
+            await vm.SynchronizeWorkspaceDraftAsync();
+
+            var current = harness.Workspace.Snapshot.CurrentDraft;
+            Assert.Empty(current.ChannelProfiles);
+            Assert.Equal(empty.AcquisitionSettings, current.AcquisitionSettings);
+            Assert.Equal(ScanChannelAlignmentMode.MutualInformation, current.ScanRecipeSettings!.AlignmentMode);
+            Assert.Equal(ScanDngExportMode.LinearRgbIrw, current.ScanRecipeSettings.DngExportMode);
+            Assert.Equal(2.6, current.ScanRecipeSettings.ColorManagement!.OutputGamma);
+            Assert.Equal(635, current.ScanRecipeSettings.ColorManagement.RedWavelengthNm);
+            Assert.Equal(5600, current.ScanRecipeSettings.ColorManagement.ManualWhitePointColorTemperatureK);
+            Assert.True(vm.IsManualWhitePointSelected);
+            Assert.False(vm.HasColorInputError);
+            Assert.False(vm.HasUnpublishedScanInput);
+            Assert.False(vm.StartScanCommand.CanExecute(null));
+            Assert.False(vm.IsConfigProfileLoaded);
+            Assert.Equal(0, harness.Repository.ReplaceCount);
+        }
+        finally { await vm.CleanupAsync(); }
+    }
+
+    [Fact]
+    public async Task ScanColor_ReviewTargetsTheFirstActiveInvalidField()
+    {
+        var harness = await CreateColorInputHarnessAsync();
+        var vm = harness.ViewModel;
+        try
+        {
+            vm.IsColorManagementEnabled = true;
+            vm.SelectedTargetWhitePointMode = nameof(ScanTargetWhitePointMode.ManualColorTemperature);
+            vm.ManualWhitePointColorTemperatureK = "";
+            vm.GreenWavelengthNm = "100";
+            vm.BlueWavelengthNm = "200";
+            vm.RedWavelengthNm = "";
+            vm.OutputGamma = "0";
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.OutputGamma, vm.GetColorInputTarget());
+            vm.OutputGamma = "2.2";
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.RedWavelength, vm.GetColorInputTarget());
+            vm.RedWavelengthNm = "620";
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.GreenWavelength, vm.GetColorInputTarget());
+            vm.GreenWavelengthNm = "530";
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.BlueWavelength, vm.GetColorInputTarget());
+            vm.BlueWavelengthNm = "460";
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.ManualWhitePointColorTemperature, vm.GetColorInputTarget());
+            vm.IsColorManagementEnabled = false;
+            Assert.False(vm.HasColorInputError);
+            Assert.Equal(ScanFilmProfileIssueEditorTarget.ColorManagement, vm.GetColorInputTarget());
+        }
+        finally { await vm.CleanupAsync(); }
+    }
+
+    [Fact]
+    public async Task ScanColor_IncompleteTuningPreservesPendingOutputAndOffersColorRepair()
+    {
+        var harness = CreateHarness();
+        var vm = harness.ViewModel;
+        try
+        {
+            vm.TryPublishWorkspaceDraft = () => false;
+            await vm.SynchronizeWorkspaceDraftAsync();
+            var before = harness.Workspace.Snapshot.CurrentDraft;
+            vm.OutputGamma = "";
+            Assert.True(vm.HasColorInputError);
+            Assert.True(vm.HasUnpublishedScanInput);
+            Assert.Same(before, harness.Workspace.Snapshot.CurrentDraft);
+            var step = Assert.Single(vm.PreparationSteps, step => step.Action == ScanPreparationAction.ReviewColorSettings);
+            Assert.Contains(vm.ColorInputError, step.Message);
+            await vm.SynchronizeWorkspaceDraftAsync();
+            Assert.Equal("", vm.OutputGamma);
+            vm.OutputGamma = "2.75";
+            Assert.False(vm.HasColorInputError);
+            Assert.False(vm.HasUnpublishedScanInput);
+            Assert.DoesNotContain(vm.PreparationSteps, step => step.Action == ScanPreparationAction.ReviewColorSettings);
+            Assert.False(vm.IsConfigProfileLoaded);
+            Assert.False(vm.StartScanCommand.CanExecute(null));
+            Assert.Equal(before.AcquisitionSettings, harness.Workspace.Snapshot.CurrentDraft.AcquisitionSettings);
+            Assert.Equal(2.75, harness.Workspace.Snapshot.CurrentDraft.ScanRecipeSettings!.ColorManagement!.OutputGamma);
+            vm.TryPublishWorkspaceDraft = () => true;
+            await vm.SynchronizeWorkspaceDraftAsync();
+            Assert.True(vm.IsConfigProfileLoaded, vm.WorkspaceReadinessText);
+            Assert.Equal("2.75", vm.OutputGamma);
+        }
+        finally { await vm.CleanupAsync(); }
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("0.099")]

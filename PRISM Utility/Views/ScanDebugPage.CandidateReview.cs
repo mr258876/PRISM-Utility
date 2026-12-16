@@ -13,7 +13,7 @@ public sealed partial class ScanDebugPage
 
     private void OpenCandidateReview()
     {
-        if (_isCandidateReviewOpen || _isAuxiliaryPanelOpen || _activeWorkbenchSectionIndex != 2
+        if (_isCandidateReviewOpen || _activeWorkbenchSectionIndex != 2
             || ViewModel.PendingCalibrationCandidateReviewVisibility != Visibility.Visible)
             return;
 
@@ -65,10 +65,4 @@ public sealed partial class ScanDebugPage
             ChannelCalibrationSection.LayoutUpdated -= _candidateReturnLayoutHandler;
         _candidateReturnLayoutHandler = null;
     }
-
-    private void ObservationCompareFlyout_Opening(object sender, object e)
-        => ConfigureLocalFlyoutBounds(ObservationCompareFlyout, ObservationCompareScrollViewer, ObservationCompareContent);
-
-    private void ObservationSelectionFlyout_Opening(object sender, object e)
-        => ConfigureLocalFlyoutBounds(ObservationSelectionFlyout, ObservationSelectionScrollViewer, ObservationSelectionContent);
 }

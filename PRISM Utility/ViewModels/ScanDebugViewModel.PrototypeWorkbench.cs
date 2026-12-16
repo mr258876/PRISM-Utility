@@ -13,11 +13,6 @@ public partial class ScanDebugViewModel
     private readonly ScanMotorState?[] _workbenchMotorStates = new ScanMotorState?[3];
     private bool _prototypeWorkbenchInitialized;
 
-    public string WorkbenchExposureSummaryText => "Prototype_ExposureSummary".GetLocalizedFormatOrFallback(
-        "{0} · {1} µs · LED {2}", GetCalibrationChannelDisplayName(SelectedCalibrationChannel),
-        string.IsNullOrWhiteSpace(ExposureMicroseconds) ? "—" : ExposureMicroseconds,
-        string.IsNullOrWhiteSpace(CurrentCalibrationIlluminationLevel) ? "—" : CurrentCalibrationIlluminationLevel);
-
     private static string WorkbenchValueOrDash(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     public string WorkbenchAdcSummaryText => new[] { Adc1Offset, Adc1Gain, Adc2Offset, Adc2Gain }.All(string.IsNullOrWhiteSpace)
@@ -35,7 +30,6 @@ public partial class ScanDebugViewModel
 
     public string WorkbenchCalibrationPreparationText => CalibrationGuideStep switch
     {
-        ScanDebugCalibrationGuideStep.ConnectDevice => "Prototype_CalibrationNeedsConnection".GetLocalizedOrFallback("Connect a scanner to calibrate."),
         ScanDebugCalibrationGuideStep.PrepareDeviceClock => "Prototype_CalibrationNeedsClock".GetLocalizedOrFallback("Check the device clock before calibration."),
         ScanDebugCalibrationGuideStep.PrepareChannelParameters => "Prototype_CalibrationNeedsExposure".GetLocalizedOrFallback("Complete the exposure and ADC values for this channel."),
         ScanDebugCalibrationGuideStep.ShowCalibrationActions => CalibrationGuideCalibrationStatus,
@@ -113,12 +107,20 @@ public partial class ScanDebugViewModel
         return issues.Count == 0;
     }
 
+    private bool CanReloadWorkbenchAdcRanges() => CanEditAdcRoiDraft() && HasUnappliedCalibrationGuideRoiInputs();
+
+    private bool CanApplyWorkbenchAdcRanges()
+        => CanReloadWorkbenchAdcRanges()
+            && GetRoiNumericDraft(RoiSelectionBwActive)?.AppliedRange == _roiSettings.EffectiveRange
+            && GetRoiNumericDraft(RoiSelectionBwShield)?.AppliedRange == _roiSettings.ShieldRange
+            && TryBuildWorkbenchAdcRanges(out _, out _);
+
     // Both rows are one edit. Never publish the first range while the other one is invalid,
     // or apply a range captured from a previous channel/projection after a runtime claim.
-    [RelayCommand(CanExecute = nameof(CanEditAdcRoiDraft))]
+    [RelayCommand(CanExecute = nameof(CanApplyWorkbenchAdcRanges))]
     private void ApplyWorkbenchAdcRanges()
     {
-        if (!CanEditAdcRoiDraft()) return;
+        if (!CanApplyWorkbenchAdcRanges()) return;
         var role = SelectedCalibrationChannel;
         var channelLoad = _selectedCalibrationChannelLoad;
         var original = _roiSettings;
@@ -141,10 +143,10 @@ public partial class ScanDebugViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanEditAdcRoiDraft))]
+    [RelayCommand(CanExecute = nameof(CanReloadWorkbenchAdcRanges))]
     private void ReloadWorkbenchAdcRanges()
     {
-        if (!CanEditAdcRoiDraft()) return;
+        if (!CanReloadWorkbenchAdcRanges()) return;
         ReloadRoiNumericDraft(RoiSelectionBwActive);
         ReloadRoiNumericDraft(RoiSelectionBwShield);
     }
@@ -189,12 +191,13 @@ public partial class ScanDebugViewModel
     {
         if (_isCleanedUp || _trialCaptureContext is not null || !CanEditProfileDraft())
             return false;
-        return SynchronizeFilmProfileDraftFromInputs();
+        return SynchronizeFilmProfileDraftFromInputs() && !HasUnappliedProfileInputs;
     }
 
     internal void PublishFormalScanDraft(ScanFilmProfileDraft draft)
     {
-        if (!_hasInvalidFilmProfileInput && !_manualReferenceHasLocalEdit)
+        var repairingOutput = ReadPendingRecipeInputs() is not null;
+        if (!_hasInvalidFilmProfileInput && !_manualReferenceHasLocalEdit && !repairingOutput)
         {
             _filmProfileWorkspace.SetCurrentDraft(draft);
             return;
@@ -216,9 +219,11 @@ public partial class ScanDebugViewModel
                     SelectedProfileDngExportMode = mode;
                 if (recipe.AlignmentMode is { } alignment && alignment != previous.ScanRecipeSettings?.AlignmentMode)
                     SelectedProfileAlignmentMode = alignment;
-                if (recipe.ColorManagement is { } color && color != previous.ScanRecipeSettings?.ColorManagement)
+                if (recipe.ColorManagement is { } color && (repairingOutput || color != previous.ScanRecipeSettings?.ColorManagement))
                 {
-                    var old = previous.ScanRecipeSettings?.ColorManagement;
+                    // Correcting an unfinished string to its previous numeric value
+                    // still needs to replace the raw text in the editing draft.
+                    var old = repairingOutput ? null : previous.ScanRecipeSettings?.ColorManagement;
                     if (old?.IsEnabled != color.IsEnabled) IsScanRecipeColorManagementEnabled = color.IsEnabled;
                     if (old?.RedWavelengthNm != color.RedWavelengthNm) ScanRecipeRedWavelengthNm = FormatColorDouble(color.RedWavelengthNm);
                     if (old?.GreenWavelengthNm != color.GreenWavelengthNm) ScanRecipeGreenWavelengthNm = FormatColorDouble(color.GreenWavelengthNm);
@@ -229,7 +234,7 @@ public partial class ScanDebugViewModel
                         ScanRecipeManualWhitePointColorTemperatureK = FormatColorDouble(color.ManualWhitePointColorTemperatureK);
                 }
             }
-            if (_filmProfileEditorInputBaseline is { } baseline)
+            if (!repairingOutput && _filmProfileEditorInputBaseline is { } baseline)
             {
                 var merged = baseline.GlobalInputs.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var (key, value) in CaptureFilmProfileEditorInputs().GlobalInputs)
@@ -264,13 +269,8 @@ public partial class ScanDebugViewModel
 
     private void OnPrototypeWorkbenchPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SelectedCalibrationChannel) or nameof(ExposureMicroseconds)
-            or nameof(CurrentCalibrationIlluminationLevel) or nameof(Adc1Offset) or nameof(Adc1Gain)
-            or nameof(Adc2Offset) or nameof(Adc2Gain))
-        {
-            OnPropertyChanged(nameof(WorkbenchExposureSummaryText));
+        if (e.PropertyName is nameof(Adc1Offset) or nameof(Adc1Gain) or nameof(Adc2Offset) or nameof(Adc2Gain))
             OnPropertyChanged(nameof(WorkbenchAdcSummaryText));
-        }
         if (e.PropertyName is nameof(ExposureTicks) or nameof(ExposureTimeDisplay) or nameof(ExposureInputRangeText))
             OnPropertyChanged(nameof(WorkbenchExposureHelpText));
         if (e.PropertyName is nameof(Adc1OffsetMvDisplay) or nameof(Adc2OffsetMvDisplay)
@@ -350,7 +350,7 @@ public partial class ScanDebugViewModel
     }
 
     private bool CanRevertFilmProfileChanges() => !_isCleanedUp && HasUnsavedProfileChanges
-        && _filmProfileWorkspace.LastSavedDocument is not null && CanEditProfileDraft()
+        && (_filmProfileWorkspace.LastSavedDocument is not null || HasSavedIncompleteProfile) && CanEditProfileDraft()
         && !HasActiveWorkbenchOperation;
 
     [RelayCommand(CanExecute = nameof(CanRevertFilmProfileChanges))]
@@ -359,8 +359,15 @@ public partial class ScanDebugViewModel
         if (!CanRevertFilmProfileChanges()) return;
         var snapshot = _filmProfileWorkspace.Snapshot;
         var saved = _filmProfileWorkspace.LastSavedDocument;
-        if (saved is null || !await RequestFilmProfileDiscardConfirmationAsync()) return;
+        if (!await RequestFilmProfileDiscardConfirmationAsync()) return;
         if (!CanRevertFilmProfileChanges() || !ReferenceEquals(snapshot, _filmProfileWorkspace.Snapshot)) return;
+        if (_savedEditState is { } state)
+        {
+            await OpenIncompleteProfileAsync(state, FilmProfileFileName, _filmProfileSaveTarget, () => IsWorkbenchHostCurrent, confirm: false);
+            return;
+        }
+        if (saved is null) return;
+        ScanEditor?.RestorePendingScanInputs(null);
         var draft = ScanFilmProfileDraft.FromDocument(saved).Draft;
         _copiedUnverifiedCalibrationProfiles.Clear();
         PendingCalibrationResult = null;

@@ -40,13 +40,13 @@ public partial class ShellViewModel
     public double TaskProgressMaximum => Scan.IsRunning ? Math.Max(1, Scan.ScanProgressMaximum) : 100;
     public bool IsTaskProgressIndeterminate => Scan.IsRunning ? Scan.IsScanProgressIndeterminate
         : Tuning.HasActiveWorkbenchOperation ? Tuning.IsWorkbenchProgressIndeterminate : Scan.IsOutputOperationRunning;
-    public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning && !Scan.HasUnpublishedScanInput;
+    public bool CanEditProfile => !HasActiveTask && !Tuning.IsFilmProfileOperationRunning;
     public bool CanSaveProfile => CanEditProfile && Tuning.SaveFilmProfileJsonCommand.CanExecute(null);
-    public string ProfileStateText => Scan.HasUnpublishedScanInput
-        ? "PrototypeShell_PendingScanState".GetLocalizedOrFallback("Incomplete scan inputs") : Tuning.ProfileSaveStateText;
+    public string ProfilePickerText => Tuning.HasUnsavedProfileChanges
+        ? Tuning.CurrentProfileNameText + " *" : Tuning.CurrentProfileNameText;
     public Visibility PendingScanInputVisibility => Scan.HasUnpublishedScanInput ? Visibility.Visible : Visibility.Collapsed;
     public string PendingScanInputMessage => "PrototypeShell_PendingScanInput".GetLocalizedOrFallback(
-        "Some inputs in Scan are incomplete. Return to Scan to finish them before saving or replacing this configuration.");
+        "Complete the remaining inputs in Scan before scanning.");
     public string ChangesSummary => Scan.HasUnpublishedScanInput ? PendingScanInputMessage : ProfileChanges.Count > 0
         ? "PrototypeShell_ChangesCount".GetLocalizedFormatOrFallback("{0} changed fields", ProfileChanges.Count)
         : Tuning.HasUnsavedProfileChanges
@@ -58,6 +58,7 @@ public partial class ShellViewModel
     {
         Tuning = tuning;
         Scan = scan;
+        Tuning.ScanEditor = scan;
         _profileWorkspace = workspace;
         StopActiveTaskCommand = new AsyncRelayCommand(StopActiveTaskAsync, () => HasActiveTask && CanStopActiveTask);
         Tuning.PropertyChanged += OnWorkbenchPropertyChanged;
@@ -73,6 +74,7 @@ public partial class ShellViewModel
 
     private void UnregisterWorkbench()
     {
+        Tuning.ScanEditor = null;
         Tuning.PropertyChanged -= OnWorkbenchPropertyChanged;
         Scan.PropertyChanged -= OnWorkbenchPropertyChanged;
         Tuning.StopActiveWorkbenchOperationCommand.CanExecuteChanged -= OnStopCommandStateChanged;
@@ -91,6 +93,8 @@ public partial class ShellViewModel
 
     private void OnWorkbenchPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (ReferenceEquals(sender, Scan) && args.PropertyName == nameof(ScanViewModel.HasUnsavedScanInputs))
+            Tuning.OnScanInputsChanged();
         if (ReferenceEquals(sender, Tuning) && args.PropertyName == nameof(ScanDebugViewModel.IsApplyingDeviceClock))
             Scan.OnDeviceClockApplicationChanged(Tuning.IsApplyingDeviceClock);
         RefreshTaskPresentation();
@@ -104,7 +108,7 @@ public partial class ShellViewModel
     {
         foreach (var name in new[] { nameof(HasActiveTask), nameof(TaskBarVisibility), nameof(TaskTitle), nameof(TaskDetail),
             nameof(TaskProgress), nameof(TaskProgressMaximum), nameof(IsTaskProgressIndeterminate), nameof(CanEditProfile),
-            nameof(CanSaveProfile), nameof(ProfileStateText), nameof(PendingScanInputVisibility) })
+            nameof(CanSaveProfile), nameof(ProfilePickerText), nameof(PendingScanInputVisibility) })
             OnPropertyChanged(name);
         StopActiveTaskCommand.NotifyCanExecuteChanged();
     }

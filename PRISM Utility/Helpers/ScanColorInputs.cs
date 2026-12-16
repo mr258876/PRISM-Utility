@@ -16,11 +16,18 @@ internal static class ScanColorInputs
 
     public static bool TryBuild(bool enabled, string redText, string greenText, string blueText, string gammaText,
         string whitePointText, string temperatureText, out ScanColorManagementOptions options, out string error)
+        => TryBuild(enabled, redText, greenText, blueText, gammaText, whitePointText, temperatureText,
+            out options, out error, out _);
+
+    public static bool TryBuild(bool enabled, string redText, string greenText, string blueText, string gammaText,
+        string whitePointText, string temperatureText, out ScanColorManagementOptions options, out string error,
+        out ScanFilmProfileIssueEditorTarget target, bool validateInactive = false)
     {
         options = Defaults;
         // Gamma is also applied when spectral color management is off.
         if (!InvariantNumericText.TryParseDouble(gammaText, out var gamma) || !double.IsFinite(gamma) || gamma < 0.1)
         {
+            target = ScanFilmProfileIssueEditorTarget.OutputGamma;
             error = "Scan_Runtime_InvalidOutputGamma".GetLocalizedOrFallback("Enter an output gamma of at least 0.1.");
             return false;
         }
@@ -28,22 +35,26 @@ internal static class ScanColorInputs
         var redValid = TryParseWavelength(redText, out var red);
         var greenValid = TryParseWavelength(greenText, out var green);
         var blueValid = TryParseWavelength(blueText, out var blue);
-        if (enabled && !(redValid && greenValid && blueValid))
+        if ((enabled || validateInactive) && !(redValid && greenValid && blueValid))
         {
+            target = !redValid ? ScanFilmProfileIssueEditorTarget.RedWavelength
+                : !greenValid ? ScanFilmProfileIssueEditorTarget.GreenWavelength : ScanFilmProfileIssueEditorTarget.BlueWavelength;
             error = "Scan_Runtime_InvalidWavelength".GetLocalizedOrFallback("Enter red, green and blue wavelengths between 380 and 780 nm.");
             return false;
         }
 
         var modeValid = Enum.TryParse<ScanTargetWhitePointMode>(whitePointText, out var mode) && Enum.IsDefined(mode);
-        if (enabled && !modeValid)
+        if ((enabled || validateInactive) && !modeValid)
         {
+            target = ScanFilmProfileIssueEditorTarget.TargetWhitePointMode;
             error = "Scan_TargetWhitePointComboBox/Header".GetLocalizedOrFallback("Target white point");
             return false;
         }
 
         var temperatureValid = TryParseTemperature(temperatureText, out var temperature);
-        if (enabled && mode == ScanTargetWhitePointMode.ManualColorTemperature && !temperatureValid)
+        if ((validateInactive || enabled && mode == ScanTargetWhitePointMode.ManualColorTemperature) && !temperatureValid)
         {
+            target = ScanFilmProfileIssueEditorTarget.ManualWhitePointColorTemperature;
             error = "Scan_Runtime_InvalidManualTemperature".GetLocalizedOrFallback("Enter a manual color temperature between 1667 and 25000 K.");
             return false;
         }
@@ -52,6 +63,7 @@ internal static class ScanColorInputs
         options = new(enabled, redValid ? red : Defaults.RedWavelengthNm, greenValid ? green : Defaults.GreenWavelengthNm,
             blueValid ? blue : Defaults.BlueWavelengthNm, gamma, modeValid ? mode : Defaults.TargetWhitePointMode,
             temperatureValid ? temperature : Defaults.ManualWhitePointColorTemperatureK);
+        target = ScanFilmProfileIssueEditorTarget.ColorManagement;
         error = string.Empty;
         return true;
     }

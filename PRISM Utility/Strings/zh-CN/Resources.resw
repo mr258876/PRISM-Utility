@@ -409,19 +409,19 @@
     <value>扫描仪日志</value>
   </data>
   <data name="Log_Description.Text" xml:space="preserve">
-    <value>被动显示扫描和扫描仪工作流镜像出来的诊断日志。本页面不提供设备、端点或传输控制。</value>
+    <value>查看应用与扫描仪最近的运行记录。</value>
   </data>
   <data name="Log_ClearButton.Content" xml:space="preserve">
     <value>清空</value>
   </data>
   <data name="Log_EmptyState.Text" xml:space="preserve">
-    <value>暂时没有镜像日志条目。</value>
+    <value>暂无日志。</value>
   </data>
   <data name="Log_StatusEmpty" xml:space="preserve">
-    <value>暂时没有镜像日志条目。</value>
+    <value>暂无日志。</value>
   </data>
   <data name="Log_StatusFormat" xml:space="preserve">
-    <value>已镜像 {0} 条日志条目。</value>
+    <value>共 {0} 条日志。</value>
   </data>
   <data name="UsbDebug_SelectDevice.Text" xml:space="preserve">
     <value>选择 PRISM 扫描仪设备</value>
@@ -822,15 +822,9 @@
   <data name="ScanDebug_ScanLedAutoControlToggleSwitch.OffContent" xml:space="preserve">
     <value>关</value>
   </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.Header" xml:space="preserve">
-    <value>瀑布流</value>
-  </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.OnContent" xml:space="preserve">
-    <value>瀑布流</value>
-  </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.OffContent" xml:space="preserve">
-    <value>正常</value>
-  </data>
+  <data name="ScanDebug_WaterfallToggleSwitch.OnContent" xml:space="preserve"><value>瀑布流</value></data>
+  <data name="ScanDebug_WaterfallToggleSwitch.OffContent" xml:space="preserve"><value>瀑布流</value></data>
+  <data name="ScanDebug_WaterfallToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>瀑布流</value></data>
   <data name="ScanDebug_OpenPreviewButton.Content" xml:space="preserve">
     <value>打开预览</value>
   </data>
@@ -849,30 +843,16 @@
   <data name="ScanDebug_PreviewSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>拖动或使用左右方向键调整编辑器和预览面板大小。</value>
   </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.Header" xml:space="preserve">
-    <value>预览伽马</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.OnContent" xml:space="preserve">
-    <value>开</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.OffContent" xml:space="preserve">
-    <value>关</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaTextBox.Header" xml:space="preserve">
-    <value>预览伽马值</value>
-  </data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.OnContent" xml:space="preserve"><value>伽马</value></data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.OffContent" xml:space="preserve"><value>伽马</value></data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>伽马</value></data>
+  <data name="ScanDebug_PreviewGammaTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>预览伽马值</value></data>
   <data name="ScanDebug_PreviewGammaTextBox.PlaceholderText" xml:space="preserve">
     <value>例如 2.2</value>
   </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.Header" xml:space="preserve">
-    <value>压缩为单行</value>
-  </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OnContent" xml:space="preserve">
-    <value>开</value>
-  </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OffContent" xml:space="preserve">
-    <value>关</value>
-  </data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OnContent" xml:space="preserve"><value>压缩为单行</value></data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OffContent" xml:space="preserve"><value>压缩为单行</value></data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>压缩为单行</value></data>
   <data name="ScanDebug_GammaCorrectionToggleSwitch.Header" xml:space="preserve">
     <value>伽马校正</value>
   </data>
@@ -916,7 +896,7 @@
     <value>要移除此通道预设吗？</value>
   </data>
   <data name="ScanDebug_ChannelCalibrationRemoveConfirmationMessage" xml:space="preserve">
-    <value>移除已保存的 {0} 通道预设？</value>
+    <value>移除 {0} 的本地预设后，当前通道的校准区域也会恢复默认值。</value>
   </data>
   <data name="ScanDebug_ChannelCalibrationRemoveConfirmationRemoveButton" xml:space="preserve">
     <value>移除</value>
@@ -940,7 +920,7 @@
     <value>另存为通道预设</value>
   </data>
   <data name="ScanDebug_ClearChannelButton.Content" xml:space="preserve">
-    <value>移除此通道预设</value>
+    <value>移除预设…</value>
   </data>
   <data name="ScanDebug_SaveJsonButton.Content" xml:space="preserve">
     <value>保存配置文件</value>
@@ -1008,9 +988,6 @@
   <data name="ScanDebug_ExposureMicrosecondsTextBox.Header" xml:space="preserve">
     <value>曝光时间（微秒）</value>
   </data>
-  <data name="ScanDebug_ExposureMicrosecondsTextBox.PlaceholderText" xml:space="preserve">
-    <value>可表示的微秒曝光时间</value>
-  </data>
   <data name="ScanDebug_ExposureTicksTextBox.Header" xml:space="preserve">
     <value>曝光 tick（高级）</value>
   </data>
@@ -1029,13 +1006,13 @@
     <value>完整自动校准</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCandidateReviewTitle.Text" xml:space="preserve">
-    <value>待审查校准候选</value>
+    <value>校准结果</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCandidateReviewHelperText.Text" xml:space="preserve">
-    <value>审查时设备仍用原始参数。接受仅应用到设备；接受并保存仅保存捕获时所选通道。</value>
+    <value>设备已恢复原参数。应用后可将当前通道保存为预设。</value>
   </data>
   <data name="ScanDebug_PendingCalibrationSelectedChannelLabel.Text" xml:space="preserve">
-    <value>所选通道</value>
+    <value>采集通道</value>
   </data>
   <data name="ScanDebug_PendingCalibrationValidationLabel.Text" xml:space="preserve">
     <value>验证</value>
@@ -1053,28 +1030,22 @@
     <value>噪声</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.Content" xml:space="preserve">
-    <value>接受（仅设备）</value>
+    <value>应用</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>仅在设备上接受待处理校准</value>
+    <value>将校准结果应用到设备和当前通道</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptAndSaveButton.Content" xml:space="preserve">
-    <value>接受并保存</value>
+    <value>应用并保存预设</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptAndSaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>接受待处理校准并保存所选通道</value>
-  </data>
-  <data name="ScanDebug_PendingCalibrationRestoreOriginalButton.Content" xml:space="preserve">
-    <value>恢复原始参数</value>
-  </data>
-  <data name="ScanDebug_PendingCalibrationRestoreOriginalButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>恢复原始校准参数</value>
+    <value>应用校准结果并保存当前通道预设</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCancelButton.Content" xml:space="preserve">
-    <value>取消</value>
+    <value>放弃候选</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>取消待处理校准审查</value>
+    <value>放弃本次校准候选</value>
   </data>
   <data name="ScanDebug_AutofocusTitle.Text" xml:space="preserve">
     <value>自动对焦</value>
@@ -1169,13 +1140,13 @@
   <data name="ScanDebug_SaveFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>保存对焦映射</value>
   </data>
-  <data name="ScanDebug_TestLeftFocusMappingButton.Content" xml:space="preserve">
+  <data name="Engineering_TestLeftMotor" xml:space="preserve">
     <value>测试左电机</value>
   </data>
   <data name="ScanDebug_TestLeftFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>测试左侧对焦电机映射</value>
   </data>
-  <data name="ScanDebug_TestRightFocusMappingButton.Content" xml:space="preserve">
+  <data name="Engineering_TestRightMotor" xml:space="preserve">
     <value>测试右电机</value>
   </data>
   <data name="ScanDebug_TestRightFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -1214,8 +1185,9 @@
   <data name="ScanDebug_ManualFocusDistanceMmTextBox.Header" xml:space="preserve">
     <value>点动距离 (mm)</value>
   </data>
+  <data name="ScanDebug_PendingFocusRoi" xml:space="preserve"><value>{0} · 待应用</value></data>
   <data name="ScanDebug_ManualFocusDistanceLabel.Text" xml:space="preserve">
-    <value>点动距离 (mm)</value>
+    <value>手动 Z 点动 (mm)</value>
   </data>
   <data name="ScanDebug_ManualFocusDistanceInput.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>点动距离 (mm)</value>
@@ -1227,7 +1199,7 @@
     <value>Z+</value>
   </data>
   <data name="ScanDebug_IlluminationTitle.Text" xml:space="preserve">
-    <value>工程照明控制</value>
+    <value>逐通道照明控制</value>
   </data>
   <data name="ScanDebug_IlluminationNote.Text" xml:space="preserve">
     <value>原始工程控制会把设备当前快照与可编辑原始值分开显示。配置采集照明仍保留在所选通道卡片中。</value>
@@ -1237,9 +1209,6 @@
   </data>
   <data name="ScanDebug_CurrentIlluminationHelpText.Text" xml:space="preserve">
     <value>设置当前通道下次采样使用的照明参数。</value>
-  </data>
-  <data name="ScanDebug_CurrentChannelReverseToggleSwitch.Header" xml:space="preserve">
-    <value>行方向反转</value>
   </data>
   <data name="ScanDebug_CurrentChannelReverseToggleSwitch.OnContent" xml:space="preserve">
     <value>开</value>
@@ -1371,7 +1340,7 @@
     <value>应用原始编辑</value>
   </data>
   <data name="ScanDebug_CopyRawIlluminationToDraftButton.Content" xml:space="preserve">
-    <value>复制原始编辑到当前配置 Draft</value>
+    <value>将修改复制到当前方案</value>
   </data>
   <data name="ScanDebug_IlluminationDeviceSnapshotTitle.Text" xml:space="preserve">
     <value>设备快照</value>
@@ -1380,7 +1349,7 @@
     <value>工程原始编辑</value>
   </data>
   <data name="ScanDebug_IlluminationSessionTestTitle.Text" xml:space="preserve">
-    <value>照明测试（本次会话）</value>
+    <value>照明测试</value>
   </data>
   <data name="ScanDebug_IlluminationLed1RowTitle.Text" xml:space="preserve">
     <value>LED1 原始边界</value>
@@ -1572,10 +1541,10 @@
     <value>原始值验证</value>
   </data>
   <data name="ScanDebug_IlluminationRawApplyScopeText.Text" xml:space="preserve">
-    <value>应用原始编辑只会把数值发送到设备，不会更新当前配置 Draft。</value>
+    <value>应用原始编辑只会把数值发送到设备，不会更新当前配置。</value>
   </data>
   <data name="ScanDebug_IlluminationRawCopyScopeText.Text" xml:space="preserve">
-    <value>复制原始编辑到当前配置 Draft 只会更新 Draft，不会发送设备命令。</value>
+    <value>复制原始编辑到当前配置 只会更新配置，不会发送设备命令。</value>
   </data>
   <data name="ScanDebug_IlluminationSessionTestHelpText.Text" xml:space="preserve">
     <value>测试会立即向设备发出照明命令；不会修改采集配置。结束测试时请关闭照明。</value>
@@ -1650,13 +1619,13 @@
     <value>间隔 (us)</value>
   </data>
   <data name="ScanDebug_Motor1MoveButton.Content" xml:space="preserve">
-    <value>移动</value>
+    <value>移动 M1</value>
   </data>
   <data name="ScanDebug_Motor1StopButton.Content" xml:space="preserve">
     <value>停止 M1</value>
   </data>
   <data name="ScanDebug_Motor1ApplyConfigButton.Content" xml:space="preserve">
-    <value>应用设备电机配置并刷新</value>
+    <value>应用 M1 配置</value>
   </data>
   <data name="ScanDebug_Motor2Title.Text" xml:space="preserve">
     <value>Motor2</value>
@@ -1692,13 +1661,13 @@
     <value>间隔 (us)</value>
   </data>
   <data name="ScanDebug_Motor2MoveButton.Content" xml:space="preserve">
-    <value>移动</value>
+    <value>移动 M2</value>
   </data>
   <data name="ScanDebug_Motor2StopButton.Content" xml:space="preserve">
     <value>停止 M2</value>
   </data>
   <data name="ScanDebug_Motor2ApplyConfigButton.Content" xml:space="preserve">
-    <value>应用设备电机配置并刷新</value>
+    <value>应用 M2 配置</value>
   </data>
   <data name="ScanDebug_Motor3Title.Text" xml:space="preserve">
     <value>Motor3</value>
@@ -1734,23 +1703,16 @@
     <value>间隔 (us)</value>
   </data>
   <data name="ScanDebug_Motor3MoveButton.Content" xml:space="preserve">
-    <value>移动</value>
+    <value>移动 M3</value>
   </data>
   <data name="ScanDebug_Motor3StopButton.Content" xml:space="preserve">
     <value>停止 M3</value>
   </data>
   <data name="ScanDebug_Motor3ApplyConfigButton.Content" xml:space="preserve">
-    <value>应用设备电机配置并刷新</value>
+    <value>应用 M3 配置</value>
   </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.Header" xml:space="preserve">
-    <value>在图像上编辑预览选区</value>
-  </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.OnContent" xml:space="preserve">
-    <value>开</value>
-  </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.OffContent" xml:space="preserve">
-    <value>关</value>
-  </data>
+  <data name="ScanDebug_RoiEditToggleButton.Content" xml:space="preserve"><value>在图上选区</value></data>
+  <data name="ScanDebug_MotorAxisSelectorBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>运动轴</value></data>
   <data name="ScanDebug_RoiTargetComboBox.Header" xml:space="preserve">
     <value>ROI 目标</value>
   </data>
@@ -1769,14 +1731,11 @@
   <data name="ScanDebug_OverlayToolsHeader.Text" xml:space="preserve">
     <value>叠加层和 ROI 工具</value>
   </data>
-  <data name="ScanDebug_VisibleOverlaysText.Text" xml:space="preserve">
-    <value>可见叠加层</value>
-  </data>
   <data name="ScanDebug_BwActiveOverlayCheckBox.Content" xml:space="preserve">
-    <value>BW 活动区</value>
+    <value>有效区</value>
   </data>
   <data name="ScanDebug_BwShieldOverlayCheckBox.Content" xml:space="preserve">
-    <value>BW 屏蔽区</value>
+    <value>遮光区</value>
   </data>
   <data name="ScanDebug_FocusOverallOverlayCheckBox.Content" xml:space="preserve">
     <value>整体对焦</value>
@@ -1788,10 +1747,10 @@
     <value>右侧对焦</value>
   </data>
   <data name="ScanDebug_RoiStartTextBox.Header" xml:space="preserve">
-    <value>ROI 起始</value>
+    <value>起始列</value>
   </data>
   <data name="ScanDebug_RoiEndTextBox.Header" xml:space="preserve">
-    <value>ROI 结束</value>
+    <value>结束列</value>
   </data>
   <data name="ScanDebug_ApplyRoiButton.Content" xml:space="preserve">
     <value>应用 ROI</value>
@@ -1806,13 +1765,13 @@
     <value>放弃未应用修改</value>
   </data>
   <data name="ScanDebug_ApplyFocusRoiButton.Content" xml:space="preserve">
-    <value>应用所选范围</value>
+    <value>应用范围</value>
   </data>
   <data name="ScanDebug_ResetFocusRoiButton.Content" xml:space="preserve">
-    <value>恢复默认范围</value>
+    <value>恢复默认</value>
   </data>
   <data name="ScanDebug_ReloadFocusRoiInputsButton.Content" xml:space="preserve">
-    <value>放弃未应用修改</value>
+    <value>还原输入</value>
   </data>
   <data name="ScanDebug_RoiDraftSourceText.Text" xml:space="preserve">
     <value>编辑当前通道的范围，点击“应用所选范围”更新配置。</value>
@@ -1821,7 +1780,7 @@
     <value>黑白场校准范围</value>
   </data>
   <data name="ScanDebug_AdcRoiEditorHelpText.Text" xml:space="preserve">
-    <value>设置黑白场校准使用的有效区和屏蔽区。</value>
+    <value>设置黑白场校准使用的有效区和遮光区。</value>
   </data>
   <data name="ScanDebug_AdcRoiTargetComboBox.Header" xml:space="preserve">
     <value>校准范围</value>
@@ -1845,16 +1804,16 @@
     <value>“填入”将采样值带入输入框；“保存”将参考值写入当前通道预设。</value>
   </data>
   <data name="ScanDebug_ReferenceColumnSampleStartTextBox.Header" xml:space="preserve">
-    <value>参考起始列</value>
+    <value>取样起始列</value>
   </data>
   <data name="ScanDebug_ReferenceColumnSampleEndTextBox.Header" xml:space="preserve">
-    <value>参考结束列</value>
+    <value>取样结束列</value>
   </data>
   <data name="ScanDebug_ManualReferenceLevelsTitle.Text" xml:space="preserve">
     <value>通道黑白参考值（RAW 16 位 ADU）</value>
   </data>
   <data name="ScanDebug_ManualReferenceLevelsHelpText.Text" xml:space="preserve">
-    <value>黑值：0–65535；白值：1–65535，使用整数且黑值小于白值。编辑或填入采样值后，点击“更新参考值”。</value>
+    <value>黑值 0–65535，白值 1–65535，黑值须小于白值。输入后选择“更新参考值”。</value>
   </data>
   <data name="ScanDebug_ManualReferenceTargetLabel.Text" xml:space="preserve">
     <value>所选逻辑通道与 LED 映射</value>
@@ -1875,22 +1834,19 @@
     <value>输入来源</value>
   </data>
   <data name="ScanDebug_ManualReferenceStatusLabel.Text" xml:space="preserve">
-    <value>草稿状态</value>
+    <value>参考值状态</value>
   </data>
   <data name="ScanDebug_ApplyManualReferenceLevelsButton.Content" xml:space="preserve">
     <value>更新参考值</value>
   </data>
   <data name="ScanDebug_RevertManualReferenceLevelsButton.Content" xml:space="preserve">
-    <value>撤销本次编辑</value>
+    <value>撤销</value>
   </data>
   <data name="ScanDebug_ClearManualReferenceLevelsButton.Content" xml:space="preserve">
-    <value>清除通道参考值…</value>
+    <value>清空…</value>
   </data>
   <data name="ScanDebug_ManualReferenceClearHelpText.Text" xml:space="preserve">
     <value>清除当前通道的黑白参考值，随后可重新输入或采样。</value>
-  </data>
-  <data name="ScanDebug_OverlayVisibilityScopeDescription.Text" xml:space="preserve">
-    <value>预览菜单仅控制叠加层可见性。请在对应功能面板中编辑 ADC、自动对焦和图像参考范围。</value>
   </data>
   <data name="ScanDebug_ImageReferenceOverlayCheckBox.Content" xml:space="preserve">
     <value>图像参考</value>
@@ -2690,10 +2646,10 @@
     <value>配置尚未保存</value>
   </data>
   <data name="ScanDebug_ProfileStateUnsaved" xml:space="preserve">
-    <value>完整配置有未保存更改</value>
+    <value>有未保存的修改</value>
   </data>
   <data name="ScanDebug_ProfileStateSaved" xml:space="preserve">
-    <value>完整配置已保存</value>
+    <value>已保存</value>
   </data>
   <data name="ScanDebug_AcquisitionPlanNoActiveChannels" xml:space="preserve">
     <value>无活动采集通道。</value>
@@ -2742,25 +2698,25 @@
     <value>未选择</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.Header" xml:space="preserve">
-    <value>复制来源通道</value>
+    <value>来源通道</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>复制校准来源</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>选择已保存的通道，将其校准值暂存到所选通道。</value>
+    <value>选择要复制参数的来源通道。</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.Content" xml:space="preserve">
-    <value>复制到所选通道</value>
+    <value>复制到当前通道</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>复制校准到所选通道</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>复制仅暂存通道参数；“另存为通道预设”后可在其他配置中复用。</value>
+    <value>复制的参数只暂存到当前通道。选择“保存预设”后可跨方案复用。</value>
   </data>
   <data name="ScanDebug_CalibrationCopyHelperText.Text" xml:space="preserve">
-    <value>复制仅暂存通道参数；“另存为通道预设”后可在其他配置中复用。</value>
+    <value>复制的参数只暂存到当前通道。选择“保存预设”后可跨方案复用。</value>
   </data>
   <data name="ScanDebug_DisabledReasonReady" xml:space="preserve">
     <value>就绪。</value>
@@ -2788,9 +2744,6 @@
   </data>
   <data name="ScanDebug_DisabledReasonInvalidRows" xml:space="preserve">
     <value>请输入有效行数。</value>
-  </data>
-  <data name="ScanDebug_DisabledReasonNoCapture" xml:space="preserve">
-    <value>没有可用的扫描捕获数据。</value>
   </data>
   <data name="ScanDebug_DisabledReasonRequiresFourChannelCapture" xml:space="preserve">
     <value>导出需要四通道捕获。</value>
@@ -2844,13 +2797,13 @@
     <value>可离线编辑并保存配置。&#10;连接扫描仪后可采样、校准和对焦。</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionChannelUncalibrated" xml:space="preserve">
-    <value>在黑白场为 {0}（{1}）配置当前通道；不会自动建立档案。</value>
+    <value>请在「黑白场」校准 {0}（{1}）。</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionCapturedNoPreview" xml:space="preserve">
-    <value>检查采样中的预览开关与行数；已有数据可在图像工具中导出 DNG。</value>
+    <value>请检查预览开关和采样行数。已有数据可导出为 DNG。</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionReady" xml:space="preserve">
-    <value>从顶部开始采样后，图像与线剖面将在这里显示。</value>
+    <value>采样后可查看图像和线剖面。</value>
   </data>
   <data name="ScanDebug_Runtime_ColumnSampleUnavailable" xml:space="preserve">
     <value>捕获有效预览前无法进行列采样。</value>
@@ -2934,10 +2887,10 @@
     <value>数值 ROI 范围与 {0} 同步：{1} ~ {2}。</value>
   </data>
   <data name="ScanDebug_Runtime_RoiNumericConflict" xml:space="preserve">
-    <value>{0}：打开输入草稿后 ROI 已更改。应用前请先重新载入当前范围，舍弃未应用的输入。</value>
+    <value>{0}：编辑期间 ROI 已更改。应用前请先重新载入当前范围，舍弃未应用的输入。</value>
   </data>
   <data name="ScanDebug_Runtime_RoiNumericPendingInput" xml:space="preserve">
-    <value>{0}：本地 ROI 输入尚未应用。点击所选 ROI 的“应用”按钮可更新当前通道草稿。</value>
+    <value>{0}：本地 ROI 输入尚未应用。点击所选 ROI 的“应用”按钮可更新当前通道。</value>
   </data>
   <data name="ScanDebug_Runtime_RoiEditModeOn" xml:space="preserve">
     <value>编辑模式：开</value>
@@ -2949,10 +2902,10 @@
     <value>所选 ROI：{0}&#10;列 {1}–{2}；宽度 {3}&#160;px&#10;{4}。</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionBwActive" xml:space="preserve">
-    <value>BW 活动区</value>
+    <value>有效区</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionBwShield" xml:space="preserve">
-    <value>BW 屏蔽区</value>
+    <value>遮光区</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionFocusOverall" xml:space="preserve">
     <value>整体对焦</value>
@@ -3300,13 +3253,13 @@
     <value>{0} 禁用失败：{1}</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoBlackCompleted" xml:space="preserve">
-    <value>自动黑电平校准已完成。</value>
+    <value>黑电平校准结果待确认。</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoWhiteCompleted" xml:space="preserve">
-    <value>自动白电平校准已完成。</value>
+    <value>白电平校准结果待确认。</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoCalibrationCompleted" xml:space="preserve">
-    <value>自动校准已完成。</value>
+    <value>校准结果待确认。</value>
   </data>
   <data name="ScanDebug_Runtime_StatusCalibrationChannelProfileSaved" xml:space="preserve">
     <value>已保存 {0} 的通道预设。</value>
@@ -3330,7 +3283,7 @@
     <value>清除通道配置失败：{0}</value>
   </data>
   <data name="ScanDebug_Runtime_StatusFilmProfileExported" xml:space="preserve">
-    <value>完整配置“{0}”已保存，可用于扫描。</value>
+    <value>已保存“{0}”。</value>
   </data>
   <data name="ScanDebug_Runtime_StatusFilmProfileExportCanceled" xml:space="preserve">
     <value>保存胶片配置已取消。</value>
@@ -3585,11 +3538,8 @@
   <data name="ScanDebug_Runtime_StatusAutoCalibrationFailed" xml:space="preserve">
     <value>自动校准失败：{0}</value>
   </data>
-  <data name="ScanDebug_Runtime_PendingCalibrationSelectedChannel" xml:space="preserve">
-    <value>捕获时所选通道：{0}</value>
-  </data>
   <data name="ScanDebug_Runtime_PendingCalibrationMetric" xml:space="preserve">
-    <value>之前 {0} -&gt; 之后 {1}</value>
+    <value>{0} → {1}</value>
   </data>
   <data name="ScanDebug_Runtime_PendingCalibrationValidationValid" xml:space="preserve">
     <value>有效</value>
@@ -3602,9 +3552,6 @@
   </data>
   <data name="ScanDebug_Runtime_PendingCalibrationValidationIssues" xml:space="preserve">
     <value>问题：{0}</value>
-  </data>
-  <data name="ScanDebug_Runtime_PendingCalibrationValidationNoIssues" xml:space="preserve">
-    <value>没有验证问题。</value>
   </data>
   <data name="ScanDebug_Runtime_DispatchFailed" xml:space="preserve">
     <value>无法将工作调度到 UI 线程。</value>
@@ -4003,14 +3950,11 @@
   <data name="ScanDebug_CalibrationDescription.Text" xml:space="preserve">
     <value>先在预览画布选择列采样区间，再将其保存为所选通道/配置的黑电平或白电平校准数据。</value>
   </data>
-  <data name="ScanDebug_ColumnSampleEditToggleSwitch.Header" xml:space="preserve">
-    <value>编辑列采样区间</value>
-  </data>
   <data name="ScanDebug_ColumnSampleEditToggleSwitch.OnContent" xml:space="preserve">
-    <value>开</value>
+    <value>在图上选列</value>
   </data>
   <data name="ScanDebug_ColumnSampleEditToggleSwitch.OffContent" xml:space="preserve">
-    <value>关</value>
+    <value>在图上选列</value>
   </data>
   <data name="ScanDebug_SaveColumnBlackLevelButton.Content" xml:space="preserve">
     <value>保存黑值到预设</value>
@@ -4018,27 +3962,14 @@
   <data name="ScanDebug_SaveColumnWhiteLevelButton.Content" xml:space="preserve">
     <value>保存白值到预设</value>
   </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.Header" xml:space="preserve">
-    <value>预览使用已保存白电平</value>
-  </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OnContent" xml:space="preserve">
-    <value>开</value>
-  </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OffContent" xml:space="preserve">
-    <value>关</value>
-  </data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OnContent" xml:space="preserve"><value>使用已保存的白电平</value></data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OffContent" xml:space="preserve"><value>使用已保存的白电平</value></data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>使用已保存的白电平</value></data>
   <data name="ScanDebug_PreviewDisplayToolsHeader.Text" xml:space="preserve">
     <value>预览显示工具</value>
   </data>
-  <data name="ScanDebug_PreviewDisplayToolsDescription.Text" xml:space="preserve">
-    <value>调整当前预览的显示效果。</value>
-  </data>
-  <data name="ScanDebug_PreviewDisplayToolsButton.Content" xml:space="preserve">
-    <value>显示设置</value>
-  </data>
-  <data name="ScanDebug_OverlayToolsButton.Content" xml:space="preserve">
-    <value>显示叠加层</value>
-  </data>
+  <data name="ScanDebug_PreviewDisplayToolsButton.Text" xml:space="preserve"><value>显示</value></data>
+  <data name="ScanDebug_OverlayToolsButton.Text" xml:space="preserve"><value>叠加</value></data>
   <data name="ScanDebug_PreviewToolbarLabel.Text" xml:space="preserve">
     <value>缩放和预览工具保持在图像画布附近。</value>
   </data>
@@ -4061,7 +3992,7 @@
     <value>离线时可先编辑配置；设备就绪后从顶部开始采样。</value>
   </data>
   <data name="ScanDebug_RoiScopeDescription.Text" xml:space="preserve">
-    <value>黑白场有效区用于测量与校准，屏蔽区用于参考；对焦范围用于自动对焦。</value>
+    <value>有效区用于测量和校准，遮光区提供黑电平参考。对焦范围用于自动对焦。</value>
   </data>
   <data name="ScanDebug_RoiActionScopeText.Text" xml:space="preserve">
     <value>应用或恢复默认值时，更新上方所选范围。</value>
@@ -4282,8 +4213,8 @@
   <data name="ScanDebug_ChannelParamsTitle.Text" xml:space="preserve">
     <value>通道参数</value>
   </data>
-  <data name="FilmProfile_Validation_DocumentMissing" xml:space="preserve"><value>保存或应用更改前，请先打开胶片配置文档。</value></data>
-  <data name="FilmProfile_Validation_ChannelProfilesMissing" xml:space="preserve"><value>保存前请至少添加一个通道配置。</value></data>
+  <data name="FilmProfile_Validation_DocumentMissing" xml:space="preserve"><value>请先打开胶片配置文件。</value></data>
+  <data name="FilmProfile_Validation_ChannelProfilesMissing" xml:space="preserve"><value>请至少添加一个通道配置。</value></data>
   <data name="FilmProfile_Validation_MalformedJson" xml:space="preserve"><value>请选择可读取的胶片配置 JSON 文件后重试。</value></data>
   <data name="FilmProfile_Validation_SchemaVersionMissing" xml:space="preserve"><value>导入前请使用架构版本 5 重新导出该文件。</value></data>
   <data name="FilmProfile_Validation_SchemaVersionUnsupported" xml:space="preserve"><value>导入前请将文件转换为当前胶片配置架构。</value></data>
@@ -4291,13 +4222,13 @@
   <data name="FilmProfile_Validation_ProfileNameInvalid" xml:space="preserve"><value>配置名称为空；命名前界面会显示未命名。</value></data>
   <data name="FilmProfile_Validation_SavedAtUtcInvalid" xml:space="preserve"><value>请在导入的配置文件中使用有效保存时间戳。</value></data>
   <data name="FilmProfile_Validation_ChannelRoleInvalid" xml:space="preserve"><value>请为此通道配置使用非空通道角色。</value></data>
-  <data name="FilmProfile_Validation_ChannelRoleDuplicate" xml:space="preserve"><value>保存前请确保每个通道角色唯一。</value></data>
+  <data name="FilmProfile_Validation_ChannelRoleDuplicate" xml:space="preserve"><value>请确保每个通道角色唯一。</value></data>
   <data name="FilmProfile_Validation_ChannelParametersInvalid" xml:space="preserve"><value>请修正通道校准参数。</value></data>
-  <data name="FilmProfile_Validation_AcquisitionInputInvalid" xml:space="preserve"><value>保存或应用胶片配置前，请修正采集设置。</value></data>
-  <data name="FilmProfile_Validation_RoiInputInvalid" xml:space="preserve"><value>保存前请修正所选通道 ROI 范围。</value></data>
-  <data name="FilmProfile_Validation_NoValidChannelProfiles" xml:space="preserve"><value>保存前请添加或修复一个有效通道配置。</value></data>
+  <data name="FilmProfile_Validation_AcquisitionInputInvalid" xml:space="preserve"><value>请修正采集设置。</value></data>
+  <data name="FilmProfile_Validation_RoiInputInvalid" xml:space="preserve"><value>请修正所选通道 ROI 范围。</value></data>
+  <data name="FilmProfile_Validation_NoValidChannelProfiles" xml:space="preserve"><value>请添加或修复一个有效通道配置。</value></data>
   <data name="FilmProfile_Validation_ColorManagementInvalid" xml:space="preserve"><value>请输入正数色彩管理波长和伽马值。</value></data>
-  <data name="FilmProfile_Validation_ScanRecipeInputInvalid" xml:space="preserve"><value>保存或应用胶片配置前，请修正扫描配方设置。</value></data>
+  <data name="FilmProfile_Validation_ScanRecipeInputInvalid" xml:space="preserve"><value>请修正扫描配方设置。</value></data>
   <data name="FilmProfile_Validation_AlignmentModeInvalid" xml:space="preserve"><value>请选择受支持的对齐模式。</value></data>
   <data name="FilmProfile_Validation_DngExportModeInvalid" xml:space="preserve"><value>请选择受支持的 DNG 导出模式。</value></data>
   <data name="FilmProfile_Validation_GenericInputInvalid" xml:space="preserve"><value>请检查此胶片配置设置后重试。</value></data>
@@ -4369,7 +4300,7 @@
   <data name="ScanDebug_FilmProfileWorkbenchStagedImportNoChannels" xml:space="preserve"><value>没有暂存通道</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchStagedImportDirtyWarning" xml:space="preserve"><value>应用此导入会替换当前未保存的配置更改。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataTitle.Text" xml:space="preserve"><value>图像输出</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text" xml:space="preserve"><value>这些输出选项属于当前配置草稿；配置名称由文件名确定。</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text" xml:space="preserve"><value>这些输出选项属于当前配置；配置名称由文件名确定。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicRecipeTitle.Text" xml:space="preserve"><value>色彩管理</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicRecipeDescription.Text" xml:space="preserve"><value>这些输出设置不代替所选通道的黑白场校准。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicValidationTitle.Text" xml:space="preserve"><value>输出与色彩检查</value></data>
@@ -4390,9 +4321,9 @@
   <data name="ScanDebug_FilmProfileWorkbenchBasicTargetWhitePointManualComboBoxItem.Content" xml:space="preserve"><value>手动色温</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicManualWhitePointColorTemperatureTextBox.Header" xml:space="preserve"><value>手动色温 (K)</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle.Text" xml:space="preserve"><value>采集设置</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text" xml:space="preserve"><value>计划和通道设置属于配置草稿；传送设置仅用于对应采集方式。</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text" xml:space="preserve"><value>计划和通道设置属于配置；传送设置仅用于对应采集方式。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusTitle.Text" xml:space="preserve"><value>保存与验证状态</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusDescription.Text" xml:space="preserve"><value>更改会更新采集摘要；校验通过后可保存完整配置，也可先保存草稿。</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusDescription.Text" xml:space="preserve"><value>更改会更新采集摘要。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugTitle.Text" xml:space="preserve"><value>工程工具</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription.Text" xml:space="preserve"><value>照明测试与原始值应用可立即作用于设备；仅按硬件验证流程操作。</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchLiveRuntimeTitle.Text" xml:space="preserve"><value>导出已采集数据</value></data>
@@ -4440,7 +4371,7 @@
   <data name="ScanDebug_FilmProfileWorkbenchCalibrationLibraryRemovePrecise.Content" xml:space="preserve"><value>移除所选通道的预设</value></data>
   <data name="ScanDebug_AcquisitionTransportStrategyTitle.Text" xml:space="preserve"><value>传送策略</value></data>
   <data name="ScanDebug_AcquisitionTransportStrategyHelpText.Text" xml:space="preserve"><value>返回起点会让每个所选通道按相同物理方向扫描，并在下一个通道前返回。交替方向会让相邻所选通道按相反方向扫描，并依赖匹配的几何。</value></data>
-  <data name="ScanDebug_AcquisitionTransportStrategySafetyText.Text" xml:space="preserve"><value>仅修改当前草稿的传送策略。
+  <data name="ScanDebug_AcquisitionTransportStrategySafetyText.Text" xml:space="preserve"><value>仅修改当前配置的传送策略。
 几何与时序预检仍会阻止不安全运动。</value></data>
   <data name="ScanDebug_AdvancedAdcAdjustmentTitle.Text" xml:space="preserve"><value>高级 ADC 手动调整</value></data>
   <data name="ScanDebug_AdvancedAdcAdjustmentHelpText.Text" xml:space="preserve"><value>手动调整 ADC 偏移与增益。
@@ -4495,7 +4426,7 @@
   <data name="ScanDebug_PreviewSelectionLabel.Text" xml:space="preserve"><value>预览选区（全局）</value></data>
   <data name="ScanDebug_RawSignalDetailsTitle.Text" xml:space="preserve"><value>读数说明</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>审查状态</value></data>
-  <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>操作记录</value></data>
+  <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>待确认</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.Content" xml:space="preserve"><value>查看连接</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>查看扫描仪连接状态，连接或断开设备，以及打开设备设置。</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>查看连接状态与设备设置</value></data>
@@ -4509,8 +4440,8 @@
   <data name="ScanDebug_CalibrationChannelCompactComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>校准通道</value></data>
   <data name="ScanDebug_BwRoiSummaryTitle.Text" xml:space="preserve"><value>黑白场 ROI</value></data>
   <data name="ScanDebug_BwRoiEditButton.Content" xml:space="preserve"><value>编辑 ROI</value></data>
-  <data name="ScanDebug_BwActiveRoiLabel.Text" xml:space="preserve"><value>活动区</value></data>
-  <data name="ScanDebug_BwShieldRoiLabel.Text" xml:space="preserve"><value>屏蔽区</value></data>
+  <data name="ScanDebug_BwActiveRoiLabel.Text" xml:space="preserve"><value>有效区</value></data>
+  <data name="ScanDebug_BwShieldRoiLabel.Text" xml:space="preserve"><value>遮光区</value></data>
   <data name="ScanDebug_BwRoiRange" xml:space="preserve"><value>{0}–{1} · {2}&#160;px</value></data>
   <data name="ScanDebug_BwRoiUnknown" xml:space="preserve"><value>正在读取通道 ROI…</value></data>
   <data name="ScanDebug_BwRoiUnavailable" xml:space="preserve"><value>通道 ROI 不可用。</value></data>
@@ -4526,16 +4457,16 @@
   <data name="ScanDebug_ManualReferenceManualSource" xml:space="preserve"><value>手动输入，待更新配置参考值。</value></data>
   <data name="ScanDebug_ManualReferenceUnknownSource" xml:space="preserve"><value>原始来源未记录。</value></data>
   <data name="ScanDebug_ManualReferencePendingCandidate" xml:space="preserve"><value>请先完成待处理校准候选的审查，再应用手动参考值。</value></data>
-  <data name="ScanDebug_ManualReferenceMissingTarget" xml:space="preserve"><value>所选通道无可编辑档案；请先配置。</value></data>
-  <data name="ScanDebug_ManualReferenceConflict" xml:space="preserve"><value>编辑期间通道或工作区草稿已改变。请核对最新数值后重试；未覆盖已有值。</value></data>
-  <data name="ScanDebug_ManualReferenceBusy" xml:space="preserve"><value>有冲突的操作正在进行，暂不能将手动参考值应用到通道草稿；输入框仍可编辑。操作结束后请重试应用。</value></data>
+  <data name="ScanDebug_ManualReferenceMissingTarget" xml:space="preserve"><value>请先配置当前通道。</value></data>
+  <data name="ScanDebug_ManualReferenceConflict" xml:space="preserve"><value>编辑期间通道或工作区已改变。请核对最新数值后重试；未覆盖已有值。</value></data>
+  <data name="ScanDebug_ManualReferenceBusy" xml:space="preserve"><value>有冲突的操作正在进行，暂不能将手动参考值应用到通道；输入框仍可编辑。操作结束后请重试应用。</value></data>
   <data name="ScanDebug_ManualReferenceSampleUnavailable" xml:space="preserve"><value>当前预览或采集数据中没有可确认属于所选通道的有效列采样。请检查预览帧和采样列范围后再填入。</value></data>
   <data name="ScanDebug_ManualReferenceEdited" xml:space="preserve"><value>参考值已编辑，待更新。</value></data>
   <data name="ScanDebug_ManualReferenceLoaded" xml:space="preserve"><value>已载入当前通道的参考值。</value></data>
   <data name="ScanDebug_ManualReferenceInvalidValues" xml:space="preserve"><value>黑参考值须为空或 0 到 65535 的整数，白参考值须为空或 1 到 65535 的整数；两者均有值时黑值须小于白值。未应用任何更改。</value></data>
-  <data name="ScanDebug_ManualReferenceApplied" xml:space="preserve"><value>当前配置的通道参考值已更新；请保存完整配置。</value></data>
+  <data name="ScanDebug_ManualReferenceApplied" xml:space="preserve"><value>已更新当前通道参考值。</value></data>
   <data name="ScanDebug_ManualReferenceClearTitle" xml:space="preserve"><value>清除通道黑白参考值？</value></data>
-  <data name="ScanDebug_ManualReferenceClearMessage" xml:space="preserve"><value>清除当前通道草稿中的黑白参考值？</value></data>
+  <data name="ScanDebug_ManualReferenceClearMessage" xml:space="preserve"><value>清除当前通道的黑白参考值？</value></data>
   <data name="ScanDebug_ManualReferenceClearConfirm" xml:space="preserve"><value>清除两项参考值</value></data>
   <data name="ScanDebug_ManualReferenceSampleSource" xml:space="preserve"><value>取自采集 {0} · 通道 {1} · 列 {2}–{3} · 处理阶段 {4}</value></data>
   <data name="ScanDebug_CaptureSource" xml:space="preserve"><value>采集 {0}；逻辑通道 {1}；模式 {2}；已完成/请求行数 {3}/{4}；数据阶段 {5}；参数依据：{6}。</value></data>
@@ -4553,8 +4484,8 @@
   <data name="ScanDebug_RawSignalProfileModeItem.Text" xml:space="preserve"><value>线剖面</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.Header" xml:space="preserve"><value>行位置</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>第 1 行起</value></data>
-  <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>完整解码行 | 横轴：解码列号 | 纵轴：0-65535 RAW ADU</value></data>
-  <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>列 ROI 直方图 | 256 箱 | 横轴：0-65535 RAW ADU | 纵轴：相对样本数</value></data>
+  <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>线剖面 · 横轴为列号，纵轴为 0–65535 ADU。</value></data>
+  <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>直方图 · 横轴为 0–65535 ADU，纵轴为相对样本数。</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>暂无 RAW 样本。请采集对应通道的原始帧后查看信号。</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>正在计算所选已完成原始行及列 ROI 的信号。</value></data>
   <data name="ScanDebug_RawSignalReady" xml:space="preserve"><value>RAW 信号已就绪。线剖面覆盖整行；直方图与统计仅使用列 ROI。</value></data>
@@ -4586,29 +4517,28 @@
   <data name="ScanDebug_SaveChannelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>保存当前通道参数、范围和已应用参考值，供其他配置复用。</value></data>
   <data name="ScanDebug_ManageChannelProfilesButton.Content" xml:space="preserve"><value>管理通道预设</value></data>
   <data name="ScanDebug_ChannelSaveScopeText.Text" xml:space="preserve"><value>此处保存通道参数供复用。整份胶片配置请用“配置文件”菜单保存。</value></data>
-  <data name="ScanDebug_ReviewCalibrationCandidateButton.Content" xml:space="preserve"><value>查看校准候选</value></data>
-  <data name="ScanDebug_ManualReferenceScopeText.Text" xml:space="preserve"><value>更新配置中当前通道的参考值。完成编辑后，保存完整配置。</value></data>
+  <data name="ScanDebug_ReviewCalibrationCandidateButton.Content" xml:space="preserve"><value>查看校准结果</value></data>
+  <data name="ScanDebug_ManualReferenceScopeText.Text" xml:space="preserve"><value>更新配置中当前通道的参考值。完成编辑后，保存配置。</value></data>
   <data name="ScanDebug_ObservationSelectionSummary" xml:space="preserve"><value>观察选区：RAW 列 {0}–{1}（含端点）。独立于黑白场和对焦范围。</value></data>
   <data name="ScanDebug_ObservationSelectionInvalid" xml:space="preserve"><value>观察选区无效：请输入解码范围内的整数列，起点不大于终点。</value></data>
-  <data name="ScanDebug_ObservationSelectionCopied" xml:space="preserve"><value>已填入 {0} 的输入框，请在对应编辑区应用；配置与设备参数尚未改变。</value></data>
+  <data name="ScanDebug_ObservationSelectionCopied" xml:space="preserve"><value>已填入{0}，待应用。</value></data>
   <data name="ScanDebug_ObservationSelectionExpander.Header" xml:space="preserve"><value>观察选区（仅 RAW 测量）</value></data>
   <data name="ScanDebug_ObservationStartInput.Header" xml:space="preserve"><value>起始列</value></data>
   <data name="ScanDebug_ObservationEndInput.Header" xml:space="preserve"><value>结束列（含）</value></data>
-  <data name="ScanDebug_ObservationSelectionToggle.Header" xml:space="preserve"><value>在单通道图像上拖选观察范围</value></data>
-  <data name="ScanDebug_ObservationUseRangeButton.Content" xml:space="preserve"><value>用于算法 ROI…</value></data>
+  <data name="ScanDebug_PreviewToolsSelector.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>观察工具</value></data>
   <data name="ScanDebug_ObservationCopyTarget.Header" xml:space="preserve"><value>目标范围</value></data>
-  <data name="ScanDebug_ObservationCopyRangeScope.Text" xml:space="preserve"><value>填入目标范围后，在对应编辑器中点击“应用所选范围”。</value></data>
-  <data name="ScanDebug_ObservationCopyRangeButton.Content" xml:space="preserve"><value>填入目标范围输入</value></data>
-  <data name="ScanDebug_ObservationInvertToggle.Header" xml:space="preserve"><value>显示反相（不改变 RAW）</value></data>
-  <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW 测量：{0} · 第 {1} 行 · 列 {2}–{3}；不是显示像素值。</value></data>
+  <data name="ScanDebug_ObservationCopyRangeButton.Content" xml:space="preserve"><value>填入</value></data>
+  <data name="ScanDebug_ObservationCopyRangeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>填入目标范围，暂不应用</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.OnContent" xml:space="preserve"><value>反相</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.OffContent" xml:space="preserve"><value>反相</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>反相</value></data>
+  <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW {0} · 第 {1} 行 · 列 {2}–{3} · {4}</value></data>
   <data name="ScanDebug_ObservationSelectionSnapshot" xml:space="preserve"><value>快照选区：RAW 列 {0}–{1}。恢复当前显示后可编辑。</value></data>
-  <data name="ScanDebug_ObservationDisplaySettingsScope.Text" xml:space="preserve"><value>Gamma 和白点设置用于实时画面；冻结与基线保留创建时的显示像素。显示反相可单独切换。</value></data>
   <data name="ScanDebug_ObservationUpdating" xml:space="preserve"><value>采样更新中</value></data>
   <data name="ScanDebug_ObservationHistorical" xml:space="preserve"><value>历史样本</value></data>
   <data name="ScanDebug_AllRoiLabelsCheckBox.Content" xml:space="preserve"><value>显示所有范围标签</value></data>
-  <data name="ScanDebug_ObservationCompareButton.Content" xml:space="preserve"><value>对照</value></data>
-  <data name="ScanDebug_ObservationCompareScope.Text" xml:space="preserve"><value>基线 A 保存当前显示的副本。冻结和基线只影响显示。</value></data>
-  <data name="ScanDebug_ObservationSelectionButton.Content" xml:space="preserve"><value>观察选区</value></data>
+  <data name="ScanDebug_ObservationCompareButton.Text" xml:space="preserve"><value>对照</value></data>
+  <data name="ScanDebug_ObservationSelectionButton.Text" xml:space="preserve"><value>选区</value></data>
   <data name="ScanDebug_CalibrationChannelShortRed" xml:space="preserve"><value>红</value></data>
   <data name="ScanDebug_CalibrationChannelShortGreen" xml:space="preserve"><value>绿</value></data>
   <data name="ScanDebug_CalibrationChannelShortBlue" xml:space="preserve"><value>蓝</value></data>
@@ -4642,7 +4572,7 @@
   <data name="ScanDebug_CalibrationGuideDetail_PrepareDeviceClock" xml:space="preserve"><value>在设备设置中填写时钟，再点击“应用时钟到设备”。</value></data>
   <data name="ScanDebug_CalibrationGuideAction_PrepareDeviceClock" xml:space="preserve"><value>前往设备时钟</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_ReviewConfiguration" xml:space="preserve"><value>检查配置问题</value></data>
-  <data name="ScanDebug_CalibrationGuideDetail_ReviewConfiguration" xml:space="preserve"><value>本次候选已接受。保存完整配置前，请修正剩余问题；也可先保存草稿。</value></data>
+  <data name="ScanDebug_CalibrationGuideDetail_ReviewConfiguration" xml:space="preserve"><value>本次候选已接受。请在扫描前修正剩余问题。</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ReviewConfiguration" xml:space="preserve"><value>查看配置问题</value></data>
   <data name="ScanDebug_CalibrationGuideDetail_ConnectDevice" xml:space="preserve"><value>{0} 校准需要设备连接。打开连接面板并检查状态。</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ConnectDevice" xml:space="preserve"><value>打开连接面板</value></data>
@@ -4659,7 +4589,7 @@
   <data name="ScanDebug_CalibrationGuideDetail_ReviewCandidate" xml:space="preserve"><value>检查候选报告和设备恢复状态，接受后纳入当前配置。</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ReviewCandidate" xml:space="preserve"><value>审查候选结果</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_SaveConfiguration" xml:space="preserve"><value>{0}：保存配置文件</value></data>
-  <data name="ScanDebug_CalibrationGuideDetail_SaveConfiguration" xml:space="preserve"><value>本次候选已接受。保存完整配置，供扫描页使用。</value></data>
+  <data name="ScanDebug_CalibrationGuideDetail_SaveConfiguration" xml:space="preserve"><value>本次候选已接受。保存配置，供扫描页使用。</value></data>
   <data name="ScanDebug_CalibrationGuideAction_SaveConfiguration" xml:space="preserve"><value>前往配置保存</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_Busy" xml:space="preserve"><value>等待当前操作完成</value></data>
   <data name="ScanDebug_CalibrationGuideDetail_Busy" xml:space="preserve"><value>操作结束后将自动更新下一步建议。</value></data>
@@ -4688,10 +4618,10 @@
   <data name="ScanDebug_CurrentIlluminationPulseClockTextBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>LED 脉冲的原始硬件时钟计数。此处输入计数，不换算为微秒等物理时间。</value></data>
   <data name="ScanDebug_IlluminationRawPulseClockTextBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>LED 脉冲的原始硬件时钟计数。此处输入计数，不换算为微秒等物理时间。</value></data>
   <data name="ScanDebug_SessionTestPulseClockTextBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>LED 脉冲的原始硬件时钟计数。此处输入计数，不换算为微秒等物理时间。</value></data>
-  <data name="ScanDebug_BwRoiSummaryTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI 是参与测量或校准的图像范围。黑白场使用有效区与屏蔽区；对焦使用各自的范围。</value></data>
-  <data name="ScanDebug_AdcRoiTargetComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI 是参与黑白场测量和校准的图像范围。请选择有效区或屏蔽区后编辑列边界。</value></data>
+  <data name="ScanDebug_BwRoiSummaryTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI 是参与测量或校准的图像范围。黑白场使用有效区与遮光区。对焦使用各自的范围。</value></data>
+  <data name="ScanDebug_AdcRoiTargetComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI 是参与黑白场测量和校准的图像范围。请选择有效区或遮光区后编辑列边界。</value></data>
   <data name="ScanDebug_FocusRoiTargetComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI 是用于对焦评估的图像范围。整体、左侧、右侧范围分别设置，不改变黑白场 ROI。</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.Content" xml:space="preserve"><value>保存完整配置…</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.Content" xml:space="preserve"><value>保存方案</value></data>
   <data name="ScanDebug_PropertiesDeviceTab.Text" xml:space="preserve"><value>设备设置</value></data>
   <data name="ScanDebug_PropertiesEngineeringTab.Text" xml:space="preserve"><value>工程工具</value></data>
   <data name="ScanDebug_PreviewOpenAction" xml:space="preserve"><value>打开预览</value></data>
@@ -4699,17 +4629,17 @@
   <data name="ScanDebug_ChannelDetailsPanelTitle" xml:space="preserve"><value>通道详情</value></data>
   <data name="ScanDebug_FocusMappingEngineeringTitle.Text" xml:space="preserve"><value>对焦映射测试</value></data>
   <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>测试使用已保存的电机映射。</value></data>
-  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>电机与方向…</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存完整胶片配置…</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>选择文件位置，保存完整胶片配置。</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>保存完整胶片配置（选择文件位置）</value></data>
+  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>电机设置</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存方案</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>保留当前输入，包括未完成的参数。</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>保存方案 (Ctrl+S)</value></data>
   <data name="ScanDebug_WorkbenchValidationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>检查配置并显示修复建议</value></data>
   <data name="ScanDebug_WorkbenchValidationButton.ToolTipService.ToolTip" xml:space="preserve"><value>检查配置并显示具体问题；点击问题前往修复</value></data>
   <data name="ScanDebug_WorkbenchValidationWithIssues" xml:space="preserve"><value>检查 · {0} 项问题</value></data>
-  <data name="ScanDebug_OperationFeedbackCompact" xml:space="preserve"><value>操作记录</value></data>
-  <data name="ScanDebug_OperationFeedbackWithCount" xml:space="preserve"><value>操作记录 · {0}</value></data>
-  <data name="ScanDebug_OperationFeedbackEntry.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>操作记录</value></data>
-  <data name="ScanDebug_OperationFeedbackEntry.ToolTipService.ToolTip" xml:space="preserve"><value>查看操作通知与最近消息</value></data>
+  <data name="ScanDebug_OperationFeedbackCompact" xml:space="preserve"><value>待确认</value></data>
+  <data name="ScanDebug_OperationFeedbackWithCount" xml:space="preserve"><value>待确认 · {0}</value></data>
+  <data name="ScanDebug_OperationFeedbackEntry.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>待确认的错误</value></data>
+  <data name="ScanDebug_OperationFeedbackEntry.ToolTipService.ToolTip" xml:space="preserve"><value>查看并确认错误</value></data>
   <data name="ScanDebug_ValidationLocateAction.Text" xml:space="preserve"><value>前往修复 →</value></data>
   <data name="ScanDebug_CloseValidationReviewButton.Content" xml:space="preserve"><value>收起问题</value></data>
   <data name="FilmProfile_Field_ProfileName" xml:space="preserve"><value>配置名称</value></data>
@@ -4731,11 +4661,10 @@
   <data name="FilmProfile_Field_Acquisition" xml:space="preserve"><value>采集设置</value></data>
   <data name="FilmProfile_Field_Configuration" xml:space="preserve"><value>胶片配置</value></data>
   <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}：请在“调校 → 曝光”输入当前时钟允许范围内的曝光时间（μs）。{1}</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>系统时钟待填写。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数；现在也可先保存草稿。</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>系统时钟待填写。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数。</value></data>
   <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>系统时钟格式或范围不正确。请在“设置 → 连接与时钟”输入 30–200 MHz，最多保留三位小数。</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} 项待填写</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>检查 · {0} 项待填写</value></data>
-  <data name="FilmProfile_Validation_SaveHintPending" xml:space="preserve"><value>还有 {0} 项待填写，可保存草稿。</value></data>
   <data name="FilmProfile_Validation_AdcOffsetInputInvalid" xml:space="preserve"><value>{0}：{1} 偏置无效。请输入 −255 到 +255 的整数。</value></data>
   <data name="FilmProfile_Validation_AdcGainInputInvalid" xml:space="preserve"><value>{0}：{1} 增益无效。请输入 0–63 的整数。</value></data>
   <data name="Scan_PreparationConnectButton.Content" xml:space="preserve"><value>连接设备</value></data>
@@ -4794,9 +4723,8 @@
   <data name="ScanDebug_SaveAndOpenScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>检查并保存胶片配置，转到扫描页</value></data>
   <data name="ScanDebug_SaveAndOpenScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>保存完整胶片配置并在扫描页加载，等待开始扫描。</value></data>
   <data name="ScanDebug_SaveAndOpenScanButton.ToolTipService.ToolTip" xml:space="preserve"><value>保存完整胶片配置并在扫描页加载，等待开始扫描。</value></data>
-  <data name="ScanDebug_SaveHintInvalid" xml:space="preserve"><value>还有 {0} 项需要修正，可保存草稿。</value></data>
-  <data name="ScanDebug_SaveHintBusy" xml:space="preserve"><value>当前操作完成后，可保存完整配置。</value></data>
-  <data name="ScanDebug_SaveHintReady" xml:space="preserve"><value>参数检查通过，可保存完整配置；采样仍取决于设备与通道状态。</value></data>
+  <data name="ScanDebug_SaveHintBusy" xml:space="preserve"><value>当前操作完成后即可保存。</value></data>
+  <data name="ScanDebug_SaveHintReady" xml:space="preserve"><value>保存并前往扫描。</value></data>
   <data name="ScanDebug_ReturnToTaskFormat" xml:space="preserve"><value>← 返回{0}</value></data>
   <data name="ScanDebug_Runtime_ClockDraftFormat" xml:space="preserve"><value>配置时钟：{0}</value></data>
   <data name="ScanDebug_Runtime_ClockDraftIdle" xml:space="preserve"><value>配置时钟：未填写</value></data>
@@ -4815,13 +4743,6 @@
   <data name="Scan_Runtime_SavedFilmProfileUnavailable" xml:space="preserve"><value>尚无已保存的胶片配置。先编辑并保存，或从文件加载。</value></data>
   <data name="Scan_Runtime_SavedFilmProfileMissing" xml:space="preserve"><value>请先在胶片配置页保存配置。</value></data>
   <data name="Scan_Runtime_StatusSavedFilmProfileLoaded" xml:space="preserve"><value>已使用已保存配置“{0}”。</value></data>
-  <data name="ScanDebug_FilmProfileDraftMenuScopeText.Text" xml:space="preserve"><value>草稿用于继续编辑；用于扫描时，请检查并保存完整配置。</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.Content" xml:space="preserve"><value>保存配置…</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存当前配置，未完成时保存为草稿</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>保留当前编辑，支持未完成或有误的输入。</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.Content" xml:space="preserve"><value>打开草稿…</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>打开草稿</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>恢复草稿，继续编辑；用于扫描前请检查并保存完整配置。</value></data>
   <data name="ScanDebug_FilmProfileWorkflowMenuTitle.Text" xml:space="preserve"><value>从胶片配置到扫描</value></data>
   <data name="ScanDebug_FilmProfileWorkflowConfigurationStepButton.Content" xml:space="preserve"><value>1 · 配置采集与属性</value></data>
   <data name="ScanDebug_FilmProfileWorkflowConfigurationStepButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>步骤一：配置采集与属性</value></data>
@@ -4836,23 +4757,14 @@
   <data name="ScanDebug_WorkflowCalibrationTitle" xml:space="preserve"><value>建议：检查通道参考值</value></data>
   <data name="ScanDebug_WorkflowReviewTitle" xml:space="preserve"><value>建议：检查配置问题</value></data>
   <data name="ScanDebug_WorkflowSaveTitle" xml:space="preserve"><value>建议：保存并用于扫描</value></data>
-  <data name="ScanDebug_WorkflowSetupDetail" xml:space="preserve"><value>先设置采集通道和参数；未完成时可以保存草稿。</value></data>
-  <data name="ScanDebug_WorkflowCalibrationDetail" xml:space="preserve"><value>建议检查所选通道的参数与黑白参考；连接设备后可采集校准。也可继续检查并保存完整配置。</value></data>
-  <data name="ScanDebug_WorkflowReviewDetail" xml:space="preserve"><value>配置仍有 {0} 项问题，点击可定位；草稿可随时保存。</value></data>
-  <data name="ScanDebug_WorkflowSaveDetail" xml:space="preserve"><value>结构检查已通过。保存完整配置后，可在扫描页使用。</value></data>
+  <data name="ScanDebug_WorkflowSetupDetail" xml:space="preserve"><value>先设置采集通道和参数。</value></data>
+  <data name="ScanDebug_WorkflowCalibrationDetail" xml:space="preserve"><value>建议检查所选通道的参数与黑白参考；连接设备后可采集校准。也可继续检查并保存配置。</value></data>
+  <data name="ScanDebug_WorkflowReviewDetail" xml:space="preserve"><value>还有 {0} 项问题，点击可定位。</value></data>
+  <data name="ScanDebug_WorkflowSaveDetail" xml:space="preserve"><value>结构检查已通过。保存配置后，可在扫描页使用。</value></data>
   <data name="ScanDebug_WorkflowSetupAction" xml:space="preserve"><value>准备配置</value></data>
   <data name="ScanDebug_WorkflowCalibrationAction" xml:space="preserve"><value>查看通道</value></data>
   <data name="ScanDebug_WorkflowReviewAction" xml:space="preserve"><value>检查与修复</value></data>
   <data name="ScanDebug_WorkflowSaveAction" xml:space="preserve"><value>前往保存与扫描</value></data>
-  <data name="ScanDebug_DraftSaved" xml:space="preserve"><value>草稿已保存：{0}。</value></data>
-  <data name="ScanDebug_DraftOpened" xml:space="preserve"><value>草稿已恢复：{0}。可继续编辑，或检查后保存完整配置。</value></data>
-  <data name="ScanDebug_DraftCanceled" xml:space="preserve"><value>草稿操作已取消。</value></data>
-  <data name="ScanDebug_DraftOpenSuperseded" xml:space="preserve"><value>打开草稿期间配置已更改，已保留当前输入。</value></data>
-  <data name="ScanDebug_DraftSaveFailed" xml:space="preserve"><value>无法保存草稿：{0}</value></data>
-  <data name="ScanDebug_DraftOpenFailed" xml:space="preserve"><value>无法打开此草稿：文件不受支持或已损坏。</value></data>
-  <data name="ScanDebug_DraftTooLarge" xml:space="preserve"><value>草稿文件过大，请选择小于 2 MB 的文件。</value></data>
-  <data name="ScanDebug_DraftSaveHint" xml:space="preserve"><value>草稿支持未完成输入；用于扫描前，请检查并保存完整配置。</value></data>
-  <data name="ScanDebug_DraftSuggestedName" xml:space="preserve"><value>胶片配置草稿</value></data>
   <data name="Scan_DeviceDiagnosticsButton.Content" xml:space="preserve"><value>连接详情</value></data>
   <data name="Scan_DeviceDiagnosticsText.Text" xml:space="preserve"><value>PRISM USB 标识：VID 0x0483，PID 0x619C / 0x619D</value></data>
   <data name="ScanDebug_WorkflowOverviewButton.Content" xml:space="preserve"><value>流程</value></data>
@@ -4869,13 +4781,10 @@
   <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>按所选预设开始自动对焦。</value></data>
   <data name="ScanDebug_QuickFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>切换为快速预设并开始自动对焦。</value></data>
   <data name="ScanDebug_FineFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>切换为精细预设并开始自动对焦。</value></data>
-  <data name="ScanDebug_ProfileStateDraftSaved" xml:space="preserve"><value>草稿已保存</value></data>
-  <data name="ScanDebug_ProfileStateDraftUnsaved" xml:space="preserve"><value>草稿有未保存更改</value></data>
   <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>查看保存与应用说明</value></data>
-  <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>查看草稿、通道预设、完整配置和设备应用的用途。</value></data>
-  <data name="ScanDebug_SaveScopeDraftText.Text" xml:space="preserve"><value>草稿：保留当前编辑，含未完成输入。</value></data>
+  <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>查看方案、通道预设和设备应用的用途。</value></data>
   <data name="ScanDebug_SaveScopeLibraryText.Text" xml:space="preserve"><value>通道预设：保存所选通道参数，供其他配置复用。</value></data>
-  <data name="ScanDebug_SaveScopeConfigurationText.Text" xml:space="preserve"><value>完整配置：校验通过后保存，供扫描页使用。</value></data>
+  <data name="ScanDebug_SaveScopeConfigurationText.Text" xml:space="preserve"><value>方案可随时保存，扫描前需通过检查。</value></data>
   <data name="ScanDebug_SaveScopeDeviceText.Text" xml:space="preserve"><value>设备：应用参数后用于当前会话的采样和校准。</value></data>
   <data name="ScanDebug_Runtime_MotorMoveFocusPositive" xml:space="preserve"><value>对焦正向（Z+）</value></data>
   <data name="ScanDebug_Runtime_MotorMoveFocusNegative" xml:space="preserve"><value>对焦反向（Z−）</value></data>
@@ -4883,7 +4792,6 @@
   <data name="ScanDebug_Runtime_MotorMoveTransportReverse" xml:space="preserve"><value>走片反向</value></data>
   <data name="ScanDebug_Runtime_MotorMoveDirection0" xml:space="preserve"><value>方向 0</value></data>
   <data name="ScanDebug_Runtime_MotorMoveDirection1" xml:space="preserve"><value>方向 1</value></data>
-  <data name="ScanDebug_SaveHintNotValidated" xml:space="preserve"><value>保存时检查配置；未完成的内容保存为草稿。</value></data>
   <data name="Settings_DeviceChannels.Header" xml:space="preserve"><value>设备与通道</value></data>
   <data name="Settings_DeviceChannelsScope.Text" xml:space="preserve"><value>保存在此电脑。已加载的胶片配置保留其采样参数与照明通道。</value></data>
   <data name="Settings_DeviceMotorAssignments.Text" xml:space="preserve"><value>电机职责</value></data>
@@ -4931,10 +4839,9 @@
   <data name="ScanDebug_RawSignalPrecisePosition.Content" xml:space="preserve"><value>精确位置…</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>精确行位置，从第 1 行起</value></data>
   <data name="ScanDebug_DeviceChannelsEntry.Content" xml:space="preserve"><value>设备与通道设置…</value></data>
-  <data name="ScanDebug_DeviceClockEntry.Content" xml:space="preserve"><value>设置设备时钟…</value></data>
+  <data name="ScanDebug_DeviceClockEntry.Content" xml:space="preserve"><value>设备时钟</value></data>
   <data name="ScanDebug_ClockNotSet" xml:space="preserve"><value>时钟未填写</value></data>
   <data name="ScanDebug_ClockOffline" xml:space="preserve"><value>设备离线</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>保存当前编辑；未完成的配置保存为可继续编辑的草稿。</value></data>
   <data name="ScanDebug_SaveChannelProfileButton.Content" xml:space="preserve"><value>另存为通道预设</value></data>
   <data name="ScanDebug_ChannelStatusListDescription.Text" xml:space="preserve"><value>选择通道以编辑参数。</value></data>
   <data name="ScanDebug_RawSignalFollowLatest.OffContent" xml:space="preserve"><value>固定位置</value></data>
@@ -5088,10 +4995,8 @@
   <data name="ScanDebug_ConfigurationFileNewItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>新建胶片配置</value></data>
   <data name="ScanDebug_ConfigurationFileOpenItem.Text" xml:space="preserve"><value>打开配置文件…</value></data>
   <data name="ScanDebug_ConfigurationFileOpenItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>打开胶片配置文件</value></data>
-  <data name="ScanDebug_ConfigurationFileSaveItem.Text" xml:space="preserve"><value>保存完整配置…</value></data>
-  <data name="ScanDebug_ConfigurationFileSaveItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存完整胶片配置</value></data>
-  <data name="ScanDebug_ConfigurationDraftOpenItem.Text" xml:space="preserve"><value>打开编辑草稿…</value></data>
-  <data name="ScanDebug_ConfigurationDraftOpenItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>打开编辑草稿并继续编辑</value></data>
+  <data name="ScanDebug_ConfigurationFileSaveItem.Text" xml:space="preserve"><value>保存方案</value></data>
+  <data name="ScanDebug_ConfigurationFileSaveItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存方案</value></data>
   <data name="ScanDebug_ConfigurationPropertiesItem.Text" xml:space="preserve"><value>配置属性…</value></data>
   <data name="ScanDebug_ConfigurationPropertiesItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>查看和编辑胶片配置属性</value></data>
   <data name="ScanDebug_OfflineConnectionAction.Content" xml:space="preserve"><value>查看连接</value></data>
@@ -5242,7 +5147,6 @@
   <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>当前轴设置</value></data>
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>启用</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>禁用</value></data>
-  <data name="ScanDebug_MotorApplyConfigButton.Content" xml:space="preserve"><value>应用设备配置并刷新</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>对焦范围</value></data>
   <data name="Shell_Results.Content" xml:space="preserve"><value>结果</value></data>
   <data name="PrototypeShell_Logs.Content" xml:space="preserve"><value>日志</value></data>
@@ -5254,8 +5158,6 @@
   <data name="PrototypeShell_NoChanges" xml:space="preserve"><value>当前参数与保存值一致。</value></data>
   <data name="PrototypeShell_OpenProfile.Content" xml:space="preserve"><value>打开方案…</value></data>
   <data name="PrototypeShell_NewProfile.Content" xml:space="preserve"><value>新建方案</value></data>
-  <data name="PrototypeShell_OpenDraft.Content" xml:space="preserve"><value>打开编辑草稿…</value></data>
-  <data name="PrototypeShell_SaveDraft.Content" xml:space="preserve"><value>保存编辑草稿…</value></data>
   <data name="PrototypeShell_SaveProfile.Content" xml:space="preserve"><value>保存方案</value></data>
   <data name="PrototypeShell_SaveAsProfile.Content" xml:space="preserve"><value>另存为…</value></data>
   <data name="PrototypeShell_StopTask.Content" xml:space="preserve"><value>停止任务</value></data>
@@ -5273,7 +5175,7 @@
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>关闭日志</value></data>
   <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>当前修改</value></data>
   <data name="PrototypeShell_ImportTitle" xml:space="preserve"><value>导入检查</value></data>
-  <data name="PrototypeShell_IssuesTitle" xml:space="preserve"><value>需要完善</value></data>
+  <data name="PrototypeShell_IssuesTitle" xml:space="preserve"><value>方案检查</value></data>
   <data name="PrototypeShell_ProfileName" xml:space="preserve"><value>方案名称</value></data>
   <data name="PrototypeShell_SaveAsTitle" xml:space="preserve"><value>另存方案</value></data>
   <data name="PrototypeShell_Save" xml:space="preserve"><value>保存</value></data>
@@ -5283,15 +5185,26 @@
   <data name="PrototypeShell_LogLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>日志级别</value></data>
   <data name="PrototypeShell_LogFollow.Content" xml:space="preserve"><value>跟随</value></data>
   <data name="SettingsPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>设置</value></data>
-  <data name="PrototypeSettings_Connection.Content" xml:space="preserve"><value>连接与时钟</value></data>
-  <data name="PrototypeSettings_Motors.Content" xml:space="preserve"><value>电机与方向</value></data>
-  <data name="PrototypeSettings_Lights.Content" xml:space="preserve"><value>LED 映射</value></data>
-  <data name="PrototypeSettings_Geometry.Content" xml:space="preserve"><value>传感器几何</value></data>
-  <data name="PrototypeSettings_Transfer.Content" xml:space="preserve"><value>USB 传输</value></data>
-  <data name="PrototypeSettings_Output.Content" xml:space="preserve"><value>输出默认值</value></data>
-  <data name="PrototypeSettings_Application.Content" xml:space="preserve"><value>应用</value></data>
-  <data name="PrototypeSettings_About.Content" xml:space="preserve"><value>关于</value></data>
+  <data name="PrototypeSettings_Title.Text" xml:space="preserve"><value>设置</value></data>
+  <data name="PrototypeSettings_Connection.Text" xml:space="preserve"><value>连接与传输</value></data>
+  <data name="PrototypeSettings_Motors.Text" xml:space="preserve"><value>电机与方向</value></data>
+  <data name="PrototypeSettings_Channels.Text" xml:space="preserve"><value>通道与传感器</value></data>
+  <data name="PrototypeSettings_Application.Text" xml:space="preserve"><value>应用与输出</value></data>
+  <data name="PrototypeSettings_Engineering.Text" xml:space="preserve"><value>工程调试</value></data>
+  <data name="Engineering_Apply.Content" xml:space="preserve"><value>写入设备全部四路</value></data>
+  <data name="Engineering_Copy.Content" xml:space="preserve"><value>复制四路到方案</value></data>
+  <data name="Engineering_FillFromSnapshot.Content" xml:space="preserve"><value>用设备值填入四路</value></data>
+  <data name="Engineering_Off.Content" xml:space="preserve"><value>关闭全部照明</value></data>
+  <data name="Engineering_Pending.Text" xml:space="preserve"><value>测试照明未确认关闭</value></data>
+  <data name="Engineering_Copied" xml:space="preserve"><value>已复制到方案</value></data>
+  <data name="Engineering_OffUnconfirmed" xml:space="preserve"><value>未能确认照明已关闭</value></data>
+  <data name="Engineering_LeaveTitle" xml:space="preserve"><value>离开前关闭测试照明？</value></data>
+  <data name="Engineering_LeaveOff" xml:space="preserve"><value>关闭并离开</value></data>
+  <data name="Engineering_LeaveOn" xml:space="preserve"><value>直接离开</value></data>
+  <data name="Engineering_LeaveCancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Engineering_Retry" xml:space="preserve"><value>重试</value></data>
   <data name="PrototypeSettings_Busy.Message" xml:space="preserve"><value>任务运行中，设备参数暂时只读。可在顶部停止任务后修改。</value></data>
+  <data name="Settings_TransferPositiveInteger" xml:space="preserve"><value>请输入正整数。已保留之前的值。</value></data>
   <data name="PrototypeSettings_ClockInput.Header" xml:space="preserve"><value>系统时钟 / MHz</value></data>
   <data name="PrototypeSettings_ClockInput.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>系统时钟，MHz</value></data>
   <data name="PrototypeSettings_ApplyClock.Content" xml:space="preserve"><value>应用时钟</value></data>
@@ -5327,11 +5240,6 @@
   <data name="PrototypeShell_FieldMotorInterval" xml:space="preserve"><value>电机步间隔 / ns</value></data>
   <data name="Prototype_ExposureTask.Text" xml:space="preserve"><value>曝光</value></data>
   <data name="Prototype_ExposureTaskCombo.Content" xml:space="preserve"><value>曝光</value></data>
-  <data name="Prototype_ParametersMenu.Content" xml:space="preserve"><value>更多</value></data>
-  <data name="Prototype_ScanPlanMenu.Text" xml:space="preserve"><value>扫描参数</value></data>
-  <data name="Prototype_RecipeMenu.Text" xml:space="preserve"><value>颜色与输出</value></data>
-  <data name="Prototype_DeviceParametersMenu.Text" xml:space="preserve"><value>设备参数</value></data>
-  <data name="Prototype_EngineeringMenu.Text" xml:space="preserve"><value>工程工具</value></data>
   <data name="Prototype_ScanPlanTitle" xml:space="preserve"><value>扫描参数</value></data>
   <data name="Prototype_TrialTarget.Header" xml:space="preserve"><value>采样通道</value></data>
   <data name="Prototype_TrialCurrent.Content" xml:space="preserve"><value>当前通道</value></data>
@@ -5349,8 +5257,6 @@
   <data name="Prototype_TrialMotorRequired" xml:space="preserve"><value>跳过电机时，请选择单次采样或连续采样。</value></data>
   <data name="Prototype_TrialUncontrolledIllumination" xml:space="preserve"><value>未控制照明</value></data>
   <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>停止采样</value></data>
-  <data name="Prototype_SampleOutputTitle.Text" xml:space="preserve"><value>样张输出</value></data>
-  <data name="Prototype_CloseOutput.Content" xml:space="preserve"><value>关闭</value></data>
   <data name="Prototype_ThreeAxisStatus.Text" xml:space="preserve"><value>三轴状态</value></data>
   <data name="Prototype_MotorEnabled.Content" xml:space="preserve"><value>使能</value></data>
   <data name="Prototype_MotionRunning" xml:space="preserve"><value>电机运动中</value></data>
@@ -5408,13 +5314,12 @@
   <data name="ScanWorkbench_ReferenceLevels.Text" xml:space="preserve"><value>黑 / 白参考</value></data>
   <data name="ScanWorkbench_Offset.Text" xml:space="preserve"><value>偏移</value></data>
   <data name="ScanWorkbench_Gain.Text" xml:space="preserve"><value>增益</value></data>
-  <data name="ScanWorkbench_Processing.Text" xml:space="preserve"><value>处理与输出</value></data>
+  <data name="ScanWorkbench_Processing.Text" xml:space="preserve"><value>颜色与输出</value></data>
   <data name="ScanWorkbench_ViewResults.Content" xml:space="preserve"><value>查看结果</value></data>
   <data name="ScanWorkbench_ChooseProfile.Content" xml:space="preserve"><value>选择方案</value></data>
   <data name="ScanWorkbench_ChooseOrCreate" xml:space="preserve"><value>选择一个方案，或前往调校创建方案。</value></data>
   <data name="ScanWorkbench_UnpublishedTuningInput" xml:space="preserve"><value>请先在调校中完成相关参数输入，再使用当前方案扫描。</value></data>
-  <data name="PrototypeShell_PendingScanState" xml:space="preserve"><value>扫描参数待完善</value></data>
-  <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>扫描页还有未完成的参数输入，请先返回扫描页修正，再保存或替换方案。</value></data>
+  <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>请在扫描页补全参数后再扫描。</value></data>
   <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>返回扫描页修正</value></data>
   <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>请先完成当前扫描参数输入，再使用共享方案。尚未完成的输入已保留。</value></data>
   <data name="ScanWorkbench_ChangedDuringPreparation" xml:space="preserve"><value>准备期间方案参数已变化，请确认当前参数后重新开始扫描。</value></data>
@@ -5422,17 +5327,25 @@
   <data name="Prototype_OpticalLedLevel.Header" xml:space="preserve"><value>LED 亮度</value></data>
   <data name="Prototype_OpticalLedLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>当前通道 LED 亮度</value></data>
   <data name="Prototype_ApplyExposure.Content" xml:space="preserve"><value>应用曝光与 ADC</value></data>
-  <data name="Prototype_OpticalReferenceDetails.Header" xml:space="preserve"><value>参考值与通道预设</value></data>
-  <data name="Prototype_UseSampleBlack.Content" xml:space="preserve"><value>取采样值</value></data>
+  <data name="Prototype_ChannelPresetDetails.Header" xml:space="preserve"><value>通道预设</value></data>
+  <data name="Prototype_SampleMean" xml:space="preserve"><value>均值 {0} ADU</value></data>
+  <data name="Prototype_ReverseRows.Text" xml:space="preserve"><value>合成时反转行序</value></data>
+  <data name="ScanDebug_CurrentChannelReverseToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>合成时反转当前通道的图像行序</value></data>
+  <data name="ScanDebug_ColumnSampleEditToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>在预览图上拖动选择取样列</value></data>
+  <data name="ScanDebug_RevertManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>撤销未更新的黑白值</value></data>
+  <data name="ScanDebug_ClearManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>清空当前通道的黑白参考值</value></data>
+  <data name="Prototype_ChannelPresetDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>保存当前通道的曝光、ADC、校准区域和已更新的参考值，供其他方案复用。</value></data>
+  <data name="Prototype_OpticalReferenceDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>图像归一化使用的黑白值。ADC 校准请前往“黑白场”。</value></data>
+  <data name="Prototype_ReferencePending.Text" xml:space="preserve"><value>参考值待更新</value></data>
+  <data name="Prototype_OpticalReferenceDetails.Header" xml:space="preserve"><value>黑白参考值</value></data>
+  <data name="Prototype_UseSampleBlack.Content" xml:space="preserve"><value>填入黑值</value></data>
   <data name="Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>将列采样值用作黑值</value></data>
-  <data name="Prototype_UseSampleWhite.Content" xml:space="preserve"><value>取采样值</value></data>
+  <data name="Prototype_UseSampleWhite.Content" xml:space="preserve"><value>填入白值</value></data>
   <data name="Prototype_UseSampleWhite.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>将列采样值用作白值</value></data>
-  <data name="Prototype_ReferenceScope.Text" xml:space="preserve"><value>黑白参考用于图像归一化；ADC 校准范围在黑白场中设置。</value></data>
-  <data name="Prototype_SaveChannelPreset.Content" xml:space="preserve"><value>保存通道预设</value></data>
+  <data name="Prototype_SaveChannelPreset.Content" xml:space="preserve"><value>保存预设</value></data>
   <data name="Prototype_RoiStartColumn.Text" xml:space="preserve"><value>起始列</value></data>
   <data name="Prototype_RoiEndColumn.Text" xml:space="preserve"><value>结束列</value></data>
   <data name="Prototype_RoiPreviewTarget.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>预览中编辑的 ADC 范围</value></data>
-  <data name="Prototype_EditExposure.Content" xml:space="preserve"><value>编辑曝光</value></data>
   <data name="Prototype_CalibrationMode.Header" xml:space="preserve"><value>校准方式</value></data>
   <data name="Prototype_CalibrationBoth.Content" xml:space="preserve"><value>黑白场</value></data>
   <data name="Prototype_CalibrationBlack.Content" xml:space="preserve"><value>仅黑场</value></data>
@@ -5447,13 +5360,11 @@
   <data name="Prototype_AdcActiveEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 有效区结束列</value></data>
   <data name="Prototype_AdcShieldStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 遮光区起始列</value></data>
   <data name="Prototype_AdcShieldEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 遮光区结束列</value></data>
-  <data name="Prototype_ExposureSummary" xml:space="preserve"><value>{0} · {1} µs · LED {2}</value></data>
   <data name="Prototype_AdcSummary" xml:space="preserve"><value>ADC 1：偏移 {0} · 增益 {1}    ADC 2：偏移 {2} · 增益 {3}</value></data>
   <data name="Prototype_AdcRangesPending" xml:space="preserve"><value>修改后的范围需应用后再校准。</value></data>
   <data name="Prototype_ApplyAdcRanges.Content" xml:space="preserve"><value>应用范围</value></data>
   <data name="Prototype_ReloadAdcRanges.Content" xml:space="preserve"><value>还原输入</value></data>
-  <data name="Prototype_ResetAdcRanges.Content" xml:space="preserve"><value>恢复默认范围</value></data>
-  <data name="Prototype_CalibrationNeedsConnection" xml:space="preserve"><value>连接扫描仪后可校准。</value></data>
+  <data name="Prototype_ResetAdcRanges.Content" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>校准前请检查设备时钟。</value></data>
   <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>请补齐此通道的曝光与 ADC 参数。</value></data>
   <data name="Prototype_ExposureTicks" xml:space="preserve"><value>曝光时钟周期：{0}</value></data>
@@ -5461,9 +5372,7 @@
   <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>暂无完整采集。</value></data>
   <data name="Shell_CloseTitle" xml:space="preserve"><value>退出 PRISM Utility？</value></data>
   <data name="Shell_CloseProfile" xml:space="preserve"><value>当前方案有未保存的修改。</value></data>
-  <data name="Shell_CloseIncompleteScan" xml:space="preserve"><value>扫描页还有未完成的输入。请返回扫描页补全后再保存，或放弃全部未保存的修改。</value></data>
   <data name="Shell_CloseSave" xml:space="preserve"><value>保存并退出</value></data>
-  <data name="Shell_CloseSaveDraft" xml:space="preserve"><value>保存草稿并退出</value></data>
   <data name="Shell_CloseDiscard" xml:space="preserve"><value>放弃并退出</value></data>
   <data name="Settings_LanguageCalibrationBusy.Text" xml:space="preserve"><value>请先处理校准提示或等待校准结束，再切换语言。</value></data>
   <data name="ScanWorkbench_ClockChanged" xml:space="preserve"><value>扫描仪时钟已变化，扫描计划已更新。请核对曝光时间和每行步距后重新开始扫描。</value></data>
@@ -5473,4 +5382,14 @@
   <data name="Scan_Runtime_InvalidWavelength" xml:space="preserve"><value>红、绿、蓝波长应在 380 至 780 nm 之间。</value></data>
   <data name="Scan_Runtime_InvalidManualTemperature" xml:space="preserve"><value>手动色温应在 1667 至 25000 K 之间。</value></data>
   <data name="ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits" xml:space="preserve"><value>已保存方案 {0}。保存期间的修改仍未保存。</value></data>
+  <data name="Prototype_RawReadout" xml:space="preserve"><value>均值 {0:F2} · 范围 {1}–{2} ADU</value></data>
+  <data name="Prototype_RawSampleCount" xml:space="preserve"><value>样本 {0:N0} · 饱和 {1:N0}（{2:P2}）</value></data>
+  <data name="ScanDebug_ObservationMean" xml:space="preserve"><value>均值 {0:F2} ADU</value></data>
+  <data name="PrototypeShell_ViewChanges.Content" xml:space="preserve"><value>查看修改</value></data>
+  <data name="ScanDebug_ProfileOpenSuperseded" xml:space="preserve"><value>打开文件期间方案有变动，已保留当前输入。</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.Content" xml:space="preserve"><value>保存方案</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>保存方案</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>保留当前输入，包括未完成的参数。</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>保存方案 (Ctrl+S)</value></data>
+  <data name="ScanDebug_SaveHintIncomplete" xml:space="preserve"><value>可先保存，补全参数后再扫描。</value></data>
 </root>

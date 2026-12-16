@@ -147,6 +147,7 @@ public partial class ScanViewModel : ObservableRecipient
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsManualWhitePointColorTemperatureEditingEnabled))]
     [NotifyPropertyChangedFor(nameof(IsSpectralEditingEnabled))]
+    [NotifyPropertyChangedFor(nameof(ShowSpectralInputs))]
     public partial bool IsColorManagementEnabled { get; set; }
 
     [ObservableProperty]
@@ -169,6 +170,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsManualWhitePointColorTemperatureEditingEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsManualWhitePointSelected))]
     public partial string SelectedTargetWhitePointMode { get; set; }
 
     [ObservableProperty]
@@ -438,14 +440,27 @@ public partial class ScanViewModel : ObservableRecipient
     [ObservableProperty]
     public partial bool IsOutputSettingsEnabled { get; set; }
 
-    public bool IsSpectralEditingEnabled => IsSetupEditingEnabled && IsColorManagementEnabled;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSpectralEditingEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsManualWhitePointColorTemperatureEditingEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsManualWhitePointSelected))]
+    [NotifyPropertyChangedFor(nameof(ShowSpectralInputs))]
+    public partial bool IsRepairingDraftOutput { get; private set; }
 
-    public bool IsManualWhitePointColorTemperatureEditingEnabled =>
-        IsSpectralEditingEnabled
-        && string.Equals(
-            SelectedTargetWhitePointMode,
-            nameof(ScanTargetWhitePointMode.ManualColorTemperature),
-            StringComparison.Ordinal);
+    public bool ShowSpectralInputs => IsColorManagementEnabled || IsRepairingDraftOutput;
+
+    public bool IsSpectralEditingEnabled => IsSetupEditingEnabled && ShowSpectralInputs;
+
+    public bool IsManualWhitePointSelected =>
+        IsRepairingDraftOutput || SelectedTargetWhitePointMode == nameof(ScanTargetWhitePointMode.ManualColorTemperature);
+
+    public bool IsManualWhitePointColorTemperatureEditingEnabled => IsSpectralEditingEnabled && IsManualWhitePointSelected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasColorInputError))]
+    public partial string ColorInputError { get; private set; } = string.Empty;
+
+    public bool HasColorInputError => !string.IsNullOrEmpty(ColorInputError);
 
     public bool HasSavedFilmProfile => _filmProfileWorkspace.LastSavedDocument is not null;
 
@@ -793,7 +808,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     partial void OnIsColorManagementEnabledChanged(bool value)
     {
-        if (!value)
+        if (!value && !IsRepairingDraftOutput)
             ManualWhitePointColorTemperatureK = _lastValidManualTemperature;
         UpdatePreviewState();
         RefreshLoadedScanRecipeSummary();
@@ -847,7 +862,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     partial void OnSelectedTargetWhitePointModeChanged(string value)
     {
-        if (value != nameof(ScanTargetWhitePointMode.ManualColorTemperature))
+        if (value != nameof(ScanTargetWhitePointMode.ManualColorTemperature) && !IsRepairingDraftOutput)
             ManualWhitePointColorTemperatureK = _lastValidManualTemperature;
         UpdatePreviewState();
         RefreshLoadedScanRecipeSummary();
@@ -957,8 +972,8 @@ public partial class ScanViewModel : ObservableRecipient
     private static bool IsValidClock(uint khz) => ScanPreparationService.IsValidClock(khz);
     private bool HasLoadedScannerParameters() => _loadedSnapshot is not null && IsValidClock(_loadedSysClockKhz);
     private bool CanSaveRgbImage() => !_isDisposed && !IsRunning && !IsOutputOperationRunning
-        && (SelectedCaptureResult is { } capture
-            ? HasRgbChannels(capture.Result.Passes.Select(pass => capture.Assignment.Roles[pass.LedChannelIndex]))
+        && (SelectedCaptureResult is not null
+            ? HasSelectedResultRgb
             : IsOutputAvailable && HasRgbChannels(GetPreviewChannelSlots().Select(slot => GetOutputChannelAssignment().Roles[slot])));
     private bool CanExportDngChannels() => !_isDisposed && (SelectedCaptureResult is not null || IsOutputAvailable)
         && !IsRunning && !IsOutputOperationRunning;
@@ -996,6 +1011,7 @@ public partial class ScanViewModel : ObservableRecipient
     private ScanPreparationAction GetPreparationAction(string cardId) => cardId switch
     {
         ScanWorkflowBlockerIds.Device => ScanPreparationAction.ShowConnection,
+        ScanWorkflowBlockerIds.Configuration when HasColorInputError => ScanPreparationAction.ReviewColorSettings,
         ScanWorkflowBlockerIds.Configuration when !IsConfigProfileLoaded && HasSavedFilmProfile => ScanPreparationAction.UseSavedConfiguration,
         ScanWorkflowBlockerIds.Configuration when !IsConfigProfileLoaded => ScanPreparationAction.LoadConfiguration,
         ScanWorkflowBlockerIds.Configuration when GetEffectiveDeviceChannelRoles().Any(role =>
@@ -1053,7 +1069,7 @@ public partial class ScanViewModel : ObservableRecipient
         if (_isConfigProfileLoaded && !TryValidateChannelMapping(out var mappingError))
             blockers.Add(new(ScanWorkflowBlockerIds.Configuration, mappingError));
 
-        if (_isConfigProfileLoaded && !TryBuildColorManagementOptions(out _, out var colorError))
+        if ((_isConfigProfileLoaded || _isWorkspaceLinked) && !TryBuildColorManagementOptions(out _, out var colorError))
             blockers.Add(new(ScanWorkflowBlockerIds.Configuration, colorError));
 
         if (IsOutputOperationRunning)
@@ -2507,9 +2523,13 @@ public partial class ScanViewModel : ObservableRecipient
     {
         if (_isRestoringLoadedSettings)
             return;
+        if (_isConfigProfileLoaded || _isWorkspaceLinked)
+            ColorInputError = TryBuildColorManagementOptions(out _, out var error) ? string.Empty : error;
         if (!_isConfigProfileLoaded)
         {
             LoadedScanRecipeSummaryText = string.Empty;
+            if (_isWorkspaceLinked && !_isProjectingWorkspace)
+                UpdateReadinessSummaries();
             return;
         }
 
@@ -2754,8 +2774,18 @@ public partial class ScanViewModel : ObservableRecipient
     }
 
     private bool TryBuildColorManagementOptions(out ScanColorManagementOptions options, out string error)
+        => ValidateColorInputs(out options, out error, out _);
+
+    internal ScanFilmProfileIssueEditorTarget GetColorInputTarget()
+    {
+        ValidateColorInputs(out _, out _, out var target);
+        return target;
+    }
+
+    private bool ValidateColorInputs(out ScanColorManagementOptions options, out string error, out ScanFilmProfileIssueEditorTarget target)
         => ScanColorInputs.TryBuild(IsColorManagementEnabled, RedWavelengthNm, GreenWavelengthNm, BlueWavelengthNm,
-            OutputGamma, SelectedTargetWhitePointMode, ManualWhitePointColorTemperatureK, out options, out error);
+            OutputGamma, SelectedTargetWhitePointMode, ManualWhitePointColorTemperatureK,
+            out options, out error, out target, validateInactive: IsRepairingDraftOutput);
 
     private static string FormatColorDouble(double value)
         => InvariantNumericText.FormatCompactDouble(value);

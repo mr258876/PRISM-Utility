@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -85,36 +86,74 @@ public partial class SettingsViewModel : ObservableRecipient
     [ObservableProperty]
     public partial bool IsRawIoEnabled { get; set; }
 
-    [ObservableProperty]
-    public partial string MultiBufferedRequestBytes { get; set; } = string.Empty;
+    private string _multiBufferedRequestBytes = string.Empty;
+    public string MultiBufferedRequestBytes
+    {
+        get => _multiBufferedRequestBytes;
+        set => SetTransferNumber(ref _multiBufferedRequestBytes, value, static (settings, number) => settings with { RequestBytes = number });
+    }
 
-    [ObservableProperty]
-    public partial string MultiBufferedOutstandingReads { get; set; } = string.Empty;
+    private string _multiBufferedOutstandingReads = string.Empty;
+    public string MultiBufferedOutstandingReads
+    {
+        get => _multiBufferedOutstandingReads;
+        set => SetTransferNumber(ref _multiBufferedOutstandingReads, value, static (settings, number) => settings with { OutstandingReads = number });
+    }
 
-    [ObservableProperty]
-    public partial string MultiBufferedTimeoutMs { get; set; } = string.Empty;
+    private string _multiBufferedTimeoutMs = string.Empty;
+    public string MultiBufferedTimeoutMs
+    {
+        get => _multiBufferedTimeoutMs;
+        set => SetTransferNumber(ref _multiBufferedTimeoutMs, value, static (settings, number) => settings with { TimeoutMs = number });
+    }
 
     [ObservableProperty]
     public partial bool IsColorManagementEnabled { get; set; }
 
-    [ObservableProperty]
-    public partial string RedWavelengthNm { get; set; } = string.Empty;
+    private string _redWavelengthNm = string.Empty;
+    public string RedWavelengthNm
+    {
+        get => _redWavelengthNm;
+        set => SetColorNumber(ref _redWavelengthNm, value, static (settings, number) => settings with { RedWavelengthNm = number });
+    }
 
-    [ObservableProperty]
-    public partial string GreenWavelengthNm { get; set; } = string.Empty;
+    private string _greenWavelengthNm = string.Empty;
+    public string GreenWavelengthNm
+    {
+        get => _greenWavelengthNm;
+        set => SetColorNumber(ref _greenWavelengthNm, value, static (settings, number) => settings with { GreenWavelengthNm = number });
+    }
 
-    [ObservableProperty]
-    public partial string BlueWavelengthNm { get; set; } = string.Empty;
+    private string _blueWavelengthNm = string.Empty;
+    public string BlueWavelengthNm
+    {
+        get => _blueWavelengthNm;
+        set => SetColorNumber(ref _blueWavelengthNm, value, static (settings, number) => settings with { BlueWavelengthNm = number });
+    }
 
-    [ObservableProperty]
-    public partial string OutputGamma { get; set; } = string.Empty;
+    private string _outputGamma = string.Empty;
+    public string OutputGamma
+    {
+        get => _outputGamma;
+        set => SetColorNumber(ref _outputGamma, value, static (settings, number) => settings with { OutputGamma = number });
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsManualWhitePointColorTemperatureEnabled))]
     public partial string SelectedTargetWhitePointMode { get; set; } = string.Empty;
 
+    private string _manualWhitePointColorTemperatureK = string.Empty;
+    public string ManualWhitePointColorTemperatureK
+    {
+        get => _manualWhitePointColorTemperatureK;
+        set => SetColorNumber(ref _manualWhitePointColorTemperatureK, value, static (settings, number) => settings with { ManualWhitePointColorTemperatureK = number });
+    }
+
     [ObservableProperty]
-    public partial string ManualWhitePointColorTemperatureK { get; set; } = string.Empty;
+    public partial string TransferInputWarning { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ColorInputWarning { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSettingsPersistenceError))]
@@ -499,30 +538,6 @@ public partial class SettingsViewModel : ObservableRecipient
         QueueSettingsOperation(ScopeTransfer, "Settings_PersistenceScopeTransfer", cancellationToken => SaveTransferSettingsAsync(settings => settings with { RawIoEnabled = value }, cancellationToken), RollBackTransferSettings);
     }
 
-    partial void OnMultiBufferedRequestBytesChanged(string value)
-    {
-        if (_isLoadingScanTransferMode || !TryParsePositiveInt(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeTransfer, "Settings_PersistenceScopeTransfer", cancellationToken => SaveTransferSettingsAsync(settings => settings with { RequestBytes = parsed }, cancellationToken), RollBackTransferSettings);
-    }
-
-    partial void OnMultiBufferedOutstandingReadsChanged(string value)
-    {
-        if (_isLoadingScanTransferMode || !TryParsePositiveInt(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeTransfer, "Settings_PersistenceScopeTransfer", cancellationToken => SaveTransferSettingsAsync(settings => settings with { OutstandingReads = parsed }, cancellationToken), RollBackTransferSettings);
-    }
-
-    partial void OnMultiBufferedTimeoutMsChanged(string value)
-    {
-        if (_isLoadingScanTransferMode || !TryParsePositiveInt(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeTransfer, "Settings_PersistenceScopeTransfer", cancellationToken => SaveTransferSettingsAsync(settings => settings with { TimeoutMs = parsed }, cancellationToken), RollBackTransferSettings);
-    }
-
     partial void OnIsColorManagementEnabledChanged(bool value)
     {
         if (_isLoadingColorManagementSettings)
@@ -605,38 +620,6 @@ public partial class SettingsViewModel : ObservableRecipient
         }, cancellationToken);
     }
 
-    partial void OnRedWavelengthNmChanged(string value)
-    {
-        if (_isLoadingColorManagementSettings || !TryParseColorDouble(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { RedWavelengthNm = parsed }, cancellationToken), RollBackColorManagementSettings);
-    }
-
-    partial void OnGreenWavelengthNmChanged(string value)
-    {
-        if (_isLoadingColorManagementSettings || !TryParseColorDouble(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { GreenWavelengthNm = parsed }, cancellationToken), RollBackColorManagementSettings);
-    }
-
-    partial void OnBlueWavelengthNmChanged(string value)
-    {
-        if (_isLoadingColorManagementSettings || !TryParseColorDouble(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { BlueWavelengthNm = parsed }, cancellationToken), RollBackColorManagementSettings);
-    }
-
-    partial void OnOutputGammaChanged(string value)
-    {
-        if (_isLoadingColorManagementSettings || !TryParseColorDouble(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { OutputGamma = parsed }, cancellationToken), RollBackColorManagementSettings);
-    }
-
     partial void OnSelectedTargetWhitePointModeChanged(string value)
     {
         if (_isLoadingColorManagementSettings)
@@ -644,14 +627,6 @@ public partial class SettingsViewModel : ObservableRecipient
 
         if (TryParseTargetWhitePointMode(value, out var mode))
             QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { TargetWhitePointMode = mode }, cancellationToken), RollBackColorManagementSettings);
-    }
-
-    partial void OnManualWhitePointColorTemperatureKChanged(string value)
-    {
-        if (_isLoadingColorManagementSettings || !TryParseColorDouble(value, out var parsed))
-            return;
-
-        QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor", cancellationToken => SaveColorManagementSettingsAsync(settings => settings with { ManualWhitePointColorTemperatureK = parsed }, cancellationToken), RollBackColorManagementSettings);
     }
 
     private async Task LoadScanTransferSettingsAsync(CancellationToken cancellationToken)
@@ -728,8 +703,55 @@ public partial class SettingsViewModel : ObservableRecipient
         await _scanTransferSettingsService.SetSettingsAsync(defaults, cancellationToken);
     }
 
-    private static bool TryParsePositiveInt(string value, out int parsed)
-        => int.TryParse(value, out parsed) && parsed > 0;
+    // TextBox commits on lost focus. Keep the previous accepted value if an
+    // edit is invalid, including while its save is still in flight.
+    private void SetTransferNumber(ref string field, string value,
+        Func<ScanBulkInTransferOptions, int, ScanBulkInTransferOptions> update, [CallerMemberName] string name = "")
+    {
+        if (!int.TryParse(value, out var number) || number <= 0)
+        {
+            TransferInputWarning = "Settings_TransferPositiveInteger".GetLocalizedOrFallback("Enter a positive whole number. The previous value was kept.");
+            RefreshRejectedInput(name);
+            return;
+        }
+        TransferInputWarning = string.Empty;
+        if (SetProperty(ref field, value, name) && !_isLoadingScanTransferMode)
+            QueueSettingsOperation(ScopeTransfer, "Settings_PersistenceScopeTransfer",
+                token => SaveTransferSettingsAsync(settings => update(settings, number), token), RollBackTransferSettings);
+    }
+
+    private void SetColorNumber(ref string field, string value,
+        Func<ScanColorManagementOptions, double, ScanColorManagementOptions> update, [CallerMemberName] string name = "")
+    {
+        var parsed = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            && double.IsFinite(number);
+        ColorInputWarning = name switch
+        {
+            nameof(OutputGamma) => parsed && number >= 0.1 ? string.Empty :
+                "Scan_Runtime_InvalidOutputGamma".GetLocalizedOrFallback("Enter an output gamma of at least 0.1."),
+            nameof(ManualWhitePointColorTemperatureK) => parsed && number is >= 1667 and <= 25000 ? string.Empty :
+                "Scan_Runtime_InvalidManualTemperature".GetLocalizedOrFallback("Enter a manual color temperature between 1667 and 25000 K."),
+            _ => parsed && number is >= 380 and <= 780 ? string.Empty :
+                "Scan_Runtime_InvalidWavelength".GetLocalizedOrFallback("Enter red, green and blue wavelengths between 380 and 780 nm.")
+        };
+        if (ColorInputWarning.Length != 0)
+        {
+            RefreshRejectedInput(name);
+            return;
+        }
+        if (SetProperty(ref field, value, name) && !_isLoadingColorManagementSettings)
+            QueueSettingsOperation(ScopeColor, "Settings_PersistenceScopeColor",
+                token => SaveColorManagementSettingsAsync(settings => update(settings, number), token), RollBackColorManagementSettings);
+    }
+
+    // Wait until the two-way binding has finished its source update before
+    // asking it to redisplay the accepted text.
+    private void RefreshRejectedInput(string name)
+        => _uiDispatcher.TryEnqueue(() =>
+        {
+            if (!IsSettingsPersistenceDisposed())
+                OnPropertyChanged(name);
+        });
 
     private async Task LoadColorManagementSettingsAsync(CancellationToken cancellationToken)
     {
@@ -806,9 +828,6 @@ public partial class SettingsViewModel : ObservableRecipient
         }, cancellationToken);
         await _colorManagementSettingsService.SetSettingsAsync(defaults, cancellationToken);
     }
-
-    private static bool TryParseColorDouble(string value, out double parsed)
-        => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed);
 
     private static string FormatColorDouble(double value)
         => value.ToString("0.###", CultureInfo.InvariantCulture);

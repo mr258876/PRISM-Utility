@@ -117,7 +117,6 @@ public sealed partial class ShellPage
 
     internal void ShowProfilePicker(FrameworkElement? anchor = null)
     {
-        if (ShowPendingScanInput()) return;
         if (ViewModel.CanEditProfile) ProfilePickerFlyout.ShowAt(anchor ?? ProfilePicker);
     }
 
@@ -140,7 +139,7 @@ public sealed partial class ShellPage
         if (closingImport && ResumeProfileImportButton.Visibility == Visibility.Visible)
             ResumeProfileImportButton.Focus(FocusState.Programmatic);
         else
-            ProfileChangesButton.Focus(FocusState.Programmatic);
+            ValidateProfileButton.Focus(FocusState.Programmatic);
     }
     private void ProfileChanges_Click(object sender, RoutedEventArgs args)
     {
@@ -160,9 +159,11 @@ public sealed partial class ShellPage
 
     private void OnShellProfileIssueNavigationRequested(ScanFilmProfileIssueNavigationRequest request)
     {
-        if (request.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan)
+        if (request.Section is ScanFilmProfileIssueNavigationSection.AcquisitionPlan or ScanFilmProfileIssueNavigationSection.BasicInfo)
         {
-            if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ScanMotor)
+            if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ProfileName)
+                SaveProfileAsButton.Focus(FocusState.Programmatic);
+            else if (request.EditorTarget == ScanFilmProfileIssueEditorTarget.ScanMotor)
                 ViewModel.NavigationService.NavigateTo(AppRoute.Settings, "motors");
             else if (NavigationFrame.Content is ScanPage scanPage)
                 scanPage.FocusPlanField(request.EditorTarget);
@@ -183,13 +184,17 @@ public sealed partial class ShellPage
         else if (!hasReview && _hadImportReview && _sidePanelKind == "import") CloseSidePanel();
         if (hasReview != _hadImportReview) UpdateImportReviewEntry();
         _hadImportReview = hasReview;
+        // Opening, applying or creating a file can replace only raw input, with no typed change.
+        if (args.PropertyName == nameof(ScanDebugViewModel.IsFilmProfileOperationRunning)
+            && !ViewModel.Tuning.IsFilmProfileOperationRunning && NavigationFrame.Content is ScanPage)
+            _ = ViewModel.Scan.SynchronizeWorkspaceDraftAsync();
     }
 
     private async void LocateProfileIssue_Click(object sender, RoutedEventArgs args)
     {
         if (sender is not FrameworkElement { Tag: ScanFilmProfileValidationIssueDisplay issue }) return;
         var destination = ScanFilmProfileIssueNavigation.Resolve(issue.Issue, issue.Source, ViewModel.Tuning.CalibrationChannelOptions);
-        if (destination?.Section == ScanFilmProfileIssueNavigationSection.AcquisitionPlan
+        if (destination?.Section is ScanFilmProfileIssueNavigationSection.AcquisitionPlan or ScanFilmProfileIssueNavigationSection.BasicInfo
             || FilmProfileValidationTextPresenter.IsSystemClockInputIssue(issue.Issue))
         {
             // The view model rejects stale/import issues before the shell routes its request.
@@ -210,7 +215,6 @@ public sealed partial class ShellPage
     private async void OpenProfile_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
-        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.LoadFilmProfileJsonCommand.ExecuteAsync(null);
         if (ViewModel.Tuning.HasPendingFilmProfileImportResult) OpenSidePanel("import");
     }
@@ -218,22 +222,7 @@ public sealed partial class ShellPage
     private async void NewProfile_Click(object sender, RoutedEventArgs args)
     {
         ProfilePickerFlyout.Hide();
-        if (ShowPendingScanInput()) return;
         await ViewModel.Tuning.NewFilmProfileCommand.ExecuteAsync(null);
-    }
-
-    private async void OpenDraft_Click(object sender, RoutedEventArgs args)
-    {
-        ProfilePickerFlyout.Hide();
-        if (ShowPendingScanInput()) return;
-        await ViewModel.Tuning.LoadEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
-    }
-
-    private async void SaveDraft_Click(object sender, RoutedEventArgs args)
-    {
-        ProfilePickerFlyout.Hide();
-        if (ShowPendingScanInput()) return;
-        await ViewModel.Tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
     }
 
     internal async Task<bool> ConfirmWindowCloseAsync()
@@ -250,26 +239,24 @@ public sealed partial class ShellPage
             await saving;
         if (!IsCurrent()) return false;
 
+        if (!await ConfirmEngineeringLeaveAsync() || !IsCurrent()) return false;
+
         var deviceEdited = settings?.ViewModel.HasDeviceSettingsChanges == true;
         var profileEdited = tuning.HasUnsavedWorkbenchEdits;
-        var incompleteScan = ViewModel.Scan.HasUnpublishedScanInput;
-        if (!deviceEdited && !profileEdited && !incompleteScan) return true;
+        if (!deviceEdited && !profileEdited) return true;
 
-        // Unpublished scan text is local to Scan and cannot be saved in a tuning draft.
-        var saveDraft = profileEdited && tuning.RequiresEditingDraftForClose;
-        var canSave = !incompleteScan && !ViewModel.HasActiveTask
+        var canSave = !ViewModel.HasActiveTask
             && (!deviceEdited || settings!.ViewModel.CanSaveDeviceSettings)
-            && (!profileEdited || (saveDraft ? tuning.CanUseEditingDraftFiles : ViewModel.CanSaveProfile));
+            && (!profileEdited || ViewModel.CanSaveProfile);
         var messages = new List<string>();
         if (deviceEdited) messages.Add("Settings_DeviceLeaveMessage".GetLocalized());
         if (profileEdited) messages.Add("Shell_CloseProfile".GetLocalized());
-        if (incompleteScan) messages.Add("Shell_CloseIncompleteScan".GetLocalized());
-        else if (!canSave) messages.Add("ScanDebug_SaveHintBusy".GetLocalized());
+        if (!canSave) messages.Add("ScanDebug_SaveHintBusy".GetLocalized());
         var choice = await ShowDecisionAsync(new ContentDialog
         {
             Title = "Shell_CloseTitle".GetLocalized(),
             Content = string.Join(Environment.NewLine, messages),
-            PrimaryButtonText = canSave ? (saveDraft ? "Shell_CloseSaveDraft" : "Shell_CloseSave").GetLocalized() : string.Empty,
+            PrimaryButtonText = canSave ? "Shell_CloseSave".GetLocalized() : string.Empty,
             SecondaryButtonText = "Shell_CloseDiscard".GetLocalized(),
             CloseButtonText = "Settings_DeviceKeepEditing".GetLocalized(),
             DefaultButton = ContentDialogButton.Close
@@ -286,16 +273,13 @@ public sealed partial class ShellPage
         }
         if (profileEdited)
         {
-            if (!ViewModel.CanEditProfile || saveDraft != tuning.RequiresEditingDraftForClose) return false;
-            if (saveDraft)
-                await tuning.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());
-            else if (!await tuning.EnsureSavedFilmProfileForScanAsync())
-                return false;
+            if (!ViewModel.CanSaveProfile) return false;
+            await tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         }
 
         // Saving can yield to another edit, a canceled picker or a failed write.
         return IsCurrent() && settings?.ViewModel.HasDeviceSettingsChanges != true
-            && !tuning.HasUnsavedWorkbenchEdits && !ViewModel.Scan.HasUnpublishedScanInput;
+            && !tuning.HasUnsavedWorkbenchEdits;
     }
 
     internal async Task<ContentDialogResult> ShowDecisionAsync(ContentDialog dialog, CancellationToken cancellationToken = default)
@@ -428,7 +412,7 @@ public sealed partial class ShellPage
         if (_isDecisionOpen) return;
         args.Handled = true;
         if (NavigationFrame.Content is SettingsPage settings) await settings.SaveCurrentSettingsAsync();
-        else if (!ShowPendingScanInput() && ViewModel.CanSaveProfile)
+        else if (ViewModel.CanSaveProfile)
             await ViewModel.Tuning.SaveFilmProfileJsonCommand.ExecuteAsync(null);
     }
 

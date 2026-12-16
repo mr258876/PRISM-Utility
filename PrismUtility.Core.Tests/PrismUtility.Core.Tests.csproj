@@ -76,7 +76,7 @@
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.ScanHandoff.cs" Link="ViewModels\ScanDebugViewModel.ScanHandoff.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.UiRefinement.cs" Link="ViewModels\ScanDebugViewModel.UiRefinement.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.EditorInputs.cs" Link="ViewModels\ScanDebugViewModel.EditorInputs.cs" />
-    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.EditingDraftFiles.cs" Link="ViewModels\ScanDebugViewModel.EditingDraftFiles.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.IncompleteProfile.cs" Link="ViewModels\ScanDebugViewModel.IncompleteProfile.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.Workflow.cs" Link="ViewModels\ScanDebugViewModel.Workflow.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" Link="ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.cs" Link="ViewModels\ScanViewModel.cs" />

@@ -163,6 +163,15 @@ internal static partial class PrismVisualQaCaptureService
             var heightError = height - content.ActualHeight;
             if (Math.Abs(widthError) <= 0.5 && Math.Abs(heightError) <= 0.5)
                 return;
+            // Small, high-DPI displays can cap the native window before the page reaches
+            // its wide breakpoint. Keep the requested content size and compact only the QA shell.
+            if (attempt == 5 && widthError > 0.5 && App.MainWindow.Content is ShellPage shell
+                && !ReferenceEquals(content, shell)
+                && shell.FindName("NavigationViewControl") is NavigationView { IsPaneOpen: true } navigation)
+            {
+                navigation.IsPaneOpen = false;
+                continue;
+            }
             var size = App.MainWindow.AppWindow.Size;
             var scale = content.XamlRoot.RasterizationScale;
             App.MainWindow.AppWindow.Resize(new SizeInt32(size.Width + (int)Math.Round(widthError * scale),
@@ -214,7 +223,20 @@ internal static partial class PrismVisualQaCaptureService
                 {
                     if (request.RootWidth is > 0 && App.MainWindow.Content is FrameworkElement windowRoot)
                         await ResizePageContentAsync(windowRoot, request.RootWidth.Value, windowRoot.ActualHeight);
-                    settings.SelectVisualQaSection(request.Scenario);
+                    var tab = request.Scenario == "engineeringEntry" ? "Engineering" : request.Scenario;
+                    if (tab is "Connection" or "Motors" or "Channels" or "Application" or "Engineering")
+                    {
+                        // Drive the real selection handler, including when leaving engineering.
+                        var tabs = (ListView)settings.FindName("SettingsCategoryList");
+                        var item = tabs.Items.OfType<ListViewItem>().Single(i => i.Tag as string == tab);
+                        if (!item.IsEnabled || !item.IsLoaded || !IsTargetVisible(item) || item.ActualWidth <= 0)
+                            throw new InvalidOperationException($"Settings tab '{tab}' is unavailable.");
+                        tabs.SelectedItem = item;
+                        await WaitForNavigationAsync(() => settings.VisualQaSection == tab && item.IsSelected,
+                            $"Settings tab '{tab}' did not activate.");
+                    }
+                    else
+                        settings.SelectVisualQaSection(request.Scenario);
                 }
                 pageRoot.UpdateLayout();
                 await Task.Delay(250);
@@ -298,8 +320,6 @@ internal static partial class PrismVisualQaCaptureService
     private static object BuildOfflinePageState(Page page, string? targetAutomationId)
     {
         var shell = App.MainWindow.Content as FrameworkElement;
-        var heading = page.FindName("SettingsSectionHeading") as TextBlock;
-        var selectedCategory = (page.FindName("SettingsCategoryList") as ListView)?.SelectedItem as ListViewItem;
         return new
         {
             page = page.GetType().Name,
@@ -319,8 +339,10 @@ internal static partial class PrismVisualQaCaptureService
             isDeviceSettingsLoaded = page is SettingsPage settings ? settings.ViewModel.IsDeviceSettingsLoaded : (bool?)null,
             hasDeviceSettingsChanges = page is SettingsPage editor ? editor.ViewModel.HasDeviceSettingsChanges : (bool?)null,
             settingsSection = page is SettingsPage settingsPage ? settingsPage.VisualQaSection : null,
-            settingsMenuLabel = selectedCategory?.Content as string,
-            settingsHeading = heading?.IsLoaded == true && IsTargetVisible(heading) && heading.ActualHeight > 0 ? heading.Text : null
+            settingsMenuLabel = (page as SettingsPage)?.VisualQaMenuLabel,
+            settingsSelectedTab = ((page.FindName("SettingsCategoryList") as ListView)?.SelectedItem as ListViewItem)?.Tag as string,
+            settingsTabBounds = page is SettingsPage ? GetTargetGeometry(page, "SettingsCategoryList") : null,
+            settingsPaneBounds = page is SettingsPage ? GetTargetGeometry(page, "SettingsScrollViewer") : null
         };
     }
 
@@ -347,10 +369,18 @@ internal static partial class PrismVisualQaCaptureService
         if (string.IsNullOrWhiteSpace(request.OutputPath))
             throw new InvalidOperationException("Capture output path is required.");
 
-        var historyPopup = request.TargetAutomationId == "ResultsHistoryPopup" && page is ResultsPage results
-            ? results.GetHistoryVisualQaPopup() ?? throw new InvalidOperationException("The result selector popup is not open.")
-            : null;
-        var scrollTarget = historyPopup is null ? ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId) : null;
+        FrameworkElement? popup = (page, request.TargetAutomationId) switch
+        {
+            (ResultsPage results, "ResultsHistoryPopup") => results.GetHistoryVisualQaPopup()
+                ?? throw new InvalidOperationException("The result selector popup is not open."),
+            (ScanDebugPage tuning, "PreviewToolsPopup" or "DataExportPopup" or "PendingNoticesPopup") =>
+                tuning.GetPreviewVisualQaPopup(request.TargetAutomationId)
+                ?? throw new InvalidOperationException($"Popup {request.TargetAutomationId} is not open."),
+            _ => null
+        };
+        if (page is ScanDebugPage && popup is not null)
+            return await RenderCaptureAsync(page, request, popup, false);
+        var scrollTarget = popup is null ? ResolveTarget(page, request.ScrollAutomationId ?? request.TargetAutomationId) : null;
         if (!string.IsNullOrWhiteSpace(request.ScrollAutomationId) && scrollTarget is null)
             throw new InvalidOperationException($"Missing scroll target AutomationId '{request.ScrollAutomationId}'.");
         scrollTarget?.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
@@ -358,11 +388,11 @@ internal static partial class PrismVisualQaCaptureService
 
         var focusTarget = ResolveTarget(page, request.FocusAutomationId);
         var focusApplied = focusTarget?.Focus(FocusState.Keyboard) == true;
-        if (focusTarget is null && historyPopup is null)
+        if (focusTarget is null && popup is null)
             page.Focus(FocusState.Programmatic);
         await Task.Delay(150);
 
-        var target = historyPopup ?? ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
+        var target = popup ?? ResolveTarget(page, request.TargetAutomationId) ?? throw new InvalidOperationException($"Missing target AutomationId '{request.TargetAutomationId}'.");
         target.UpdateLayout();
         return await RenderCaptureAsync(page, request, target, focusApplied);
     }
@@ -373,6 +403,17 @@ internal static partial class PrismVisualQaCaptureService
         var coldIcons = request.Kind == "coldNavigation" ? GetColdNavigationIcons((ShellPage)target, request.Scenario) : null;
         var renderTarget = new RenderTargetBitmap();
         await renderTarget.RenderAsync(target);
+        var contentOnly = false;
+        if (target is FlyoutPresenter presenter && (renderTarget.PixelWidth == 0 || renderTarget.PixelHeight == 0)
+            && presenter.Content is FrameworkElement popupContent)
+        {
+            // Some composited presenters only expose pixels through their content.
+            contentOnly = true;
+            target = popupContent;
+            await renderTarget.RenderAsync(target);
+        }
+        if (renderTarget.PixelWidth == 0 || renderTarget.PixelHeight == 0)
+            throw new InvalidOperationException($"Empty bitmap for {request.TargetAutomationId} ({target.GetType().Name}, {target.ActualWidth} x {target.ActualHeight}, loaded={target.IsLoaded}).");
         var pixels = (await renderTarget.GetPixelsAsync()).ToArray();
         var outputDirectory = Path.GetDirectoryName(request.OutputPath);
         if (!string.IsNullOrWhiteSpace(outputDirectory))
@@ -391,7 +432,7 @@ internal static partial class PrismVisualQaCaptureService
             var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
             encoder.SetPixelData(
                 BitmapPixelFormat.Bgra8,
-                BitmapAlphaMode.Ignore,
+                contentOnly ? BitmapAlphaMode.Premultiplied : BitmapAlphaMode.Ignore,
                 (uint)renderTarget.PixelWidth,
                 (uint)renderTarget.PixelHeight,
                 96,

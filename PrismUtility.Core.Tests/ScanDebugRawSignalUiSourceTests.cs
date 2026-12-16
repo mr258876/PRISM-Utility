@@ -32,7 +32,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
     }
 
     [Fact]
-    public void PreviewToolbar_ExposesZoomControlsWithIndependentSamplingAndNonmodalOutput()
+    public void PreviewToolbar_ExposesZoomControlsWithIndependentSamplingAndExport()
     {
         var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
         var preview = Named(page, "WorkbenchPreviewColumnContent");
@@ -54,24 +54,96 @@ public sealed class ScanDebugRawSignalUiSourceTests
             Assert.DoesNotContain(tool, auxiliary.Descendants());
             Assert.NotEqual("Collapsed", (string?)tool.Attribute("Visibility"));
         }
-        foreach (var id in new[] { "PreviewAuxiliaryToolsButton" })
+        var export = Named(page, "SampleOutputButton");
+        Assert.Same(auxiliary, Identified(toolbar, "PreviewAuxiliaryToolsButton"));
+        Assert.Same(export, Identified(toolbar, "WorkbenchDataExportButton"));
+        foreach (var tool in new[] { auxiliary, export })
         {
-            var tool = Identified(toolbar, id);
             Assert.Same(toolbar, tool.Parent);
-            Assert.Null(tool.Attribute("Visibility"));
+            var flyout = Assert.Single(tool.Descendants(), item => item.Name.LocalName == "Flyout");
+            Assert.Equal("Bottom", (string?)flyout.Attribute("Placement"));
+            Assert.DoesNotContain(flyout.Descendants(), item => item.Name.LocalName is "MenuFlyout" or "Popup");
         }
-        foreach (var id in new[] { "PreviewDisplayToolsButton", "OverlayToolsButton", "WorkbenchDataExportButton", "ObservationSelectionButton" })
+        Assert.Null(auxiliary.Attribute("Visibility"));
+        Assert.DoesNotContain(Named(page, "WorkbenchFeedbackButton"), toolbar.Descendants());
+    }
+
+    [Fact]
+    public void ObservationTools_SwitchBetweenFourSectionsInsideOneFlyout()
+    {
+        var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var code = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var flyout = Named(page, "PreviewToolsFlyout");
+        var scroll = Named(page, "PreviewToolsScrollViewer");
+        var content = Named(page, "PreviewToolsContent");
+        var selector = Named(page, "PreviewToolsSelectorBar");
+        Assert.Contains(flyout, Named(page, "PreviewAuxiliaryToolsButton").Descendants());
+        Assert.Same(flyout, scroll.Parent);
+        Assert.Same(scroll, content.Parent);
+        Assert.Same(content, selector.Parent);
+        Assert.Equal("SelectorBar", selector.Name.LocalName);
+        Assert.Equal("PreviewToolsSelectorBar_SelectionChanged", (string?)selector.Attribute("SelectionChanged"));
+        var switchTab = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(code, "PreviewToolsSelectorBar_SelectionChanged");
+        var groups = new[] { "PreviewDisplayTools", "OverlayTools", "ObservationSelection", "ObservationCompare" };
+        Assert.Equal(groups.Select(group => group + "Button"),
+            selector.Elements().Select(tab => (string?)tab.Attribute(XamlNamespace + "Name")));
+        foreach (var group in groups)
         {
-            var tool = Identified(auxiliary, id);
-            Assert.Contains(tool, auxiliary.Descendants());
+            var tab = Identified(selector, group + "Button");
+            var panel = Named(page, group + "Content");
+            Assert.Equal("SelectorBarItem", tab.Name.LocalName);
+            Assert.Same(content, panel.Parent);
+            Assert.Equal(group == "PreviewDisplayTools" ? "Visible" : "Collapsed", (string?)panel.Attribute("Visibility") ?? "Visible");
+            Assert.Contains($"{group}Content.Visibility = ToVisibility(selected == {group}Button);", switchTab, StringComparison.Ordinal);
         }
-        Assert.Equal("Flyout", Assert.Single(auxiliary.Descendants(), element => element.Name.LocalName == "Flyout" &&
-            element.Descendants().Any(descendant => (string?)descendant.Attribute("AutomationProperties.AutomationId") == "WorkbenchDataExportButton")).Name.LocalName);
-        var composition = ReadSource("PRISM Utility", "Views", "ScanDebugPage.PrototypeLayout.cs");
-        Assert.Contains("SampleOutputButton.Flyout = null;", composition, StringComparison.Ordinal);
-        Assert.Contains("PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;", composition, StringComparison.Ordinal);
-        Assert.Contains("PreviewToolbar.Children.Add(SampleOutputButton);", composition, StringComparison.Ordinal);
-        Assert.Equal("Collapsed", (string?)Named(page, "PrototypeSampleOutputPane").Attribute("Visibility"));
+        Assert.Contains("PreviewToolsScrollViewer.ChangeView(null, 0, null", switchTab, StringComparison.Ordinal);
+        Assert.Contains(Named(page, "WaterfallPreviewOptionsPanel"), Named(page, "PreviewDisplayToolsContent").Descendants());
+        Assert.Contains(Named(page, "PreviewGammaTextBox"), Named(page, "PreviewDisplayToolsContent").Descendants());
+        Assert.Contains(Named(page, "OverlayToolsContent").Descendants(), item =>
+            (string?)item.Attribute("IsChecked") == "{x:Bind ViewModel.IsAllRoiLabelsVisible, Mode=TwoWay}");
+        var selection = Named(page, "ObservationSelectionContent");
+        Assert.Equal("{x:Bind ViewModel.IsObservationSelectionEnabled, Mode=TwoWay}",
+            (string?)Identified(selection, "ObservationDragButton").Attribute("IsChecked"));
+        Assert.Contains(selection.Descendants(), item =>
+            (string?)item.Attribute("Command") == "{x:Bind ViewModel.UseObservationRangeForCalibrationCommand}");
+        var comparison = Named(page, "ObservationCompareContent");
+        foreach (var action in new[] { "SetObservationBaseline", "ToggleObservationBaseline", "ClearObservationBaseline" })
+            Assert.Contains(comparison.Descendants(), item =>
+                (string?)item.Attribute("Command") == $"{{x:Bind ViewModel.{action}Command}}");
+        var freeze = Named(page, "FreezeObservationButton");
+        Assert.Same(content, freeze.Parent);
+        Assert.Equal("{x:Bind ViewModel.ToggleObservationFreezeCommand}", (string?)freeze.Attribute("Command"));
+    }
+
+    [Fact]
+    public void CaptureExport_ProvidesSourceModeWarningsAndActionInAnIndependentFlyout()
+    {
+        var page = XDocument.Parse(ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml"));
+        var code = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
+        var export = Named(page, "SampleOutputButton");
+        var flyout = Named(page, "WorkbenchDataExportFlyout");
+        Assert.Contains(flyout, export.Descendants());
+        var scroll = Named(page, "WorkbenchDataExportScrollViewer");
+        var form = Named(page, "WorkbenchDataExportContent");
+        Assert.Same(flyout, scroll.Parent);
+        Assert.Same(scroll, form.Parent);
+        Assert.Equal("Disabled", (string?)scroll.Attribute("HorizontalScrollMode"));
+        Assert.Contains(form.Descendants(), node =>
+            (string?)node.Attribute("Text") == "{x:Bind ViewModel.SampleOutputSourceText, Mode=OneWay}");
+        var mode = Assert.Single(form.Descendants(), node => node.Name.LocalName == "ComboBox");
+        Assert.Equal("{x:Bind ViewModel.DngExportModeOptions, Mode=OneWay}", (string?)mode.Attribute("ItemsSource"));
+        Assert.Equal("{x:Bind ViewModel.SelectedDebugDngExportMode, Mode=TwoWay}", (string?)mode.Attribute("SelectedItem"));
+        Assert.Contains(form.Descendants(), node =>
+            (string?)node.Attribute("Message") == "{x:Bind ViewModel.DngAlignmentWarningMessage, Mode=OneWay}");
+        Assert.Equal("{x:Bind ViewModel.ExportDngDisabledReasonText, Mode=OneWay}",
+            (string?)Identified(form, "ExportDngDisabledReasonText").Attribute("Text"));
+        Assert.Single(form.Descendants(), node => (string?)node.Attribute("Command") == "{x:Bind ViewModel.ExportDngCommand}");
+        Assert.DoesNotContain(page.Descendants(), node =>
+            (string?)node.Attribute(XamlNamespace + "Name") is "PrototypeSampleOutputPane" or "PrototypeSampleOutputContentHost");
+        Assert.DoesNotContain("_isSampleOutputOpen", code, StringComparison.Ordinal);
+        var layout = Between(code, "private void UpdateWorkbenchPreviewLayout(double availableWidth)", "private Control? FindWorkbenchFocusReplacement(");
+        Assert.Contains("WorkbenchDataExportFlyout.Hide();", layout, StringComparison.Ordinal);
+        Assert.Contains("PreviewToolsFlyout.Hide();", layout, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,9 +167,9 @@ public sealed class ScanDebugRawSignalUiSourceTests
         Assert.Equal("Collapsed", (string?)details.Attribute("Visibility"));
         Assert.Contains(details, profile.Descendants());
         Assert.Equal("{x:Bind ViewModel.ObservationRawSourceText, Mode=OneWay}",
-            (string?)Identified(Identified(details, "RawSignalDetailsExpander"), "RawSignalSourceText").Attribute("Text"));
+            (string?)Identified(Identified(details, "RawSignalDetailsExpander"), "RawSignalSourceText").Attribute("ToolTipService.ToolTip"));
         Assert.Equal("{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}",
-            (string?)Identified(details, "RawSignalStatisticsText").Attribute("Text"));
+            (string?)Identified(details, "RawSignalStatisticsText").Attribute("ToolTipService.ToolTip"));
         Assert.Equal("Raw", (string?)chart.Attribute("AutomationProperties.AccessibilityView"));
 
         var mode = Between(code, "private void UpdateRawSignalMode()", "private void UpdateWorkbenchReviewEntry()");
@@ -148,12 +220,19 @@ public sealed class ScanDebugRawSignalUiSourceTests
         Assert.Equal(new[] { "Auto", "*", "Auto" }, chartRows.Elements().Select(row => (string?)row.Attribute("Height")));
         Assert.Equal("Auto", (string?)raw.Attribute("VerticalScrollMode"));
         Assert.Contains(Named(page, "RawSignalProfileGrid"), raw.Descendants());
-        Assert.Contains(Identified(details, "RawSignalStatisticsText"), Identified(details, "RawSignalDetailsExpander").Descendants());
+        var expander = Identified(details, "RawSignalDetailsExpander");
+        var readout = Identified(expander, "RawSignalReadout");
+        Assert.Equal("{x:Bind ViewModel.ObservationRawReadoutText, Mode=OneWay}", (string?)readout.Attribute("Text"));
+        Assert.Contains(readout.Ancestors(), element => element.Name.LocalName == "Expander.Header");
+        Assert.Contains(Identified(details, "RawSignalStatisticsText"), expander.Descendants());
+        Assert.DoesNotContain(expander.Descendants(), element => element.Name.LocalName == "ScrollViewer");
         Assert.Single(page.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "RawSignalStatisticsText");
         Assert.Single(page.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "RawSignalSourceText");
 
         Assert.Contains("var result = ViewModel.ObservationRawSignalResult;", update, StringComparison.Ordinal);
-        Assert.Equal("{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}", (string?)Identified(details, "RawSignalStatisticsText").Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.ObservationRawStatisticsText, Mode=OneWay}", (string?)Identified(details, "RawSignalStatisticsText").Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("{x:Bind ViewModel.ObservationRawSampleCountText, Mode=OneWay}", (string?)Identified(details, "RawSignalStatisticsText").Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.ObservationRawContextText, Mode=OneWay}", (string?)Identified(details, "RawSignalSourceText").Attribute("Text"));
         Assert.DoesNotContain("RawSignalStatisticsText.Split", update, StringComparison.Ordinal);
         Assert.DoesNotContain("RawSignalSourceText.Split", update, StringComparison.Ordinal);
     }
@@ -187,7 +266,7 @@ public sealed class ScanDebugRawSignalUiSourceTests
             "ScanDebug_ImagePreviewModeItem.Text", "ScanDebug_RawSignalProfileModeItem.Text",
             "ScanDebug_RawSignalRowTextBox.Header", "ScanDebug_RawSignalRowTextBox.PlaceholderText",
             "ScanDebug_RawSignalProfileAxis.Text", "ScanDebug_RawSignalHistogramAxis.Text",
-            "ScanDebug_RawSignalDetailsTitle.Text",
+            "ScanDebug_RawSignalDetailsTitle.Text", "Prototype_RawReadout", "Prototype_RawSampleCount",
             "ScanDebug_RawSignalUnavailable", "ScanDebug_RawSignalCalculating", "ScanDebug_RawSignalReady",
             "ScanDebug_RawSignalInvalidRow", "ScanDebug_RawSignalInvalidRoi",
             "ScanDebug_RawSignalProcessedUnavailable", "ScanDebug_RawSignalUnavailableSource",

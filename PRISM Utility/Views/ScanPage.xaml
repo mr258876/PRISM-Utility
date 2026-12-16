@@ -37,7 +37,8 @@
             <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
         </DataTemplate>
         <DataTemplate x:Key="ScanDngExportModeOptionTemplate">
-            <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=DngExportMode}" />
+            <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=DngExportMode}"
+                       TextTrimming="CharacterEllipsis" />
         </DataTemplate>
         <DataTemplate x:Key="ScanAlignmentModeOptionTemplate">
             <TextBlock Text="{Binding Converter={StaticResource ScanSelectorDisplayNameConverter}, ConverterParameter=AlignmentMode}" />
@@ -175,54 +176,91 @@
                                      Visibility="{x:Bind ViewModel.IsExecutionCardBlocked, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         </StackPanel>
                     </Border>
-                            <Expander x:Name="ColorManagementExpander" HorizontalAlignment="Stretch" IsExpanded="False"
-                                      Visibility="{x:Bind ViewModel.IsConfigProfileLoaded, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Expander.Header>
-                                    <TextBlock x:Uid="ScanWorkbench_Processing" Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                               ToolTipService.ToolTip="{x:Bind ViewModel.ColorSettingsSourceText, Mode=OneWay}" />
-                                </Expander.Header>
-                                <StackPanel Margin="{StaticResource XSmallTopMargin}" Spacing="8">
-                                    <ComboBox x:Uid="Scan_AlignmentModeComboBox" HorizontalAlignment="Stretch"
+                    <Expander x:Name="ColorManagementExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock x:Uid="ScanWorkbench_Processing" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                <FontIcon Glyph="&#xE7BA;" FontSize="14" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                          ToolTipService.ToolTip="{x:Bind ViewModel.ColorInputError, Mode=OneWay}"
+                                          AutomationProperties.Name="{x:Bind ViewModel.ColorInputError, Mode=OneWay}"
+                                          Visibility="{x:Bind ViewModel.HasColorInputError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="12" RowSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ComboBox x:Name="ScanAlignmentModeComboBox" x:Uid="Scan_AlignmentModeComboBox"
+                                          HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                                          IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                          ItemsSource="{x:Bind ViewModel.AlignmentModeOptions}" ItemTemplate="{StaticResource ScanAlignmentModeOptionTemplate}"
+                                          SelectedItem="{x:Bind ViewModel.SelectedAlignmentMode, Mode=TwoWay}" />
+                                <StackPanel Grid.Column="1" Spacing="9">
+                                    <TextBlock x:Name="DngModeLabel" x:Uid="Scan_DngModeLabel"/>
+                                    <ComboBox x:Name="ScanDngModeComboBox" HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding ElementName=DngModeLabel}"
+                                              AutomationProperties.HelpText="{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}"
+                                              ToolTipService.ToolTip="{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}"
                                               IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
-                                              ItemsSource="{x:Bind ViewModel.AlignmentModeOptions}" ItemTemplate="{StaticResource ScanAlignmentModeOptionTemplate}"
-                                              SelectedItem="{x:Bind ViewModel.SelectedAlignmentMode, Mode=TwoWay}" />
-                                    <StackPanel Spacing="4">
-                                        <TextBlock x:Name="DngModeLabel" x:Uid="Scan_DngModeLabel"/>
-                                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding ElementName=DngModeLabel}"
-                                                  IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
-                                                  Visibility="{x:Bind ViewModel.IsDualFileDngExportAvailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                  ItemsSource="{x:Bind ViewModel.DngExportModeOptions}" ItemTemplate="{StaticResource ScanDngExportModeOptionTemplate}"
-                                                  SelectedItem="{x:Bind ViewModel.SelectedDngExportMode, Mode=TwoWay}"/>
-                                        <TextBlock Text="{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}"
-                                                   Visibility="{x:Bind ViewModel.IsSingleFileDngExportForced, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                    </StackPanel>
-                                    <ToggleSwitch
-                                        x:Uid="Scan_ColorManagementToggleSwitch"
-                                        IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
-                                        IsOn="{x:Bind ViewModel.IsColorManagementEnabled, Mode=TwoWay}" />
-                                    <Grid ColumnSpacing="8" RowSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <TextBox Grid.Row="0" Grid.Column="0" x:Uid="Scan_RedWavelengthTextBox" IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.RedWavelengthNm, Mode=TwoWay}" />
-                                        <TextBox Grid.Row="0" Grid.Column="1" x:Uid="Scan_GreenWavelengthTextBox" IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.GreenWavelengthNm, Mode=TwoWay}" />
-                                        <TextBox Grid.Row="1" Grid.Column="0" x:Uid="Scan_BlueWavelengthTextBox" IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.BlueWavelengthNm, Mode=TwoWay}" />
-                                        <TextBox Grid.Row="1" Grid.Column="1" x:Uid="Scan_OutputGammaTextBox" IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.OutputGamma, Mode=TwoWay}" />
-                                        <ComboBox Grid.Row="2" Grid.Column="0" x:Uid="Scan_TargetWhitePointComboBox" IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.SelectedTargetWhitePointMode, Mode=TwoWay}">
-                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointD65ComboBoxItem" Tag="D65" />
-                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointD50ComboBoxItem" Tag="D50" />
-                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointManualComboBoxItem" Tag="ManualColorTemperature" />
-                                        </ComboBox>
-                                        <TextBox Grid.Row="2" Grid.Column="1" x:Uid="Scan_ManualWhitePointColorTemperatureTextBox" IsEnabled="{x:Bind ViewModel.IsManualWhitePointColorTemperatureEditingEnabled, Mode=OneWay}" Text="{x:Bind ViewModel.ManualWhitePointColorTemperatureK, Mode=TwoWay}" />
-                                    </Grid>
+                                              Visibility="{x:Bind ViewModel.IsDualFileDngExportAvailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                              ItemsSource="{x:Bind ViewModel.DngExportModeOptions}" ItemTemplate="{StaticResource ScanDngExportModeOptionTemplate}"
+                                              SelectedItem="{x:Bind ViewModel.SelectedDngExportMode, Mode=TwoWay}" />
+                                    <TextBlock Text="{x:Bind ViewModel.ScanDngModeText, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}"
+                                               Visibility="{x:Bind ViewModel.IsSingleFileDngExportForced, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 </StackPanel>
-                            </Expander>
+                                <TextBox x:Name="ScanOutputGammaTextBox" Grid.Row="1" x:Uid="Scan_OutputGammaTextBox"
+                                         IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                         Text="{x:Bind ViewModel.OutputGamma, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <ToggleSwitch x:Name="ScanColorManagementToggleSwitch" Grid.Row="1" Grid.Column="1"
+                                              x:Uid="Scan_ColorManagementToggleSwitch"
+                                              IsEnabled="{x:Bind ViewModel.IsSetupEditingEnabled, Mode=OneWay}"
+                                              IsOn="{x:Bind ViewModel.IsColorManagementEnabled, Mode=TwoWay}" />
+                            </Grid>
+                            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowSpectralInputs, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ScanRedWavelengthTextBox" x:Uid="Scan_RedWavelengthTextBox"
+                                             IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}"
+                                             Text="{x:Bind ViewModel.RedWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox x:Name="ScanGreenWavelengthTextBox" Grid.Column="1" x:Uid="Scan_GreenWavelengthTextBox"
+                                             IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}"
+                                             Text="{x:Bind ViewModel.GreenWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox x:Name="ScanBlueWavelengthTextBox" Grid.Column="2" x:Uid="Scan_BlueWavelengthTextBox"
+                                             IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}"
+                                             Text="{x:Bind ViewModel.BlueWavelengthNm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="ScanTargetWhitePointComboBox" x:Uid="Scan_TargetWhitePointComboBox"
+                                              HorizontalAlignment="Stretch" IsEnabled="{x:Bind ViewModel.IsSpectralEditingEnabled, Mode=OneWay}"
+                                              SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.SelectedTargetWhitePointMode, Mode=TwoWay}">
+                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointD65ComboBoxItem" Tag="D65" />
+                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointD50ComboBoxItem" Tag="D50" />
+                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointManualComboBoxItem" Tag="ManualColorTemperature" />
+                                    </ComboBox>
+                                    <TextBox x:Name="ScanWhitePointTemperatureTextBox" Grid.Column="1" x:Uid="Scan_ManualWhitePointColorTemperatureTextBox"
+                                             Visibility="{x:Bind ViewModel.IsManualWhitePointSelected, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                             IsEnabled="{x:Bind ViewModel.IsManualWhitePointColorTemperatureEditingEnabled, Mode=OneWay}"
+                                             Text="{x:Bind ViewModel.ManualWhitePointColorTemperatureK, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind ViewModel.ColorInputError, Mode=OneWay}" TextWrapping="WrapWholeWords"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                       Visibility="{x:Bind ViewModel.HasColorInputError, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Expander>
                     <Border x:Name="OutputPreparationCard" Style="{StaticResource WorkbenchSurfaceStyle}" SizeChanged="ScanResultContent_SizeChanged">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

@@ -118,7 +118,7 @@ def main():
     def bounded_workflow_guide(state):
         # Scheme actions and connection status are shared by all workspaces.
         actions = [bounded_shell(state, name) for name in
-                   ["ProfilePicker", "ProfileChangesButton", "ValidateProfileButton", "SaveProfileButton", "SaveProfileAsButton"]]
+                   ["ProfilePicker", "ValidateProfileButton", "SaveProfileButton", "SaveProfileAsButton"]]
         bounded_shell(state, "ScannerConnectionButton")
         for previous, current in zip(actions, actions[1:]):
             same_row = current["x"] >= previous["x"] + previous["width"] - 1
@@ -129,21 +129,18 @@ def main():
 
     def check_task_navigation(state):
         selectors = ["WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox"]
-        if state["auxiliaryPanelOpen"]:
-            assert not any(element(state, name)["visible"] for name in selectors), state
-            bounded(state, "ReturnToWorkbenchTaskButton")
-        else:
-            visible = [name for name in selectors if element(state, name)["visible"]]
-            assert len(visible) == 1, state
-            bounded(state, visible[0])
+        visible = [name for name in selectors if element(state, name)["visible"]]
+        assert len(visible) == 1, state
+        bounded(state, visible[0])
 
     def fluent_frame(state, width, height):
         assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
         assert not state["isConnected"] and not state["canStartSampling"], state
         assert state["offlineGuidanceVisible"], state
         for key in ["parameterStatusText", "parameterDetailText", "calibrationStatusText",
-                    "calibrationDetailText", "deviceStatusText", "motorStatusText", "autofocusStatusText"]:
+                    "calibrationDetailText", "deviceStatusText", "motorStatusText"]:
             assert state[key].strip(), (key, state)
+        assert not state["autofocusStatusText"].strip(), state["autofocusStatusText"]
         bounded_workflow_guide(state)
         check_task_navigation(state)
         bounded(state, "WorkbenchWorkspaceHeader")
@@ -158,11 +155,11 @@ def main():
     try:
         if args.fluent_review_only:
             for theme in ["Dark", "Light"]:
-                for width, height in [(977, 640), (760, 640)]:
+                for width, height in [(977, 640), (800, 640)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
                     state = scenario("fluentIncomplete", width, height, theme)
                     fluent_frame(state, width, height)
-                    assert not state["canSaveProfile"] and state["validationIssueCount"] > 0, state
+                    assert state["canSaveProfile"] and not state["canSaveForScan"] and state["validationIssueCount"] > 0, state
                     capture(prefix + "-incomplete")
                     results.append({"scenario": prefix + "-incomplete", "state": state})
 
@@ -186,7 +183,7 @@ def main():
                     state = scenario("fluentConfigurationMenu")
                     fluent_frame(state, width, height)
                     items = state["configurationMenuItems"]
-                    assert len(items) == 4 and all(item["text"].strip() and item["visible"] for item in items), items
+                    assert len(items) == 2 and all(item["text"].strip() and item["visible"] for item in items), items
                     assert len({item["text"] for item in items}) == len(items), items
                     for item in items:
                         assert item["localWidth"] > 0 and item["localHeight"] > 0, item
@@ -234,7 +231,7 @@ def main():
             result = {"result": "FAIL_POPUP_SCREEN_GEOMETRY" if popup_screen_geometry_failures else "PASS_OFFLINE_NATIVE",
                       "language": args.language, "states": len(results),
                       "settingsDirectory": env["LocalSettingsOptions__ApplicationDataFolder"],
-                      "viewportNote": "Tested native workbench viewports at 977x640 and 760x640 DIP.",
+                      "viewportNote": "Tested native workbench viewports at 977x640 and 800x640 DIP.",
                       "popupScreenGeometryFailures": popup_screen_geometry_failures,
                       "results": results}
             (output / "fluent-review-results.json").write_text(
@@ -267,8 +264,8 @@ def main():
                         capture(prefix + "-sampling")
 
                     state = scenario("manageChannelLibrary")
-                    assert state["focusedControl"] == "CalibrationCopySourceComboBox", state
-                    assert state["activeSection"] == 1 and not state["auxiliaryPanelOpen"], state
+                    assert state["channelPresetExpanded"] and state["copySourceInView"], state
+                    assert state["activeSection"] == 1, state
                     assert element(state, "ChannelCalibrationLibraryCard")["visible"], state
                     bounded(state, "CalibrationCopySourceComboBox")
                     results.append({"scenario": prefix + "-library", "state": state})
@@ -302,7 +299,7 @@ def main():
                     state = scenario("sample")
                     if not state["previewVisible"]:
                         state = scenario("preview")
-                    for name in ["ZoomScaleComboBox", "PreviewAuxiliaryToolsButton", "OperationFeedbackButton"]:
+                    for name in ["ZoomScaleComboBox", "PreviewAuxiliaryToolsButton", "SampleOutputButton"]:
                         bounded(state, name)
                     assert not element(state, "FreezeObservationButton")["visible"], state
                     results.append({"scenario": prefix + "-sample", "state": state})
@@ -317,11 +314,6 @@ def main():
                         assert scenario("freeze")["isObservationSnapshotVisible"]
                         assert not scenario("freeze")["isObservationSnapshotVisible"]
 
-                    for name in ["engineering", "workspaceReturn", "configuration", "workspaceReturn"]:
-                        state = scenario(name)
-                        bounded_workflow_guide(state)
-                        check_task_navigation(state)
-                        results.append({"scenario": prefix + "-" + name, "state": state})
 
                     state = scenario("toolbarValidate")
                     check_review(state)
@@ -330,14 +322,16 @@ def main():
                     results.append({"scenario": prefix + "-review", "state": state})
 
                     state = scenario("preview")
-                    bounded(state, "OperationFeedbackButton")
+                    assert not element(state, "OperationFeedbackButton")["visible"]
                     state = scenario("toolbarNotice")
+                    bounded(state, "OperationFeedbackButton")
                     assert state["operationNoticeCount"] == 1 and "1" in state["operationFeedbackActionText"], state
                     state = scenario("toolbarFeedback")
                     assert state["feedbackOpen"], state
                     results.append({"scenario": prefix + "-feedback", "state": state})
                     state = scenario("toolbarAcknowledge")
-                    assert state["operationNoticeCount"] == 0, state
+                    assert state["operationNoticeCount"] == 0 and not state["feedbackOpen"], state
+                    assert not element(state, "OperationFeedbackButton")["visible"]
                     results.append({"scenario": prefix + "-acknowledged", "state": state})
             (output / "toolbar-results.json").write_text(json.dumps({"result": "PASS_OFFLINE_NATIVE", "language": args.language,
                 "states": len(results), "results": results}, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -345,12 +339,7 @@ def main():
             return
         if args.alignment_only:
             pairs = {
-                "alignmentGeneral": [("ProfileAlignmentModeComboBox", "ProfileDngExportModeComboBox")],
-                "alignmentColor": [("ProfileRedWavelengthTextBox", "ProfileGreenWavelengthTextBox"),
-                    ("ProfileBlueWavelengthTextBox", "ProfileOutputGammaTextBox"),
-                    ("ProfileTargetWhitePointComboBox", "ProfileManualWhitePointColorTemperatureTextBox")],
                 "alignmentIllumination": [("ExposureMicrosecondsTextBox", "CurrentCalibrationIlluminationLevelTextBox")],
-                "alignmentSession": [("SessionTestLedIndexTextBox", "SessionTestLedLevelTextBox")],
                 "alignmentFocus": [("AutofocusZProbeStepsTextBox", "AutofocusMotorIntervalUsTextBox")],
                 "alignmentAdc": [("Adc1OffsetTextBox", "Adc1GainTextBox")],
             }
@@ -360,15 +349,12 @@ def main():
             for theme in ["Dark", "Light"]:
                 for width, height in [(977, 640), (1082, 809)]:
                     prefix = f"{theme.lower()}-{width}x{height}"
-                    for name in ["empty", "sample", "pending", "candidate", "alignmentGeneral", "alignmentColor",
+                    for name in ["empty", "sample", "pending", "candidate",
                                  "alignmentSampling", "alignmentIllumination",
-                                 "alignmentSession", "alignmentMotion1", "alignmentMotion2", "alignmentMotion3", "alignmentFocus", "alignmentAdc"]:
+                                 "alignmentMotion1", "alignmentMotion2", "alignmentMotion3", "alignmentFocus", "alignmentAdc"]:
                         state = scenario(name, width, height, theme)
                         assert abs(state["rootWidth"] - width) <= 1 and abs(state["rootHeight"] - height) <= 1, state
-                        if state["auxiliaryPanelOpen"]:
-                            bounded(state, "ReturnToWorkbenchTaskButton")
-                        else:
-                            bounded(state, "StartTrialSampleButton")
+                        bounded(state, "StartTrialSampleButton")
                         if name == "alignmentSampling":
                             for control in ["TrialTargetComboBox", "TrialRowsComboBox", "TrialSkipIlluminationCheckBox",
                                             "TrialSkipMotorCheckBox", "PrototypeSamplingBar"]:
@@ -397,12 +383,12 @@ def main():
                         if name == "candidate":
                             assert state["candidateReviewOpen"] and not element(state, "ChannelCalibrationRail")["visible"], state
                             for action in ["PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
-                                           "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton"]:
+                                           "PendingCalibrationCancelButton"]:
                                 bounded(state, action)
-                        render_selected = not args.geometry_only or (width == 977 and name in ["empty", "alignmentGeneral", "alignmentColor", "alignmentSampling", "alignmentMotion1"])
+                        render_selected = not args.geometry_only or (width == 977 and name in ["empty", "alignmentSampling", "alignmentMotion1"])
                         if render_selected:
                             capture(prefix + "-" + name)
-                            if name in ["empty", "alignmentGeneral"]:
+                            if name == "empty":
                                 capture(prefix + "-" + name + "-shell", "ApplicationShell")
                         results.append(dict(name=prefix + "-" + name, state=state))
                 results.extend(owner_workspace(page, theme) for page in ["Settings", "Scan"])
@@ -429,7 +415,7 @@ def main():
                         assert state["candidateReviewOpen"] and not element(state, "ChannelCalibrationRail")["visible"]
                         assert state["focusedControl"] == "CandidateReturnToParametersButton", state
                         for action in ["PendingCalibrationAcceptDeviceOnlyButton", "PendingCalibrationAcceptAndSaveButton",
-                                       "PendingCalibrationRestoreOriginalButton", "PendingCalibrationCancelButton"]:
+                                       "PendingCalibrationCancelButton"]:
                             bounded(state, action)
                     if name in ["blackWhiteEmpty", "sample", "pending"]:
                         selectors = ["CalibrationChannelSelectorBar", "CalibrationChannelFallbackComboBox"]
@@ -455,35 +441,8 @@ def main():
                 assert before["illuminationDraft"] == after["illuminationDraft"] == "17"
                 assert abs(before["editorScrollOffset"] - after["editorScrollOffset"]) < 1
                 assert before["focusedControl"] == after["focusedControl"], (before, after)
-                original_preview = element(after, "PreviewScrollViewer")
-                for panel_name, section_index in [("configuration", 0), ("engineering", 5)]:
-                    panel = scenario(panel_name)
-                    assert panel["auxiliaryPanelOpen"] and panel["activeSection"] == section_index, panel
-                    assert panel["lastTaskSection"] == 2 and not panel["hasProfileNameEditor"], panel
-                    bounded(panel, "WorkbenchAuxiliaryHeader")
-                    bounded(panel, "ReturnToWorkbenchTaskButton")
-                    assert not any(element(panel, name)["visible"]
-                                   for name in ["WorkbenchTaskSelectorBar", "WorkbenchTaskComboBox"]), panel
-                    if panel["previewVisible"]:
-                        bounded(panel, "PreviewScrollViewer")
-                    capture(prefix + "-" + panel_name)
-                    capture(prefix + "-" + panel_name + "-shell", "ApplicationShell")
-                    results.append(dict(name=prefix + "-" + panel_name, state=panel))
-                for expanded_name in ["engineeringFocusTest", "engineeringRaw"]:
-                    expanded = scenario(expanded_name)
-                    assert expanded["auxiliaryPanelOpen"] and expanded["activeSection"] == 5
-                    bounded(expanded, "ReturnToWorkbenchTaskButton")
-                    if expanded["previewVisible"]:
-                        bounded(expanded, "PreviewScrollViewer")
-                    capture(prefix + "-" + expanded_name)
-                    results.append(dict(name=prefix + "-" + expanded_name, state=expanded))
-                restored = scenario("sameTaskReturn")
-                assert not restored["auxiliaryPanelOpen"] and restored["activeSection"] == 2
-                assert restored["illuminationDraft"] == "17"
-                assert element(restored, "PreviewScrollViewer") == original_preview
-                results.append(dict(name=prefix + "-workspace-return", state=restored))
                 details = scenario("channelDetails")
-                assert details["activeSection"] == 1 and not details["auxiliaryPanelOpen"], details
+                assert details["activeSection"] == 1, details
                 assert details["focusedControl"] == "ExposureMicrosecondsTextBox" and details["illuminationDraft"] == "17", details
                 capture(prefix + "-channel-details")
                 results.append(dict(name=prefix + "-channel-details", state=details))

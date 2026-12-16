@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using PRISM_Utility.Helpers;
 
@@ -10,8 +9,6 @@ public sealed partial class ScanDebugPage
 {
     private TaskCompletionSource<object?> _workbenchNavigationReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Panel? _prototypePreviewSamplingHost;
-    private bool _isPrototypeMotionComposed;
-    private bool _isSampleOutputOpen;
     private bool _isSynchronizingTrialRows;
     private bool _isCancelingTrialRowsEdit;
 
@@ -20,7 +17,8 @@ public sealed partial class ScanDebugPage
 
     private void RetireWorkbenchNavigationReady()
     {
-        HideSampleOutputPanel();
+        WorkbenchDataExportFlyout.Hide();
+        PreviewToolsFlyout.Hide();
         var retiring = _workbenchNavigationReady;
         _workbenchNavigationReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
         retiring.TrySetCanceled();
@@ -29,17 +27,6 @@ public sealed partial class ScanDebugPage
     private void ComposePrototypeWorkbench()
     {
         _prototypePreviewSamplingHost = (Panel)WorkbenchPreviewColumnContent.Child;
-        // Sample export is a nonmodal side surface. The small display and ROI
-        // tool flyouts retain their existing bounded behavior.
-        SampleOutputButton.Flyout = null;
-        WorkbenchDataExportFlyout.Content = null;
-        WorkbenchDataExportScrollViewer.Width = double.NaN;
-        WorkbenchDataExportScrollViewer.MaxHeight = double.PositiveInfinity;
-        PrototypeSampleOutputContentHost.Content = WorkbenchDataExportScrollViewer;
-        DetachPrototypeElement(SampleOutputButton, (Panel)((Flyout)PreviewAuxiliaryToolsButton.Flyout).Content);
-        PreviewToolbar.Children.Add(SampleOutputButton);
-        SampleOutputButton.Click += OpenPrototypeOutput_Click;
-        MovePrototypeElement(WorkbenchFeedbackButton, RunRecoveryActionsPanel, PreviewToolbar);
         FilmProfileLifecycleHeader.Visibility = Visibility.Collapsed;
         WorkbenchRunBar.Visibility = Visibility.Collapsed;
     }
@@ -57,7 +44,7 @@ public sealed partial class ScanDebugPage
         target.Children.Add(element);
     }
 
-    private void UpdatePrototypeSamplingPlacement(bool previewVisible, bool isPropertiesPanelOpen, bool reviewFullWidth)
+    private void UpdatePrototypeSamplingPlacement(bool previewVisible, bool reviewFullWidth)
     {
         if (_prototypePreviewSamplingHost is null) return;
         var target = previewVisible ? _prototypePreviewSamplingHost : WorkbenchWorkspaceGrid;
@@ -68,58 +55,28 @@ public sealed partial class ScanDebugPage
             var focused = XamlRoot is { } root ? Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) as Control : null;
             var restoreFocus = focused is not null && IsFocusedWithin(focused, PrototypeSamplingBar);
             MovePrototypeElement(PrototypeSamplingBar, owner, target);
-            if (restoreFocus && !isPropertiesPanelOpen && !reviewFullWidth)
+            if (restoreFocus && !reviewFullWidth)
                 EnqueueForCurrentActivation(() => focused!.Focus(FocusState.Programmatic));
         }
         Grid.SetRow(PrototypeSamplingBar, previewVisible ? 1 : 3);
-        PrototypeSamplingBar.Visibility = ToVisibility(!isPropertiesPanelOpen && !reviewFullWidth);
+        PrototypeSamplingBar.Visibility = ToVisibility(!reviewFullWidth);
     }
 
-    private void ComposePrototypeMotionStatus()
+    private void MotorAxisSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        if (_isPrototypeMotionComposed || PrototypeAxisStatusPanel is null)
+        if (_activeWorkbenchSectionIndex != 5 || MotionContent is null || _isSynchronizingWorkbenchSection)
             return;
-        _isPrototypeMotionComposed = true;
-        var stops = new[] { Motor1StopButton, Motor2StopButton, Motor3StopButton };
-        var hosts = new[] { PrototypeMotor1StopHost, PrototypeMotor2StopHost, PrototypeMotor3StopHost };
-        for (var index = 0; index < stops.Length; index++)
+
+        if (sender.SelectedItem is not { Tag: string id } || !int.TryParse(id, out var axis) || axis is < 1 or > 3)
         {
-            DetachPrototypeElement(stops[index], MotorActionGrid);
-            Grid.SetRow(stops[index], 0);
-            Grid.SetColumn(stops[index], 0);
-            hosts[index].Content = stops[index];
+            sender.SelectedItem = sender.Items[_selectedMotorAxis - 1];
+            return;
         }
-        DetachPrototypeElement(MotorActionGrid, MotionTaskSection);
-        MotionContent.Children.Insert(MotionContent.Children.IndexOf(PrototypeAxisStatusPanel), MotorActionGrid);
-        Grid.SetRow(MotorActionGrid, 0);
-        SelectMotorAxis(_selectedMotorAxis);
-    }
+        if (axis == _selectedMotorAxis)
+            return;
 
-    private void PrototypeMotorSelect_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is ToggleButton { Tag: string id } && int.TryParse(id, out var axis) && axis is >= 1 and <= 3)
-            SelectMotorAxis(axis);
-    }
-
-    private void OpenPrototypeOutput_Click(object sender, RoutedEventArgs e)
-    {
-        _isSampleOutputOpen = true;
-        FilmProfileLifecycleDetailsScrollViewer.Visibility = Visibility.Collapsed;
-        PrototypeSampleOutputPane.Visibility = Visibility.Visible;
-        UpdateWorkbenchPreviewLayout();
-    }
-
-    private void HideSampleOutputPanel()
-    {
-        _isSampleOutputOpen = false;
-        PrototypeSampleOutputPane.Visibility = Visibility.Collapsed;
-    }
-
-    private void ClosePrototypeOutput_Click(object sender, RoutedEventArgs e)
-    {
-        HideSampleOutputPanel();
-        UpdateWorkbenchPreviewLayout();
-        SampleOutputButton.Focus(FocusState.Programmatic);
+        SelectMotorAxis(axis);
+        MotionScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
     }
 
     private void CalibrationModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

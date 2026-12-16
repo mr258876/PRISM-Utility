@@ -42,6 +42,8 @@ public partial class ScanDebugViewModel
             if (SetProperty(ref _rawSignalResult, value))
             {
                 OnPropertyChanged(nameof(ObservationRawSignalResult));
+                OnPropertyChanged(nameof(ObservationRawReadoutText));
+                OnPropertyChanged(nameof(ObservationRawSampleCountText));
                 OnPropertyChanged(nameof(ObservationRawContextText));
                 OnPropertyChanged(nameof(RawSignalPresentationText));
             }
