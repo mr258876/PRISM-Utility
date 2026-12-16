@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
@@ -61,6 +62,111 @@ public sealed class ScanFilmProfileFileCoordinatorTests
         var savedAs = await files.ExportAsync(imported.Profile!, CancellationToken.None);
         Assert.NotNull(gateway.Name);
         Assert.Equal("Opened.json", savedAs.FileName);
+    }
+
+    [Fact]
+    public async Task IncompleteConfiguration_UsesJsonPickerAndReopensForEditingEvenWithValidTypedValues()
+    {
+        var documents = new ScanFilmProfileDocumentService();
+        var profile = Assert.IsType<ScanFilmParameterProfileSet>(documents.Parse(ReadFixture("full-v6.json")).Document);
+        var draft = ScanFilmProfileDraft.FromDocument(profile).Draft;
+        Assert.True(documents.Build(draft).CanApply);
+        var state = new ScanFilmProfileEditState(draft,
+            new Dictionary<string, string?> { ["RowsText"] = "1e-" },
+            new Dictionary<string, IReadOnlyDictionary<string, string?>>
+            {
+                ["Red"] = new Dictionary<string, string?> { ["ExposureMicroseconds"] = "" }
+            });
+        string? written = null;
+        ScanFilmProfileFileWriter target = serialize =>
+        {
+            written = serialize("Opened.json");
+            return Task.FromResult(new ScanFilmProfileFileWriteResult(false, "Opened.json"));
+        };
+        var picker = new FakeGateway { Write = new(false, "Opened.json", target) };
+        var saved = await new ScanFilmProfileFileCoordinator(picker, documents).SaveIncompleteAsync(state, default);
+        Assert.False(saved.WasCanceled);
+        Assert.Same(target, saved.SaveTarget);
+        Assert.Equal("Opened.json", saved.FileName);
+        Assert.Equal(ScanFilmProfileFileName.CreateSuggestedName(draft.ProfileName), picker.Name);
+        Assert.False(documents.Parse(Assert.IsType<string>(picker.Text)).CanApply);
+
+        var gateway = new FakeGateway { Read = new(false, picker.Text, saved.FileName, saved.SaveTarget) };
+        var files = new ScanFilmProfileFileCoordinator(gateway, documents);
+        var opened = await files.ImportAsync(default);
+        Assert.False(opened.WasCanceled);
+        Assert.Null(opened.Profile);
+        Assert.Null(opened.Validation);
+        Assert.Same(target, opened.SaveTarget);
+        Assert.Equal(saved.FileName, opened.FileName);
+        var restored = Assert.IsType<ScanFilmProfileEditState>(opened.EditState);
+        Assert.True(draft.HasSameContentAs(restored.CurrentDraft));
+        Assert.Equal("1e-", restored.RawFields["RowsText"]);
+        Assert.Equal(string.Empty, restored.ChannelRawFields["Red"]["ExposureMicroseconds"]);
+
+        var next = await files.SaveIncompleteAsync(restored, default, opened.SaveTarget);
+        Assert.Same(target, next.SaveTarget);
+        Assert.Equal(picker.Text, written);
+        var completed = await files.ExportAsync(profile, default, next.SaveTarget);
+        Assert.Null(gateway.Name);
+        Assert.Same(target, completed.SaveTarget);
+        var text = Assert.IsType<string>(written);
+        Assert.Equal("Opened", documents.Parse(text).Document!.ProfileName);
+        var json = JObject.Parse(text);
+        Assert.Equal(documents.CurrentSchemaVersion, json.Value<int>("SchemaVersion"));
+        Assert.Null(json["RawFields"]);
+    }
+
+    [Fact]
+    public async Task IncompleteConfiguration_CancelAndInvalidInputDoNotWriteAFile()
+    {
+        var draft = ScanFilmProfileDraft.CreateDefault();
+        var gateway = new FakeGateway { Write = new(true) };
+        var files = new ScanFilmProfileFileCoordinator(gateway, new ScanFilmProfileDocumentService());
+        var canceled = await files.SaveIncompleteAsync(new(draft), default);
+        Assert.True(canceled.WasCanceled);
+        Assert.Null(canceled.FileName);
+        Assert.Null(canceled.SaveTarget);
+        Assert.Null(gateway.Text);
+
+        var invalid = new ScanFilmProfileEditState(draft, new Dictionary<string, string?>
+        {
+            ["RowsText"] = new string('x', ScanFilmProfileEditStateService.MaximumFieldTextLength + 1)
+        });
+        await Assert.ThrowsAsync<ArgumentException>(() => files.SaveIncompleteAsync(
+            invalid, default, _ => throw new InvalidOperationException("The target should not be opened.")));
+    }
+
+    [Theory]
+    [InlineData("missing-fields")]
+    [InlineData("future-version")]
+    [InlineData("mixed-profile")]
+    [InlineData("missing-kind")]
+    public async Task CorruptEditingData_IsNeverLoadedOrReusedAsASaveTarget(string damage)
+    {
+        var state = new ScanFilmProfileEditState(ScanFilmProfileDraft.CreateDefault());
+        var json = JObject.Parse(new ScanFilmProfileEditStateService().Serialize(state));
+        if (damage == "missing-fields")
+            json.Remove("RawFields");
+        else if (damage == "future-version")
+            json["Version"] = ScanFilmProfileEditStateService.CurrentVersion + 1;
+        else
+        {
+            json.Merge(JObject.Parse(ReadFixture("full-v6.json")));
+            if (damage == "missing-kind")
+                json.Remove("Kind");
+        }
+        var documents = new ScanFilmProfileDocumentService();
+        var text = json.ToString();
+        Assert.False(documents.Parse(text).CanApply);
+        var gateway = new FakeGateway { Read = new(false, text, "Broken.json", _ => throw new InvalidOperationException()) };
+        var result = await new ScanFilmProfileFileCoordinator(gateway, documents).ImportAsync(default);
+        Assert.False(result.WasCanceled);
+        Assert.Equal("Broken.json", result.FileName);
+        Assert.Null(result.Profile);
+        Assert.Null(result.EditState);
+        Assert.Null(result.SaveTarget);
+        Assert.False(Assert.IsType<ScanFilmProfileValidationResult>(result.Validation).IsValid);
     }
 
     [Fact]
