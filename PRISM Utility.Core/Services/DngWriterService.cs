@@ -19,6 +19,22 @@ public sealed class DngWriterService : IDngWriterService
         _nativeApi = nativeApi ?? throw new ArgumentNullException(nameof(nativeApi));
     }
 
+    /// <summary>Verify the packaged native bridge before starting an unattended scan.</summary>
+    public static void VerifyDeployment()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, DngNativeConstants.NativeLibraryName);
+        var library = NativeLibrary.Load(path);
+        try
+        {
+            NativeLibrary.GetExport(library, "PrismDngWriteFromBuffer");
+            NativeLibrary.GetExport(library, "PrismDngGetLastErrorMessage");
+        }
+        finally
+        {
+            NativeLibrary.Free(library);
+        }
+    }
+
     public void WriteRawDng(DngWriteRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

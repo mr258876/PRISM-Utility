@@ -13,7 +13,7 @@ internal sealed class UsbDeviceCatalog : IDisposable
     private DeviceWatcher? _watcher;
     private Dictionary<string, UsbRegistry> _byId = new();
     private List<UsbDeviceDto> _devices = new();
-    private Action? _pendingRefreshCallbacks;
+    private Action<Exception?>? _pendingRefreshCallbacks;
     private bool _refreshRunning;
     private int _disposed;
 
@@ -33,31 +33,33 @@ internal sealed class UsbDeviceCatalog : IDisposable
             return _devices.ToList();
     }
 
-    internal Task RefreshAsync(CancellationToken ct)
+    internal async Task RefreshAsync(CancellationToken ct, bool throwOnFailure = false)
     {
-        if (IsDisposed)
+        ct.ThrowIfCancellationRequested();
+        var completion = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!QueueRefresh(error => completion.TrySetResult(error)))
             throw new ObjectDisposedException(nameof(UsbDeviceCatalog));
 
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var registration = ct.Register(() => completion.TrySetCanceled(ct));
-        if (!RequestRefresh(() => completion.TrySetResult()))
-        {
-            registration.Dispose();
-            throw new ObjectDisposedException(nameof(UsbDeviceCatalog));
-        }
-
-        return AwaitRefreshAsync(completion.Task, registration);
+        var failure = await completion.Task.WaitAsync(ct).ConfigureAwait(false);
+        ObjectDisposedException.ThrowIf(IsDisposed, this);
+        if (throwOnFailure && failure is not null)
+            throw new IOException($"USB device enumeration failed: {failure.Message}", failure);
     }
 
     internal bool RequestRefresh(Action? onRefreshed = null)
-    {
-        if (IsDisposed)
-            return false;
+        => QueueRefresh(_ =>
+        {
+            if (!IsDisposed)
+                onRefreshed?.Invoke();
+        });
 
+    private bool QueueRefresh(Action<Exception?> onRefreshed)
+    {
         lock (_refreshRequestGate)
         {
-            if (onRefreshed is not null)
-                _pendingRefreshCallbacks += onRefreshed;
+            if (IsDisposed)
+                return false;
+            _pendingRefreshCallbacks += onRefreshed;
 
             if (_refreshRunning)
                 return true;
@@ -69,31 +71,26 @@ internal sealed class UsbDeviceCatalog : IDisposable
         return true;
     }
 
-    private static async Task AwaitRefreshAsync(Task refreshTask, CancellationTokenRegistration registration)
-    {
-        try
-        {
-            await refreshTask;
-        }
-        finally
-        {
-            registration.Dispose();
-        }
-    }
-
     private void RunRefreshLoop()
     {
-        while (!IsDisposed)
+        while (true)
         {
-            Action? callbacks;
+            Action<Exception?> callbacks;
             lock (_refreshRequestGate)
             {
+                if (_pendingRefreshCallbacks is null)
+                {
+                    _refreshRunning = false;
+                    return;
+                }
                 callbacks = _pendingRefreshCallbacks;
                 _pendingRefreshCallbacks = null;
             }
 
+            Exception? failure = null;
             try
             {
+                ObjectDisposedException.ThrowIf(IsDisposed, this);
                 var snapshot = _readSnapshot();
                 lock (_gate)
                 {
@@ -103,26 +100,24 @@ internal sealed class UsbDeviceCatalog : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.TryLog(PrismLogLevel.Error, nameof(UsbDeviceCatalog), "Device refresh failed.", ex);
+                failure = ex;
+                if (!IsDisposed)
+                    _logger.TryLog(PrismLogLevel.Error, nameof(UsbDeviceCatalog), "Device refresh failed.", ex);
             }
 
-            if (!IsDisposed)
-                callbacks?.Invoke();
-
-            lock (_refreshRequestGate)
+            // A watch notification and an explicit refresh can share an enumeration.
+            // Deliver its own failure to each waiter, independent of subsequent refreshes.
+            foreach (Action<Exception?> callback in callbacks.GetInvocationList())
             {
-                if (_pendingRefreshCallbacks is null)
+                try
                 {
-                    _refreshRunning = false;
-                    return;
+                    callback(failure);
+                }
+                catch (Exception ex)
+                {
+                    _logger.TryLog(PrismLogLevel.Error, nameof(UsbDeviceCatalog), "Device refresh callback failed.", ex);
                 }
             }
-        }
-
-        lock (_refreshRequestGate)
-        {
-            _pendingRefreshCallbacks = null;
-            _refreshRunning = false;
         }
     }
 

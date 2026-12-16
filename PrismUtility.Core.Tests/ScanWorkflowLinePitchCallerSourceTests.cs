@@ -14,6 +14,11 @@ public sealed class ScanWorkflowLinePitchCallerSourceTests
         string methodName)
     {
         var requestBuilder = ExtractMethod(ReadViewModelSource(viewModelFileName), methodName);
+        if (viewModelFileName == "ScanViewModel.cs")
+        {
+            Assert.Contains("ScanPreparationService.BuildWorkflowRequest(", requestBuilder, StringComparison.Ordinal);
+            requestBuilder = ExtractMethod(ReadCoreSource("Services", "ScanPreparationService.cs"), "BuildWorkflowRequest");
+        }
 
         Assert.Contains("ScanTimingMath.BuildLinePitchPlan(", requestBuilder, StringComparison.Ordinal);
         Assert.Contains("new ScanLinePitchPlanRequest(", requestBuilder, StringComparison.Ordinal);

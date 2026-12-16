@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Threading;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 
@@ -14,7 +10,15 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
 
     private readonly object _gate = new();
     private readonly Dictionary<string, IUsbUsageLease> _legacyLeases = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ScannerProcessLock? _processLock;
+    private readonly IPrismLogger? _logger;
     private ActiveLeaseState? _activeLease;
+
+    public UsbUsageCoordinator(ScannerProcessLock? processLock = null, IPrismLogger? logger = null)
+    {
+        _processLock = processLock;
+        _logger = logger;
+    }
 
     public event EventHandler<UsbUsageLeaseSnapshot?>? ActiveLeaseChanged;
 
@@ -67,6 +71,10 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
                     $"USB usage is already owned by '{_activeLease.Snapshot.OwnerId}' for '{_activeLease.Snapshot.Operation}'."));
             }
 
+            var processLease = _processLock?.TryAcquire();
+            if (_processLock is not null && processLease is null)
+                return ValueTask.FromResult(new UsbUsageLeaseAcquireResult(false, null, null, ScannerProcessLock.BusyMessage));
+
             var cancellationSource = new CancellationTokenSource();
             var snapshot = new UsbUsageLeaseSnapshot(
                 ownerId,
@@ -76,7 +84,7 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
                 Guid.NewGuid());
 
             var lease = new UsbUsageLease(this, snapshot, cancellationSource.Token);
-            _activeLease = new ActiveLeaseState(snapshot, cancellationSource, lease);
+            _activeLease = new ActiveLeaseState(snapshot, cancellationSource, lease, processLease);
 
             result = new UsbUsageLeaseAcquireResult(true, lease, snapshot, string.Empty);
         }
@@ -113,7 +121,19 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
             releaseToken = _activeLease.Snapshot.ReleaseToken;
         }
 
-        cancellationSource.Cancel();
+        try
+        {
+            cancellationSource.Cancel();
+        }
+        catch (AggregateException ex)
+        {
+            _logger.TryLog(PrismLogLevel.Error, nameof(UsbUsageCoordinator), "USB lease cancellation callback failed.", ex);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The owning operation released its lease before cancellation.
+            return ValueTask.FromResult(false);
+        }
         return ReleaseCore(releaseToken);
     }
 
@@ -200,6 +220,7 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
 
             cancellationSource = _activeLease.CancellationSource;
             RemoveLegacyLeaseReference(_activeLease.Lease);
+            _activeLease.ProcessLease?.Dispose();
             _activeLease = null;
         }
 
@@ -209,12 +230,30 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
     }
 
     private void PublishActiveLeaseChanged(UsbUsageLeaseSnapshot? snapshot)
-        => ActiveLeaseChanged?.Invoke(this, snapshot);
+    {
+        var handlers = ActiveLeaseChanged;
+        if (handlers is null)
+            return;
+
+        foreach (EventHandler<UsbUsageLeaseSnapshot?> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, snapshot);
+            }
+            catch (Exception ex)
+            {
+                // An observer must never prevent the caller from receiving its lease.
+                _logger.TryLog(PrismLogLevel.Error, nameof(UsbUsageCoordinator), "USB lease observer failed.", ex);
+            }
+        }
+    }
 
     private sealed record ActiveLeaseState(
         UsbUsageLeaseSnapshot Snapshot,
         CancellationTokenSource CancellationSource,
-        IUsbUsageLease Lease);
+        IUsbUsageLease Lease,
+        IDisposable? ProcessLease);
 
     private sealed class UsbUsageLease : IUsbUsageLease
     {
@@ -252,7 +291,7 @@ public sealed class UsbUsageCoordinator : IUsbUsageCoordinator
             if (Interlocked.Exchange(ref _releaseState, 1) != 0)
                 return ValueTask.FromResult(false);
 
-            return _coordinator.ReleaseAsync(ReleaseToken, ct);
+            return _coordinator.ReleaseAsync(ReleaseToken, CancellationToken.None);
         }
 
         public void Dispose()

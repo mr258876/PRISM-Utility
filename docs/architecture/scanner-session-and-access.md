@@ -31,6 +31,8 @@ Raw USB 观察语义和互斥语义不同。`CanObserveReadOnly` 总是返回 tr
 
 ## Implementation mechanism
 
+WinUI 与 [CLI](../cli.md) 都向 `UsbUsageCoordinator` 注入 [ScannerProcessLock](../../PRISM%20Utility.Core/Services/ScannerProcessLock.cs)。它在申请 USB 租约时创建 Windows 全局命名事件，只有新建事件的进程保留句柄。竞争者关闭自己的句柄并收到占用提示。租约释放时关闭持有的句柄，进程异常退出时由 Windows 回收。该锁覆盖同一台计算机上采用此机制的 PRISM 进程。设备枚举不申请独占租约。
+
 `UsbUsageCoordinator` 只允许一个 mutating active lease。成功获取时会生成 `UsbUsageLeaseSnapshot`，其中包含 owner id、owner type、operation、获取时间和 release token。释放时必须匹配 release token；旧 token 不能清掉更新的同 owner lease。`ForceReleaseAsync` 只在 owner id 和 owner type 同时匹配时取消并清理。
 
 `ScannerDeviceSessionManager` 在扫描领域之上再建一层 session ownership。`AcquireLeaseAsync` 先验证 owner id 和 lease id，再向 `UsbUsageCoordinator` 申请 Scanner 或 RawUsb 类型的 USB lease。已有 owner 的时候，相同 lease id 可复用，其他 lease id 会被拒绝。连接成功后，manager 保留同一个 session，短生命周期客户端释放不会销毁底层连接。

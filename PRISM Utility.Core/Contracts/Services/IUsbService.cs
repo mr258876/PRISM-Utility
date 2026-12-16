@@ -9,6 +9,7 @@ public interface IUsbService : IDisposable
 
     IReadOnlyList<UsbDeviceDto> GetDevices();
     Task RefreshDevicesAsync(CancellationToken ct);
+    Task RefreshDevicesOrThrowAsync(CancellationToken ct) => RefreshDevicesAsync(ct);
     IReadOnlyList<UsbConfigDto> GetConfigs(string deviceId);
     IReadOnlyList<UsbInterfaceDto> GetInterfaces(string deviceId, byte configId);
     IReadOnlyList<UsbEndpointDto> GetBulkInEndpoints(string deviceId, byte configId, byte interfaceId, byte altId);

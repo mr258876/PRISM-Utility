@@ -5,11 +5,6 @@ using Windows.Storage;
 
 namespace PRISM_Utility.Contracts.Services;
 
-public sealed record ScanDngCaptureMetadata(DateTimeOffset CaptureTime, ScanDngGeometrySettings Geometry, WhiteLightSource? WhiteLightSource)
-{
-    public bool IlluminationUncontrolled { get; init; }
-}
-
 public interface IScanChannelImageService
 {
     bool TryBuildRawPreview(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, int channelIndex, WriteableBitmap? currentBitmap, out WriteableBitmap? bitmap, out string error);

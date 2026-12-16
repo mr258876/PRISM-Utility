@@ -882,11 +882,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     private void UpdateDngExportModeAvailability()
     {
-        var roles = GetEffectiveDeviceChannelRoles().Where(ScanChannelRoleHelper.IsActiveRole).ToArray();
-        IsDualFileDngExportAvailable = HasRgbChannels(roles)
-            && ScanChannelRoleHelper.CountIrOrWhiteRoles(roles) is 1 or 2
-            && roles.Length == 3 + ScanChannelRoleHelper.CountIrOrWhiteRoles(roles)
-            && roles.Distinct(StringComparer.OrdinalIgnoreCase).Count() == roles.Length;
+        IsDualFileDngExportAvailable = ScanPreparationService.SupportsDualFileDng(GetEffectiveDeviceChannelRoles());
         IsSingleFileDngExportForced = !IsDualFileDngExportAvailable;
 
         if (!IsDualFileDngExportAvailable && SelectedDngExportMode == ScanDngExportMode.LinearRgbIrw)
@@ -958,7 +954,7 @@ public partial class ScanViewModel : ObservableRecipient
     private bool CanStartScan() => !IsConnecting && !IsRunning && !IsOutputOperationRunning && !_isConfigProfileLoading && !HasUnpublishedScanInput
         && GetPreparationBlockers().Count == 0;
     private bool CanStopScan() => IsRunning;
-    private static bool IsValidClock(uint khz) => khz is >= ScanDebugConstants.MinSysClockKhz and <= ScanDebugConstants.MaxSysClockKhz;
+    private static bool IsValidClock(uint khz) => ScanPreparationService.IsValidClock(khz);
     private bool HasLoadedScannerParameters() => _loadedSnapshot is not null && IsValidClock(_loadedSysClockKhz);
     private bool CanSaveRgbImage() => !_isDisposed && !IsRunning && !IsOutputOperationRunning
         && (SelectedCaptureResult is { } capture
@@ -1313,7 +1309,7 @@ public partial class ScanViewModel : ObservableRecipient
             return null;
         }
 
-        if (request.Rows > singleTransferMaxRows && !request.WarmUpEnabled && !CanRunExtendedScan())
+        if (!ScanPreparationService.IsTransferSupported(request, _transferSettings.Settings, singleTransferMaxRows))
         {
             var message = "Scan_Runtime_StatusRowsLimitExceeded".GetLocalizedFormat(singleTransferMaxRows);
             ApplyStartValidationBlockers(new[] { new ScanStartBlocker(ScanWorkflowBlockerIds.Execution, message) });
@@ -1514,12 +1510,16 @@ public partial class ScanViewModel : ObservableRecipient
         token.ThrowIfCancellationRequested();
         if (prepared.TimingRevision != _timingRevision)
             throw new InvalidOperationException(ClockUnavailableMessage);
-        if (!IsValidClock(live.SysClockKhz))
+        try
+        {
+            ScanPreparationService.VerifyClock(prepared.Request, live);
+        }
+        catch (ScanPreparationException) when (!IsValidClock(live.SysClockKhz))
         {
             InvalidateScannerParameters();
             throw new InvalidOperationException(ClockUnavailableMessage);
         }
-        if (live.SysClockKhz != prepared.Request.SysClockKhz)
+        catch (ScanPreparationException)
         {
             SetScannerParameters(live);
             throw new InvalidOperationException("ScanWorkbench_ClockChanged".GetLocalizedOrFallback(
@@ -2359,89 +2359,52 @@ public partial class ScanViewModel : ObservableRecipient
             return false;
         }
 
-        var passRoles = GetEffectiveDeviceChannelRoles();
         if (!TryValidateChannelMapping(out error))
             return false;
-        var passProfiles = new ScanParameterSnapshot[passRoles.Length];
-        for (var passIndex = 0; passIndex < passRoles.Length; passIndex++)
-        {
-            if (!ScanChannelRoleHelper.IsActiveRole(passRoles[passIndex]))
-            {
-                passProfiles[passIndex] = _loadedSnapshot;
-                continue;
-            }
 
-            if (!TryGetConfiguredProfile(passRoles[passIndex], out var profile))
+        var assignment = BuildChannelAssignment();
+        var profiles = new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase);
+        foreach (var role in assignment.Roles.Where(ScanChannelRoleHelper.IsActiveRole))
+        {
+            if (!TryGetConfiguredProfile(role, out var profile))
             {
                 error = "Scan_Runtime_ErrorConfigProfileRequired".GetLocalizedOrFallback("Load a scan configuration with profiles for every configured scanner channel before starting.");
                 return false;
             }
-
-            passProfiles[passIndex] = profile.Parameters with { SysClockKhz = _loadedSysClockKhz };
+            profiles[role] = profile;
         }
 
-        double targetLinePitchMillimeters;
-        if (_isMotorDistanceDerivedFromInterval)
+        double? pitch = null;
+        if (!_isMotorDistanceDerivedFromInterval)
         {
-            targetLinePitchMillimeters = ScanTimingMath.ConvertMotorIntervalToLineDistanceMillimeters(
-                intervalNs,
-                _loadedExposureTicks,
-                _loadedSysClockKhz,
-                motorSettings);
+            if (!ScanMotorDistanceText.TryParseMillimeters(MotorDistancePerLineValue, MotorDistancePerLineUnit, motorSettings, out var distanceMm))
+            {
+                error = "Scan_Runtime_ErrorMotorIntervalMinimum".GetLocalizedFormat(ScanMotorIntervalText.MinimumWholeMicroseconds(ScanDebugConstants.MotionMinIntervalNs));
+                return false;
+            }
+            pitch = distanceMm * 1_000.0;
         }
-        else if (!ScanMotorDistanceText.TryParseMillimeters(
-            MotorDistancePerLineValue,
-            MotorDistancePerLineUnit,
-            motorSettings,
-            out targetLinePitchMillimeters))
+
+        var acquisition = (_selectedConfigAcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault()) with
         {
-            error = "Scan_Runtime_ErrorMotorIntervalMinimum".GetLocalizedFormat(ScanMotorIntervalText.MinimumWholeMicroseconds(ScanDebugConstants.MotionMinIntervalNs));
+            Rows = rows,
+            MotorIntervalNs = intervalNs,
+            TargetLinePitchMicrometers = pitch,
+            StartingDirectionPositive = string.Equals(SelectedStartingDirection, ForwardDirection, StringComparison.OrdinalIgnoreCase),
+            WarmUpEnabled = IsWarmUpEnabled,
+            TransportStrategy = IsAlternateMotorDirectionEnabled
+                ? ScanFilmTransportStrategy.AlternateDirection : ScanFilmTransportStrategy.ReturnToStart
+        };
+        try
+        {
+            request = ScanPreparationService.BuildWorkflowRequest(
+                acquisition, _deviceSettings.Settings, _loadedSnapshot, assignment, profiles, out _);
+        }
+        catch (ScanPreparationException ex)
+        {
+            error = ex.Message;
             return false;
         }
-
-        var linePitchInput = new ScanWorkflowLinePitchInput(
-            targetLinePitchMillimeters * 1_000.0,
-            motorSettings,
-            ScanDebugConstants.MotionMinIntervalNs,
-            new uint?[passRoles.Length]);
-        var linePitchPlan = ScanTimingMath.BuildLinePitchPlan(new ScanLinePitchPlanRequest(
-            rows,
-            linePitchInput.TargetLinePitchMicrometers,
-            linePitchInput.MotorMechanics,
-            linePitchInput.MinimumMotorIntervalNanoseconds,
-            passRoles.Select((channelRole, passIndex) => new ScanLinePitchPassInput(
-                passIndex,
-                channelRole,
-                ScanChannelRoleHelper.IsActiveRole(channelRole),
-                passProfiles[passIndex].ExposureTicks,
-                _loadedSysClockKhz,
-                ParameterProfile: passProfiles[passIndex])).ToArray()));
-        if (!linePitchPlan.CanScan
-            || (IsAlternateMotorDirectionEnabled && !linePitchPlan.CanUseAlternateDirection))
-        {
-            error = linePitchPlan.Issues.FirstOrDefault(issue => issue.Severity != ScanLinePitchIssueSeverity.Warning
-                && (issue.Scope == ScanLinePitchIssueScope.Plan
-                    || (IsAlternateMotorDirectionEnabled && issue.Scope == ScanLinePitchIssueScope.AlternateDirection)))?.Message
-                ?? "Scan_Runtime_ErrorMotorIntervalMinimum".GetLocalizedFormat(ScanMotorIntervalText.MinimumWholeMicroseconds(ScanDebugConstants.MotionMinIntervalNs));
-            return false;
-        }
-
-        var acquisitionSettings = BuildWorkflowAcquisitionSettings(intervalNs, motorId);
-
-        request = new ScanWorkflowRequest(
-            rows,
-            IsWarmUpEnabled,
-            new[] { acquisitionSettings.Led1Level, acquisitionSettings.Led2Level, acquisitionSettings.Led3Level, acquisitionSettings.Led4Level },
-            passRoles,
-            passProfiles,
-            motorId,
-            intervalNs,
-            string.Equals(SelectedStartingDirection, ForwardDirection, StringComparison.OrdinalIgnoreCase),
-            IsAlternateMotorDirectionEnabled,
-            _loadedExposureTicks,
-            _loadedSysClockKhz,
-            acquisitionSettings,
-            LinePitchInput: linePitchInput);
 
         error = string.Empty;
         return true;
@@ -2633,47 +2596,8 @@ public partial class ScanViewModel : ObservableRecipient
     private ScanMotorMechanicalSettings GetCurrentMotorSettings()
         => TryParseSelectedMotor(out var motorId, out _) ? _deviceSettings.Settings.GetMotorSettings(motorId) : ScanMotorMechanicalSettings.CreateDefault();
 
-    private ScanFilmAcquisitionSettings BuildWorkflowAcquisitionSettings(uint motorIntervalNs, byte motorId)
-    {
-        var source = (_selectedConfigAcquisitionSettings ?? ScanFilmAcquisitionSettings.CreateDefault()).Normalize();
-        var physicalRoles = _deviceSettings.Settings.Normalize().ChannelRoles;
-        var lighting = physicalRoles.Select(role => WhiteChannelSettings.FindComponent(source, role) ?? new WhiteLightComponentSettings()).ToArray();
-        var steadyMask = (byte)lighting.Select((component, index) => component.Mode == WhiteLightDriveMode.Steady ? 1 << index : 0).Sum();
-        var syncMask = (byte)lighting.Select((component, index) => component.Mode == WhiteLightDriveMode.Synchronized ? 1 << index : 0).Sum();
-        var white = source.WhiteChannelSettings;
-        if (white is null && GetEffectiveDeviceChannelRoles().Contains("White"))
-        {
-            _calibrationProfiles.TryGetProfile("White", out var whiteProfile);
-            white = WhiteChannelSettings.FromLegacy(whiteProfile, source);
-        }
-        return (source with
-        {
-            MotorIntervalNs = motorIntervalNs,
-            ScanMotorId = motorId,
-            Led1ChannelColor = physicalRoles[0],
-            Led2ChannelColor = physicalRoles[1],
-            Led3ChannelColor = physicalRoles[2],
-            Led4ChannelColor = physicalRoles[3],
-            Led1Level = lighting[0].Level,
-            Led2Level = lighting[1].Level,
-            Led3Level = lighting[2].Level,
-            Led4Level = lighting[3].Level,
-            Led1PulseClock = lighting[0].PulseClock,
-            Led2PulseClock = lighting[1].PulseClock,
-            Led3PulseClock = lighting[2].PulseClock,
-            Led4PulseClock = lighting[3].PulseClock,
-            SteadyMask = steadyMask,
-            SyncMask = syncMask,
-            AcquisitionChannelAssignment = BuildChannelAssignment(),
-            WhiteChannelSettings = white
-        }).Normalize();
-    }
-
     private static string FormatMotorIntervalInput(uint intervalNs)
         => ScanMotorIntervalText.TryFormatMicroseconds(intervalNs, out var intervalUs) ? intervalUs : string.Empty;
-
-    private bool CanRunExtendedScan()
-        => _transferSettings.Settings.ReadMode == ScanBulkInReadMode.MultiBuffered && _transferSettings.Settings.RawIoEnabled;
 
     private static Brush GetThemeBrush(string resourceKey, Color fallbackColor)
     {
@@ -2699,14 +2623,7 @@ public partial class ScanViewModel : ObservableRecipient
         var roles = GetEffectiveDeviceChannelRoles();
         var originalRoles = _loadedConfigChannelRoles ?? GetConfiguredChannelRoles();
         var originalReversed = new[] { IsChannel1Reversed, IsChannel2Reversed, IsChannel3Reversed, IsChannel4Reversed, _loadedChannel5Reversed };
-        bool IsReversed(string role)
-        {
-            var index = Array.FindIndex(originalRoles, candidate => string.Equals(candidate, role, StringComparison.OrdinalIgnoreCase));
-            return ScanChannelRoleHelper.IsActiveRole(role) && index >= 0 && originalReversed[index];
-        }
-        return new(roles[0], roles[1], roles[2], roles[3],
-            IsReversed(roles[0]), IsReversed(roles[1]), IsReversed(roles[2]), IsReversed(roles[3]),
-            roles.Length > 4 ? roles[4] : "Unused", roles.Length > 4 && IsReversed(roles[4]));
+        return ScanPreparationService.ProjectAssignment(roles, originalRoles, originalReversed);
     }
 
     private string[] GetConfiguredChannelRoles()
@@ -2772,47 +2689,22 @@ public partial class ScanViewModel : ObservableRecipient
     }
 
     private string[] GetEffectiveDeviceChannelRoles()
-    {
-        var selectedRoles = GetConfiguredChannelRoles();
-        var physicalRoles = _deviceSettings.Settings.Normalize().ChannelRoles;
-        var projected = physicalRoles.Select(role => selectedRoles.Contains(role, StringComparer.OrdinalIgnoreCase) ? role : "Unused").ToList();
-        if (selectedRoles.Contains("White", StringComparer.OrdinalIgnoreCase) && !projected.Contains("White"))
-            projected.Add("White");
-        return projected.ToArray();
-    }
+        => ScanPreparationService.ProjectRoles(GetConfiguredChannelRoles(), _deviceSettings.Settings.Normalize().ChannelRoles);
 
     private bool TryValidateChannelMapping(out string error)
     {
-        var selectedRoles = GetConfiguredChannelRoles();
-        var physicalRoles = _deviceSettings.Settings.Normalize().ChannelRoles;
-        if (!selectedRoles.Any(ScanChannelRoleHelper.IsActiveRole))
+        if (ScanPreparationService.TryValidateChannelMapping(GetConfiguredChannelRoles(), _deviceSettings.Settings.Normalize().ChannelRoles,
+                GetConfiguredWhiteLightSource(), out var role, out var forWhite))
         {
-            error = "ScanDebug_DisabledReasonNoAcquisitionChannels".GetLocalizedOrFallback("Select at least one acquisition channel.");
-            return false;
+            error = string.Empty;
+            return true;
         }
-        foreach (var role in selectedRoles.Where(role => ScanChannelRoleHelper.IsActiveRole(role) && role != "White").Distinct())
-        {
-            if (physicalRoles.Count(candidate => candidate == role) == 1)
-                continue;
-            error = "Scan_Runtime_ChannelMappingRequired".GetLocalizedFormatOrFallback("Configure exactly one {0} LED mapping for the selected capture channel.", GetChannelRoleDisplayName(role));
-            return false;
-        }
-
-        if (selectedRoles.Contains("White"))
-        {
-            var required = GetConfiguredWhiteLightSource() == WhiteLightSource.RgbComposite
-                ? new[] { "Red", "Green", "Blue" }
-                : new[] { "White" };
-            foreach (var role in required)
-            {
-                if (physicalRoles.Count(candidate => candidate == role) == 1)
-                    continue;
-                error = "Scan_Runtime_WhiteSourceMappingRequired".GetLocalizedFormatOrFallback("The selected white light source requires exactly one {0} LED mapping.", GetChannelRoleDisplayName(role));
-                return false;
-            }
-        }
-        error = string.Empty;
-        return true;
+        error = role is null
+            ? "ScanDebug_DisabledReasonNoAcquisitionChannels".GetLocalizedOrFallback("Select at least one acquisition channel.")
+            : forWhite
+                ? "Scan_Runtime_WhiteSourceMappingRequired".GetLocalizedFormatOrFallback("The selected white light source requires exactly one {0} LED mapping.", GetChannelRoleDisplayName(role))
+                : "Scan_Runtime_ChannelMappingRequired".GetLocalizedFormatOrFallback("Configure exactly one {0} LED mapping for the selected capture channel.", GetChannelRoleDisplayName(role));
+        return false;
     }
 
     public async Task RefreshDeviceSettingsBindingsAsync()
@@ -2918,25 +2810,9 @@ public partial class ScanViewModel : ObservableRecipient
 
     private IReadOnlyDictionary<string, ScanChannelCalibrationProfile> CaptureChannelProfiles(ScanWorkflowRequest request)
     {
-        var profiles = new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase);
         var activeProfiles = _isWorkspaceLinked && _loadedConfigProfileDraft is { } draft
             ? draft.ChannelProfiles : _calibrationProfiles.Snapshot.Profiles;
-        for (var index = 0; index < request.PassChannelRoles.Length; index++)
-        {
-            var role = request.PassChannelRoles[index];
-            if (!ScanChannelRoleHelper.IsActiveRole(role))
-                continue;
-
-            var profile = string.Equals(role, "White", StringComparison.OrdinalIgnoreCase)
-                ? request.AcquisitionSettings?.WhiteChannelSettings?.ActiveSettings?.Profile
-                : null;
-            if (profile is null && !activeProfiles.TryGetValue(role, out profile))
-                continue;
-
-            profiles[role] = profile with { Parameters = request.PassParameterProfiles[index] };
-        }
-
-        return new ReadOnlyDictionary<string, ScanChannelCalibrationProfile>(profiles);
+        return ScanPreparationService.CaptureChannelProfiles(request, activeProfiles);
     }
 
     private IReadOnlyList<int> GetPreviewChannelSlots()

@@ -10,6 +10,7 @@ public sealed class PrismLogService : IPrismLogService
     public const long DefaultFileSizeLimit = 10 * 1024 * 1024;
     public const int BackupCount = 4;
     private readonly long _fileSizeLimit;
+    private readonly PrismLogLevel _minimumLevel;
 
     [ThreadStatic]
     private static Stack<PrismLogService>? s_diagnosticDispatchStack;
@@ -31,13 +32,18 @@ public sealed class PrismLogService : IPrismLogService
         string? applicationDataFolder = null,
         Func<string, Task>? fileAppendScheduler = null,
         Action<string>? diagnosticSink = null,
-        long fileSizeLimit = DefaultFileSizeLimit)
+        long fileSizeLimit = DefaultFileSizeLimit,
+        string? logFilePath = null,
+        PrismLogLevel minimumLevel = PrismLogLevel.Debug)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fileSizeLimit);
         _fileSizeLimit = fileSizeLimit;
         _settingsService = settingsService;
 
-        _logFilePath = ApplicationDataPathResolver.Resolve(applicationDataFolder).DebugOutputLogPath;
+        _minimumLevel = minimumLevel;
+        _logFilePath = logFilePath is null
+            ? ApplicationDataPathResolver.Resolve(applicationDataFolder).DebugOutputLogPath
+            : Path.GetFullPath(logFilePath);
         _fileAppendScheduler = fileAppendScheduler ?? ScheduleDefaultAppendAsync;
         _diagnosticSink = diagnosticSink ?? WriteDefaultDiagnostic;
     }
@@ -57,7 +63,7 @@ public sealed class PrismLogService : IPrismLogService
 
     public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null)
     {
-        if (string.IsNullOrWhiteSpace(message) && exception is null)
+        if (level < _minimumLevel || (string.IsNullOrWhiteSpace(message) && exception is null))
             return;
 
         var entry = new PrismLogEntry(DateTimeOffset.Now, source, message, level,

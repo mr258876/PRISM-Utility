@@ -1,6 +1,11 @@
-using PRISM_Utility.Core.Models;
+namespace PRISM_Utility.Core.Models;
 
-namespace PRISM_Utility.Models;
+public sealed record ScanDngCaptureMetadata(DateTimeOffset CaptureTime, ScanDngGeometrySettings Geometry, WhiteLightSource? WhiteLightSource)
+{
+    public bool IlluminationUncontrolled { get; init; }
+}
+
+public sealed record ScanDngFileSet(IReadOnlyList<string> Paths, ScanDngExportResult Result);
 
 public sealed record ScanDngOutputPart(
     string FileSuffix,

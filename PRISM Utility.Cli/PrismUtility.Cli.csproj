@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>prism</AssemblyName>
+    <RootNamespace>PRISM_Utility.Cli</RootNamespace>
+    <NativeDngSdkDllPath Condition="'$(NativeDngSdkDllPath)' == ''">..\DngSdkWarpper\x64\$(Configuration)\DngSdkWarpper.dll</NativeDngSdkDllPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PRISM Utility.Core\PrismUtility.Core.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
+    <InternalsVisibleTo Include="PrismUtility.Cli.Tests" />
+    <None Include="$(NativeDngSdkDllPath)" Condition="Exists('$(NativeDngSdkDllPath)')"
+          Link="DngSdkWarpper.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
 using PRISM_Utility.Services;
@@ -15,8 +14,8 @@ public sealed class ScanDngPixelExportTests
     public async Task MonochromeExport_TwoCapturesPassDifferentActivePixelsToNativeWriter()
     {
         var native = new PixelRecorder();
-        var images = new ScanChannelImageService(null!, null!, null!, new ScanImageDecoder(),
-            new DngWriterService(native), null!, null!);
+        var output = new ScanImageOutputService(null!, null!, new ScanImageDecoder(), new DngWriterService(native), null!, null!);
+        var images = new ScanChannelImageService(output, null!);
         var metadata = new ScanDngCaptureMetadata(DateTimeOffset.UtcNow, ScanDngGeometrySettings.CreateDefault(), null);
         var directory = Directory.CreateTempSubdirectory();
         try

@@ -14,7 +14,7 @@
 
 `ScanCompositeImageProcessor` 的色彩管理开启时, 会把 Red, Green, Blue 16 位样本映射到 CIE 1931 primary, 解出 white point gains, 生成 XYZ, 再通过源码中的显示矩阵转成 display RGB 并写为 BGRA。色彩管理关闭时, 它用归一化样本和 `OutputGamma` 直接编码三通道。
 
-`ScanChannelImageService` 是应用层协调者。它调用 alignment service, 可选应用 white level override, 构造方向已归一的 `ScanWorkflowResult`, 再调用 composite processor。同步预览入口使用 `CancellationToken.None`; async 合成和导出入口接收调用方 token, 把 token 传入 `Task.Run` worker、alignment、processor 和内部循环。最后它把 `ScanCompositePixelBuffer.Pixels` 写入 WinUI `WriteableBitmap.PixelBuffer`。
+Core 的 `ScanImageOutputService` 负责通道对齐、可选的白位缩放和 RGB 合成。它将已经归一化的图像和方向标记传给合成器，避免二次翻转。WinUI 的 `ScanChannelImageService` 把合成缓冲写入 `WriteableBitmap.PixelBuffer`，CLI 直接使用同一缓冲导出 PNG。
 
 ## Key entry points
 
@@ -29,6 +29,7 @@
 | composite processor | `RgbDisplayColorTransform.TransformXyz` | 把 XYZ 转为 display color 并编码输出字节 |
 | channel image service | `ScanChannelImageService.TryBuildRgbComposite` | 应用层输出 `ScanCompositeFrame` 与 bitmap |
 | channel image service | `ScanChannelImageService.TryBuildPartialRgbComposite` | 扫描过程中输出部分合成预览 |
+| shared image output | `ScanImageOutputService.BuildRgbCompositeBufferAsync` | 对齐和合成，返回可供 WinUI 和 CLI 复用的像素缓冲 |
 
 ## Implementation mechanism
 
@@ -68,7 +69,7 @@ flowchart TD
     Align --> Outcome[Typed alignment result and diagnostics]
     Outcome --> Normalized[Aligned or fallback normalized byte arrays]
     Outcome --> Diagnostic[Mirrored alignment diagnostics]
-    Normalized --> Service[ScanChannelImageService]
+    Normalized --> Service[Core ScanImageOutputService]
     Service --> Processor[ScanCompositeImageProcessor]
     Processor --> Role[RoleCaptureEntry and GetRoleSample]
     Role --> XYZ[RgbDisplayColorTransform.ToXyz]
@@ -79,9 +80,9 @@ flowchart TD
     Buffer --> Bitmap[WriteableBitmap]
 ```
 
-完整合成路径: `ScanChannelImageService.TryBuildRgbComposite` -> `TryBuildRgbCompositeBuffer` -> `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers` -> alignment diagnostic mirroring -> `ScanCompositeImageProcessor.TryBuildRgbComposite` -> `WriteableBitmap`。
+完整合成路径: `ScanChannelImageService.TryBuildRgbComposite` -> `ScanImageOutputService.TryBuildRgbCompositeBuffer` -> `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers` -> alignment diagnostic mirroring -> `ScanCompositeImageProcessor.TryBuildRgbComposite` -> `WriteableBitmap`。
 
-部分合成路径: `ScanChannelImageService.TryBuildPartialRgbComposite` -> `TryBuildPartialRgbCompositeBuffer` -> `BuildNormalizedPassBuffers` -> `BuildRoleAvailabilityMap` -> `ScanCompositeImageProcessor.TryBuildPartialRgbComposite` -> `WriteableBitmap`。
+部分合成路径: `ScanChannelImageService.TryBuildPartialRgbComposite` -> `ScanImageOutputService.TryBuildPartialRgbCompositeBuffer` -> `BuildNormalizedPassBuffers` -> `BuildRoleAvailabilityMap` -> `ScanCompositeImageProcessor.TryBuildPartialRgbComposite` -> `WriteableBitmap`。
 
 ## Dependencies
 
@@ -91,15 +92,15 @@ flowchart TD
 | composite processor | `IScanImageDecoder`, `ScanWorkflowResult`, `ScanChannelAssignment`, `ScanColorManagementOptions` |
 | channel image service | alignment service, composite processor, preview presenter, decoder, WinUI imaging APIs |
 
-相关源码路径: `PRISM Utility.Core/Services/ScanChannelAlignmentService.cs`, `PRISM Utility.Core/Services/ScanCompositeImageProcessor.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`, `PRISM Utility.Core/Models/ScanCompositePixelBuffer.cs`。
+相关源码路径: `PRISM Utility.Core/Services/ScanChannelAlignmentService.cs`, `PRISM Utility.Core/Services/ScanCompositeImageProcessor.cs`, `PRISM Utility.Core/Services/ScanImageOutputService.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`, `PRISM Utility.Core/Models/ScanCompositePixelBuffer.cs`。
 
 ## State and concurrency
 
-alignment service 和 composite processor 没有可变实例字段, 主要状态存在于方法内分配的 `Mat`, diagnostics list, outcomes list, `ushort[]`, `byte[]`, `XyzColor[]` 和 `double[]`。`ScanChannelImageService.BuildRgbCompositeBufferAsync`, `SaveRgbImageAsync`, `ExportDngChannelsAsync`, `ExportMonochromeDngAsync`, 以及 DNG 导出 helper 接收 `CancellationToken`。这些 async 路径在进入 `Task.Run` 前检查 token, 把 token 传给 worker, 并在 alignment、composite、packed buffer、black-level plane 和 output publish 边界继续检查。`OperationCanceledException` 不被 alignment fallback catch 吞掉, 会沿调用链传播。
+alignment service 和 composite processor 没有可变实例字段, 主要状态存在于方法内分配的 `Mat`, diagnostics list, outcomes list, `ushort[]`, `byte[]`, `XyzColor[]` 和 `double[]`。`ScanImageOutputService.BuildRgbCompositeBufferAsync`, `SaveRgbImageAsync`, `ExportDngChannelsAsync`, `ExportMonochromeDngAsync`, 以及 DNG 导出 helper 接收 `CancellationToken`。这些 async 路径在进入 `Task.Run` 前检查 token, 把 token 传给 worker, 并在 alignment、composite、packed buffer、black-level plane 和 output publish 边界继续检查。`OperationCanceledException` 不被 alignment fallback catch 吞掉, 会沿调用链传播。
 
 输出文件写入使用 `ScanOutputFileTransaction` 或 `ScanOutputFilePairTransaction`。PNG 和 DNG 先写 task-owned temporary path, publish 前取消会抛 `OperationCanceledException` 并保留既有 target；publish 失败会恢复已有 target 或保留已提交 target 加 backup 供后续处理。当前证据是 managed filesystem harness, 不代表 live file picker 或 UI smoke。
 
-应用层合成和 bitmap 写入耦合在 `ScanChannelImageService` 内。该 service 同时持有 DNG writer, geometry settings, alignment, processor, presenter 和 decoder, 所以它既做图像数据协调, 也做 WinUI bitmap 输出和文件 picker 相关工作。
+`ScanChannelImageService` 只依赖预览呈现器和 `IScanImageOutputService`，负责 WinUI 位图、文件选择和路径转换。Core 负责合成、编码和文件发布。
 
 ## Error handling
 
@@ -117,7 +118,7 @@ composite processor 对空 pass, RGB 角色缺失或重复, 非有限色彩参�
 
 Issue-ID: ALIGN-SILENT-FALLBACK
 
-事实: SCAN-002 已关闭。`ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers` 返回 typed `ScanChannelAlignmentResult`: `Aligned`, `Disabled`, `Fallback` 或 `Failed`。diagnostics 携带 kind、channel index、channel role 和 native OpenCV metadata。找不到唯一 Green 返回 `Disabled`; ROI、reference 或 moving input 不可用返回 `Fallback` 且保留 usable normalized buffers; fatal empty buffers 返回 `Failed` 且无 usable buffers; ECC 失败后转 mutual information fallback 会写 diagnostic; cancellation 继续传播。`ScanChannelImageService` 的 alignment callers 会镜像 diagnostics。
+事实: SCAN-002 已关闭。`ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers` 返回 typed `ScanChannelAlignmentResult`: `Aligned`, `Disabled`, `Fallback` 或 `Failed`。diagnostics 携带 kind、channel index、channel role 和 native OpenCV metadata。找不到唯一 Green 返回 `Disabled`; ROI、reference 或 moving input 不可用返回 `Fallback` 且保留 usable normalized buffers; fatal empty buffers 返回 `Failed` 且无 usable buffers; ECC 失败后转 mutual information fallback 会写 diagnostic; cancellation 继续传播。`ScanImageOutputService.BuildAlignedPassBuffers` 以 `Scan.Alignment` 为来源记录非空诊断，有可用缓冲时记为警告，否则记为错误。
 
 补救: 不再把 alignment fallback 诊断缺口登记为当前风险。后续新增 alignment caller 时, 继续镜像 diagnostics 并保留 failed 与 fallback buffer 语义。SCAN-003 及后续回调异常隔离仍按各自条目处理。
 
@@ -129,7 +130,7 @@ Issue-ID: ALIGN-COMPOSITE-ALLOC-COPY
 
 Issue-ID: COMPOSITE-ASYNC-CANCEL
 
-证据: SCAN-001 已关闭。`ScanChannelImageService.BuildRgbCompositeBufferAsync`、DNG export 和 PNG save 路径接收 `CancellationToken`; `Task.Run` worker、alignment、composite processor、packed buffer、black-level plane 和 publish 边界都会检查 token。输出写入使用 temporary transaction, 取消和 publish failure 不会把半写结果当作成功。
+证据: SCAN-001 已关闭。`ScanImageOutputService.BuildRgbCompositeBufferAsync`、DNG export 和 PNG save 路径接收 `CancellationToken`; `Task.Run` worker、alignment、composite processor、packed buffer、black-level plane 和 publish 边界都会检查 token。输出写入使用 temporary transaction, 取消和 publish failure 不会把半写结果当作成功。
 
 补救: 不再把 async 合成不可取消登记为当前风险。后续如果要让 alignment fallback 变成 typed outcome, 继续按 SCAN-002 返回结构化诊断；如果要减少大图分配和复制成本, 继续按 IMG-003 处理。
 
@@ -140,6 +141,8 @@ Registry links: ALIGN-SILENT-FALLBACK -> [SCAN-002](issues-and-remediation.md#sc
 `PRISM Utility.Core/Services/ScanChannelAlignmentService.cs`
 
 `PRISM Utility.Core/Services/ScanCompositeImageProcessor.cs`
+
+`PRISM Utility.Core/Services/ScanImageOutputService.cs`
 
 `PRISM Utility/Services/ScanChannelImageService.cs`
 

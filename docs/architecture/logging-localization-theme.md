@@ -12,6 +12,8 @@
 
 [App](../../PRISM%20Utility/App.xaml.cs) 将 [PrismLogService](../../PRISM%20Utility.Core/Services/PrismLogService.cs) 注册为单例。Core 和 WinUI 通过 [IPrismLogger](../../PRISM%20Utility.Core/Contracts/Services/IPrismLogger.cs) 写入同一实例。日志面板通过 [IPrismLogService](../../PRISM%20Utility.Core/Contracts/Services/IPrismLogService.cs) 读取近期记录和订阅变更。关闭面板不会影响采集和文件写入。
 
+[CLI](../../PRISM%20Utility.Cli/CliApplication.cs) 在自己的进程内创建 `PrismLogService` 并注册相同的两个接口。WinUI 和 CLI 共享日志格式和分级规则，各自维护近期记录。CLI 的 `--log-level` 默认是 `Info`，低于阈值的记录会在入队前跳过。WinUI 默认从 `Debug` 开始收集，面板筛选只改变显示。
+
 | 级别 | 适用情况 | 常见来源 |
 | --- | --- | --- |
 | `Debug` | 导航耗时、USB 读写与 ACK 等排查细节 | `Navigation`、`Scan.Diagnostic` |
@@ -70,7 +72,9 @@ logger.TryLog(PrismLogLevel.Error, "Scan.Output", "Export failed.", exception);
 | 设置 → 工程调试 → 调试控制台 | 关闭 | 开启后对新条目调用 `Debug.WriteLine` 和 `Trace.WriteLine` |
 | 设置 → 工程调试 → 本地日志文件 | 关闭 | 开启后异步追加新条目，不补写已有记录。按 UTF-8 字节数轮转，默认 10 MiB，保留最近 4 份备份 |
 
-默认文件在 `%LOCALAPPDATA%\PRISM_Utility\ApplicationData\Logs\DebugOutput.log`。[ApplicationDataPathResolver](../../PRISM%20Utility.Core/Helpers/ApplicationDataPathResolver.cs) 根据 [appsettings.json](../../PRISM%20Utility/appsettings.json) 中的 `LocalSettingsOptions.ApplicationDataFolder` 解析根目录。[PrismLogSettingsService](../../PRISM%20Utility.Core/Services/PrismLogSettingsService.cs) 初始化时读取 `DebugConsoleMirrorEnabled` 和 `DebugFileLogEnabled`，缺省值均为 `false`。更改开关时先保存本地设置，成功后更新服务属性。
+CLI 将命令结果或 JSON 写入标准输出，将 `EntryMirrored` 日志写入标准错误。`--quiet` 停止转发普通日志，失败信息仍可输出。指定 `--log-file` 时，CLI 将日志追加到该路径，沿用文件轮转规则，不改写 WinUI 的日志设置。
+
+WinUI 默认文件在 `%LOCALAPPDATA%\PRISM_Utility\ApplicationData\Logs\DebugOutput.log`。[ApplicationDataPathResolver](../../PRISM%20Utility.Core/Helpers/ApplicationDataPathResolver.cs) 根据 [appsettings.json](../../PRISM%20Utility/appsettings.json) 中的 `LocalSettingsOptions.ApplicationDataFolder` 解析根目录。[PrismLogSettingsService](../../PRISM%20Utility.Core/Services/PrismLogSettingsService.cs) 初始化时读取 `DebugConsoleMirrorEnabled` 和 `DebugFileLogEnabled`，缺省值均为 `false`。更改开关时先保存本地设置，成功后更新服务属性。
 
 下一条写入会使非空文件超过阈值时，服务先轮转文件。`DebugOutput.log.1` 是最新备份，`.4` 是最早备份。单条超长记录保持完整，允许超过阈值。
 
@@ -88,11 +92,13 @@ logger.TryLog(PrismLogLevel.Error, "Scan.Output", "Export failed.", exception);
 flowchart TD
     Core[Core 业务服务] --> Logger[IPrismLogger]
     UI[WinUI 与 ViewModel] --> Logger
+    CLI[CLI 命令] --> Logger
     Logger --> Log[PrismLogService]
     Log --> Memory[RecentEntries]
     Log -->|启用调试输出| DebugTrace[Debug 与 Trace]
     Log -->|启用文件| FileLog[异步追加与轮转]
-    Log -->|EntryMirrored| Dispatch[UI Dispatcher 合并刷新]
+    Log -->|CLI 订阅 EntryMirrored| Stderr[标准错误]
+    Log -->|WinUI 订阅 EntryMirrored| Dispatch[UI Dispatcher 合并刷新]
     Dispatch --> LogVm[LogViewModel]
     Memory -->|最新快照| LogVm
     LogVm --> Panel[LogPage 搜索与筛选]
@@ -100,6 +106,8 @@ flowchart TD
 ```
 
 [扫描执行器](../../PRISM%20Utility.Core/Services/ScanExecutionRunner.cs) 和 [工作流](../../PRISM%20Utility.Core/Services/ScanWorkflowService.cs) 在 Core 内部记录事件。自动对焦和校准的内部采集也走这条路径。保留 `onDiagnostic` 供其他调用方观察原始诊断，应用不再将它转发回日志服务。WinUI 仍使用 `onStatus` 和进度回调更新显示。
+
+[共享图像输出服务](../../PRISM%20Utility.Core/Services/ScanImageOutputService.cs) 以 `Scan.Alignment` 为来源记录对齐诊断。保留可用图像时记为 `Warning`，无可用缓冲时记为 `Error`。预览、PNG 合成和 DNG 导出共用此规则。
 
 ```mermaid
 flowchart TD

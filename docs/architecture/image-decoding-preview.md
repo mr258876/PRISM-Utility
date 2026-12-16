@@ -61,7 +61,7 @@ flowchart TD
     Frame --> Channel[ScanChannelImageService raw preview]
 ```
 
-单通道预览路径是 `ScanChannelImageService.TryBuildRawPreview` 调用 `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers`, 在 typed result 可用时取对应 normalized pass buffer, 再用 `ScanPreviewRenderOptions(false, false, false, 1.0, false, 0)` 调用 `ScanPreviewPresenter.TryRender`。这条路径明确关闭瀑布, gamma 和 white level。
+单通道预览路径是 `ScanChannelImageService.TryBuildRawPreview` 通过 Core 的 `ScanImageOutputService.BuildAlignedPassBuffers` 调用 `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers`, 在 typed result 可用时取对应 normalized pass buffer, 再用 `ScanPreviewRenderOptions(false, false, false, 1.0, false, 0)` 调用 `ScanPreviewPresenter.TryRender`。这条路径明确关闭瀑布, gamma 和 white level。
 
 ## Dependencies
 
@@ -71,7 +71,7 @@ flowchart TD
 | presenter | `IScanImageDecoder`, `ScanPreviewFrame`, WinUI `WriteableBitmap` |
 | channel image service | `IScanChannelAlignmentService`, `IScanPreviewPresenter`, `IScanImageDecoder` |
 
-相关源码路径: `PRISM Utility.Core/Services/ScanImageDecoder.cs`, `PRISM Utility/Services/ScanPreviewPresenter.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Models/ScanPreviewModels.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`。
+相关源码路径: `PRISM Utility.Core/Services/ScanImageDecoder.cs`, `PRISM Utility/Services/ScanPreviewPresenter.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Services/ScanImageOutputService.cs`, `PRISM Utility.Core/Models/ScanPreviewModels.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`。
 
 ## State and concurrency
 
@@ -112,6 +112,8 @@ Registry links: IMG-PREVIEW-ZERO-ROWS -> [IMG-001](issues-and-remediation.md#img
 `PRISM Utility/Services/ScanPreviewPresenter.cs`
 
 `PRISM Utility/Services/ScanChannelImageService.cs`
+
+`PRISM Utility.Core/Services/ScanImageOutputService.cs`
 
 `PRISM Utility.Core/Models/ScanPreviewModels.cs`
 

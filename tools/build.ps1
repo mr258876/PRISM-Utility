@@ -46,7 +46,9 @@ try {
 
     if ($Test) {
         & dotnet test 'PrismUtility.Core.Tests\PrismUtility.Core.Tests.csproj' --no-build --no-restore -c $Configuration -p:PlatformTarget=x64 --blame-hang-timeout 5min --logger 'console;verbosity=minimal'
-        if ($LASTEXITCODE -ne 0) { throw "Tests failed with exit code $LASTEXITCODE." }
+        if ($LASTEXITCODE -ne 0) { throw "Core tests failed with exit code $LASTEXITCODE." }
+        & dotnet test 'PrismUtility.Cli.Tests\PrismUtility.Cli.Tests.csproj' --no-build --no-restore -c $Configuration -p:Platform=x64 -p:PlatformTarget=x64 --blame-hang-timeout 5min --logger 'console;verbosity=minimal'
+        if ($LASTEXITCODE -ne 0) { throw "CLI tests failed with exit code $LASTEXITCODE." }
     }
 }
 finally {

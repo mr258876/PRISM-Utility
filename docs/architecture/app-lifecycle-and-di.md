@@ -30,6 +30,8 @@
 
 ## 实现机制 Implementation mechanism
 
+WinUI 与 [CLI](../cli.md) 均通过 [AddPrismScanner](../../PRISM%20Utility.Core/Services/ScannerServiceCollectionExtensions.cs) 注册扫描服务，包括 USB 使用协调、设备会话、扫描参数、工作流、图像处理和导出。两个入口各自提供 `ILocalSettingsService` 与日志实例。CLI 使用进程内的设置快照，关闭 USB 热插拔监听，按命令需要解析设备服务。离线命令不创建设备会话。
+
 `App` 使用 `Host.CreateDefaultBuilder().UseContentRoot(AppContext.BaseDirectory).ConfigureServices(...).Build()` 建立 Host。注册有三类 lifetime。
 
 | Lifetime | 代表注册 | 设计含义 |

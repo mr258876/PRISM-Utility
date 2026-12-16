@@ -17,14 +17,11 @@ public sealed class ScanDngWarningSourceContractTests
     }
 
     [Fact]
-    public void DngExportMirrorsFatalDiagnosticsBeforeRejectingUnusableBuffers()
+    public void DngExportDelegatesToSharedOutputAndReturnsAlignmentWarnings()
     {
         var export = ExtractMethod(ReadAppSource("Services", "ScanChannelImageService.cs"), "ExportDngChannelsAsync");
-        var reportIndex = export.IndexOf("ReportAlignmentDiagnostics(alignmentResult);", StringComparison.Ordinal);
-        var rejectionIndex = export.IndexOf("if (!alignmentResult.HasUsableBuffers)", StringComparison.Ordinal);
-
-        Assert.True(reportIndex >= 0, "DNG export must mirror alignment diagnostics.");
-        Assert.True(rejectionIndex > reportIndex, "Diagnostics must be mirrored before unusable buffers are rejected.");
+        Assert.Contains("_output.ExportDngChannelsAsync(folder.Path,", export, StringComparison.Ordinal);
+        Assert.Contains("return files.Result;", export, StringComparison.Ordinal);
     }
 
     private static string ReadAppSource(params string[] relativePath)

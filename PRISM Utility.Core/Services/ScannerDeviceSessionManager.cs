@@ -182,6 +182,7 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
                 };
             }
 
+            var ownershipAcquired = false;
             try
             {
                 var session = EnsureSession();
@@ -190,6 +191,7 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
                     return new ScanOperationResult(true, "Scanner session already connected.");
 
                 _ = await EnsureOwnershipAsync(owner, ct);
+                ownershipAcquired = true;
 
                 PublishSnapshot(UpdateSnapshot(ScannerSessionState.Connecting, ResolveDeviceId(session.Targets), owner, null, ScannerReconnectPromptState.None));
 
@@ -209,7 +211,7 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
                 PublishSnapshot(UpdateSnapshot(ScannerSessionState.Connected, ResolveDeviceId(session.Targets), null, null, ScannerReconnectPromptState.None));
                 return result;
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex) when (!ownershipAcquired)
             {
                 return new ScanOperationResult(false, ex.Message);
             }

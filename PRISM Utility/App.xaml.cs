@@ -130,50 +130,27 @@ public partial class App : Application
                 provider.GetRequiredService<IPrismLogSettingsService>(),
                 provider.GetRequiredService<IOptions<LocalSettingsOptions>>().Value.ApplicationDataFolder));
             services.AddSingleton<IPrismLogger>(provider => provider.GetRequiredService<IPrismLogService>());
-            services.AddSingleton<IScanTransferSettingsService, ScanTransferSettingsService>();
-            services.AddSingleton<IScanDeviceSettingsService, ScanDeviceSettingsService>();
-            services.AddSingleton<IScanColorManagementSettingsService, ScanColorManagementSettingsService>();
-            services.AddSingleton<IScanDngGeometrySettingsService, ScanDngGeometrySettingsService>();
+            services.AddPrismScanner();
             services.AddSingleton<SettingsSaveCoordinator>();
             services.AddSingleton<IScanCalibrationProfileStorage, LocalSettingsScanCalibrationProfileStorage>();
             services.AddSingleton<IScanCalibrationProfileRepository, ScanCalibrationProfileRepository>();
             services.AddSingleton<IScanFilmProfileFileGateway, ScanFilmProfileFileGateway>();
-            services.AddSingleton<IScanFilmProfileDocumentService, ScanFilmProfileDocumentService>();
             services.AddSingleton<IScanFilmProfileFileCoordinator, ScanFilmProfileFileCoordinator>();
             services.AddSingleton<IScanFilmProfileWorkspace, ScanFilmProfileWorkspace>();
             services.AddSingleton<ILanguageSelectorService, LanguageSelectorService>();
             services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
-            services.AddSingleton<IUsbService, UsbService>();
-            services.AddSingleton<IUsbUsageCoordinator, UsbUsageCoordinator>();
-            services.AddSingleton<IScanSessionServiceFactory, ScanSessionServiceFactory>();
-            services.AddSingleton<IScannerDeviceSessionManager, ScannerDeviceSessionManager>();
+
             services.AddTransient<INavigationViewService, NavigationViewService>();
 
             services.AddSingleton<IActivationService, ActivationService>();
             services.AddSingleton<IPageService, PageService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IUiDispatcher, UiDispatcherService>();
-            services.AddTransient<IScanProtocolService, ScanProtocolService>();
-            services.AddTransient<IScanImageDecoder, ScanImageDecoder>();
             services.AddTransient<IScanPreviewPresenter, ScanPreviewPresenter>();
-            services.AddTransient<IScanCompositeImageProcessor, ScanCompositeImageProcessor>();
-            services.AddTransient<IScanChannelAlignmentService, ScanChannelAlignmentService>();
-            services.AddTransient<IScanWorkflowService, ScanWorkflowService>();
-            services.AddTransient<IScanIlluminationService, ScanIlluminationService>();
             services.AddTransient<IScanChannelImageService, ScanChannelImageService>();
             services.AddTransient<IScanOutputLocationService, ScanOutputLocationService>();
-            services.AddTransient<IScanParameterService, ScanParameterService>();
-            services.AddTransient<IScanAutoCalibrationService, ScanAutoCalibrationService>();
-            services.AddTransient<IScanAutoFocusService, ScanAutoFocusService>();
-            services.AddTransient<IScanSessionService, ScanSessionService>();
-            services.AddSingleton<IScanWorkflowSessionCoordinator, ScanWorkflowSessionCoordinator>();
             services.AddSingleton<IScanDebugSessionCoordinator, ScanDebugSessionCoordinator>();
             services.AddSingleton<IScannerAccessCoordinator, ScannerAccessCoordinator>();
-            services.AddTransient<IDngWriterService, DngWriterService>();
-
-            // Core Services
-            services.AddSingleton<IFileService, FileService>();
-            services.AddSingleton<IAtomicFileWriter, AtomicFileWriter>();
 
             // Views and ViewModels
             services.AddTransient<SettingsViewModel>();

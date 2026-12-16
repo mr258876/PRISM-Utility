@@ -58,7 +58,6 @@
     <Compile Include="..\PRISM Utility\Models\ScanWorkflowModels.cs" Link="Models\ScanWorkflowModels.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanCaptureRecord.cs" Link="Models\ScanCaptureRecord.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanPreviewModeOption.cs" Link="Models\ScanPreviewModeOption.cs" />
-    <Compile Include="..\PRISM Utility\Models\ScanDngOutputPlan.cs" Link="Models\ScanDngOutputPlan.cs" />
     <Compile Include="..\PRISM Utility\Services\LanguageSelectorService.cs" Link="Services\LanguageSelectorService.cs" />
     <Compile Include="..\PRISM Utility\Services\LocalSettingsService.cs" Link="Services\LocalSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Services\LocalSettingsScanCalibrationProfileStorage.cs" Link="Services\LocalSettingsScanCalibrationProfileStorage.cs" />
