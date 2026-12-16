@@ -139,26 +139,31 @@
                             <ComboBox x:Uid="Scan_AlignmentModeComboBox" HorizontalAlignment="Stretch"
                                       ItemsSource="{x:Bind ViewModel.AlignmentModeOptions}" SelectedItem="{Binding Processing.AlignmentMode, Mode=TwoWay}"
                                       ItemTemplate="{StaticResource ResultAlignmentTemplate}" />
-                            <Expander x:Uid="Results_ColorProcessingExpander" HorizontalAlignment="Stretch">
+                            <Expander x:Uid="Results_ColorProcessingExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      Visibility="{x:Bind ViewModel.HasSelectedResultRgb, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <StackPanel Spacing="10">
-                                    <ToggleSwitch x:Uid="Scan_ColorManagementToggleSwitch" IsOn="{Binding Processing.IsColorManagementEnabled, Mode=TwoWay}" />
-                                    <TextBox x:Uid="Scan_RedWavelengthTextBox" IsEnabled="{Binding Processing.IsColorManagementEnabled}" Text="{Binding Processing.RedWavelengthNm, Mode=TwoWay}" />
-                                    <TextBox x:Uid="Scan_GreenWavelengthTextBox" IsEnabled="{Binding Processing.IsColorManagementEnabled}" Text="{Binding Processing.GreenWavelengthNm, Mode=TwoWay}" />
-                                    <TextBox x:Uid="Scan_BlueWavelengthTextBox" IsEnabled="{Binding Processing.IsColorManagementEnabled}" Text="{Binding Processing.BlueWavelengthNm, Mode=TwoWay}" />
                                     <TextBox x:Uid="Scan_OutputGammaTextBox" Text="{Binding Processing.OutputGamma, Mode=TwoWay}" />
-                                    <ComboBox x:Uid="Scan_TargetWhitePointComboBox" IsEnabled="{Binding Processing.IsColorManagementEnabled}" HorizontalAlignment="Stretch" SelectedValuePath="Tag" SelectedValue="{Binding Processing.TargetWhitePointMode, Mode=TwoWay}">
-                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointD65ComboBoxItem" Tag="D65" />
-                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointD50ComboBoxItem" Tag="D50" />
-                                        <ComboBoxItem x:Uid="Scan_TargetWhitePointManualComboBoxItem" Tag="ManualColorTemperature" />
-                                    </ComboBox>
-                                    <TextBox x:Uid="Scan_ManualWhitePointColorTemperatureTextBox" Text="{Binding Processing.ManualWhitePointColorTemperatureK, Mode=TwoWay}" IsEnabled="{Binding Processing.IsManualWhitePoint}" />
+                                    <ToggleSwitch x:Uid="Scan_ColorManagementToggleSwitch" IsOn="{Binding Processing.IsColorManagementEnabled, Mode=TwoWay}" />
+                                    <StackPanel Spacing="10" Visibility="{Binding Processing.IsColorManagementEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBox x:Uid="Scan_RedWavelengthTextBox" Text="{Binding Processing.RedWavelengthNm, Mode=TwoWay}" />
+                                        <TextBox x:Uid="Scan_GreenWavelengthTextBox" Text="{Binding Processing.GreenWavelengthNm, Mode=TwoWay}" />
+                                        <TextBox x:Uid="Scan_BlueWavelengthTextBox" Text="{Binding Processing.BlueWavelengthNm, Mode=TwoWay}" />
+                                        <ComboBox x:Uid="Scan_TargetWhitePointComboBox" HorizontalAlignment="Stretch" SelectedValuePath="Tag" SelectedValue="{Binding Processing.TargetWhitePointMode, Mode=TwoWay}">
+                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointD65ComboBoxItem" Tag="D65" />
+                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointD50ComboBoxItem" Tag="D50" />
+                                            <ComboBoxItem x:Uid="Scan_TargetWhitePointManualComboBoxItem" Tag="ManualColorTemperature" />
+                                        </ComboBox>
+                                        <TextBox x:Uid="Scan_ManualWhitePointColorTemperatureTextBox" Text="{Binding Processing.ManualWhitePointColorTemperatureK, Mode=TwoWay}"
+                                                 Visibility="{Binding Processing.IsManualWhitePoint, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
                         </ContentControl>
                         <TextBlock Text="{x:Bind ViewModel.ResultOutputSummary, Mode=OneWay}" Style="{StaticResource WorkbenchMetadataTextStyle}" />
                         <Button x:Uid="Scan_ExportDngChannelsButton" Command="{x:Bind ViewModel.ExportDngChannelsCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchAccentButtonStyle}" />
-                        <Button x:Uid="Scan_SaveRgbImageButton" Command="{x:Bind ViewModel.SaveRgbImageCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchToolbarButtonStyle}" />
+                        <Button x:Uid="Scan_SaveRgbImageButton" Command="{x:Bind ViewModel.SaveRgbImageCommand}" HorizontalAlignment="Stretch" Style="{StaticResource WorkbenchToolbarButtonStyle}"
+                                Visibility="{x:Bind ViewModel.HasSelectedResultRgb, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <InfoBar x:Name="ResultsOutputFeedbackBar" IsOpen="True" IsClosable="False" Message="{x:Bind ViewModel.OutputFeedbackText, Mode=OneWay}"
                                  Severity="{x:Bind ViewModel.OutputFeedbackSeverity, Mode=OneWay}"
                                  Visibility="{x:Bind ViewModel.HasOutputFeedback, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />

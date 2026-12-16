@@ -355,6 +355,37 @@ public sealed partial class ScanSavedProfileHandoffBehaviorTests
         await vm.CleanupAsync();
     }
 
+    [Fact]
+    public async Task ResultColorActionsFollowTheChannelsActuallyCapturedInEachHistoryEntry()
+    {
+        var vm = CreateHarness().ViewModel;
+        ScanCaptureRecord Capture(int sequence, params byte[] slots)
+        {
+            var passes = slots.Select((slot, index) =>
+                new ScanPassCapture(index + 1, slot, true, 1, 0, new byte[ScanDebugConstants.BytesPerLine])).ToList();
+            return new ScanCaptureRecord(sequence, DateTimeOffset.UtcNow, "Test",
+                new ScanWorkflowResult(1, passes, 0, 0, 1200, 52000),
+                new ScanChannelAssignment("Red", "Green", "Blue", "White", false, false, false, false),
+                WhiteLightSource.DedicatedLed, new Dictionary<string, ScanChannelCalibrationProfile>(),
+                ScanColorManagementOptions.CreateDefault(), ScanChannelAlignmentMode.Ecc, ScanDngExportMode.LinearRaw4);
+        }
+
+        var rgb = Capture(1, 0, 1, 2);
+        var raw = Capture(2, 0, 1, 3);
+        vm.CapturedResults.Add(rgb);
+        vm.CapturedResults.Add(raw);
+        vm.SelectedCaptureResult = rgb;
+        Assert.True(vm.HasSelectedResultRgb);
+        Assert.True(vm.SaveRgbImageCommand.CanExecute(null));
+        vm.SelectedCaptureResult = raw;
+        Assert.False(vm.HasSelectedResultRgb);
+        Assert.False(vm.SaveRgbImageCommand.CanExecute(null));
+        Assert.True(vm.ExportDngChannelsCommand.CanExecute(null));
+        vm.SelectedCaptureResult = null;
+        Assert.False(vm.HasSelectedResultRgb);
+        await vm.CleanupAsync();
+    }
+
     private static async Task<Harness> CreateResultsHarnessAsync()
     {
         var harness = await CreateWhiteScanHarnessAsync(WhiteLightSource.RgbComposite, whiteOnly: true);

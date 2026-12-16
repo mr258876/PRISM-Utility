@@ -37,6 +37,8 @@ public partial class ScanViewModel
     public bool HasResultHistoryNotice => !string.IsNullOrEmpty(_resultHistoryNotice);
     public bool IsResultSelectionEnabled => !IsOutputOperationRunning;
     public bool IsResultProcessingEnabled => SelectedCaptureResult is not null && !IsOutputOperationRunning && !IsRunning;
+    public bool HasSelectedResultRgb => SelectedCaptureResult is { } capture
+        && HasRgbChannels(capture.Result.Passes.Select(pass => capture.Assignment.Roles[pass.LedChannelIndex]));
     public string SelectedResultWarningText => SelectedCaptureResult?.OutputWarningText ?? string.Empty;
     public bool HasSelectedResultWarning => !string.IsNullOrEmpty(SelectedResultWarningText);
     public bool IsResultPreviewPlaceholderVisible => ResultPreviewImage is null;
@@ -283,9 +285,9 @@ public partial class ScanViewModel
             OnPropertyChanged(nameof(ResultDngModeOptions));
             OnPropertyChanged(nameof(CanChooseResultDngMode));
             OnPropertyChanged(nameof(HasSingleResultDngMode));
+            OnPropertyChanged(nameof(HasSelectedResultRgb));
             var slots = capture?.Result.Passes.Select(pass => (int)pass.LedChannelIndex).ToArray() ?? [];
-            var keys = ScanPreviewModeOption.CreateKeys(slots, capture is not null
-                && HasRgbChannels(slots.Select(slot => capture.Assignment.Roles[slot])));
+            var keys = ScanPreviewModeOption.CreateKeys(slots, HasSelectedResultRgb);
             ScanPreviewModeOption.Synchronize(ResultPreviewModes, keys, key =>
             {
                 if (key == ScanPreviewModeOption.RgbCompositeKey)
