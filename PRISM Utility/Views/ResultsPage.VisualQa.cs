@@ -20,6 +20,9 @@ public sealed partial class ResultsPage
         if (width is > 0 && height is > 0)
         {
             CompactResultSelector.IsDropDownOpen = false;
+            // The compact rail leaves more than 760 DIPs even at the minimum window width.
+            // Constrain only the QA content for the stacked layout scenario.
+            ContentArea.MaxWidth = width.Value < 760 ? width.Value : double.PositiveInfinity;
             await PrismVisualQaCaptureService.ResizePageContentAsync(ContentArea, width.Value, height.Value);
         }
 

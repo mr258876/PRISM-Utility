@@ -16,6 +16,8 @@ using PRISM_Utility.ViewModels;
 
 using Windows.System;
 
+using static CommunityToolkit.WinUI.DependencyObjectExtensions;
+
 namespace PRISM_Utility.Views;
 
 public sealed partial class ShellPage : Page
@@ -54,6 +56,7 @@ public sealed partial class ShellPage : Page
 
         ViewModel.NavigationService.Frame = NavigationFrame;
         ViewModel.NavigationViewService.Initialize(NavigationViewControl);
+        NavigationViewControl.DisplayModeChanged += (navigation, _) => AlignNavigationBackButton(navigation);
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         RefreshScannerStatusBadgeIcon();
         InitializeWorkbenchHost();
@@ -79,6 +82,7 @@ public sealed partial class ShellPage : Page
         _titleBarRoot = XamlRoot;
         _titleBarRoot.Changed += OnTitleBarRootChanged;
         UpdateTitleBarLayout(_titleBarRoot);
+        AlignNavigationBackButton(NavigationViewControl);
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));
@@ -102,6 +106,17 @@ public sealed partial class ShellPage : Page
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
     {
         App.AppTitlebar = AppTitleBarText as UIElement;
+    }
+
+    private static void AlignNavigationBackButton(NavigationView navigation)
+    {
+        // WinUI sizes the native Back button for the compact pane even when the pane is expanded.
+        if (navigation.FindDescendant<Button>(b => b.Name == "NavigationViewBackButton") is not { } back)
+            return;
+
+        var width = navigation.DisplayMode == NavigationViewDisplayMode.Expanded
+            ? navigation.OpenPaneLength : navigation.CompactPaneLength;
+        back.Width = width - back.Margin.Left - back.Margin.Right;
     }
 
     private NavigationViewBackButtonVisible BackButtonVisibility(bool canGoBack)

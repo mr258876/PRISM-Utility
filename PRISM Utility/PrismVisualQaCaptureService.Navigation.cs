@@ -1,4 +1,5 @@
 #if PRISM_VISUAL_QA
+using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
@@ -31,6 +32,10 @@ internal static partial class PrismVisualQaCaptureService
 
         var paneWidth = wide ? nav.OpenPaneLength : nav.CompactPaneLength;
         var navTop = nav.TransformToVisual(shell).TransformPoint(default).Y;
+        Rect BoundsInShell(FrameworkElement element) => element.TransformToVisual(shell)
+            .TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+        bool IsCentered(Rect rect) => Math.Abs(rect.Left + rect.Width / 2 - paneWidth / 2) <= 1.5;
+
         var icons = new List<(string Name, Rect Bounds)>();
         foreach (var item in items)
         {
@@ -38,11 +43,24 @@ internal static partial class PrismVisualQaCaptureService
             var icon = item.Icon;
             if (icon is null || !icon.IsLoaded || !IsTargetVisible(icon))
                 throw new InvalidOperationException($"Cold navigation icon '{name}' is not visible.");
-            var bounds = icon.TransformToVisual(shell).TransformBounds(new Rect(0, 0, icon.ActualWidth, icon.ActualHeight));
+            var bounds = BoundsInShell(icon);
             if (bounds.Width < 2 || bounds.Height < 2 || bounds.Left < 2 || bounds.Right > paneWidth
                 || bounds.Top < navTop || bounds.Bottom > shell.ActualHeight)
                 throw new InvalidOperationException($"Cold navigation icon '{name}' is outside the visible pane: {bounds}.");
+            if (!IsCentered(bounds))
+                throw new InvalidOperationException($"Cold navigation icon '{name}' is off center in the {paneWidth} DIP pane: {bounds}.");
             icons.Add((name, bounds));
+
+            var caption = item.FindDescendant<TextBlock>(text => text.Name == "NavigationCaption");
+            if (caption is null || IsTargetVisible(caption) != wide)
+                throw new InvalidOperationException($"Cold {scenario} navigation caption '{name}' is missing or has incorrect visibility.");
+            if (!wide) continue;
+
+            var label = BoundsInShell(caption);
+            if (!caption.IsLoaded || string.IsNullOrWhiteSpace(caption.Text) || caption.IsTextTrimmed
+                || label.Width <= 0 || label.Height <= 0 || label.Left < 0 || label.Right > paneWidth
+                || !IsCentered(label) || label.Top < bounds.Bottom || label.Bottom > BoundsInShell(item).Bottom)
+                throw new InvalidOperationException($"Cold navigation caption '{name}' must fit centered below its icon: {label}, icon {bounds}.");
         }
         return icons;
     }
@@ -110,6 +128,12 @@ internal static partial class PrismVisualQaCaptureService
         var body = (FrameworkElement)settings.FindName("SettingsBody");
         if (body.TransformToVisual(settings).TransformPoint(default).Y > 16)
             throw new InvalidOperationException("Settings categories should start at the top, without a separate title row.");
+        var navigationView = (NavigationView)shell.FindName("NavigationViewControl");
+        var back = FindVisibleButton(shell, "NavigationViewBackButton")!;
+        var center = back.TransformToVisual(navigationView).TransformPoint(new Point(back.ActualWidth / 2, 0)).X;
+        var paneWidth = navigationView.IsPaneOpen ? navigationView.OpenPaneLength : navigationView.CompactPaneLength;
+        if (Math.Abs(center - paneWidth / 2) > 1.5)
+            throw new InvalidOperationException($"Back arrow is off center in the {paneWidth} DIP pane: {center}.");
         var capture = await CaptureAsync(settings, request);
 
         var testDirtySettings = source is ResultsPage;
