@@ -19,8 +19,8 @@ public interface IScanFilmProfileWorkspace
     Task<ScanFilmProfileLibrarySyncResult> SyncCalibrationLibraryAsync(CancellationToken ct);
     Task<ScanFilmProfileLibrarySyncResult> ReplaceCalibrationLibraryAsync(ScanFilmProfileFullReplacementConfirmation? confirmation, CancellationToken ct);
     ScanFilmProfileWorkspaceExportResult BuildExportDocument(ScanChannelCalibrationProfile? selectedChannelPatch = null);
-    void MarkExported(ScanFilmParameterProfileSet exportedDocument);
-    void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft);
+    void MarkExported(ScanFilmParameterProfileSet exportedDocument, ScanFilmProfileDraft? newerDraft = null);
+    void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft, ScanFilmProfileDraft? currentDraft = null);
     void RestoreEditingDraft(ScanFilmProfileDraft draft);
     void ResetToDefaultDraft();
     void SetCurrentDraft(ScanFilmProfileDraft draft);

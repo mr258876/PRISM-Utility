@@ -86,6 +86,29 @@ public sealed class ScanDeviceSettingsEditorTests
     }
 
     [Fact]
+    public async Task MotorTestsFollowSavedAssignmentsAndBlockUnsavedMechanicalInputs()
+    {
+        var editor = await CreateEditorAsync(new ScanDeviceSettingsService(new Set003RecordingLocalSettings()));
+        Assert.True(editor.CanTestSavedMotors);
+        Assert.EndsWith("M1", editor.TestLeftMotorLabel);
+        editor.DeviceLeftFocusMotor = "Motor3";
+        editor.DeviceRightFocusMotor = "Motor1";
+        Assert.False(editor.CanTestSavedMotors);
+        Assert.EndsWith("M1", editor.TestLeftMotorLabel);
+        await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
+        Assert.True(editor.CanTestSavedMotors);
+        Assert.EndsWith("M3", editor.TestLeftMotorLabel);
+        Assert.EndsWith("M1", editor.TestRightMotorLabel);
+
+        editor.DeviceMotorMechanics[2].LeadLengthMm = "";
+        Assert.False(editor.CanTestSavedMotors);
+        editor.RevertDeviceSettingsCommand.Execute(null);
+        Assert.True(editor.CanTestSavedMotors);
+        editor.DeviceChannel1Role = "Unused";
+        Assert.True(editor.CanTestSavedMotors);
+    }
+
+    [Fact]
     public async Task EditorSavesSwappedMotorAndChannelAssignmentsTogetherAndReopensLatestValues()
     {
         var store = new Set003RecordingLocalSettings();
@@ -130,6 +153,8 @@ public sealed class ScanDeviceSettingsEditorTests
         await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
 
         Assert.True(editor.HasDeviceSettingsValidationError);
+        Assert.Equal(nameof(editor.DeviceDefaultScanMotor), editor.DeviceSettingsValidationIssue?.Field);
+        Assert.Equal(DeviceSettingsGroup.Motors, editor.DeviceSettingsValidationIssue!.Group);
         Assert.Equal("Motor1", editor.DeviceDefaultScanMotor);
         Assert.Empty(store.SavedKeys);
 
@@ -137,6 +162,8 @@ public sealed class ScanDeviceSettingsEditorTests
         editor.DeviceChannel1Role = "Red";
         await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
         Assert.True(editor.HasDeviceSettingsValidationError);
+        Assert.Equal(nameof(editor.DeviceChannel1Role), editor.DeviceSettingsValidationIssue?.Field);
+        Assert.Equal(DeviceSettingsGroup.Lights, editor.DeviceSettingsValidationIssue!.Group);
         Assert.Empty(store.SavedKeys);
     }
 
@@ -153,6 +180,8 @@ public sealed class ScanDeviceSettingsEditorTests
         await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
 
         Assert.True(editor.HasDeviceSettingsValidationError);
+        Assert.Equal(nameof(DeviceMotorMechanicalInput.LeadLengthMm), editor.DeviceSettingsValidationIssue?.Field);
+        Assert.Equal(1, editor.DeviceSettingsValidationIssue?.MotorIndex);
         Assert.Empty(store.SavedKeys);
     }
 
@@ -222,6 +251,8 @@ public sealed class ScanDeviceSettingsEditorTests
         Assert.Empty(store.SavedKeys);
         Assert.True(editor.HasDeviceSettingsValidationError);
         Assert.True(editor.HasDeviceSettingsChanges);
+        Assert.Equal(nameof(editor.DngActiveStart), editor.DeviceSettingsValidationIssue?.Field);
+        Assert.Equal(DeviceSettingsGroup.Geometry, editor.DeviceSettingsValidationIssue!.Group);
         Assert.Equal("20", editor.DngActiveStart);
         Assert.Equal("IR", editor.DeviceChannel2Role);
         Assert.Equal("White", device.Settings.Channel2Role);
@@ -241,11 +272,13 @@ public sealed class ScanDeviceSettingsEditorTests
         await editor.SaveDeviceSettingsCommand.ExecuteAsync(null);
 
         Assert.True(editor.HasDeviceSettingsValidationError);
+        Assert.Equal(DeviceSettingsGroup.Geometry, editor.DeviceSettingsValidationIssue!.Group);
+        Assert.Equal(nameof(editor.DngMaskedRanges), editor.DeviceSettingsValidationIssue.Field);
         Assert.Empty(store.SavedKeys);
     }
 
     [Fact]
-    public async Task RestoreDefaultsChangesOnlyTheDraftAndRevertRestoresBothSavedGroups()
+    public async Task RestoreDefaultsChangesOnlyTheSelectedGroupAndRevertRestoresTheWholeDraft()
     {
         var store = new Set003RecordingLocalSettings();
         var device = new ScanDeviceSettingsService(store);
@@ -255,11 +288,21 @@ public sealed class ScanDeviceSettingsEditorTests
         store.SavedKeys.Clear();
         var editor = await CreateEditorAsync(device, geometry);
 
-        editor.RestoreDeviceSettingsDefaultsCommand.Execute(null);
+        editor.DeviceMotorMechanics[0].Microsteps = "32";
+        editor.RestoreLightDefaultsCommand.Execute(null);
+        Assert.Equal("32", editor.DeviceMotorMechanics[0].Microsteps);
+        Assert.Equal("160", editor.DngActiveStart);
+        Assert.Equal("White", editor.DeviceChannel2Role);
+
+        editor.DeviceChannel2Role = "Unused";
+        editor.RestoreMotorDefaultsCommand.Execute(null);
+        Assert.Equal("Unused", editor.DeviceChannel2Role);
+        Assert.Equal("16", editor.DeviceMotorMechanics[0].Microsteps);
+        Assert.Equal("160", editor.DngActiveStart);
         editor.RestoreDngGeometryDefaultsCommand.Execute(null);
 
         Assert.True(editor.HasDeviceSettingsChanges);
-        Assert.Equal("White", editor.DeviceChannel2Role);
+        Assert.Equal("Unused", editor.DeviceChannel2Role);
         Assert.Equal("128", editor.DngActiveStart);
         Assert.Empty(store.SavedKeys);
         Assert.Equal("IR", device.Settings.Channel2Role);
@@ -334,6 +377,26 @@ public sealed class ScanDeviceSettingsEditorTests
         await editor.TeardownSettingsPersistenceAsync();
 
         Assert.Empty(store.SavedKeys);
+    }
+
+    [Fact]
+    public async Task CalibrationBlocksLanguageChangeUntilThePromptIsResolved()
+    {
+        var harness = SettingsViewModelHarness.Create();
+        var editor = await CreateEditorAsync(new ScanDeviceSettingsService(new Set003RecordingLocalSettings()), harness: harness);
+        editor.IsLanguageChangeBlocked = true;
+        Assert.False(editor.CanChangeLanguage);
+        editor.SelectedLanguage = "zh-CN";
+        await editor.ChangeLanguageCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("en-US", editor.SelectedLanguage);
+        Assert.Equal("en-US", harness.Language.CurrentLanguage);
+
+        editor.IsLanguageChangeBlocked = false;
+        Assert.True(editor.CanChangeLanguage);
+        editor.SelectedLanguage = "zh-CN";
+        await editor.ChangeLanguageCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("zh-CN", harness.Language.CurrentLanguage);
     }
 
     [Fact]

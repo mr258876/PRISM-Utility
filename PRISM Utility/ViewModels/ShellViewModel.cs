@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.UI;
@@ -64,9 +64,7 @@ public partial class ShellViewModel : ObservableRecipient
 
     public string ScannerConnectionUnavailableText => "Shell_ScannerConnectionUnavailable".GetLocalizedOrFallback("Raw scanner diagnostics owns the scanner. Release it before using the shared scanner connection.");
 
-    public Visibility ScannerConnectionUnavailableVisibility => GetActiveConnectCommand() is null
-        && GetActiveDisconnectCommand() is null
-        && _scannerAccessCoordinator.Snapshot.ActiveMode == ScannerAccessMode.UsbDebugRaw
+    public Visibility ScannerConnectionUnavailableVisibility => _scannerAccessCoordinator.Snapshot.ActiveMode == ScannerAccessMode.UsbDebugRaw
         ? Visibility.Visible
         : Visibility.Collapsed;
 
@@ -74,7 +72,10 @@ public partial class ShellViewModel : ObservableRecipient
         INavigationService navigationService,
         INavigationViewService navigationViewService,
         IScannerAccessCoordinator scannerAccessCoordinator,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        ScanDebugViewModel tuning,
+        ScanViewModel scan,
+        IScanFilmProfileWorkspace profileWorkspace)
     {
         NavigationService = navigationService;
         NavigationService.Navigated += OnNavigated;
@@ -89,6 +90,7 @@ public partial class ShellViewModel : ObservableRecipient
         ScannerStatusBadgeGlyph = ScannerStatusGlyphs.Offline;
         ScannerStatusBadgeForegroundBrush = BuildBadgeForegroundBrush(Colors.Black);
 
+        InitializeWorkbench(tuning, scan, profileWorkspace);
         RegisterScannerStatus();
         UpdateScannerStatus(_scannerAccessCoordinator.Snapshot);
     }
@@ -97,11 +99,14 @@ public partial class ShellViewModel : ObservableRecipient
     {
         NavigationService.Navigated -= OnNavigated;
         UnregisterScannerStatus();
+        UnregisterWorkbench();
     }
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
         IsBackEnabled = NavigationService.CanGoBack;
+        _isSettingsWorkspace = e.SourcePageType == typeof(SettingsPage);
+        OnPropertyChanged(nameof(ProfileBarVisibility));
 
         if (e.SourcePageType == typeof(SettingsPage))
         {
@@ -157,8 +162,17 @@ public partial class ShellViewModel : ObservableRecipient
 
     private object? ActivePageViewModel => NavigationService.Frame?.GetPageViewModel();
 
+    // Device commands remain available from settings and results. Prefer the owning
+    // workflow so a page change never switches the lifetime of a connected session.
+    private object ScannerCommandViewModel => _scannerAccessCoordinator.Snapshot.ActiveMode switch
+    {
+        ScannerAccessMode.ScanWorkflow => Scan,
+        ScannerAccessMode.ScanDebug => Tuning,
+        _ => ActivePageViewModel is ScanViewModel ? Scan : Tuning
+    };
+
     private IRelayCommand? GetActiveConnectCommand()
-        => ActivePageViewModel switch
+        => ScannerCommandViewModel switch
         {
             ScanViewModel viewModel => viewModel.ConnectDevicesCommand,
             ScanDebugViewModel viewModel => viewModel.ConnectDevicesCommand,
@@ -166,14 +180,14 @@ public partial class ShellViewModel : ObservableRecipient
         };
 
     private IRelayCommand? GetActiveDisconnectCommand()
-        => ActivePageViewModel switch
+        => ScannerCommandViewModel switch
         {
             ScanViewModel viewModel => viewModel.DisconnectDevicesCommand,
             ScanDebugViewModel viewModel => viewModel.DisconnectDevicesCommand,
             _ => null
         };
 
-    private ScannerAccessMode ActivePageAccessMode => ActivePageViewModel switch
+    private ScannerAccessMode ActivePageAccessMode => ScannerCommandViewModel switch
     {
         ScanViewModel => ScannerAccessMode.ScanWorkflow,
         ScanDebugViewModel => ScannerAccessMode.ScanDebug,

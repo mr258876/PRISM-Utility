@@ -68,47 +68,30 @@ public sealed class ScanDebugWorkflowGuideSourceTests
     }
 
     [Fact]
-    public void SaveActions_KeepOneGeneralSaveAndAnExplicitScanHandoffWithDraftFallback()
+    public void SaveActions_UseOneCommandAndGateOnlyTheScanHandoffOnValidation()
     {
         var xaml = ReadXaml();
         var lifecycle = Named(xaml, "FilmProfileLifecycleActionsPanel");
-        foreach (var (name, handler) in new[]
-        {
-            ("SaveFilmProfileDraftButton", "SaveCurrentConfigurationButton_Click"),
-            ("LoadFilmProfileDraftButton", "LoadFilmProfileDraftButton_Click")
-        })
-        {
-            var button = Named(xaml, name);
-            Assert.Contains(button, lifecycle.Descendants());
-            if (name == "SaveFilmProfileDraftButton")
-            {
-                Assert.DoesNotContain(button.Ancestors(), element => element.Name.LocalName == "Flyout");
-                Assert.NotEqual("{StaticResource AccentButtonStyle}", (string?)button.Attribute("Style"));
-            }
-            else
-            {
-                Assert.Contains(button, Named(xaml, "ConfigurationFileFlyout").Descendants());
-            }
-            Assert.Equal(handler, (string?)button.Attribute("Click"));
-            Assert.Equal("{x:Bind ViewModel.CanUseEditingDraftFiles, Mode=OneWay}",
-                (string?)button.Attribute("IsEnabled"));
-            Assert.Null(button.Attribute("Command"));
-        }
+        var save = Named(xaml, "SaveCurrentConfigurationButton");
+        Assert.Contains(save, lifecycle.Descendants());
+        Assert.DoesNotContain(save.Ancestors(), element => element.Name.LocalName is "Flyout" or "MenuFlyout");
+        Assert.NotEqual("{StaticResource AccentButtonStyle}", (string?)save.Attribute("Style"));
+        Assert.Equal("{x:Bind ViewModel.SaveFilmProfileJsonCommand}", (string?)save.Attribute("Command"));
+        Assert.Null(save.Attribute("Click"));
+        Assert.Null(save.Attribute("IsEnabled"));
 
-        foreach (var locale in new[] { "en-us", "zh-CN" })
+        var menu = Named(xaml, "ConfigurationFileFlyout");
+        Assert.Equal(new[]
         {
-            Assert.False(string.IsNullOrWhiteSpace(Resource(locale, "ScanDebug_FilmProfileDraftMenuScopeText.Text")));
-            Assert.False(string.IsNullOrWhiteSpace(Resource(locale, "ScanDebug_LoadFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText")));
-        }
-        Assert.Contains("continue editing", Resource("en-us", "ScanDebug_FilmProfileDraftMenuScopeText.Text"), StringComparison.Ordinal);
-        Assert.Contains("full configuration", Resource("en-us", "ScanDebug_FilmProfileDraftMenuScopeText.Text"), StringComparison.Ordinal);
-        Assert.Contains("继续编辑", Resource("zh-CN", "ScanDebug_FilmProfileDraftMenuScopeText.Text"), StringComparison.Ordinal);
-        Assert.Contains("完整配置", Resource("zh-CN", "ScanDebug_FilmProfileDraftMenuScopeText.Text"), StringComparison.Ordinal);
-        Assert.Contains(Named(xaml, "SaveConfigurationFileButton"), Named(xaml, "ConfigurationFileFlyout").Descendants());
+            "{x:Bind ViewModel.NewFilmProfileCommand}",
+            "{x:Bind ViewModel.LoadFilmProfileJsonCommand}",
+            "{x:Bind ViewModel.SaveFilmProfileJsonCommand}"
+        }, menu.Elements().Select(item => (string?)item.Attribute("Command")));
+        Assert.Contains(Named(xaml, "SaveConfigurationFileButton"), menu.Elements());
         var handoff = Named(xaml, "SaveAndOpenScanButton");
         Assert.DoesNotContain(handoff.Ancestors(), element => element.Name.LocalName == "Flyout");
         Assert.Equal("{StaticResource AccentButtonStyle}", (string?)handoff.Attribute("Style"));
-        Assert.Equal("{x:Bind ViewModel.CanSaveFilmProfileFile, Mode=OneWay}", (string?)handoff.Attribute("IsEnabled"));
+        Assert.Equal("{x:Bind ViewModel.CanSaveFilmProfileForScan, Mode=OneWay}", (string?)handoff.Attribute("IsEnabled"));
         Assert.Null(handoff.Attribute("Visibility"));
         Assert.Equal("SaveAndOpenScanButton_Click", (string?)handoff.Attribute("Click"));
         var presentation = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(
@@ -124,16 +107,13 @@ public sealed class ScanDebugWorkflowGuideSourceTests
         var page = ReadSource("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
         Assert.Contains("UpdateConfigurationHandoffPresentation();", page, StringComparison.Ordinal);
         var onChanged = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(page, "OnViewModelPropertyChanged");
-        Assert.Contains("nameof(ScanDebugViewModel.CanSaveFilmProfileFile)", onChanged, StringComparison.Ordinal);
+        Assert.Contains("nameof(ScanDebugViewModel.CanSaveFilmProfileForScan)", onChanged, StringComparison.Ordinal);
         Assert.Contains("nameof(ScanDebugViewModel.FilmProfileSaveHintText)", onChanged, StringComparison.Ordinal);
         var viewModel = ReadSource("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         Assert.Contains("\"ScanDebug_FilmProfileWorkbenchLifecycleValidateButton/Content\".GetLocalized()", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ScanDebug_FilmProfileWorkbenchLifecycleValidateButton.Content\".GetLocalized()", viewModel, StringComparison.Ordinal);
-        var saveSource = ReadSource("PRISM Utility", "Views", "ScanDebugPage.UiRefinement.cs");
-        Assert.Contains("ViewModel.SaveFilmProfileJsonCommand.CanExecute(null)", saveSource, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);", saveSource, StringComparison.Ordinal);
-        Assert.Contains("else if (ViewModel.CanUseEditingDraftFiles)", saveSource, StringComparison.Ordinal);
-        Assert.Contains("await ViewModel.SaveEditingDraftAsync(App.GetService<IScanFilmProfileFileGateway>());", saveSource, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetHelpText(SaveAndOpenScanButton, ViewModel.FilmProfileSaveHintText);",
+            presentation, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,7 +129,7 @@ public sealed class ScanDebugWorkflowGuideSourceTests
     }
 
     [Fact]
-    public void LongDraftNames_AreBoundedAndCannotMoveRunActionsIntoTheWorkflowPane()
+    public void LongConfigurationNames_AreBoundedAndCannotMoveRunActionsIntoTheWorkflowPane()
     {
         var xaml = ReadXaml();
         var root = Named(xaml, "ScanDebugRootGrid");
@@ -206,8 +186,7 @@ public sealed class ScanDebugWorkflowGuideSourceTests
         Assert.Contains("Enum.TryParse<ScanDebugWorkflowGuideStep>", source, StringComparison.Ordinal);
         Assert.Contains("NavigateFilmProfileWorkflowStep(step);", source, StringComparison.Ordinal);
         Assert.Contains("FilmProfileWorkflowFlyout.Hide();", source, StringComparison.Ordinal);
-        Assert.Contains("SelectWorkbenchTask(0);", source, StringComparison.Ordinal);
-        Assert.Contains("BeginIssueTargetFocus(1, AcquisitionPlanScrollViewer, AcquisitionRowsComboBox);", source, StringComparison.Ordinal);
+        Assert.Contains("OpenPrototypeScanPlan_Click(this, new RoutedEventArgs());", source, StringComparison.Ordinal);
         Assert.Contains("OpenBlackWhiteTaskButton_Click(this, new RoutedEventArgs());", source, StringComparison.Ordinal);
         Assert.Contains("NavigateCalibrationGuideStep(ScanDebugCalibrationGuideStep.ReviewConfiguration);", source, StringComparison.Ordinal);
         Assert.Contains("SaveAndOpenScanButton.Focus(FocusState.Programmatic)", source, StringComparison.Ordinal);
@@ -216,7 +195,7 @@ public sealed class ScanDebugWorkflowGuideSourceTests
         Assert.Equal(4, steps.Length);
         foreach (var (step, action) in new[]
         {
-            ("Configuration", "BeginIssueTargetFocus(1, AcquisitionPlanScrollViewer, AcquisitionRowsComboBox);"),
+            ("Configuration", "OpenPrototypeScanPlan_Click(this, new RoutedEventArgs());"),
             ("Calibration", "OpenBlackWhiteTaskButton_Click(this, new RoutedEventArgs());"),
             ("Review", "NavigateCalibrationGuideStep(ScanDebugCalibrationGuideStep.ReviewConfiguration);"),
             ("Scan", "SaveAndOpenScanButton.Focus(FocusState.Programmatic)")

@@ -28,7 +28,7 @@ USB 层有两条主要能力。
 
 ## Implementation mechanism
 
-`UsbService` 构造时创建 `UsbDeviceCatalog`，启动 watcher，并立即请求一次刷新。目录刷新由 `RequestRefresh` 合并并发请求，后台 `RunRefreshLoop` 读取快照，把注册表对象按设备 ID 缓存。刷新失败只写 Debug 日志，不抛给调用方，所以 UI 需要通过后续目标状态判断设备是否仍可用。
+`UsbService` 构造时创建 `UsbDeviceCatalog`，启动 watcher，并立即请求一次刷新。目录刷新由 `RequestRefresh` 合并并发请求，后台 `RunRefreshLoop` 读取快照，把注册表对象按设备 ID 缓存。刷新失败时，`UsbDeviceCatalog` 通过 `IPrismLogger` 记录 `Error` 和原始异常，保留旧缓存并继续通知等待方。刷新完成不保证缓存已更新。
 
 扫描连接路径如下。
 
@@ -61,7 +61,7 @@ flowchart LR
     Image --> Runner[ScanExecutionRunner]
 ```
 
-控制流从 watcher 或手动刷新进入目录缓存。扫描连接再从缓存读取目标设备，并打开两个独立会话。数据流分离为 619D 控制帧和 ACK 流，以及 619C 图像流。控制会话是双向批量会话，图像会话是只读批量会话。
+控制流从 watcher 或手动刷新进入目录缓存。扫描连接再从缓存读取目标设备，并打开两个独立会话。数据流分离为 619D 控制帧和 ACK 流，以及 619C 图像流。控制会话是双向批量会话。图像会话在每段读取前先通过 619C EP0 发送设备级清空请求，再通过 0x82 批量读取图像。
 
 ## Dependencies
 
@@ -86,8 +86,8 @@ flowchart LR
 
 | 场景 | 当前处理 | 风险或补救 |
 | --- | --- | --- |
-| watcher 停止抛 `InvalidOperationException` | `StopWatcher` 写 Debug 日志并继续把 watcher 置空 | 适合释放路径。若 UI 需要用户可见错误，需要另设通知层。 |
-| 目录刷新读取失败 | `RunRefreshLoop` 写 Debug 日志，保留旧缓存 | 可能造成短时间 stale state。连接前的 `RefreshDevicesAsync` 和目标检查会再次校验。 |
+| watcher 停止抛 `InvalidOperationException` | `StopWatcher` 记录 `UsbDeviceCatalog` 警告并继续把 watcher 置空 | 适合释放路径。若 UI 需要用户可见错误，需要另设通知层。 |
+| 目录刷新读取失败 | `RunRefreshLoop` 记录 `UsbDeviceCatalog` 错误并保留旧缓存 | 可能造成短时间 stale state。连接前的 `RefreshDevicesAsync` 和目标检查会再次校验。 |
 | 设备打开失败 | 抛 `InvalidOperationException("Open device failed (driver/permission/device removed).")` | 常见补救是检查驱动绑定、权限、设备是否被移除或被其他进程占用。 |
 | 端点缺失 | 连接返回需要 619C IN 0x82 和 619D OUT 0x01/IN 0x81 的错误 | 需要检查枚举到的接口和驱动绑定，不改端点常量绕过。 |
 | 619D OUT 和 ACK IN 不在同一接口 | 连接返回同接口要求错误 | 需要选择正确接口或修正设备枚举结果。 |
@@ -99,6 +99,7 @@ flowchart LR
 | 测试 | 覆盖点 |
 | --- | --- |
 | `PrismUtility.Core.Tests/UsbDeviceCatalogTests.cs` | 目录刷新、设备快照和 watcher 触发后的缓存更新。 |
+| `PrismUtility.Core.Tests/CoreServiceLoggingTests.cs` | 模拟目录刷新失败，检查错误级别、异常对象和日志写入抛错时刷新仍能完成。 |
 | `PrismUtility.Core.Tests/ScanSessionServiceUsbRefreshTests.cs` | 连接前会刷新 USB 设备，刷新后打开两个会话，并使用 619C/619D 常量端点。 |
 | `PrismUtility.Core.Tests/UsbUsageCoordinatorLeaseTests.cs` | USB 使用权租约不会被错误释放，读观察不会占用所有权。 |
 | `PrismUtility.Core.Tests/Usb001ContractTests.cs` | `StopBulkIn` API retirement, `StartBulkInAsync` fake runner cancellation lifecycle, fresh token restart and repeated interruption. |
@@ -112,7 +113,7 @@ Issue-ID: USB-TRANSPORT-001
 
 Issue-ID: USB-TRANSPORT-002
 
-现象：目录刷新异常只写 Debug，用户层只能看到后续目标缺失或连接失败。影响：驱动权限和设备移除错误可能表现为目标丢失。短期方案：文档和 UI 文案把驱动、权限、设备移除列为排查项。长期方案：目录服务可暴露最近一次刷新错误快照。
+目录刷新失败已接入统一日志。排障时在日志面板搜索 `UsbDeviceCatalog` 并筛选错误。访问状态快照仍缺少最近一次刷新失败的原因，设备列表也可能暂时过期。后续可在设备状态中标明最近一次刷新结果。
 
 Issue-ID: USB-TRANSPORT-003
 

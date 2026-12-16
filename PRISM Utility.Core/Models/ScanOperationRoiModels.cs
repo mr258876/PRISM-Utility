@@ -23,21 +23,6 @@ public sealed record ScanRoiValidationIssue(
     ScanRoiValidationCode Code,
     string FieldPath);
 
-public enum ScanRoiEditorTarget
-{
-    AdcEffective,
-    AdcShield,
-    FocusLeft,
-    FocusRight,
-    FocusOverall,
-    ImageReferenceColumn
-}
-
-public sealed record ScanRoiIssueNavigationRequest(
-    ScanRoiOperationOwner Owner,
-    ScanRoiEditorTarget Target,
-    string FieldPath);
-
 public sealed record ScanRoiValidationResult<T>(T? Value, IReadOnlyList<ScanRoiValidationIssue> Issues)
     where T : class
 {

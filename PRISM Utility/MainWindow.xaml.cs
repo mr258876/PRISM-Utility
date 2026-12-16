@@ -14,6 +14,16 @@ public sealed partial class MainWindow : WindowEx
     {
         InitializeComponent();
 
+#if PRISM_VISUAL_QA
+        var paneSize = Environment.GetEnvironmentVariable("PRISM_VISUAL_QA_COLD_NAVIGATION");
+        if (paneSize is "compact" or "wide")
+        {
+            // Fix the initial size before the Shell is attached or any saved placement is restored.
+            PersistenceId = null;
+            Width = paneSize == "compact" ? 960 : 1200;
+        }
+#endif
+
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/WindowIcon.ico"));
         Content = null;
         Title = "AppDisplayName".GetLocalized();

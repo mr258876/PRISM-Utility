@@ -49,11 +49,11 @@ public partial class ScanDebugViewModel
     public string WorkflowGuideDetail => WorkflowGuideStep switch
     {
         ScanDebugWorkflowGuideStep.Configuration => "ScanDebug_WorkflowSetupDetail".GetLocalizedOrFallback(
-            "Choose channels and acquisition settings. Save a draft at any stage."),
+            "Choose channels and acquisition settings."),
         ScanDebugWorkflowGuideStep.Calibration => "ScanDebug_WorkflowCalibrationDetail".GetLocalizedOrFallback(
             "Review selected-channel parameters and black/white references. Connect hardware to acquire calibration samples. You can still validate and save the full configuration."),
         ScanDebugWorkflowGuideStep.Review => "ScanDebug_WorkflowReviewDetail".GetLocalizedFormatOrFallback(
-            "There are {0} configuration issue(s). Locate them here, or save a draft.",
+            "Review {0} configuration issue(s).",
             Math.Max(1, CurrentFilmProfileValidationIssues.Count)),
         _ => "ScanDebug_WorkflowSaveDetail".GetLocalizedOrFallback(
             "The configuration passed structural checks. Save the full configuration to use it on the scan page; scanning does not start automatically.")

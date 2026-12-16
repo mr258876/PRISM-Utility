@@ -11,10 +11,9 @@ internal static class FilmProfileContractSource
             "ScanDebugPage.xaml.cs",
             "ScanDebugPage.CandidateReview.cs",
             "ScanDebugPage.Workflow.cs",
-            "ScanDebugPage.EditingDraftFiles.cs",
             "ScanDebugPage.LineProfile.cs",
             "ScanDebugPage.ZoomRefinement.cs",
-            "ScanDebugPage.UiRefinement.cs"
+            "ScanDebugPage.PrototypeLayout.cs"
         }.Select(file => ReadAppText("Views", file)));
 
     private static readonly Regex ResourceNamePattern = new("<data name=\"(?<name>[^\"]+)\"", RegexOptions.Compiled);
@@ -29,6 +28,7 @@ internal static class FilmProfileContractSource
         "CreateResources",
         "DragDelta",
         "Draw",
+        "Collapsed",
         "Expanding",
         "KeyDown",
         "ItemClick",
@@ -71,14 +71,18 @@ internal static class FilmProfileContractSource
             key.StartsWith("FilmProfile_Validation_", StringComparison.Ordinal)
             || key.StartsWith("ScanDebug_FilmProfileWorkspace", StringComparison.Ordinal)
             || key.StartsWith("ScanDebug_FilmProfileWorkbench", StringComparison.Ordinal)
-            || key is "ScanDebug_SaveJsonButton.Content" or "ScanDebug_LoadJsonButton.Content"
+            || key.StartsWith("ScanDebug_ConfigurationFile", StringComparison.Ordinal)
+            || key.StartsWith("ScanDebug_SaveCurrentConfigurationButton.", StringComparison.Ordinal)
+            || key.StartsWith("ScanDebug_SaveAndOpenScanButton.", StringComparison.Ordinal)
+            || key.StartsWith("ScanDebug_SaveHint", StringComparison.Ordinal)
             || key.StartsWith("ScanDebug_Runtime_StatusFilmProfile", StringComparison.Ordinal));
 
     public static string[] GetScanDebugXamlUids()
         => XUidPattern.Matches(ReadAppText("Views", "ScanDebugPage.xaml"))
             .Select(match => match.Groups["uid"].Value)
             .Where(uid => uid.StartsWith("ScanDebug_FilmProfileWorkspace", StringComparison.Ordinal)
-                || uid is "ScanDebug_SaveJsonButton" or "ScanDebug_LoadJsonButton")
+                || uid.StartsWith("ScanDebug_ConfigurationFile", StringComparison.Ordinal)
+                || uid is "ScanDebug_SaveCurrentConfigurationButton" or "ScanDebug_SaveAndOpenScanButton")
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 

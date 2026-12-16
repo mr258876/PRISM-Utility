@@ -10,13 +10,15 @@ public sealed class ScanWorkflowService : IScanWorkflowService
     private readonly IScanIlluminationService _illumination;
     private readonly IScanTransferSettingsService _transferSettings;
     private readonly Action<Action> _queueWorkflowRowsAvailable;
+    private readonly IPrismLogger? _logger;
 
-    public ScanWorkflowService(IScanParameterService parameters, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings)
+    public ScanWorkflowService(IScanParameterService parameters, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings, IPrismLogger? logger = null)
         : this(
             parameters,
             illumination,
             transferSettings,
-            static workItem => ThreadPool.UnsafeQueueUserWorkItem(static state => ((Action)state!).Invoke(), workItem))
+            static workItem => ThreadPool.UnsafeQueueUserWorkItem(static state => ((Action)state!).Invoke(), workItem),
+            logger)
     {
     }
 
@@ -24,15 +26,17 @@ public sealed class ScanWorkflowService : IScanWorkflowService
         IScanParameterService parameters,
         IScanIlluminationService illumination,
         IScanTransferSettingsService transferSettings,
-        Action<Action> queueWorkflowRowsAvailable)
+        Action<Action> queueWorkflowRowsAvailable,
+        IPrismLogger? logger = null)
     {
         _parameters = parameters;
         _illumination = illumination;
         _transferSettings = transferSettings;
         _queueWorkflowRowsAvailable = queueWorkflowRowsAvailable;
+        _logger = logger;
     }
 
-    public async Task<ScanWorkflowResult> ExecuteAsync(
+    public Task<ScanWorkflowResult> ExecuteAsync(
         IScanSessionService session,
         ScanWorkflowRequest request,
         CancellationToken ct,
@@ -41,6 +45,23 @@ public sealed class ScanWorkflowService : IScanWorkflowService
         Action<string>? onDiagnostic = null,
         Action<int, int>? onByteProgress = null,
         ScanWorkflowRowsAvailableHandler? onRowsAvailable = null)
+    {
+        var captureId = Guid.NewGuid();
+        return ScanOperationLog.RunAsync(_logger, "Scan.Workflow", "Scan workflow",
+            () => ExecuteCoreAsync(session, request, captureId, ct, onProgress, onStatus, onDiagnostic, onByteProgress, onRowsAvailable),
+            captureId.ToString("N"));
+    }
+
+    private async Task<ScanWorkflowResult> ExecuteCoreAsync(
+        IScanSessionService session,
+        ScanWorkflowRequest request,
+        Guid captureId,
+        CancellationToken ct,
+        Action<ScanWorkflowProgress>? onProgress,
+        Action<string>? onStatus,
+        Action<string>? onDiagnostic,
+        Action<int, int>? onByteProgress,
+        ScanWorkflowRowsAvailableHandler? onRowsAvailable)
     {
         var executionRequest = request.CreateExecutionSnapshot();
         ValidateRequest(session, executionRequest);
@@ -54,17 +75,13 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     pass.ChannelRole,
                     (byte)pass.PassIndex))
             : null;
-        var originalIllumination = executionRequest.EnableLedAutoControl ? await _illumination.GetStateAsync(session, ct) : null;
-        var originalMotorState = executionRequest.EnableMotorTransport
-            ? (await session.GetMotionStateAsync(ct)).FirstOrDefault(state => state.MotorId == executionRequest.ScanMotorId)
-            : null;
+        ScanIlluminationState? originalIllumination = null;
 
         var totalPasses = workflowPasses.Count;
-        var captureId = Guid.NewGuid();
         var computedMotorSteps = 0u;
         var computedMotorIntervalNanoseconds = 0u;
         var captures = new List<ScanPassCapture>(totalPasses);
-        var rowsDelivery = onRowsAvailable is null ? null : new WorkflowRowsDelivery(_queueWorkflowRowsAvailable, onRowsAvailable);
+        var rowsDelivery = onRowsAvailable is null ? null : new WorkflowRowsDelivery(_queueWorkflowRowsAvailable, onRowsAvailable, _logger);
         ScanWorkflowTransportPass? activeMotion = null;
         var enabledMotorForWorkflow = false;
         var warmUpEnabledForWorkflow = false;
@@ -79,13 +96,6 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     throw new IOException($"Scan workflow warm-up enable failed: {enableWarmUpResult.Message}");
 
                 warmUpEnabledForWorkflow = true;
-            }
-
-            if (executionRequest.EnableMotorTransport && (originalMotorState is null || !originalMotorState.Enabled))
-            {
-                onStatus?.Invoke($"Enabling Motor{executionRequest.ScanMotorId + 1} for scan transport...");
-                await session.SetMotorEnabledAsync(executionRequest.ScanMotorId, true, ct);
-                enabledMotorForWorkflow = true;
             }
 
             await _parameters.ApplyGlobalClockAsync(session, executionRequest.SysClockKhz, ct);
@@ -121,9 +131,22 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     computedMotorIntervalNanoseconds = passMotorIntervalNanoseconds;
                 }
 
+                _logger.TryLog(PrismLogLevel.Debug, "Scan.Workflow",
+                    $"Pass {activePassIndex + 1}/{totalPasses}: {passRole}, rows={executionRequest.Rows}, capture={captureId:N}.");
                 onProgress?.Invoke(CreateProgress(directionPositive, "Preparing"));
                 onStatus?.Invoke($"Pass {activePassIndex + 1}/{totalPasses}: applying CCD profile for {passRole} channel...");
                 await _parameters.ApplyAsync(session, effectivePassProfile, ct);
+                var readback = await VerifyPassParametersAsync(session, passRole, effectivePassProfile, ct);
+                if (activePassIndex == 0 && executionRequest.EnableMotorTransport)
+                {
+                    var motors = await session.GetMotionStateAsync(ct);
+                    if (!motors.Any(state => state.MotorId == executionRequest.ScanMotorId && state.Enabled))
+                    {
+                        onStatus?.Invoke($"Enabling Motor{executionRequest.ScanMotorId + 1} for scan transport...");
+                        await session.SetMotorEnabledAsync(executionRequest.ScanMotorId, true, ct);
+                        enabledMotorForWorkflow = true;
+                    }
+                }
 
                 var illuminationState = passIllumination?.GetValueOrDefault(passIndex);
                 var isWhiteSource = string.Equals(passRole, "White", StringComparison.OrdinalIgnoreCase)
@@ -133,6 +156,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                     : null;
                 if (passAcquisitionSettings is not null)
                 {
+                    originalIllumination ??= await _illumination.GetStateAsync(session, ct);
                     if (isWhiteSource)
                         await _illumination.ApplyStateWithSafeTransitionAsync(session, illuminationState!, ct);
                     else
@@ -147,7 +171,9 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 }
 
                 onProgress?.Invoke(CreateProgress(directionPositive, "Scanning"));
-                onStatus?.Invoke(isWhiteSource
+                onStatus?.Invoke(passAcquisitionSettings is null
+                    ? $"Pass {activePassIndex + 1}/{totalPasses}: uncontrolled lighting, capturing {executionRequest.Rows} rows..."
+                    : isWhiteSource
                     ? $"Pass {activePassIndex + 1}/{totalPasses}: White ({whiteSource}) active, capturing {executionRequest.Rows} row(s)..."
                     : $"Pass {activePassIndex + 1}/{totalPasses}: LED{ledIndex + 1} active, capturing {executionRequest.Rows} row(s)...");
 
@@ -230,7 +256,12 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                         rowsCallbackOpen = false;
                 }
                 if (!scanResult.Success || scanResult.ImageBytes is null)
+                {
+                    // Both capture runners can return a failed result on cancellation.
+                    // Preserve the caller's cancellation instead of faulting the USB session.
+                    scanResult.ThrowIfCanceled(ct);
                     throw new IOException($"Pass {activePassIndex + 1} failed: {scanResult.Message}");
+                }
 
                 var isRgbWhite = whiteSource == WhiteLightSource.RgbComposite;
                 byte? submittedLedIndex = passAcquisitionSettings is null || isRgbWhite
@@ -262,8 +293,10 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                         DateTimeOffset.UtcNow,
                         1)
                     {
+                        DeviceReadbackParameters = readback,
                         WhiteLightSource = whiteSource,
-                        SubmittedIllumination = illuminationState
+                        SubmittedIllumination = illuminationState,
+                        IlluminationUncontrolled = !executionRequest.EnableLedAutoControl
                     }
                 });
 
@@ -343,7 +376,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 }
                 catch (Exception ex)
                 {
-                    cleanupFailures.Add(ex);
+                    cleanupFailures.Add(new ScanMotorIdleUnconfirmedException(ex));
                     ReportCleanupDiagnostic(onDiagnostic, $"Scan workflow motor idle cleanup failed: {ex.Message}");
                 }
             }
@@ -384,16 +417,46 @@ public sealed class ScanWorkflowService : IScanWorkflowService
         }
     }
 
-    private static void ReportCleanupDiagnostic(Action<string>? onDiagnostic, string message)
+    private void ReportCleanupDiagnostic(Action<string>? onDiagnostic, string message)
     {
+        _logger.TryLog(PrismLogLevel.Warning, "Scan.Workflow.Cleanup", message);
         try
         {
             onDiagnostic?.Invoke(message);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Scan workflow warm-up cleanup diagnostic delivery failed: {ex}");
+            _logger.TryLog(PrismLogLevel.Warning, "Scan.Workflow", "Cleanup diagnostic callback failed.", ex);
         }
+    }
+
+    private async Task<ScanParameterSnapshot> VerifyPassParametersAsync(IScanSessionService session, string role, ScanParameterSnapshot expected, CancellationToken ct)
+    {
+        ScanParameterSnapshot actual;
+        try
+        {
+            actual = await _parameters.LoadAsync(session, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ct.ThrowIfCancellationRequested();
+            throw new IOException($"{role} parameter readback failed: {ex.Message}", ex);
+        }
+
+        ct.ThrowIfCancellationRequested();
+        void Verify(string field, long requested, long read)
+        {
+            if (requested != read)
+                throw new IOException(FormattableString.Invariant($"{role} parameter mismatch: {field} expected {requested}, read {read}."));
+        }
+
+        Verify(nameof(expected.ExposureTicks), expected.ExposureTicks, actual.ExposureTicks);
+        Verify(nameof(expected.Adc1Offset), expected.Adc1Offset, actual.Adc1Offset);
+        Verify(nameof(expected.Adc1Gain), expected.Adc1Gain, actual.Adc1Gain);
+        Verify(nameof(expected.Adc2Offset), expected.Adc2Offset, actual.Adc2Offset);
+        Verify(nameof(expected.Adc2Gain), expected.Adc2Gain, actual.Adc2Gain);
+        Verify(nameof(expected.SysClockKhz), expected.SysClockKhz, actual.SysClockKhz);
+        return actual;
     }
 
     private async Task<ScanStartResult> RunScanAsync(
@@ -429,8 +492,10 @@ public sealed class ScanWorkflowService : IScanWorkflowService
             expectedLineTimeUs);
     }
 
-    private sealed class WorkflowRowsDelivery(Action<Action> queue, ScanWorkflowRowsAvailableHandler callback)
+    private sealed class WorkflowRowsDelivery(Action<Action> queue, ScanWorkflowRowsAvailableHandler callback, IPrismLogger? logger)
     {
+        // UnsafeQueueUserWorkItem does not carry the workflow's execution context.
+        private readonly string? _runId = PrismLogContext.CurrentRunId;
         private readonly object _gate = new();
         private readonly Queue<ScanWorkflowRowsAvailable> _pending = new();
         private bool _drainScheduled;
@@ -474,7 +539,7 @@ public sealed class ScanWorkflowService : IScanWorkflowService
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine(ex);
+                    logger.TryLog(PrismLogLevel.Warning, "Scan.Workflow", "Preview rows callback failed.", ex, _runId);
                 }
             }
         }

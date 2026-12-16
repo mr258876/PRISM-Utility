@@ -50,6 +50,11 @@ public enum ScanWorkflowTransportValidationFailure
     PlanPassMismatch
 }
 
+public sealed class ScanMotorIdleUnconfirmedException(Exception cause)
+    : IOException(cause.Message, cause)
+{
+}
+
 public sealed class ScanWorkflowTransportValidationException : InvalidOperationException
 {
     public ScanWorkflowTransportValidationException(
@@ -86,6 +91,7 @@ public sealed record ScanPassCaptureProvenance(
     public ScanParameterSnapshot? DeviceReadbackParameters { get; init; }
     public WhiteLightSource? WhiteLightSource { get; init; }
     public ScanIlluminationState? SubmittedIllumination { get; init; }
+    public bool IlluminationUncontrolled { get; init; }
 }
 
 public sealed record ScanPassCapture(

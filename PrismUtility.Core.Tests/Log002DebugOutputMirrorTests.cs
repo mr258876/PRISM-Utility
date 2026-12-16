@@ -1,11 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
-using Microsoft.Extensions.Options;
-using PRISM_Utility.Contracts.Services;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
-using PRISM_Utility.Models;
-using PRISM_Utility.Services;
+using PRISM_Utility.Core.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -19,12 +17,12 @@ public sealed class Log002DebugOutputMirrorTests
         var fixture = CreateFixture(debugEnabled: false, fileEnabled: false);
         try
         {
-            var notifications = new List<DebugOutputMirrorEntry>();
+            var notifications = new List<PrismLogEntry>();
             fixture.Service.EntryMirrored += (_, entry) => notifications.Add(entry);
 
-            fixture.Service.Mirror("Baseline", "first");
-            fixture.Service.Mirror("Baseline", "   ");
-            fixture.Service.Mirror("Baseline", "second");
+            fixture.Service.Log(PrismLogLevel.Info, "Baseline", "first");
+            fixture.Service.Log(PrismLogLevel.Info, "Baseline", "   ");
+            fixture.Service.Log(PrismLogLevel.Info, "Baseline", "second");
 
             var recentEntries = fixture.Service.RecentEntries;
             Assert.Equal(2, recentEntries.Count);
@@ -63,7 +61,7 @@ public sealed class Log002DebugOutputMirrorTests
                 Console.WriteLine("SECOND_NOTIFIED");
             };
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", marker));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", marker));
 
             Assert.Null(mirrorException);
             Assert.True(laterSubscriberNotified);
@@ -100,7 +98,7 @@ public sealed class Log002DebugOutputMirrorTests
                 Assert.Equal(entry.Display, Assert.Single(scheduledLines));
             };
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", "scheduled"));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", "scheduled"));
 
             Assert.Null(mirrorException);
             Assert.Single(fixture.Service.RecentEntries);
@@ -123,7 +121,7 @@ public sealed class Log002DebugOutputMirrorTests
             fixture.Service.EntryMirrored += (_, _) => throw new InvalidOperationException("LOG002 subscriber failure");
             fixture.Service.EntryMirrored += (_, _) => laterSubscriberNotifications++;
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", "throwing-listener"));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", "throwing-listener"));
 
             Assert.Null(mirrorException);
             Assert.Equal(1, laterSubscriberNotifications);
@@ -146,7 +144,7 @@ public sealed class Log002DebugOutputMirrorTests
             fixture.Service.EntryMirrored += (_, _) => throw new InvalidOperationException("LOG002 subscriber failure");
             fixture.Service.EntryMirrored += (_, _) => laterSubscriberNotifications++;
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", "recursive-listener"));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", "recursive-listener"));
 
             Assert.Null(mirrorException);
             Assert.Equal(1, laterSubscriberNotifications);
@@ -171,7 +169,7 @@ public sealed class Log002DebugOutputMirrorTests
             fixture.Service.EntryMirrored += (_, _) => throw new InvalidOperationException("second subscriber failure");
             fixture.Service.EntryMirrored += (_, _) => laterSubscriberNotifications++;
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", "two-failures"));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", "two-failures"));
 
             Assert.Null(mirrorException);
             Assert.Equal(1, laterSubscriberNotifications);
@@ -196,7 +194,7 @@ public sealed class Log002DebugOutputMirrorTests
             Directory.CreateDirectory(Path.GetDirectoryName(fixture.Paths.RootPath)!);
             await File.WriteAllTextAsync(fixture.Paths.RootPath, "blocking file");
 
-            var mirrorException = Record.Exception(() => fixture.Service.Mirror("Log002", "append-failure"));
+            var mirrorException = Record.Exception(() => fixture.Service.Log(PrismLogLevel.Info, "Log002", "append-failure"));
 
             Assert.Null(mirrorException);
             await fixture.Service.FlushAsync();
@@ -235,7 +233,7 @@ public sealed class Log002DebugOutputMirrorTests
                     diagnosticPublished.TrySetResult();
                 });
 
-            fixture.Service.Mirror("Log002", "controlled-append-failure");
+            fixture.Service.Log(PrismLogLevel.Info, "Log002", "controlled-append-failure");
             flushTask = fixture.Service.FlushAsync();
             Assert.True(appendCompletion.TrySetException(new IOException("LOG002 controlled append failure")));
 
@@ -281,19 +279,19 @@ public sealed class Log002DebugOutputMirrorTests
     {
         var relativeRoot = Path.Combine("PRISM_LOG002", Guid.NewGuid().ToString("N"));
         var paths = ApplicationDataPathResolver.Resolve(relativeRoot);
-        var settings = new TestDebugOutputSettingsService(debugEnabled, fileEnabled);
-        var service = new DebugOutputMirrorService(
+        var settings = new TestPrismLogSettingsService(debugEnabled, fileEnabled);
+        var service = new PrismLogService(
             settings,
-            Options.Create(new LocalSettingsOptions { ApplicationDataFolder = relativeRoot }),
+            relativeRoot,
             scheduleFileAppend,
             diagnosticSink);
 
         return new Log002Fixture(service, paths);
     }
 
-    private sealed class Log002Fixture(DebugOutputMirrorService service, ApplicationDataPaths paths) : IDisposable
+    private sealed class Log002Fixture(PrismLogService service, ApplicationDataPaths paths) : IDisposable
     {
-        public DebugOutputMirrorService Service { get; } = service;
+        public PrismLogService Service { get; } = service;
 
         public ApplicationDataPaths Paths { get; } = paths;
 
@@ -327,7 +325,7 @@ public sealed class Log002DebugOutputMirrorTests
         }
     }
 
-    private sealed class TestDebugOutputSettingsService(bool debugEnabled, bool fileEnabled) : IDebugOutputSettingsService
+    private sealed class TestPrismLogSettingsService(bool debugEnabled, bool fileEnabled) : IPrismLogSettingsService
     {
         public bool IsDebugConsoleEnabled { get; } = debugEnabled;
 
@@ -398,7 +396,7 @@ public sealed class Log002DebugOutputMirrorTests
         }
     }
 
-    private sealed class RecursiveDiagnosticListener(DebugOutputMirrorService service) : TraceListener
+    private sealed class RecursiveDiagnosticListener(PrismLogService service) : TraceListener
     {
         public int DiagnosticCallbacks { get; private set; }
 
@@ -416,7 +414,7 @@ public sealed class Log002DebugOutputMirrorTests
                 return;
 
             DiagnosticCallbacks++;
-            service.Mirror("Log002", "nested-diagnostic");
+            service.Log(PrismLogLevel.Info, "Log002", "nested-diagnostic");
         }
     }
 

@@ -40,6 +40,59 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
     }
 
+    [Theory]
+    [InlineData(null, "1380")]
+    [InlineData(null, "unfinished")]
+    [InlineData("SaveAs", "1380")]
+    [InlineData("SaveAs", "unfinished")]
+    public async Task FilmProfileSave_AdvancesFileBaselineWithoutReplacingEditsDuringWrite(string? mode, string edit)
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
+            deviceSettings: CreateFullV6DeviceSettings());
+        var vm = harness.ViewModel;
+        var files = harness.FilmProfileFiles;
+        files.ExportSucceeds = true;
+        files.ExportFileName = "Original.json";
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        Assert.True(await vm.TrySelectCalibrationChannelAsync("Red"));
+        await harness.FlushAsync();
+        vm.ExposureMicroseconds = "1320";
+        Assert.True(vm.SaveFilmProfileJsonCommand.CanExecute(mode));
+
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        files.ExportGate = release.Task;
+        files.ExportFileName = mode == "SaveAs" ? "Renamed.json" : "Original.json";
+        var saving = vm.SaveFilmProfileJsonCommand.ExecuteAsync(mode);
+        Assert.False(saving.IsCompleted);
+        var written = Assert.IsType<ScanFilmParameterProfileSet>(files.ExportedProfile);
+        vm.ExposureMicroseconds = edit;
+        await harness.FlushAsync();
+        var edited = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"];
+        release.SetResult();
+        await saving;
+        await harness.FlushAsync();
+
+        FilmProfileRoundTripAssertions.EqualCompleteDocument(written, harness.Workspace.LastSavedDocument!);
+        Assert.True(harness.Workspace.Snapshot.BaselineDraft.HasSameContentAs(ScanFilmProfileDraft.FromDocument(written).Draft));
+        Assert.Equal(written.ProfileName, vm.FilmProfileName);
+        Assert.Equal(written.ProfileName, harness.Workspace.Snapshot.CurrentDraft.ProfileName);
+        Assert.Equal(files.ExportFileName, vm.CurrentProfileNameText);
+        Assert.Equal(edit, vm.ExposureMicroseconds);
+        Assert.Equal(edited, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"]);
+        Assert.Equal(edit == "unfinished", vm.HasUnpublishedWorkbenchInput);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.Equal(edit != "unfinished", vm.CanSaveFilmProfileForScan);
+        Assert.True(vm.HasUnsavedProfileChanges);
+        Assert.Equal("ScanDebug_ProfileStateUnsaved".GetLocalized(), vm.ProfileSaveStateText);
+        Assert.Equal(InfoBarSeverity.Informational, vm.FilmProfileOperationSeverity);
+
+        vm.ExposureMicroseconds = "1320";
+        await harness.FlushAsync();
+        Assert.False(vm.HasUnsavedProfileChanges);
+        Assert.False(harness.Workspace.Snapshot.IsDirty);
+    }
+
     [Fact]
     public async Task FilmProfileSave_CancelAfterPreviousSuccessDoesNotPublishAnotherExport()
     {
@@ -62,16 +115,16 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task FilmProfileSave_UnmappedSelectedRoleBlocksSaveWithoutDroppingTheFilmSelection()
+    public async Task FilmProfileSave_UnmappedSelectedRolePersistsWithoutPublishingARunnableDocument()
     {
         // The compatibility fixture selects IR, which the default device does not map.
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"));
-        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var gateway = UseProfileFiles(harness);
         var missing = Assert.Single(harness.ViewModel.AcquisitionChannels, channel => channel.Role == "IR");
         Assert.True(missing.IsSelected);
         Assert.True(missing.LedIndex >= 5);
-        Assert.False(harness.ViewModel.CanSaveFilmProfileFile);
-        harness.FilmProfileFiles.ExportSucceeds = true;
+        Assert.True(harness.ViewModel.CanSaveFilmProfileFile);
+        Assert.False(harness.ViewModel.CanSaveFilmProfileForScan);
 
         await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
@@ -79,15 +132,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssues,
             issue => issue.FieldPath == "AcquisitionSettings.ChannelAssignment"
                 && issue.Severity == ScanFilmProfileValidationSeverity.Error);
-        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
-        Assert.True(missing.IsSelected);
+        Assert.NotNull(new ScanFilmProfileEditStateService().Parse(gateway.SavedText).EditState);
+        Assert.True(Assert.Single(harness.ViewModel.AcquisitionChannels, channel => channel.Role == "IR").IsSelected);
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
         Assert.Null(harness.Workspace.LastSavedDocument);
         Assert.Equal(0, harness.ViewModel.FilmProfileExportVersion);
     }
 
     [Fact]
-    public async Task FilmProfileSave_InvalidInputBlocksSaveAndNotifiesVisibleReason()
+    public async Task FilmProfileSave_InvalidInputStillAllowsSavingAndNotifiesWhyScanIsBlocked()
     {
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
             deviceSettings: CreateFullV6DeviceSettings());
@@ -97,12 +150,156 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         harness.ViewModel.SelectedRows = "invalid";
 
-        Assert.False(harness.ViewModel.CanSaveFilmProfileFile);
-        Assert.False(harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.True(harness.ViewModel.CanSaveFilmProfileFile);
+        Assert.False(harness.ViewModel.CanSaveFilmProfileForScan);
+        Assert.True(harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
         Assert.False(string.IsNullOrWhiteSpace(harness.ViewModel.FilmProfileSaveHintText));
         Assert.Contains(nameof(ScanDebugViewModel.CanSaveFilmProfileFile), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.FilmProfileSaveHintText), notifications);
         Assert.Equal(0, harness.ViewModel.FilmProfileExportVersion);
+    }
+
+    [Fact]
+    public async Task WorkbenchAdcRanges_AppliesBothRowsAtomicallyAndPreservesOtherOwnersAndChannels()
+    {
+        var red = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var green = CreateProfile(2000);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, red), ["Green"] = green }, "Red"),
+            attachRuntimeBindings: true, parameters: parameters);
+        var viewModel = harness.ViewModel;
+        Assert.False(viewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
+        Assert.False(viewModel.ReloadWorkbenchAdcRangesCommand.CanExecute(null));
+
+        // Swapping the two ranges is valid as a pair. Applying either row alone
+        // would overlap the other row's old range and must not be required.
+        viewModel.AdcActiveStartInput = "20";
+        viewModel.AdcActiveEndInput = "80";
+        Assert.False(viewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
+        Assert.True(viewModel.ReloadWorkbenchAdcRangesCommand.CanExecute(null));
+        viewModel.AdcShieldStartInput = "100";
+        viewModel.AdcShieldEndInput = "500";
+        Assert.True(viewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
+        Assert.Empty(viewModel.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+
+        viewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        var actual = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles;
+        Assert.Equal(red with { EffectiveRange = red.ShieldRange, ShieldRange = red.EffectiveRange }, actual["Red"].RoiSettings);
+        Assert.Equal(green, actual["Green"]);
+        Assert.Empty(viewModel.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.Empty(viewModel.WorkbenchAdcRangeStatusText);
+        Assert.Empty(harness.Repository.SavedProfileRoles);
+        Assert.Equal(0, parameters.ChannelApplyCount);
+        Assert.Equal(0, parameters.GlobalClockApplyCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WorkbenchAdcRanges_CalibrationWaitsForApplyOrConflictReload(bool overlayChanged)
+    {
+        var red = CreateProfile(1000, CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400));
+        var profiles = new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = red };
+        var session = new StatusSession(isConnected: true);
+        var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
+        var calibration = new StatusAutoCalibration(CreateProfile(1100).Parameters);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, autoCalibration: calibration, connected: true,
+            scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
+        await PrepareTodo15CandidateAsync(harness, coordinator);
+        var vm = harness.ViewModel;
+        var commands = new[] { vm.AutoBlackAdjustCommand, vm.AutoWhiteAdjustCommand, vm.AutoCalibrateCommand };
+        Assert.All(commands, command => Assert.True(command.CanExecute(null)));
+        vm.AdcActiveEndInput = "0490";
+        if (overlayChanged)
+        {
+            vm.SelectedRoiSelection = "BW Active";
+            vm.UpdateSelectedRoiRange(100, 600, ScanDebugConstants.DecodedPixelsPerLine);
+        }
+        Assert.Empty(vm.WorkbenchAdcRoiValidationIssueDisplays);
+        Assert.NotEmpty(vm.WorkbenchAdcRangeStatusText);
+        var loads = parameters.LoadCount;
+        foreach (var command in commands)
+        {
+            Assert.False(command.CanExecute(null));
+            await command.ExecuteAsync(null);
+        }
+        Assert.Equal(loads, parameters.LoadCount);
+        Assert.Null(vm.PendingCalibrationResult);
+
+        vm.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        if (overlayChanged)
+        {
+            Assert.All(commands, command => Assert.False(command.CanExecute(null)));
+            vm.ReloadWorkbenchAdcRangesCommand.Execute(null);
+        }
+        Assert.Empty(vm.WorkbenchAdcRangeStatusText);
+        Assert.Equal(overlayChanged ? "600" : "490", vm.AdcActiveEndInput);
+        Assert.All(commands, command => Assert.True(command.CanExecute(null)));
+        await vm.AutoBlackAdjustCommand.ExecuteAsync(null);
+        Assert.Equal(overlayChanged ? 600 : 490, calibration.LastAutoBlackRoiSettings?.EffectiveRange.EndInclusive);
+    }
+
+    [Theory]
+    [InlineData("not-a-number", ScanRoiValidationCode.Missing)]
+    [InlineData("200", ScanRoiValidationCode.Overlap)]
+    [InlineData("999999", ScanRoiValidationCode.OutOfBounds)]
+    public async Task WorkbenchAdcRanges_InvalidShieldNeverPartiallyAppliesValidEffectiveRange(string shieldEnd, ScanRoiValidationCode code)
+    {
+        var red = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var parameters = new StatusParameters();
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, red) }, "Red"),
+            attachRuntimeBindings: true, parameters: parameters);
+        var viewModel = harness.ViewModel;
+        viewModel.AdcActiveEndInput = "490";
+        viewModel.AdcShieldEndInput = shieldEnd;
+        var draftBefore = harness.Workspace.Snapshot.CurrentDraft;
+        var dirtyBefore = viewModel.HasUnsavedProfileChanges;
+        Assert.Contains(viewModel.WorkbenchAdcRoiValidationIssueDisplays,
+            display => display.Issue.FieldPath == "ShieldRange" && display.Issue.Code == code);
+
+        viewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        Assert.True(draftBefore.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+        Assert.Equal(dirtyBefore, viewModel.HasUnsavedProfileChanges);
+        Assert.Equal("490", viewModel.AdcActiveEndInput);
+        Assert.Equal(shieldEnd, viewModel.AdcShieldEndInput);
+        Assert.Empty(harness.Repository.SavedProfileRoles);
+        Assert.Equal(0, parameters.ChannelApplyCount);
+        Assert.Equal(0, parameters.GlobalClockApplyCount);
+    }
+
+    [Fact]
+    public async Task WorkbenchAdcRanges_AppliedOverlayChangePreventsStaleInputFromOverwritingNewBaseline()
+    {
+        var original = CreateRoi(100, 500, 20, 80, 160, 240, 320, 400, 160, 400);
+        var replacement = original with { EffectiveRange = new ScanColumnRange(100, 600) };
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateDraft(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000, original) }, "Red"));
+        harness.ViewModel.AdcActiveEndInput = "490";
+        harness.ViewModel.SelectedRoiSelection = "BW Active";
+        harness.ViewModel.UpdateSelectedRoiRange(100, 600, ScanDebugConstants.DecodedPixelsPerLine);
+        await harness.FlushAsync();
+        Assert.Equal("490", harness.ViewModel.AdcActiveEndInput);
+        Assert.Contains("ScanDebug_Runtime_RoiNumericConflict".GetLocalizedFormat(harness.ViewModel.AdcRoiTargetText),
+            harness.ViewModel.WorkbenchAdcRangeStatusText, StringComparison.Ordinal);
+
+        harness.ViewModel.ApplyWorkbenchAdcRangesCommand.Execute(null);
+        await harness.FlushAsync();
+
+        Assert.Equal(replacement, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].RoiSettings);
+        Assert.Equal("490", harness.ViewModel.AdcActiveEndInput);
+        harness.ViewModel.ReloadWorkbenchAdcRangesCommand.Execute(null);
+        Assert.Equal("600", harness.ViewModel.AdcActiveEndInput);
+        Assert.Empty(harness.ViewModel.WorkbenchAdcRangeStatusText);
     }
 
     private static readonly IReadOnlyDictionary<string, ScanChannelCalibrationProfile> EmptyProfiles =
@@ -137,8 +334,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Contains(nameof(ScanDebugViewModel.RunActivityText), notifications);
     }
 
-    [Fact]
-    public async Task RunActivity_WhenWorkflowProgressArrives_ShowsTypedPassAndStageWithoutReplacingDiagnostic()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunActivity_WhenWorkflowProgressArrives_ShowsTypedPassAndStageWithoutReplacingDiagnostic(bool controlIllumination)
     {
         var release = new TaskCompletionSource<ScanWorkflowResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var workflow = new StatusWorkflow((_, _, _) => release.Task);
@@ -147,7 +346,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         viewModel.IsRunning = true;
         var notifications = new List<string?>();
         viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
-        var scan = InvokeRunWorkflowScanAsync(viewModel, CreateStreamingPreviewRequest());
+        var request = CreateStreamingPreviewRequest() with { EnableLedAutoControl = controlIllumination };
+        var scan = InvokeRunWorkflowScanAsync(viewModel, request);
 
         workflow.ProgressCallback!(new ScanWorkflowProgress(2, 3, 1, true, "Waiting for motor"));
         harness.Dispatcher.DrainAll();
@@ -157,7 +357,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(viewModel.RunActivityText, viewModel.RunPresentationText);
         Assert.Contains(stage, viewModel.RunActivityText);
         Assert.DoesNotContain("Waiting for motor", viewModel.RunActivityText);
-        Assert.Equal("ScanDebug_Runtime_StatusMultiChannelProgress".GetLocalizedFormat(2, 3, stage, 2), viewModel.StatusText);
+        var expectedStatus = controlIllumination
+            ? "ScanDebug_Runtime_StatusMultiChannelProgress".GetLocalizedFormat(2, 3, stage, 2)
+            : $"{"Prototype_TrialUncontrolledIllumination".GetLocalizedOrFallback("Uncontrolled lighting")} · {stage}";
+        Assert.Equal(expectedStatus, viewModel.StatusText);
         Assert.Contains(nameof(ScanDebugViewModel.RunPresentationText), notifications);
 
         var snapshot = CreateProfile(1000).Parameters;
@@ -202,7 +405,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task RunActivity_WhenPageOwnerChanges_RejectsQueuedWorkflowProgress()
+    public async Task RunActivity_WhenPageOwnerChanges_RetainsProgressForTheActiveWorkbenchOperation()
     {
         var release = new TaskCompletionSource<ScanWorkflowResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var workflow = new StatusWorkflow((_, _, _) => release.Task);
@@ -217,7 +420,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         harness.Dispatcher.DrainAll();
 
-        Assert.Equal("ScanDebug_DisabledReasonScanRunning".GetLocalized(), harness.ViewModel.RunActivityText);
+        var stage = ScanRuntimeMessageLocalizer.LocalizeScanWorkflowStage("Preparing");
+        Assert.Equal("ScanDebug_RunActivityWorkflowProgress".GetLocalizedFormatOrFallback("Scanning · pass {0}/{1} · {2}", 1, 2, stage),
+            harness.ViewModel.RunActivityText);
         release.SetResult(CreateStreamingPreviewFinalResult());
         await scan;
     }
@@ -335,6 +540,14 @@ public sealed partial class ScanDebugCalibrationStatusTests
             scanSession: session, sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
             parameters: new StatusParameters(globalClockApplyFailure: new IOException("clock write rejected")));
         await SetValidParameterInputsAsync(harness, "125");
+        Assert.Empty(harness.ViewModel.OperationFeedbackActionText);
+        var counts = new List<int>();
+        harness.ViewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ScanDebugViewModel.OperationFeedbackActionText))
+                counts.Add(harness.ViewModel.OperationNotices.Count);
+        };
+
         await harness.ViewModel.ApplyDeviceClockCommand.ExecuteAsync(null);
         var first = Assert.Single(harness.ViewModel.OperationNotices);
         var snapshot = CreateProfile(1000).Parameters;
@@ -344,18 +557,19 @@ public sealed partial class ScanDebugCalibrationStatusTests
             .Fail(new ScanCalibrationCandidateFailure("device-apply.failed", "candidate rejected"));
 
         Assert.Equal(2, harness.ViewModel.OperationNotices.Count);
-        Assert.Equal("ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Feedback · {0}", 2), harness.ViewModel.OperationFeedbackActionText);
+        Assert.Equal("ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Pending · {0}", 2), harness.ViewModel.OperationFeedbackActionText);
         var second = harness.ViewModel.OperationNotices[1];
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(second.Message, harness.ViewModel.RunPresentationText);
         harness.ViewModel.AcknowledgeOperationNoticeCommand.Execute(first.Id);
 
         Assert.Same(second, Assert.Single(harness.ViewModel.OperationNotices));
-        Assert.Equal("ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Feedback · {0}", 1), harness.ViewModel.OperationFeedbackActionText);
+        Assert.Equal("ScanDebug_OperationFeedbackWithCount".GetLocalizedFormatOrFallback("Pending · {0}", 1), harness.ViewModel.OperationFeedbackActionText);
         Assert.Equal(second.Message, harness.ViewModel.RunPresentationText);
         harness.ViewModel.AcknowledgeOperationNoticeCommand.Execute(second.Id);
+        Assert.Equal(new[] { 1, 2, 1, 0 }, counts);
         Assert.Empty(harness.ViewModel.OperationNotices);
-        Assert.Equal("ScanDebug_OperationFeedbackCompact".GetLocalized(), harness.ViewModel.OperationFeedbackActionText);
+        Assert.Empty(harness.ViewModel.OperationFeedbackActionText);
     }
 
     [Fact]
@@ -527,7 +741,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task RunNotice_WhenManualFocusStopFailureIsQueued_OldOwnerCannotPublishIt()
+    public async Task RunNotice_WhenManualFocusStopFailureIsQueued_NavigationRetainsItAndCleanupRejectsIt()
     {
         var motion = new FocusMotionProbe { StopFailureMotorId = 0 };
         var session = new StatusSession(isConnected: true, focusMotion: motion);
@@ -547,14 +761,24 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var nextOwner = harness.ViewModel.ReservePageActivation();
         Assert.True(harness.ViewModel.AttachRuntimeBindingsForPage(nextOwner));
         harness.Dispatcher.DrainAll();
-        Assert.Empty(harness.ViewModel.OperationNotices);
+        notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocusStop", notice.Target);
+        Assert.Contains("Motor 0", notice.Message);
         Assert.Equal(4, session.StopMotorRequests.Count);
+        harness.ViewModel.AcknowledgeOperationNoticeCommand.Execute(notice.Id);
+
+        await Assert.IsAssignableFrom<Task>(stop.Invoke(harness.ViewModel, null));
+        await harness.ViewModel.CleanupAsync();
+        harness.Dispatcher.DrainAll();
+
+        Assert.Empty(harness.ViewModel.OperationNotices);
+        Assert.Equal(6, session.StopMotorRequests.Count);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RunNotice_WhenReleaseStopFailsAfterSessionAdmission_RetainsOnlyCurrentOwnerFailure(bool switchOwner)
+    public async Task RunNotice_WhenReleaseStopFailsAfterSessionAdmission_RetainsFailureAcrossNavigation(bool switchOwner)
     {
         var admissionEntered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var admitSession = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -590,20 +814,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.Dispatcher.DrainAll();
 
         Assert.Equal([(byte)0, (byte)2], session.StopMotorRequests.Select(request => request.MotorId).ToArray());
-        if (switchOwner)
-            Assert.Empty(harness.ViewModel.OperationNotices);
-        else
-        {
-            var notice = Assert.Single(harness.ViewModel.OperationNotices);
-            Assert.Equal("ManualFocusStop", notice.Target);
-            Assert.Contains("Motor 0: delayed stop failure", notice.Message);
-        }
+        var notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocusStop", notice.Target);
+        Assert.Contains("Motor 0: delayed stop failure", notice.Message);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RunNotice_WhenManualFocusJogFailsAfterOwnerChange_OnlyCurrentOwnerSeesFailure(bool switchOwner)
+    public async Task RunNotice_WhenManualFocusJogFails_RetainsFailureAcrossNavigation(bool switchOwner)
     {
         var motion = new FocusMotionProbe { BlockFirstManualMove = true };
         var session = new StatusSession(isConnected: true, motionStates: CreateIdleMotionStates(), focusMotion: motion);
@@ -629,18 +848,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Single(motion.ManualMoveRequests);
         Assert.False(harness.ViewModel.IsManualFocusing);
-        if (switchOwner)
-        {
-            Assert.Equal("new owner diagnostic", harness.ViewModel.StatusText);
-            Assert.Empty(harness.ViewModel.OperationNotices);
-        }
-        else
-        {
-            var notice = Assert.Single(harness.ViewModel.OperationNotices);
-            Assert.Equal("ManualFocus", notice.Target);
-            Assert.Equal("ScanDebug_Runtime_StatusManualFocusFailed".GetLocalizedFormat("delayed jog failure"), notice.Message);
-            Assert.Equal(notice.Message, harness.ViewModel.StatusText);
-        }
+        var notice = Assert.Single(harness.ViewModel.OperationNotices);
+        Assert.Equal("ManualFocus", notice.Target);
+        Assert.Equal("ScanDebug_Runtime_StatusManualFocusFailed".GetLocalizedFormat("delayed jog failure"), notice.Message);
+        Assert.Equal(notice.Message, harness.ViewModel.StatusText);
     }
 
     [Fact]
@@ -1233,6 +1444,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.True(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
 
         await viewModel.DeactivateForPageAsync(newOwner);
+        Assert.Same(frame, viewModel.PreviewFrame);
+        Assert.True(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
+        await viewModel.CleanupAsync();
         Assert.Null(viewModel.PreviewFrame);
         Assert.False(ReadPrivateField<bool>(viewModel, "_areRuntimeBindingsAttached"));
     }
@@ -1318,48 +1532,25 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task Observation_EmptyAndIdleSamplesDoNotClaimLiveAcquisition()
+    public async Task Observation_EmptyAndOfflineSamplesDoNotPromptForParameterVerification()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
         var vm = harness.ViewModel;
         Assert.False(vm.HasObservationSample);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationSummaryVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationEmptyVisibility);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationRawSourceVisibility);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationWarningVisibility);
-        Assert.Empty(vm.ObservationComparisonText);
-        Assert.Empty(vm.ObservationSourceSummaryText);
+        Assert.Empty(vm.ObservationModeText);
+        Assert.Empty(vm.ObservationFullSourceText);
         Assert.Empty(vm.ObservationBaselineSummaryText);
-        Assert.Empty(vm.ObservationEvidenceStatusText);
-        Assert.Empty(vm.ObservationEvidenceHintText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEvidenceSourceVisibility);
 
-        vm.IsPreviewEnabled = true;
         vm.PreviewFrame = new([1, 2, 3, 255], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, 1);
-        Assert.Equal("ScanDebug_ObservationLatest".GetLocalized(), vm.ObservationModeText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEmptyVisibility);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
+        Assert.Empty(vm.ObservationFullSourceText);
         Assert.Equal(Visibility.Collapsed, vm.ObservationRawSourceVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationWarningVisibility);
-        Assert.Equal("ScanDebug_ObservationEvidenceUnconfirmed".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceConnectNext".GetLocalized(), vm.ObservationEvidenceHintText);
-        Assert.Equal(Visibility.Collapsed, vm.ObservationEvidenceSourceVisibility);
-        vm.IsRunning = true;
-        Assert.Equal("ScanDebug_ObservationUpdating".GetLocalized(), vm.ObservationModeText);
-        vm.ToggleObservationFreezeCommand.Execute(null);
-        Assert.True(vm.IsRunning);
-        Assert.Equal("ScanDebug_ObservationFrozen".GetLocalized(), vm.ObservationModeText);
-        vm.ToggleObservationFreezeCommand.Execute(null);
-        vm.IsRunning = false;
-        Assert.Equal("ScanDebug_ObservationLatest".GetLocalized(), vm.ObservationModeText);
-        await harness.ViewModel.DeactivateAsync();
-        Assert.Equal(Visibility.Collapsed, vm.ObservationSummaryVisibility);
-        Assert.Equal(Visibility.Visible, vm.ObservationEmptyVisibility);
-        Assert.Empty(vm.ObservationEvidenceStatusText);
-        Assert.Empty(vm.ObservationEvidenceHintText);
+        await vm.DeactivateAsync();
+        Assert.Empty(vm.ObservationModeText);
     }
 
     [Fact]
-    public async Task ObservationEvidence_KeepsRecordedSourceWhenDeviceDisconnectsWithoutClaimingVerification()
+    public async Task Observation_UsesOneHistoricalLabelAndKeepsCapturedReadbackAfterDisconnect()
     {
         var captureId = Guid.NewGuid();
         var capturedAt = new DateTimeOffset(2026, 10, 13, 4, 20, 30, TimeSpan.Zero);
@@ -1370,6 +1561,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             {
                 Provenance = new ScanPassCaptureProvenance(captureId, "Blue", 0, 1,
                     CreateProfile(1000).Parameters, 1, 1, capturedAt, capturedAt, 1)
+                { DeviceReadbackParameters = CreateProfile(1000).Parameters }
             }],
             CaptureId = captureId
         };
@@ -1386,22 +1578,51 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await harness.FlushAsync();
 
         Assert.True(vm.HasObservationSample);
-        Assert.Equal(Visibility.Visible, vm.ObservationEvidenceSourceVisibility);
-        Assert.Equal("ScanDebug_ObservationEvidenceRecorded".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceComparisonPending".GetLocalized(), vm.ObservationEvidenceHintText);
-        // The test host has no application resource loader. The full source has a fallback
-        // and exposes the same captured evidence without relying on a localized summary.
+        Assert.Empty(vm.ObservationModeText);
         var source = vm.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
+        Assert.Contains("device readback", source);
         Assert.Contains(capturedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture), source);
 
         vm.ToggleObservationFreezeCommand.Execute(null);
+        Assert.Equal("ScanDebug_ObservationFrozen".GetLocalized(), vm.ObservationModeText);
         vm.IsConnected = false;
 
         Assert.Equal(source, vm.ObservationFullSourceText);
-        Assert.Equal("ScanDebug_ObservationEvidenceHistorical".GetLocalized(), vm.ObservationEvidenceStatusText);
-        Assert.Equal("ScanDebug_ObservationEvidenceConnectNext".GetLocalized(), vm.ObservationEvidenceHintText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
         await vm.DeactivateAsync();
+    }
+
+    [Fact]
+    public async Task Observation_RetainedFrameStaysHistoricalAfterRetryUntilNewFrameArrives()
+    {
+        var pass = 0;
+        var session = new StatusSession(isConnected: true);
+        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
+            scanSession: session, sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
+            workflow: new StatusWorkflow((_, _, _) => ++pass == 2
+                ? Task.FromException<ScanWorkflowResult>(new IOException("Sensor readback failed"))
+                : Task.FromResult(CreateStreamingPreviewFinalResult() with { CaptureId = Guid.NewGuid() })));
+        var vm = harness.ViewModel;
+        vm.IsPreviewEnabled = true;
+        var request = CreateStreamingPreviewRequest();
+
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.True(vm.HasObservationSample);
+        Assert.Empty(vm.ObservationModeText);
+        var source = vm.ObservationFullSourceText;
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.Equal(source, vm.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
+
+        vm.SetObservationBaselineCommand.Execute(null);
+        await InvokeRunWorkflowScanAsync(vm, request);
+        Assert.NotEqual(source, vm.ObservationFullSourceText);
+        Assert.Empty(vm.ObservationModeText);
+        vm.ToggleObservationBaselineCommand.Execute(null);
+        Assert.Equal(source, vm.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), vm.ObservationModeText);
     }
 
     [Fact]
@@ -1650,6 +1871,11 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal("0", harness.ViewModel.RawSignalRowInput);
         Assert.Equal((ushort)321, Assert.IsType<ScanRawSignalResult>(harness.ViewModel.RawSignalResult).Minimum);
+        Assert.Contains("321–321 ADU", harness.ViewModel.ObservationRawReadoutText);
+        Assert.Contains("Row 1", harness.ViewModel.ObservationRawContextText);
+        Assert.Contains("row 1,", harness.ViewModel.RawSignalSourceText);
+        Assert.Contains(captureId.ToString("N")[..8], harness.ViewModel.ObservationRawContextText);
+        Assert.NotEmpty(harness.ViewModel.ObservationRawSampleCountText);
         Assert.Contains(captureId.ToString(), harness.ViewModel.RawSignalSourceText);
         Assert.Contains("pass 0", harness.ViewModel.RawSignalSourceText);
         Assert.Contains("version 7", harness.ViewModel.RawSignalSourceText);
@@ -1661,6 +1887,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.RawSignalRowInput = "1";
         Assert.Null(harness.ViewModel.RawSignalResult);
         Assert.Empty(harness.ViewModel.RawSignalStatisticsText);
+        Assert.Empty(harness.ViewModel.ObservationRawReadoutText);
         harness.ViewModel.RawSignalRowInput = "0";
         harness.ViewModel.RawSignalRowInput = "1";
         await harness.FlushAsync();
@@ -2060,7 +2287,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
             new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000) }, "Red"));
         await missing.SelectChannelAsync("Green");
         var before = missing.Workspace.Snapshot;
-        var validationSummary = missing.ViewModel.BwValidationSummaryText;
+        var validationSummary = missing.ViewModel.CurrentFilmProfileValidationHeadline;
         var validationIssues = missing.ViewModel.CurrentFilmProfileValidationIssues.ToArray();
         var notifications = new List<string?>();
         missing.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
@@ -2075,7 +2302,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Visible, missing.ViewModel.ManualReferenceLocalEditVisibility);
         Assert.Equal(Visibility.Collapsed, missing.ViewModel.ManualReferenceFeedbackVisibility);
         Assert.Same(before, missing.Workspace.Snapshot);
-        Assert.Equal(validationSummary, missing.ViewModel.BwValidationSummaryText);
+        Assert.Equal(validationSummary, missing.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal(validationIssues, missing.ViewModel.CurrentFilmProfileValidationIssues);
         Assert.False(missing.ViewModel.ApplyManualReferenceLevelsCommand.CanExecute(null));
         Assert.Contains(nameof(ScanDebugViewModel.ManualReferenceLocalEditVisibility), notifications);
@@ -2095,7 +2322,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateDraft(
             new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = red }, "Red"));
         var before = harness.Workspace.Snapshot;
-        var validationSummary = harness.ViewModel.BwValidationSummaryText;
+        var validationSummary = harness.ViewModel.CurrentFilmProfileValidationHeadline;
         var validationIssues = harness.ViewModel.CurrentFilmProfileValidationIssues.ToArray();
 
         harness.ViewModel.ManualBlackLevelInput = "65536";
@@ -2104,7 +2331,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(Visibility.Visible, harness.ViewModel.ManualReferenceLocalEditVisibility);
         Assert.Equal(Visibility.Collapsed, harness.ViewModel.ManualReferenceFeedbackVisibility);
         Assert.Equal(Visibility.Collapsed, harness.ViewModel.ManualReferenceOtherDisabledReasonVisibility);
-        Assert.Equal(validationSummary, harness.ViewModel.BwValidationSummaryText);
+        Assert.Equal(validationSummary, harness.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal(validationIssues, harness.ViewModel.CurrentFilmProfileValidationIssues);
         Assert.Same(before, harness.Workspace.Snapshot);
         Assert.Equal(red, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"]);
@@ -2367,10 +2594,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         };
         var parameters = new StatusParameters();
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)), parameters: parameters);
+        harness.ViewModel.IsPreviewEnabled = true;
         var request = CreateStreamingPreviewRequest();
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains("Red", source);
         Assert.Contains("1000", source);
@@ -2380,17 +2609,18 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         harness.ViewModel.IsGammaCorrectionEnabled = !harness.ViewModel.IsGammaCorrectionEnabled;
         await harness.FlushAsync();
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.Equal(0, parameters.ChannelApplyCount);
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         harness.ViewModel.IsWhiteLevelPreviewEnabled = !harness.ViewModel.IsWhiteLevelPreviewEnabled;
         await harness.FlushAsync();
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.Equal(0, parameters.ChannelApplyCount);
         Assert.Equal(0, parameters.GlobalClockApplyCount);
         await harness.SelectChannelAsync("Green");
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.True(harness.ViewModel.HasObservationSample);
+        Assert.Empty(harness.ViewModel.ObservationModeText);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
     }
 
@@ -2413,14 +2643,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var session = new StatusSession(isConnected: true);
         var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
-            scanSession: session, sessionCoordinator: coordinator,
+            scanSession: session, sessionCoordinator: coordinator, previewPresenter: new StatusPreviewPresenter(succeed: true),
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)));
+        harness.ViewModel.IsPreviewEnabled = true;
         var oldSnapshot = new ScannerDeviceSessionSnapshot(ScannerSessionState.Connected, "old-device", null, null,
             ScannerReconnectPromptState.None, DateTimeOffset.UtcNow);
         coordinator.PublishSnapshot(oldSnapshot);
         await harness.FlushAsync();
         await InvokeRunWorkflowScanAsync(harness.ViewModel, CreateStreamingPreviewRequest());
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains("old-device", source);
 
@@ -2438,17 +2669,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Same(currentSnapshot, coordinator.Snapshot);
         Assert.Equal(reconnect, harness.ViewModel.IsConnected);
-        if (reconnect)
-        {
-            Assert.Contains("new-device", harness.ViewModel.DeviceEvidenceText);
-            Assert.DoesNotContain("old-device", harness.ViewModel.DeviceEvidenceText);
-        }
-        else
-        {
-            Assert.Equal("ScanDebug_DeviceEvidenceUnknown".GetLocalized(), harness.ViewModel.DeviceEvidenceText);
-        }
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(reconnect ? "new-device" : null, coordinator.Snapshot.DeviceId);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), harness.ViewModel.ObservationModeText);
     }
 
     [Fact]
@@ -2470,8 +2693,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
 
-        Assert.Contains("Scan_Runtime_PreviewModeRgbComposite".GetLocalized(), harness.ViewModel.CaptureSourceText);
-        Assert.DoesNotContain("ScanDebug_CaptureAlignedChannelStage".GetLocalized(), harness.ViewModel.CaptureSourceText);
+        Assert.Contains("Scan_Runtime_PreviewModeRgbComposite".GetLocalized(), harness.ViewModel.ObservationFullSourceText);
+        Assert.DoesNotContain("ScanDebug_CaptureAlignedChannelStage".GetLocalized(), harness.ViewModel.ObservationFullSourceText);
     }
 
     [Fact]
@@ -2487,18 +2710,18 @@ public sealed partial class ScanDebugCalibrationStatusTests
             channel.IsSelected = string.Equals(channel.Role, "Red", StringComparison.OrdinalIgnoreCase);
         harness.ViewModel.IsPreviewEnabled = true;
         await InvokeRunSingleScanAsync(harness.ViewModel, 1, CancellationToken.None);
-        var source = harness.ViewModel.CaptureSourceText;
-        var comparison = harness.ViewModel.CaptureComparisonText;
+        var source = harness.ViewModel.ObservationFullSourceText;
+        var comparison = harness.ViewModel.ObservationModeText;
         Assert.Contains("Red", source);
         Assert.Contains("ScanDebug_CaptureRawStage".GetLocalized(), source);
-        Assert.NotEqual("ScanDebug_CaptureHistorical".GetLocalized(), comparison);
+        Assert.NotEqual("ScanDebug_ObservationHistorical".GetLocalized(), comparison);
 
         harness.ViewModel.ManualBlackLevelInput = "25";
         harness.ViewModel.ApplyManualReferenceLevelsCommand.Execute(null);
 
         Assert.Equal((ushort)25, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].BlackLevel);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal(comparison, harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal(comparison, harness.ViewModel.ObservationModeText);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
     }
 
@@ -2514,28 +2737,30 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var session = new StatusSession(isConnected: true);
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, connected: true,
             workflow: new StatusWorkflow((_, _, _) => Task.FromResult(result)),
+            previewPresenter: new StatusPreviewPresenter(succeed: true),
             scanSession: session,
             sessionCoordinator: new StatusSessionCoordinator(session, useConnectedSession: true),
             parameters: parameters);
         await harness.SelectChannelAsync("Blue");
+        harness.ViewModel.IsPreviewEnabled = true;
 
         await InvokeRunWorkflowScanAsync(harness.ViewModel, request);
-        var source = harness.ViewModel.CaptureSourceText;
+        var source = harness.ViewModel.ObservationFullSourceText;
         Assert.Contains(captureId.ToString(), source);
         Assert.Contains(request.PassParameterProfiles[0].ToString(), source);
         await SetValidParameterInputsAsync(harness, "125");
         InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
         var workspaceBeforeApply = harness.Workspace.Snapshot;
-        var comparisonBeforeApply = harness.ViewModel.CaptureComparisonText;
+        var comparisonBeforeApply = harness.ViewModel.ObservationModeText;
         var loadCountBeforeApply = parameters.LoadCount;
-        Assert.Equal("ScanDebug_CaptureComparisonSubmittedNotReadback".GetLocalized(), comparisonBeforeApply);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Empty(comparisonBeforeApply);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.True(harness.ViewModel.ApplyParametersCommand.CanExecute(null));
 
         var applyTask = harness.ViewModel.ApplyParametersCommand.ExecuteAsync(null);
         await applyEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(comparisonBeforeApply, harness.ViewModel.CaptureComparisonText);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
+        Assert.Equal(comparisonBeforeApply, harness.ViewModel.ObservationModeText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
         Assert.NotEqual("ScanDebug_Runtime_StatusParametersUpdated".GetLocalized(), harness.ViewModel.StatusText);
         releaseApply.TrySetResult(null);
         await applyTask;
@@ -2549,8 +2774,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Empty(harness.Repository.Snapshot.Profiles);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
-        Assert.Equal(source, harness.ViewModel.CaptureSourceText);
-        Assert.Equal("ScanDebug_CaptureHistorical".GetLocalized(), harness.ViewModel.CaptureComparisonText);
+        Assert.Equal(source, harness.ViewModel.ObservationFullSourceText);
+        Assert.Equal("ScanDebug_ObservationHistorical".GetLocalized(), harness.ViewModel.ObservationModeText);
         Assert.Equal("ScanDebug_Runtime_StatusParametersUpdated".GetLocalized(), harness.ViewModel.StatusText);
     }
 
@@ -2579,8 +2804,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Same(before, harness.Workspace.Snapshot);
         Assert.Empty(harness.Repository.Snapshot.Profiles);
         Assert.Null(harness.FilmProfileFiles.ExportedProfile);
+        Assert.Equal(Visibility.Visible, harness.ViewModel.ManualReferenceSampleSourceVisibility);
         Assert.Contains("Red", harness.ViewModel.ManualReferenceSourceText);
-        var captureId = Regex.Match(harness.ViewModel.CaptureSourceText,
+        var captureId = Regex.Match(harness.ViewModel.ObservationFullSourceText,
             @"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").Value;
         Assert.True(Guid.TryParse(captureId, out _));
         Assert.Contains(captureId, harness.ViewModel.ManualReferenceSourceText);
@@ -3842,7 +4068,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task FilmProfileLifecycle_PageReentryCannotApplyLatePickerOrConfirmation(bool load, bool yesBeforeReentry)
+    public async Task FilmProfileLifecycle_PageReentryKeepsGlobalPickerAndConfirmationValid(bool load, bool yesBeforeReentry)
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null, attachRuntimeBindings: false);
         var oldOwner = harness.ViewModel.ReservePageActivation();
@@ -3889,8 +4115,15 @@ public sealed partial class ScanDebugCalibrationStatusTests
         }
         await operation.WaitAsync(TimeSpan.FromSeconds(3));
 
-        Assert.Same(before, harness.Workspace.Snapshot);
-        Assert.NotEqual(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
+        Assert.NotSame(before, harness.Workspace.Snapshot);
+        if (load)
+        {
+            Assert.Equal("Replacement profile", harness.Workspace.Snapshot.StagedImport!.Draft.ProfileName);
+            Assert.Same(before.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
+        }
+        else
+            Assert.NotEqual("Unsaved draft", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
+        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
         Assert.False(harness.ViewModel.IsFilmProfileOperationRunning);
     }
 
@@ -3931,7 +4164,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task FilmProfileImport_PageReentryDuringImportCannotStageResult()
+    public async Task FilmProfileImport_PageReentryDuringImportKeepsGlobalReviewResult()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
         var oldOwner = harness.ViewModel.ReservePageActivation();
@@ -3947,8 +4180,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
         import.TrySetResult(new ScanFilmProfileFileImportResult(false, CreateFilmProfileDocument("Late profile"), null));
         await operation.WaitAsync(TimeSpan.FromSeconds(3));
 
-        Assert.Same(before, harness.Workspace.Snapshot);
-        Assert.NotEqual(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
+        Assert.Same(before.CurrentDraft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.Equal("Late profile", harness.Workspace.Snapshot.StagedImport!.Draft.ProfileName);
+        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.FilmProfileOperationSeverity);
         Assert.False(harness.ViewModel.IsFilmProfileOperationRunning);
     }
 
@@ -4404,6 +4638,52 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(0, harness.Repository.SaveProfileCount);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AcceptCalibration_LocksChannelUntilCandidateReachesOriginalDraft(bool save)
+    {
+        var profiles = new Dictionary<string, ScanChannelCalibrationProfile>
+        {
+            ["Red"] = CreateProfile(1000),
+            ["Green"] = CreateProfile(2000)
+        };
+        var candidate = CreateProfile(1100).Parameters;
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var parameters = new StatusParameters(entered, release, blockOnChannelApplyNumber: 2);
+        var session = new StatusSession(isConnected: true);
+        var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, autoCalibration: new StatusAutoCalibration(candidate), connected: true,
+            scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
+        await PrepareTodo15CandidateAsync(harness, coordinator);
+        var vm = harness.ViewModel;
+        await vm.AutoBlackAdjustCommand.ExecuteAsync(null);
+        var acceptance = (save ? vm.AcceptAndSavePendingCalibrationCommand : vm.AcceptPendingCalibrationCommand).ExecuteAsync(null);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.False(vm.CanSelectCalibrationChannel);
+            Assert.False(await vm.TrySelectCalibrationChannelAsync("Green"));
+            Assert.Equal("Red", vm.SelectedCalibrationChannel);
+        }
+        finally
+        {
+            release.TrySetResult(null);
+            await acceptance;
+        }
+
+        Assert.True(vm.CanSelectCalibrationChannel);
+        AssertCurrentParameters(vm, candidate);
+        Assert.Equal(candidate, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Red"].Parameters);
+        Assert.Equal(save ? 1 : 0, harness.Repository.SaveProfileCount);
+        Assert.True(await vm.TrySelectCalibrationChannelAsync("Green"));
+        await harness.FlushAsync();
+        AssertCurrentParameters(vm, profiles["Green"].Parameters);
+        Assert.Equal(profiles["Green"], harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"]);
+    }
+
     [Fact]
     public async Task Todo15_AcceptAndSave_AppliesCandidateBeforeCapturedRoleWriteAndPreservesCapturedRoiLevels()
     {
@@ -4418,7 +4698,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var autoCalibration = new StatusAutoCalibration(candidate.Parameters);
         var harness = await StatusHarness.CreateAsync(
             new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase) { ["Red"] = red, ["Green"] = green }, null,
-            autoCalibration: autoCalibration,
+            attachRuntimeBindings: true, autoCalibration: autoCalibration,
             connected: true, scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
 
         await PrepareTodo15CandidateAsync(harness, coordinator);
@@ -4431,12 +4711,22 @@ public sealed partial class ScanDebugCalibrationStatusTests
             await applyEntered.Task;
             Assert.Equal(0, harness.Repository.SaveProfileCount);
             await harness.SelectChannelAsync("Green");
+            // The editor draft and the saved preset have independent reference levels.
+            var greenDraftBeforeWrite = harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"];
+            Assert.Equal(green.Parameters, greenDraftBeforeWrite.Parameters);
+            AssertCurrentParameters(harness.ViewModel, green.Parameters);
             releaseApply.TrySetResult(null);
             await acceptTask;
             await harness.FlushAsync();
 
             Assert.Single(harness.Repository.SavedProfileRoles, role => string.Equals("Red", role, StringComparison.OrdinalIgnoreCase));
             Assert.Equal([Todo15InputSnapshot, candidate.Parameters], parameters.AppliedSnapshots);
+            AssertCurrentParameters(harness.ViewModel, green.Parameters);
+            Assert.Equal(greenDraftBeforeWrite, harness.Workspace.Snapshot.CurrentDraft.ChannelProfiles["Green"]);
+            Assert.Equal(green, harness.Repository.Snapshot.Profiles["Green"]);
+            Assert.False(harness.ViewModel.ApplyWorkbenchAdcRangesCommand.CanExecute(null));
+            Assert.False(harness.ViewModel.ReloadWorkbenchAdcRangesCommand.CanExecute(null));
+            Assert.True(harness.ViewModel.ResetWorkbenchAdcRangesCommand.CanExecute(null));
             var saved = harness.Repository.Snapshot.Profiles["Red"];
             Assert.Equal(candidate.Parameters, saved.Parameters);
             Assert.Equal(autoCalibration.LastAutoBlackRoiSettings, saved.RoiSettings);
@@ -4473,6 +4763,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var failureResult = Assert.IsType<ScanCalibrationCandidateFailure>(pending.Failure);
         Assert.Equal(PendingCalibrationResultState.Failed, pending.State);
         Assert.Equal("device-apply.failed", failureResult.Code);
+        Assert.True(harness.ViewModel.CanSelectCalibrationChannel);
         Assert.Equal(failure.Message, failureResult.Detail);
         Assert.Equal([Todo15InputSnapshot, candidate.Parameters, Todo15InputSnapshot], parameters.AppliedSnapshots);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
@@ -4502,6 +4793,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         var failureResult = Assert.IsType<ScanCalibrationCandidateFailure>(pending.Failure);
         Assert.Equal(PendingCalibrationResultState.Failed, pending.State);
         Assert.Equal("persistence.failed-after-device-apply", failureResult.Code);
+        Assert.True(harness.ViewModel.CanSelectCalibrationChannel);
         Assert.Equal(failure.Message, failureResult.Detail);
         Assert.Equal([Todo15InputSnapshot, candidate.Parameters, Todo15InputSnapshot], parameters.AppliedSnapshots);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
@@ -4530,6 +4822,42 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         var pending = Assert.IsType<PendingCalibrationResult>(harness.ViewModel.PendingCalibrationResult);
         Assert.Equal(PendingCalibrationResultState.Pending, pending.State);
+        Assert.Equal([Todo15InputSnapshot], parameters.AppliedSnapshots);
+        Assert.Equal(0, harness.Repository.SaveProfileCount);
+    }
+
+    [Fact]
+    public async Task PendingCandidate_BlocksEveryCalibrationUntilDiscarded()
+    {
+        var parameters = new StatusParameters();
+        var session = new StatusSession(isConnected: true);
+        var coordinator = new StatusSessionCoordinator(session, useConnectedSession: true);
+        var harness = await StatusHarness.CreateAsync(
+            new Dictionary<string, ScanChannelCalibrationProfile> { ["Red"] = CreateProfile(1000) }, null,
+            autoCalibration: new StatusAutoCalibration(CreateProfile(1100).Parameters),
+            connected: true, scanSession: session, sessionCoordinator: coordinator, parameters: parameters);
+        await PrepareTodo15CandidateAsync(harness, coordinator);
+        var vm = harness.ViewModel;
+        Assert.Equal(Visibility.Visible, vm.CalibrationStartVisibility);
+        await vm.AutoBlackAdjustCommand.ExecuteAsync(null);
+        var first = Assert.IsType<PendingCalibrationResult>(vm.PendingCalibrationResult);
+        Assert.Equal(PendingCalibrationResultState.Pending, first.State);
+        Assert.Equal(Visibility.Collapsed, vm.CalibrationStartVisibility);
+        Assert.Equal(Visibility.Visible, vm.PendingCalibrationCandidateReviewVisibility);
+        Assert.Equal(ScanDebugViewModel.GetCalibrationChannelDisplayName("Red"), vm.PendingCalibrationSelectedChannelText);
+        Assert.Empty(vm.PendingCalibrationValidationIssuesText);
+        foreach (var command in new[] { vm.AutoBlackAdjustCommand, vm.AutoWhiteAdjustCommand, vm.AutoCalibrateCommand })
+        {
+            Assert.False(command.CanExecute(null));
+            await command.ExecuteAsync(null);
+            Assert.Same(first, vm.PendingCalibrationResult);
+        }
+        vm.CancelPendingCalibrationCommand.Execute(null);
+        await harness.FlushAsync();
+
+        Assert.Equal(Visibility.Visible, vm.CalibrationStartVisibility);
+        Assert.Equal(Visibility.Collapsed, vm.PendingCalibrationCandidateReviewVisibility);
+        Assert.True(vm.AutoCalibrateCommand.CanExecute(null));
         Assert.Equal([Todo15InputSnapshot], parameters.AppliedSnapshots);
         Assert.Equal(0, harness.Repository.SaveProfileCount);
     }
@@ -5017,6 +5345,397 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
+    public async Task PrototypeTrialSampling_DefaultFollowsGreenEditorWithoutChangingFormalPlan()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 100_000));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        await harness.SelectChannelAsync("Green");
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        var vm = harness.ViewModel;
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var formalRows = vm.SelectedRows;
+        var formalMode = vm.SelectedCaptureMode;
+        var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
+
+        vm.TrialRows = "64";
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        Assert.Equal(0, vm.TrialTargetModeIndex);
+        Assert.False(vm.TrialSkipIllumination);
+        Assert.False(vm.TrialSkipMotor);
+        Assert.Same(draft, harness.Workspace.Snapshot.CurrentDraft);
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.NotNull(request);
+        Assert.Equal(64, request.Rows);
+        Assert.Equal(["Unused", "Green", "Unused", "Unused"], request.PassChannelRoles);
+        Assert.False(request.EnableMotorTransport);
+        Assert.True(request.EnableLedAutoControl);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
+        Assert.Equal(formalRows, vm.SelectedRows);
+        Assert.Equal(formalMode, vm.SelectedCaptureMode);
+        Assert.Equal(formalChannels, vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
+        Assert.True(vm.CanEditTrialSampling);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_TransportUsesPlanMechanicsWithIndependentRowsAndMode()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        Assert.Contains(ScanDebugCaptureMode.Transport, vm.TrialCaptureModeOptions);
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Transport;
+        vm.TrialRows = "64";
+        vm.MotorDistancePerLineUnit = ScanMotorDistanceText.MicrometersUnit;
+        vm.MotorDistancePerLineValue = "invalid";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Null(request);
+
+        vm.MotorDistancePerLineValue = "2.5";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Null(request);
+
+        // One motor step per line at this pitch needs an interval representable in whole microseconds.
+        // At 51.827 MHz, 1,000 exposure ticks give a 1,000 µs line and step interval.
+        await SetValidParameterInputsAsync(harness, "51.827");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        vm.IsAlternateMotorDirectionEnabled = false;
+        await harness.FlushAsync();
+        var before = harness.Workspace.Snapshot.CurrentDraft;
+        var interval = vm.MotorIntervalUs;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null), vm.TrialSamplingValidationText);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.True(request.EnableMotorTransport);
+        Assert.Equal(1_000_000u, request.MotorIntervalNs);
+        Assert.Equal(2.5, request.LinePitchInput!.TargetLinePitchMicrometers);
+        Assert.Equal(64, request.Rows);
+        Assert.Equal("512", vm.SelectedRows);
+        Assert.Equal(ScanDebugCaptureMode.Single, vm.SelectedCaptureMode);
+        Assert.Equal(interval, vm.MotorIntervalUs);
+        Assert.True(before.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+
+        vm.TrialSkipIllumination = true;
+        request = null;
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.True(request.EnableMotorTransport);
+        Assert.False(request.EnableLedAutoControl);
+        Assert.Equal(2.5, request.LinePitchInput!.TargetLinePitchMicrometers);
+
+        vm.TrialSkipMotor = true;
+        Assert.Equal(ScanDebugCaptureMode.Transport, vm.TrialCaptureMode);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(2, workflow.ExecuteCount);
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_ExplicitRedBlueRemainsSelectedAfterEditorChangesToGreen()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, 1_000, 100_000));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        await harness.SelectChannelAsync("Green");
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
+        vm.TrialRows = "32";
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.NotNull(request);
+        Assert.Equal(["Red", "Unused", "Blue", "Unused"], request.PassChannelRoles);
+        Assert.Equal("Green", vm.SelectedCalibrationChannel);
+        Assert.Equal(["Red", "Blue"], vm.TrialChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrototypeTrialSampling_StopClearsTemporaryContextAndCanStartAgain(bool skipPeripherals)
+    {
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var workflow = new StatusWorkflow(async (request, _, cancellationToken) =>
+        {
+            if (++calls == 1)
+            {
+                entered.TrySetResult(null);
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            return new ScanWorkflowResult(request.Rows, [], 0, 0, 1_000, 100_000);
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        var draft = harness.Workspace.Snapshot.CurrentDraft;
+        var wasWorkspaceDirty = harness.Workspace.Snapshot.IsDirty;
+        var hadUnsavedChanges = vm.HasUnsavedProfileChanges;
+        var formalMultiChannel = vm.IsMultiChannelScanEnabled;
+        var formalRows = vm.SelectedRows;
+        var formalMode = vm.SelectedCaptureMode;
+        var formalChannels = vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role).ToArray();
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        vm.TrialSkipIllumination = skipPeripherals;
+        vm.TrialSkipMotor = skipPeripherals;
+        if (skipPeripherals)
+            await vm.RefreshMotionCommand.ExecuteAsync(null);
+        vm.IsRunning = true;
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
+        Assert.Equal(Visibility.Collapsed, vm.TrialStopVisibility);
+        vm.IsRunning = false;
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
+        var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(vm.IsRunning);
+        Assert.False(vm.CanEditTrialSampling);
+        vm.TrialSkipIllumination = !skipPeripherals;
+        vm.TrialSkipMotor = !skipPeripherals;
+        Assert.Equal(skipPeripherals, vm.TrialSkipIllumination);
+        Assert.Equal(skipPeripherals, vm.TrialSkipMotor);
+        Assert.True(vm.StopActiveWorkbenchOperationCommand.CanExecute(null));
+
+        Assert.True(vm.StopTrialSampleCommand.CanExecute(null));
+        Assert.Equal(Visibility.Visible, vm.TrialStopVisibility);
+        await vm.StopTrialSampleCommand.ExecuteAsync(null);
+        await sampling.WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.FlushAsync();
+
+        Assert.False(vm.IsRunning);
+        Assert.False(vm.StopTrialSampleCommand.CanExecute(null));
+        Assert.True(vm.CanEditTrialSampling);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
+        Assert.Equal(formalRows, vm.SelectedRows);
+        Assert.Equal(formalMode, vm.SelectedCaptureMode);
+        Assert.Equal(formalChannels, vm.AcquisitionChannels.Where(channel => channel.IsSelected).Select(channel => channel.Role));
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        Assert.Equal(2, calls);
+        Assert.True(draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+        Assert.Equal(wasWorkspaceDirty, harness.Workspace.Snapshot.IsDirty);
+        Assert.Equal(hadUnsavedChanges, vm.HasUnsavedProfileChanges);
+        Assert.Equal(formalMultiChannel, vm.IsMultiChannelScanEnabled);
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_NavigatingAwayPreservesCaptureAndWorkspaceHost()
+    {
+        var entered = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken captureToken = default;
+        var workflow = new StatusWorkflow(async (request, _, cancellationToken) =>
+        {
+            captureToken = cancellationToken;
+            entered.TrySetResult(null);
+            await release.Task.WaitAsync(cancellationToken);
+            return new ScanWorkflowResult(request.Rows, [], 0, 0, 1_000, 100_000);
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        var owner = vm.ReservePageActivation();
+        Assert.True(vm.AttachRuntimeBindingsForPage(owner));
+        var sampling = vm.StartTrialSampleCommand.ExecuteAsync(null);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        vm.InvalidatePageActivation(owner);
+        await vm.DeactivateForPageAsync(owner);
+
+        Assert.True(vm.IsRunning);
+        Assert.False(captureToken.IsCancellationRequested);
+        Assert.True(ReadPrivateField<bool>(vm, "_areRuntimeBindingsAttached"));
+        Assert.True(ReadPrivateField<bool>(vm, "_isFilmProfileWorkspaceSubscribed"));
+        release.TrySetResult(null);
+        await sampling.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        await vm.CleanupAsync();
+        Assert.False(ReadPrivateField<bool>(vm, "_areRuntimeBindingsAttached"));
+        Assert.False(ReadPrivateField<bool>(vm, "_isFilmProfileWorkspaceSubscribed"));
+    }
+
+    [Fact]
+    public async Task PrototypeTrialSampling_ContinuousWithMultipleChannelsAndOverflowRowsRejectBeforeIo()
+    {
+        var workflow = new StatusWorkflow();
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Continuous;
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialCaptureMode = ScanDebugCaptureMode.Single;
+        vm.TrialRows = "2147483648";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialRows = int.MaxValue.ToString(CultureInfo.InvariantCulture);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(0, workflow.ExecuteCount);
+        Assert.Null(ReadPrivateField<object>(vm, "_trialCaptureContext"));
+        Assert.True(vm.CanEditTrialSampling);
+    }
+
+    [Fact]
+    public async Task PrototypeWorkbench_RevertSavedConfigurationRestoresInvalidEditorText()
+    {
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"),
+            deviceSettings: CreateFullV6DeviceSettings());
+        harness.FilmProfileFiles.ExportSucceeds = true;
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+        var savedRows = harness.ViewModel.SelectedRows;
+        var savedProfile = Assert.IsType<ScanFilmParameterProfileSet>(harness.Workspace.LastSavedDocument);
+        harness.ViewModel.SelectedRows = "unfinished row input";
+        Assert.True(harness.ViewModel.HasUnsavedProfileChanges);
+        Assert.True(harness.ViewModel.HasUnpublishedWorkbenchInput);
+        Assert.True(harness.ViewModel.RevertFilmProfileChangesCommand.CanExecute(null));
+
+        await harness.ViewModel.RevertFilmProfileChangesCommand.ExecuteAsync(null);
+        await harness.FlushAsync();
+
+        Assert.Equal(savedRows, harness.ViewModel.SelectedRows);
+        Assert.False(harness.ViewModel.HasUnpublishedWorkbenchInput);
+        Assert.False(harness.ViewModel.HasUnsavedProfileChanges);
+        Assert.True(ScanFilmProfileDraft.FromDocument(savedProfile).Draft.HasSameContentAs(harness.Workspace.Snapshot.CurrentDraft));
+    }
+
+    [Theory]
+    [InlineData("Red")]
+    [InlineData("White")]
+    public async Task TrialSkipIllumination_CapturesOneUnmappedProfileWithoutDependingOnLedInputs(string role)
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        if (role == "Red")
+            await ConfigureDeviceChannelRolesAsync(harness, "White", "Green", "Blue", "IR");
+        await harness.SelectChannelAsync(role);
+        await SetValidParameterInputsAsync(harness, "48");
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+
+        vm.Led1Level = "invalid";
+        vm.TrialSkipIllumination = true;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null), vm.TrialSamplingValidationText);
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.Equal(role, Assert.Single(request.PassChannelRoles.Where(item => item != "Unused")));
+        Assert.False(request.EnableLedAutoControl);
+        Assert.Null(request.AcquisitionSettings);
+
+        vm.TrialTargetModeIndex = 1;
+        foreach (var channel in vm.TrialChannels)
+            channel.IsSelected = channel.Role is "Red" or "Green";
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(1, workflow.ExecuteCount);
+    }
+
+    [Fact]
+    public async Task TrialSkipMotor_AllowsAnUnavailableMotorButPreservesCaptureAndStopGuards()
+    {
+        ScanWorkflowRequest? request = null;
+        var workflow = new StatusWorkflow((next, _, _) =>
+        {
+            request = next;
+            return Task.FromResult(new ScanWorkflowResult(next.Rows, [], 0, 0, next.ExposureTicks, next.SysClockKhz));
+        });
+        var harness = await CreatePrototypeTrialHarnessAsync(workflow);
+        var vm = harness.ViewModel;
+        await vm.RefreshMotionCommand.ExecuteAsync(null);
+        Assert.True(vm.IsMotionStateReadRequired);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.TrialSkipMotor = true;
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.NotNull(request);
+        Assert.False(request.EnableMotorTransport);
+        Assert.True(request.EnableLedAutoControl);
+        Assert.False(vm.StartScanCommand.CanExecute(null));
+        Assert.True(vm.IsMotionStateReadRequired);
+
+        vm.TrialSkipIllumination = true;
+        vm.IsApplyingParameters = true;
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        vm.IsApplyingParameters = false;
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown, ["Red"]));
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        InvokeSetDeviceTimingState(vm, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        Assert.True(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StopMotorCommand.ExecuteAsync("1");
+        await vm.RefreshMotionCommand.ExecuteAsync(null);
+        Assert.False(vm.StartTrialSampleCommand.CanExecute(null));
+        await vm.StartTrialSampleCommand.ExecuteAsync(null);
+        Assert.Equal(1, workflow.ExecuteCount);
+    }
+
+    private static async Task<StatusHarness> CreatePrototypeTrialHarnessAsync(StatusWorkflow workflow,
+        StatusChannelImages? channelImages = null, StatusPreviewPresenter? previewPresenter = null)
+    {
+        var profiles = CreateKnownRoleProfiles();
+        var harness = await StatusHarness.CreateAsync(profiles, CreateDraft(profiles, "Red"),
+            attachRuntimeBindings: true, connected: true, workflow: workflow,
+            channelImages: channelImages, previewPresenter: previewPresenter);
+        await ConfigureDeviceChannelRolesAsync(harness, "Red", "Green", "Blue", "IR");
+        await SetValidParameterInputsAsync(harness, "48");
+        foreach (var channel in harness.ViewModel.AcquisitionChannels)
+            channel.IsSelected = channel.Role is "Red" or "Blue";
+        harness.ViewModel.SelectedRows = "512";
+        SetCaptureModeByName(harness.ViewModel, "Single");
+        InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
+        await harness.FlushAsync();
+        return harness;
+    }
+
+    [Fact]
     public async Task CaptureMode_GivenSingleWithMultipleChannels_WhenStarted_ThenWorkflowRunsWithoutMotorTransport()
     {
         ScanWorkflowRequest? capturedRequest = null;
@@ -5034,6 +5753,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.AcquisitionChannels[0].IsSelected = true;
         harness.ViewModel.AcquisitionChannels[2].IsSelected = true;
         SetCaptureModeByName(harness.ViewModel, "Single");
+        harness.ViewModel.TrialSkipIllumination = true;
+        harness.ViewModel.TrialSkipMotor = true;
         await harness.FlushAsync();
 
         Assert.True(harness.ViewModel.StartScanCommand.CanExecute(null));
@@ -5041,6 +5762,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         await harness.FlushAsync();
 
         Assert.NotNull(capturedRequest);
+        Assert.True(capturedRequest.EnableLedAutoControl);
         Assert.False(capturedRequest.EnableMotorTransport);
         Assert.Null(capturedRequest.LinePitchInput);
         Assert.Equal(["Red", "Unused", "Blue", "Unused"], capturedRequest.PassChannelRoles);
@@ -5921,7 +6643,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         typeof(ScanDebugViewModel)
             .GetMethod("ApplyScanFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(viewModel, [new byte[ScanDebugConstants.BytesPerLine], 1, "test frame", null]);
+            .Invoke(viewModel, [new byte[ScanDebugConstants.BytesPerLine], 1, "test frame", null, null]);
         var width = ScanDebugConstants.DecodedPixelsPerLine;
         viewModel.PreviewFrame = new ScanPreviewFrame(new byte[width * 4], width, 1, width * 4, ScanPreviewPixelFormat.Bgra8, 1);
         typeof(ScanDebugViewModel)
@@ -5992,15 +6714,16 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.DoesNotContain(vm.ChannelClockValidationMessage, vm.ChannelInputFeedbackText, StringComparison.Ordinal);
         Assert.Equal("ScanDebug_ClockNotSet".GetLocalizedOrFallback("Clock not entered"), vm.CompactClockStateText);
         Assert.Equal(Microsoft.UI.Xaml.Visibility.Visible, vm.ClockRangeHintVisibility);
-        Assert.False(vm.CanSaveFilmProfileFile);
-        Assert.False(vm.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
+        Assert.True(vm.SaveFilmProfileJsonCommand.CanExecute(null));
         Assert.False(vm.ApplyDeviceClockCommand.CanExecute(null));
         Assert.False(vm.ApplyParametersCommand.CanExecute(null));
-        Assert.True(vm.CanUseEditingDraftFiles);
+        Assert.True(vm.RequiresIncompleteProfileSave);
     }
 
     [Fact]
-    public async Task ClockPresentation_InvalidInputShowsErrorAndCanStillBePreservedInADraft()
+    public async Task ClockPresentation_InvalidInputShowsErrorAndCanStillBeSaved()
     {
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"), connected: true);
         var vm = harness.ViewModel;
@@ -6014,19 +6737,20 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal("ScanDebug_ClockInputInvalidState".GetLocalizedOrFallback("Clock input is invalid"), vm.CompactClockStateText);
         Assert.Equal(Microsoft.UI.Xaml.Visibility.Collapsed, vm.ClockRangeHintVisibility);
         Assert.Contains("30–200 MHz", vm.ClockInputErrorText, StringComparison.Ordinal);
-        Assert.False(vm.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.True(vm.SaveFilmProfileJsonCommand.CanExecute(null));
         Assert.False(vm.ApplyDeviceClockCommand.CanExecute(null));
-        Assert.True(vm.CanUseEditingDraftFiles);
+        Assert.True(vm.RequiresIncompleteProfileSave);
 
-        var gateway = new EditingDraftMemoryGateway();
-        await vm.SaveEditingDraftAsync(gateway);
+        var gateway = UseProfileFiles(harness);
+        await vm.SaveFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
 
-        var saved = Assert.IsType<ScanFilmProfileDraftFile>(new ScanFilmProfileDraftFileService().Parse(gateway.SavedText).DraftFile);
+        var saved = Assert.IsType<ScanFilmProfileEditState>(new ScanFilmProfileEditStateService().Parse(gateway.SavedText).EditState);
         Assert.Equal("29", saved.ChannelRawFields[role][nameof(ScanDebugViewModel.SysClockMhz)]);
-        Assert.Equal(gateway.FileName, vm.EditingDraftFileName);
+        Assert.Equal(gateway.FileName, vm.FilmProfileFileName);
         Assert.Equal(0, vm.FilmProfileExportVersion);
-        Assert.False(vm.CanSaveFilmProfileFile);
+        Assert.True(vm.CanSaveFilmProfileFile);
+        Assert.False(vm.CanSaveFilmProfileForScan);
     }
 
     [Fact]
@@ -8195,7 +8919,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task CalibrationGuide_AcceptedCandidateWithOtherConfigurationErrorsLeadsToReviewInsteadOfDisabledSave()
+    public async Task CalibrationGuide_AcceptedCandidateWithOtherConfigurationErrorsLeadsToReviewBeforeScan()
     {
         var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateFixtureDraft("full-v6.json"), connected: true);
         InvokeSetDeviceTimingState(harness.ViewModel, new ScanDeviceTimingState(ScanDeviceClockStateKind.DeviceKnown));
@@ -8203,7 +8927,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.CurrentFilmProfileValidationIssues =
         [CreateFilmProfileIssue(ScanFilmProfileValidationCode.InvalidAcquisitionInput, "acquisitionSettings.rows", "FilmProfile.Validation.AcquisitionInputInvalid")];
 
-        Assert.False(harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.True(harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.False(harness.ViewModel.CanSaveFilmProfileForScan);
         Assert.Equal(ScanDebugCalibrationGuideStep.ReviewConfiguration, harness.ViewModel.CalibrationGuideStep);
         Assert.True(harness.ViewModel.CalibrationGuideActionEnabled);
     }
@@ -8266,7 +8991,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal(PendingCalibrationResultState.Accept, harness.ViewModel.PendingCalibrationResult!.State);
         Assert.Equal(invalidColor, ReadPrivateField<bool>(harness.ViewModel, "_hasInvalidFilmProfileInput"));
-        Assert.Equal(!invalidColor, harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.True(harness.ViewModel.SaveFilmProfileJsonCommand.CanExecute(null));
+        Assert.Equal(!invalidColor, harness.ViewModel.CanSaveFilmProfileForScan);
         Assert.True(harness.ViewModel.HasUnsavedProfileChanges);
         if (invalidColor)
         {
@@ -8314,19 +9040,17 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(4, harness.ViewModel.CurrentFilmProfileValidationIssueDisplays.Count);
         Assert.Single(harness.ViewModel.BasicCurrentFilmProfileValidationIssueDisplays);
         Assert.Single(harness.ViewModel.AcquisitionCurrentFilmProfileValidationIssueDisplays);
-        Assert.Single(harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays);
+        Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssueDisplays, display => ReferenceEquals(display.Issue, channelIssue) && display.CanNavigate);
         Assert.Contains(harness.ViewModel.CurrentFilmProfileValidationIssueDisplays, display => ReferenceEquals(display.Issue, unknownIssue) && !display.CanNavigate);
         Assert.All(harness.ViewModel.StagedFilmProfileImportValidationIssueDisplays, display => Assert.False(display.CanNavigate));
         Assert.Equal(harness.ViewModel.CurrentFilmProfileValidationHeadline, harness.ViewModel.CurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.BasicCurrentFilmProfileValidationHeadline, harness.ViewModel.BasicCurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.AcquisitionCurrentFilmProfileValidationHeadline, harness.ViewModel.AcquisitionCurrentFilmProfileValidationIssueCountText);
-        Assert.Equal(harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationHeadline, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueCountText);
         Assert.Equal(harness.ViewModel.StagedFilmProfileImportValidationHeadline, harness.ViewModel.StagedFilmProfileImportValidationIssueCountText);
         Assert.DoesNotContain(Environment.NewLine, harness.ViewModel.CurrentFilmProfileValidationHeadline, StringComparison.Ordinal);
         Assert.Contains(nameof(ScanDebugViewModel.CurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationIssueDisplays), notifications);
-        Assert.Contains(nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationIssueDisplays), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.StagedFilmProfileImportValidationIssueDisplays), notifications);
     }
 
@@ -8350,18 +9074,16 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Warning, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
     }
 
     [Fact]
-    public async Task BwValidationSummary_WhenValidationHasNotRun_DoesNotReportZeroAsValid()
+    public async Task CurrentValidation_WhenValidationHasNotRun_DoesNotReportZeroAsValid()
     {
         var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
 
-        Assert.Equal("Not validated", harness.ViewModel.BwValidationSummaryText);
+        Assert.Equal("Not validated", harness.ViewModel.CurrentFilmProfileValidationHeadline);
         Assert.Equal("Not validated", harness.ViewModel.BasicCurrentFilmProfileValidationHeadline);
         Assert.Equal("Not validated", harness.ViewModel.AcquisitionCurrentFilmProfileValidationHeadline);
-        Assert.Equal("Not validated", harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationHeadline);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
     }
@@ -8655,36 +9377,29 @@ public sealed partial class ScanDebugCalibrationStatusTests
     }
 
     [Fact]
-    public async Task BwValidationSummary_WhenChannelHasBlockingIssue_ReportsCountAndStatus()
+    public async Task CheckConfiguration_ShowsAndLocatesInvalidBlackWhiteRoiWithoutApplyingIt()
     {
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
-        var notifications = new List<string?>();
-        harness.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
-        var channelIssue = CreateFilmProfileIssue(ScanFilmProfileValidationCode.InvalidChannelParameters,
-            "channelProfiles.Red.parameters", "FilmProfile.Validation.ChannelParametersInvalid");
-        var setValidation = typeof(ScanDebugViewModel).GetMethod("SetCurrentFilmProfileValidation", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var harness = await CreateAttachedHarnessAsync(EmptyProfiles, CreateIntervalBasedTransportDraft(100_000),
+            deviceSettings: CreateFullV6DeviceSettings());
+        var vm = harness.ViewModel;
+        var initialDraft = harness.Workspace.Snapshot.CurrentDraft;
+        vm.RoiStartInput = "not-a-number";
 
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult([channelIssue])]);
+        vm.ValidateFilmProfileCommand.Execute(null);
+        var issue = Assert.Single(vm.CurrentFilmProfileValidationIssueDisplays, item =>
+            item.FieldPath == "ChannelProfiles.Selected.RoiSettings");
+        Assert.True(issue.CanNavigate);
+        var requests = new List<ScanFilmProfileIssueNavigationRequest>();
+        vm.CurrentFilmProfileIssueNavigationRequested += requests.Add;
 
-        Assert.Equal("1 blocking issue(s)", harness.ViewModel.BwValidationSummaryText);
-        Assert.Contains(nameof(ScanDebugViewModel.BwValidationSummaryText), notifications);
-    }
+        await vm.NavigateToCurrentFilmProfileValidationIssueCommand.ExecuteAsync(issue);
 
-    [Fact]
-    public async Task BwValidationSummary_WhenValidatedIssuesClear_ReportsZeroWithoutClaimingNotRun()
-    {
-        var harness = await StatusHarness.CreateAsync(EmptyProfiles, null);
-        var setValidation = typeof(ScanDebugViewModel).GetMethod("SetCurrentFilmProfileValidation", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var channelIssue = CreateFilmProfileIssue(ScanFilmProfileValidationCode.InvalidChannelParameters,
-            "channelProfiles.Red.parameters", "FilmProfile.Validation.ChannelParametersInvalid");
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult([channelIssue])]);
-        var notifications = new List<string?>();
-        harness.ViewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
-
-        setValidation.Invoke(harness.ViewModel, [new ScanFilmProfileValidationResult()]);
-
-        Assert.Equal("0 channel issues", harness.ViewModel.BwValidationSummaryText);
-        Assert.Contains(nameof(ScanDebugViewModel.BwValidationSummaryText), notifications);
+        var target = Assert.Single(requests);
+        Assert.Equal(ScanFilmProfileIssueNavigationSection.ChannelCalibration, target.Section);
+        Assert.Equal(ScanFilmProfileIssueEditorTarget.ChannelRoiSettings, target.EditorTarget);
+        Assert.Equal(issue.FieldPath, target.FieldPath);
+        Assert.Equal("not-a-number", vm.RoiStartInput);
+        Assert.Same(initialDraft, harness.Workspace.Snapshot.CurrentDraft);
     }
 
     [Fact]
@@ -8704,11 +9419,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         Assert.Equal(InfoBarSeverity.Warning, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
         Assert.Contains(nameof(ScanDebugViewModel.CurrentFilmProfileValidationSeverity), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationSeverity), notifications);
         Assert.Contains(nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationSeverity), notifications);
-        Assert.Contains(nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity), notifications);
 
         harness.ViewModel.CurrentFilmProfileValidationIssues = [];
         await harness.FlushAsync();
@@ -8716,10 +9429,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
         Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.BasicCurrentFilmProfileValidationSeverity)) >= 2);
         Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.AcquisitionCurrentFilmProfileValidationSeverity)) >= 2);
-        Assert.True(notifications.Count(name => name == nameof(ScanDebugViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity)) >= 2);
     }
 
     [Fact]
@@ -8741,7 +9452,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Informational, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
 
         harness.ViewModel.CurrentFilmProfileValidationIssues = [unknownCurrentError];
         await harness.FlushAsync();
@@ -8749,7 +9459,6 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal(InfoBarSeverity.Error, harness.ViewModel.CurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.BasicCurrentFilmProfileValidationSeverity);
         Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.AcquisitionCurrentFilmProfileValidationSeverity);
-        Assert.Equal(InfoBarSeverity.Success, harness.ViewModel.ChannelCalibrationCurrentFilmProfileValidationSeverity);
     }
 
     [Fact]
@@ -9967,7 +10676,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
     {
         private readonly TaskCompletionSource<object?>? _renderEntered;
         private readonly TaskCompletionSource<object?>? _releaseRender;
-        private readonly bool _succeed;
+        public bool Succeed { get; set; }
+        public int PreviewWidth { get; init; } = 1;
 
         public StatusPreviewPresenter(
             TaskCompletionSource<object?>? renderEntered = null,
@@ -9975,7 +10685,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         {
             _renderEntered = renderEntered;
             _releaseRender = releaseRender;
-            _succeed = succeed;
+            Succeed = succeed;
         }
 
         public int RenderCallCount { get; private set; }
@@ -9987,9 +10697,10 @@ public sealed partial class ScanDebugCalibrationStatusTests
             RenderedBuffers.Add(lineBuffer);
             _renderEntered?.TrySetResult(null);
             _releaseRender?.Task.GetAwaiter().GetResult();
-            frame = _succeed ? new ScanPreviewFrame(new byte[4], 1, 1, 4, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
+            var stride = PreviewWidth * 4;
+            frame = Succeed ? new ScanPreviewFrame(new byte[stride], PreviewWidth, 1, stride, ScanPreviewPixelFormat.Bgra8, RenderCallCount) : null;
             error = "Preview rendering is not part of status ownership tests.";
-            return _succeed;
+            return Succeed;
         }
 
         public bool TryRender(byte[] lineBuffer, int rows, ScanPreviewRenderOptions options, WriteableBitmap? currentBitmap, out WriteableBitmap? bitmap, out string error)
@@ -10014,6 +10725,14 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         public StatusChannelImages(bool succeed = false) => _succeed = succeed;
 
+        public int PreviewWidth { get; init; } = 1;
+        public Func<Task<StorageFolder?>>? PickSampleOutputFolder { get; set; }
+        public ScanDngGeometrySettings DngGeometry { get; set; } = ScanDngGeometrySettings.CreateDefault();
+        public ScanDngCaptureMetadata? ExportedMetadata { get; private set; }
+        public Task<ScanDngGeometrySettings> SnapshotDngGeometryAsync()
+            => Task.FromResult(DngGeometry with { MaskedBlackRanges = [.. DngGeometry.MaskedBlackRanges] });
+        public (byte[] Bytes, string Role, ushort Exposure, ScanChannelCalibrationProfile? Profile)? ExportedSample { get; private set; }
+        public ScanWorkflowResult? ExportedWorkflow { get; private set; }
         public List<ScanWorkflowResult> PartialResults { get; } = [];
         public List<IReadOnlyDictionary<int, int>> PartialCompletedRows { get; } = [];
 
@@ -10026,7 +10745,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         public bool TryBuildRgbComposite(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanColorManagementOptions colorManagement, ScanChannelAlignmentMode alignmentMode, WriteableBitmap? currentBitmap, out ScanCompositeFrame? frame, out string error, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, bool applyWhiteLevel = false)
         {
-            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[4], 1, 1), null!) : null;
+            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[PreviewWidth * 4], PreviewWidth, 1), null!) : null;
             error = "Channel image rendering is not part of status ownership tests.";
             return _succeed;
         }
@@ -10035,7 +10754,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
         {
             PartialResults.Add(result);
             PartialCompletedRows.Add(new Dictionary<int, int>(completedRowsByPassIndex));
-            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[4], 1, 1), null!) : null;
+            frame = _succeed ? new ScanCompositeFrame(new ScanCompositePixelBuffer(new byte[PreviewWidth * 4], PreviewWidth, 1), null!) : null;
             error = "Channel image rendering is not part of status ownership tests.";
             return _succeed;
         }
@@ -10053,13 +10772,21 @@ public sealed partial class ScanDebugCalibrationStatusTests
             => Task.FromException(new NotSupportedException());
 
         public Task<StorageFolder?> PickDngExportFolderAsync()
-            => Task.FromResult<StorageFolder?>(null);
+            => PickSampleOutputFolder?.Invoke() ?? Task.FromResult<StorageFolder?>(null);
 
-        public Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default)
-            => Task.FromException<ScanDngExportResult>(new NotSupportedException());
+        public Task<ScanDngExportResult> ExportDngChannelsAsync(StorageFolder folder, ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, ScanDngExportMode exportMode = ScanDngExportMode.LinearRaw4, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
+        {
+            ExportedMetadata = captureMetadata;
+            ExportedWorkflow = result;
+            return Task.FromResult(new ScanDngExportResult(ScanChannelAlignmentStatus.Aligned, [], []));
+        }
 
-        public Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default)
-            => Task.FromException(new NotSupportedException());
+        public Task ExportMonochromeDngAsync(StorageFolder folder, byte[] pixelData, int rows, ushort exposureTicks, uint sysClockKhz, string channelLabel, ScanChannelCalibrationProfile? profile = null, CancellationToken cancellationToken = default, ScanDngCaptureMetadata? captureMetadata = null)
+        {
+            ExportedMetadata = captureMetadata;
+            ExportedSample = (pixelData, channelLabel, exposureTicks, profile);
+            return Task.CompletedTask;
+        }
 
         public bool TryComputeAlignedChannelColumnAverage(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, string channelRole, ScanColumnRange range, out ushort average, out string error)
         {
@@ -10334,7 +11061,8 @@ public sealed partial class ScanDebugCalibrationStatusTests
         harness.ViewModel.FilmProfileFileName = "Current.json";
         var original = harness.Workspace.Snapshot.CurrentDraft;
         var imported = new ScanFilmProfileDocumentService().Build(CreateFixtureDraft("full-v6.json")).Document! with { ProfileName = "Opened" };
-        harness.FilmProfileFiles.ImportResult = new(false, imported, null, "Opened.json");
+        ScanFilmProfileFileWriter selectedFile = _ => throw new InvalidOperationException("The fake coordinator records the supplied destination.");
+        harness.FilmProfileFiles.ImportResult = new(false, imported, null, "Opened.json", selectedFile);
         await harness.ViewModel.LoadFilmProfileJsonCommand.ExecuteAsync(null);
         await harness.FlushAsync();
         Assert.Same(original, harness.Workspace.Snapshot.CurrentDraft);
@@ -10346,8 +11074,12 @@ public sealed partial class ScanDebugCalibrationStatusTests
         Assert.Equal("Opened", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
 
         harness.FilmProfileFiles.ExportSucceeds = true;
-        harness.FilmProfileFiles.ExportFileName = "另存 5207.json";
+        harness.FilmProfileFiles.ExportFileName = "Opened.json";
         await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        Assert.Same(selectedFile, harness.FilmProfileFiles.LastSaveTarget);
+        harness.FilmProfileFiles.ExportFileName = "另存 5207.json";
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync("SaveAs");
+        Assert.Null(harness.FilmProfileFiles.LastSaveTarget);
         await harness.FlushAsync();
         Assert.Equal("另存 5207.json", harness.ViewModel.CurrentProfileNameText);
         Assert.Equal("另存 5207", harness.Workspace.Snapshot.CurrentDraft.ProfileName);
@@ -10356,7 +11088,7 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
         harness.FilmProfileFiles.ExportSucceeds = false;
         harness.FilmProfileFiles.ExportFileName = "Canceled save.json";
-        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync(null);
+        await harness.ViewModel.SaveFilmProfileJsonCommand.ExecuteAsync("SaveAs");
         await harness.FlushAsync();
         Assert.Equal("另存 5207.json", harness.ViewModel.CurrentProfileNameText);
         Assert.Equal(saved.ProfileName, harness.Workspace.Snapshot.CurrentDraft.ProfileName);
@@ -10375,40 +11107,43 @@ public sealed partial class ScanDebugCalibrationStatusTests
 
     private sealed class StatusFilmProfileFiles : IScanFilmProfileFileCoordinator
     {
+        private ScanFilmProfileFileCoordinator? _jsonFiles;
+
+        public void UseJsonGateway(IScanFilmProfileFileGateway gateway)
+            => _jsonFiles = new ScanFilmProfileFileCoordinator(gateway, new ScanFilmProfileDocumentService());
+
+        public Task<ScanFilmProfileFileWriteResult> SaveIncompleteAsync(
+            ScanFilmProfileEditState state, CancellationToken ct, ScanFilmProfileFileWriter? target = null)
+            => _jsonFiles?.SaveIncompleteAsync(state, ct, target) ?? Task.FromResult(new ScanFilmProfileFileWriteResult(true));
+
+        public ScanFilmProfileFileWriter? LastSaveTarget { get; private set; }
         public bool ExportSucceeds { get; set; }
+        public Task? ExportGate { get; set; }
         public string? ExportFileName { get; set; }
         public ScanFilmParameterProfileSet? ExportedProfile { get; private set; }
         public ScanFilmParameterProfileSet? ImportedProfile { get; set; }
         public ScanFilmProfileFileImportResult? ImportResult { get; set; }
         public Task<ScanFilmProfileFileImportResult>? PendingImport { get; set; }
 
-        public Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct)
+        public async Task<ScanFilmProfileFileExportResult> ExportAsync(ScanFilmParameterProfileSet profileSet, CancellationToken ct, ScanFilmProfileFileWriter? target = null)
         {
+            LastSaveTarget = target;
+            if (_jsonFiles is not null)
+                return await _jsonFiles.ExportAsync(profileSet, ct, target);
             var fileName = ExportFileName ?? ScanFilmProfileFileName.CreateSuggestedName(profileSet.ProfileName) + ".json";
             ExportedProfile = profileSet with { ProfileName = ScanFilmProfileFileName.FromFileName(fileName)! };
-            return Task.FromResult(new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null));
+            if (ExportGate is { } gate)
+                await gate.WaitAsync(ct);
+            return new ScanFilmProfileFileExportResult(!ExportSucceeds, ExportSucceeds ? ExportedProfile : null, ExportSucceeds ? fileName : null, target);
         }
 
         public Task<ScanFilmProfileFileImportResult> ImportAsync(CancellationToken ct)
-            => PendingImport ?? Task.FromResult(ImportResult ?? new ScanFilmProfileFileImportResult(false, ImportedProfile, null));
+            => _jsonFiles?.ImportAsync(ct) ?? PendingImport ?? Task.FromResult(ImportResult ?? new ScanFilmProfileFileImportResult(false, ImportedProfile, null));
     }
 
-    private sealed class StatusDebugOutputMirror : IDebugOutputMirrorService
+    private sealed class StatusDebugOutputMirror : IPrismLogger
     {
-        public event EventHandler<DebugOutputMirrorEntry>? EntryMirrored;
-
-        public IReadOnlyList<DebugOutputMirrorEntry> RecentEntries { get; } = [];
-
-        public void Mirror(string source, string message)
-            => EntryMirrored?.Invoke(this, new DebugOutputMirrorEntry(DateTimeOffset.UnixEpoch, source, message, message));
-
-        public Task FlushAsync() => Task.CompletedTask;
-
-        public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
-
-        public void ClearRecentEntries()
-        {
-        }
+        public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null) { }
     }
 
     private sealed class StatusSessionCoordinator : IScanDebugSessionCoordinator

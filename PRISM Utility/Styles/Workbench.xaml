@@ -1,0 +1,72 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="WorkbenchBackgroundBrush" Color="#131719" />
+            <SolidColorBrush x:Key="WorkbenchSurfaceBrush" Color="#1B2024" />
+            <SolidColorBrush x:Key="WorkbenchRaisedBrush" Color="#242A2F" />
+            <SolidColorBrush x:Key="WorkbenchBorderBrush" Color="#343B42" />
+            <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="#E8B586" />
+            <SolidColorBrush x:Key="WorkbenchAccentForegroundBrush" Color="#221C16" />
+            <SolidColorBrush x:Key="WorkbenchSubtleBrush" Color="#9AA4AD" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="WorkbenchBackgroundBrush" Color="#EDF0F1" />
+            <SolidColorBrush x:Key="WorkbenchSurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="WorkbenchRaisedBrush" Color="#E5E9EB" />
+            <SolidColorBrush x:Key="WorkbenchBorderBrush" Color="#CDD3D7" />
+            <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="#9B5E2A" />
+            <SolidColorBrush x:Key="WorkbenchAccentForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="WorkbenchSubtleBrush" Color="#606E79" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="WorkbenchBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="WorkbenchSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="WorkbenchRaisedBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="WorkbenchBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="WorkbenchAccentForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="WorkbenchSubtleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style x:Key="WorkbenchSurfaceStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource WorkbenchSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource WorkbenchBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style x:Key="WorkbenchBodyTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="WrapWholeWords" />
+    </Style>
+    <Style x:Key="WorkbenchMetadataTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource WorkbenchSubtleBrush}" />
+        <Setter Property="TextWrapping" Value="WrapWholeWords" />
+    </Style>
+    <Style x:Key="WorkbenchCompactButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style x:Key="WorkbenchIconButtonStyle" TargetType="Button" BasedOn="{StaticResource WorkbenchCompactButtonStyle}">
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Thickness x:Key="WorkbenchActionButtonPadding">12,6</Thickness>
+    <Style x:Key="WorkbenchToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="{StaticResource WorkbenchActionButtonPadding}" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style x:Key="WorkbenchAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="{StaticResource WorkbenchActionButtonPadding}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{ThemeResource WorkbenchAccentBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource WorkbenchAccentForegroundBrush}" />
+    </Style>
+</ResourceDictionary>

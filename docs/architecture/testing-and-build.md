@@ -6,7 +6,7 @@
 
 本文记录测试和构建边界，不把缺口写成已补齐，也不声称原生 DNG 构建在没有 Adobe DNG SDK 的环境中普遍可用。
 
-最近测试记录、历史失败分类和处理顺序统一见[项目待办](../TODO.md)。2026-10-28 当前工作区的全量托管测试为 2147/2147 通过，0 失败、0 跳过；本机 x64 native bridge 和完整 solution 构建也已通过。干净检出、CI、WinUI 原生交互、设备与实际 DNG 写入/重新读取仍需分别验证。测试应依赖入库的源码和维护中的 fixture，避免依赖本地开发记录；输出被运行中的应用占用等环境问题应与代码断言失败区分。
+最近测试记录、历史失败分类和处理顺序统一见[项目待办](../TODO.md)。2026-10-28 工作区的全量托管测试为 2147/2147 通过，0 失败、0 跳过；本机 x64 native bridge 和完整 solution 构建也已通过。2026-12-16 又以合成数据完成本机 x64 Debug 和 Release 的 [DNG 原生写入和像素回读](dng-export-native-bridge.md#test-coverage)。干净检出、CI、WinUI 原生交互和设备采集仍需分别验证。测试应依赖入库的源码和维护中的 fixture，避免依赖本地开发记录；输出被运行中的应用占用等环境问题应与代码断言失败区分。
 
 ## Functionality
 
@@ -14,7 +14,9 @@ Host Software 的入口解决方案是 `Host Software/PRISM Utility.sln`。它�
 
 测试项目 `Host Software/PrismUtility.Core.Tests/PrismUtility.Core.Tests.csproj` 目标框架是 `net8.0-windows10.0.19041.0`，启用 nullable 和 preview 语言版本，引用 xUnit、Microsoft.NET.Test.Sdk、coverlet，并链接当前 source-contract tests 所需的导航、设置、本地化、PageService 和 helper 源。胶片配置 fixture 会从 Fixtures\FilmProfile 下的 JSON 文件复制到输出目录。胶片配置当前写入 schema v7，并兼容读取 v5/v6；本地校准仓库的存储 schema v2 是独立契约。
 
-仓库根目录的[tools/build.ps1](../../tools/build.ps1)通过 vswhere 查找安装了 v143 的 Visual Studio MSBuild，检查 Adobe DNG SDK 输入，先构建 x64 原生 bridge，再恢复并构建完整解决方案。使用 `.\tools\build.ps1 -Test` 在构建后运行已有测试；`-Configuration Release` 选择发布配置。脚本的测试步骤使用 `--no-build --no-restore`，因此不能省略前面的构建。
+[CLI 测试项目](../../PrismUtility.Cli.Tests/PrismUtility.Cli.Tests.csproj) 直接引用控制台项目，无需 WinUI。它使用临时目录、模拟设备会话和真实的工作流协调器来验证退出码、标准流、时钟变化、取消及输出。安装对应的 x64 原生桥接库时，DNG 集成用例还会检查实际写出的文件。单独构建和发布方法见[命令行工具](../cli.md)。
+
+仓库根目录的[tools/build.ps1](../../tools/build.ps1)通过 vswhere 查找安装了 v143 的 Visual Studio MSBuild，检查 Adobe DNG SDK 输入，先构建 x64 原生 bridge，再恢复并构建完整解决方案。使用 `.\tools\build.ps1 -Test` 在构建后依次运行 Core 和 CLI 测试。`-Configuration Release` 选择发布配置。脚本的测试步骤使用 `--no-build --no-restore`，因此不能省略前面的构建。
 
 2026-10-28 的提交前验证在当前工作区执行以下命令。完整构建退出码为 0；随后全量测试 2147/2147 通过，耗时 1 分 41 秒。相关修复的独立筛选为 767/767 通过。日志和 TRX 保存在已忽略的 `.artifacts/`，不随源码提交。
 

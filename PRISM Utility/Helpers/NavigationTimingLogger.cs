@@ -1,11 +1,11 @@
-using System.Diagnostics;
+using PRISM_Utility.Core.Contracts.Services;
 
 namespace PRISM_Utility.Helpers;
 
 internal static class NavigationTimingLogger
 {
-    public static void Write(string message)
-    {
-        Debug.WriteLine($"[NavigationTiming] {DateTimeOffset.Now:HH:mm:ss.fff} {message}");
-    }
+    internal static IPrismLogger? Logger { get; set; }
+
+    public static void Write(string message, PrismLogLevel level = PrismLogLevel.Debug)
+        => Logger.TryLog(level, "Navigation", message);
 }

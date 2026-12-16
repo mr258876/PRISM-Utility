@@ -11,13 +11,17 @@ public class FileService : IFileService
     public T? Read<T>(string folderPath, string fileName)
     {
         var path = Path.Combine(folderPath, fileName);
-        if (File.Exists(path))
+        try
         {
-            var json = File.ReadAllText(path);
-            return JsonConvert.DeserializeObject<T>(json);
+            // A reader keeps the old file open while another PRISM process can publish a replacement.
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            return JsonConvert.DeserializeObject<T>(reader.ReadToEnd());
         }
-
-        return default;
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return default;
+        }
     }
 
     public void Save<T>(string folderPath, string fileName, T content)

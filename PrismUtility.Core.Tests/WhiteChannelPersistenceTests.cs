@@ -147,30 +147,20 @@ public sealed class WhiteChannelPersistenceTests
     }
 
     [Fact]
-    public void EditingFile_RoundTripsInactiveSourceAndOpensPreviousShape()
+    public void IncompleteProfile_RoundTripsInactiveSourceAndRejectsMissingSource()
     {
         var draft = Draft(Settings(Profile(30, 100, 3000), Profile(60, 200, 4000)));
-        var service = new ScanFilmProfileDraftFileService();
-        var text = service.Serialize(new(draft, draft));
+        var service = new ScanFilmProfileEditStateService();
+        var text = service.Serialize(new(draft));
         var parsed = service.Parse(text);
         Assert.True(parsed.CanOpen);
-        Assert.True(draft.HasSameContentAs(parsed.DraftFile!.CurrentDraft));
+        Assert.True(draft.HasSameContentAs(parsed.EditState!.CurrentDraft));
         var old = JObject.Parse(text);
-        foreach (var name in new[] { "CurrentDraft", "BaselineDraft" })
-        {
-            ((JObject)old[name]!["AcquisitionSettings"]!).Remove("WhiteChannelSettings");
-            foreach (var assignment in ((JObject)old[name]!).Descendants().OfType<JObject>().Where(obj => obj["Channel1Role"] is not null))
-            {
-                assignment.Remove("Channel5Role");
-                assignment.Remove("Channel5Reversed");
-            }
-        }
-        var legacy = service.Parse(old.ToString());
-        Assert.True(legacy.CanOpen);
-        Assert.Equal(WhiteLightSource.DedicatedLed, legacy.DraftFile!.CurrentDraft.WhiteChannelSettings.Source);
+        ((JObject)old["CurrentDraft"]!["AcquisitionSettings"]!).Remove("WhiteChannelSettings");
+        Assert.False(service.Parse(old.ToString()).CanOpen);
         var invalid = JObject.Parse(text);
         invalid["CurrentDraft"]!["AcquisitionSettings"]!["WhiteChannelSettings"]!["Source"] = 99;
-        Assert.Equal(ScanFilmProfileDraftFileError.InvalidShape, service.Parse(invalid.ToString()).Error);
+        Assert.Equal(ScanFilmProfileEditStateError.InvalidShape, service.Parse(invalid.ToString()).Error);
     }
 
     [Fact]

@@ -9,6 +9,8 @@ namespace PRISM_Utility.Views;
 
 public sealed partial class LogPage : Page, IPageViewModelHost<LogViewModel>
 {
+    internal event EventHandler? DockCloseRequested;
+
     public LogViewModel ViewModel
     {
         get;
@@ -25,6 +27,7 @@ public sealed partial class LogPage : Page, IPageViewModelHost<LogViewModel>
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        CloseDockButton.Visibility = DockCloseRequested is null ? Visibility.Collapsed : Visibility.Visible;
         ViewModel.VisibleEntriesChanged += OnVisibleEntriesChanged;
         ViewModel.Activate();
     }
@@ -40,6 +43,9 @@ public sealed partial class LogPage : Page, IPageViewModelHost<LogViewModel>
         if (IsLoaded && ViewModel.IsFollowing && ViewModel.Entries.Count > 0)
             LogEntriesList.ScrollIntoView(ViewModel.Entries[^1]);
     }
+
+    private void CloseDockButton_Click(object sender, RoutedEventArgs e)
+        => DockCloseRequested?.Invoke(this, EventArgs.Empty);
 
     private void CopyVisibleErrorsButton_Click(object sender, RoutedEventArgs e)
         => CopyText(ViewModel.GetVisibleErrorsText());

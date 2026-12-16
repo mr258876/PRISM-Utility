@@ -54,6 +54,14 @@ public sealed class ScanFilmProfileDocumentService : IScanFilmProfileDocumentSer
         if (schema is not JValue { Type: JTokenType.Integer })
             return Failure(ScanFilmProfileValidationCode.MissingRequiredProperty, "schemaVersion", "FilmProfile.Validation.SchemaVersionMissing");
 
+        // An edited file may still contain valid previous values. Never run a mixed
+        // document by silently ignoring the fields that the user has not finished.
+        if (root.GetValue("Kind", StringComparison.OrdinalIgnoreCase) is JValue { Value: ScanFilmProfileEditStateService.DocumentKind }
+            || root.GetValue("CurrentDraft", StringComparison.OrdinalIgnoreCase) is not null
+            || root.GetValue("RawFields", StringComparison.OrdinalIgnoreCase) is not null
+            || root.GetValue("ChannelRawFields", StringComparison.OrdinalIgnoreCase) is not null)
+            return Failure(ScanFilmProfileValidationCode.MalformedJson, "document", "FilmProfile.Validation.MalformedJson");
+
         var actualVersion = schema.ToString(Formatting.None);
         if (!int.TryParse(actualVersion, NumberStyles.Integer, CultureInfo.InvariantCulture, out var schemaVersion)
             || schemaVersion < MinimumSupportedSchemaVersion

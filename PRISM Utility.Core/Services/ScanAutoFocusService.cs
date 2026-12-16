@@ -14,13 +14,20 @@ public sealed class ScanAutoFocusService : IScanAutoFocusService
     private const uint FineZProbeDivisor = 4;
 
     private readonly IScanImageDecoder _decoder;
+    private readonly IPrismLogger? _logger;
 
-    public ScanAutoFocusService(IScanImageDecoder decoder)
+    public ScanAutoFocusService(IScanImageDecoder decoder, IPrismLogger? logger = null)
     {
         _decoder = decoder;
+        _logger = logger;
     }
 
-    public async Task<ScanAutofocusResult> AutoFocusAsync(IScanSessionService session, ScanAutofocusRequest request, Action<string>? onStatus, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
+    public Task<ScanAutofocusResult> AutoFocusAsync(IScanSessionService session, ScanAutofocusRequest request, Action<string>? onStatus, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
+        => ScanOperationLog.RunAsync(_logger, "Scan.Autofocus", "Autofocus",
+            () => AutoFocusCoreAsync(session, request, onStatus, onFrameCaptured, ct));
+
+    private async Task<ScanAutofocusResult> AutoFocusCoreAsync(IScanSessionService session, ScanAutofocusRequest request,
+        Action<string>? onStatus, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var focusRoi = ValidateRequest(session, request);
@@ -311,7 +318,10 @@ public sealed class ScanAutoFocusService : IScanAutoFocusService
         onStatus?.Invoke($"{label}: capturing {rows} rows...");
         var result = await session.StartScanAsync(rows, ct);
         if (!result.Success || result.ImageBytes is null)
+        {
+            result.ThrowIfCanceled(ct);
             throw new IOException($"{label} failed: {result.Message}");
+        }
 
         onFrameCaptured?.Invoke(result.ImageBytes, rows, label);
         var metrics = BuildMetrics(result.ImageBytes, rows, focusRoi);

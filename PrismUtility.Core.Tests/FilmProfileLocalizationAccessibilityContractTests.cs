@@ -99,10 +99,15 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_BackToEditorButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Back to editor", "返回编辑器"),
         ("ScanDebug_PreviewSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Resize preview", "调整预览大小"),
         ("ScanDebug_PreviewSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Drag or use Left and Right arrow keys to resize the editor and preview panes.", "拖动或使用左右方向键调整编辑器和预览面板大小。"),
-        ("ScanDebug_PreviewGammaToggleSwitch.Header", "Preview gamma", "预览伽马"),
-        ("ScanDebug_PreviewGammaToggleSwitch.OnContent", "On", "开"),
-        ("ScanDebug_PreviewGammaToggleSwitch.OffContent", "Off", "关"),
-        ("ScanDebug_PreviewGammaTextBox.Header", "Preview gamma value", "预览伽马值"),
+        ("ScanDebug_PreviewToolsSelector.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Observation tools", "观察工具"),
+        ("ScanDebug_PreviewDisplayToolsButton.Text", "Display", "显示"),
+        ("ScanDebug_OverlayToolsButton.Text", "Overlays", "叠加"),
+        ("ScanDebug_ObservationSelectionButton.Text", "Range", "选区"),
+        ("ScanDebug_ObservationCompareButton.Text", "Compare", "对照"),
+        ("ScanDebug_PreviewGammaToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Gamma", "伽马"),
+        ("ScanDebug_PreviewGammaToggleSwitch.OnContent", "Gamma", "伽马"),
+        ("ScanDebug_PreviewGammaToggleSwitch.OffContent", "Gamma", "伽马"),
+        ("ScanDebug_PreviewGammaTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Preview gamma value", "预览伽马值"),
         ("ScanDebug_PreviewGammaTextBox.PlaceholderText", "e.g. 2.2", "例如 2.2"),
         ("ScanDebug_Runtime_StatusFilmProfileImportInvalid", "The selected film profile could not be staged. Review the file and try again.", "所选胶片配置无法暂存。请检查文件后重试。"),
         ("ScanDebug_Runtime_FilmProfileDirtyConfirmationTitle", "Unsaved film profile changes", "胶片配置有未保存更改"),
@@ -116,29 +121,47 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_FilmProfileWorkbenchJsonSavePrecise.Content", "Save configuration file", "保存配置文件"),
         ("ScanDebug_FilmProfileWorkbenchCalibrationLibrarySavePrecise.Content", "Save selected channel as a preset", "将所选通道保存为预设"),
         ("ScanDebug_FilmProfileWorkbenchCalibrationLibraryRemovePrecise.Content", "Remove the selected channel preset", "移除所选通道的预设"),
-        ("ScanDebug_CalibrationCopySourceComboBox.Header", "Copy from channel", "复制来源通道"),
+        ("Prototype_OpticalReferenceDetails.Header", "Black and white levels", "黑白参考值"),
+        ("Prototype_OpticalReferenceDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip", "These levels normalize the image. Use Black / white for ADC calibration.", "图像归一化使用的黑白值。ADC 校准请前往“黑白场”。"),
+        ("Prototype_ChannelPresetDetails.Header", "Channel presets", "通道预设"),
+        ("Prototype_ChannelPresetDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip", "Save exposure, ADC, calibration regions and applied reference levels for reuse in other configurations.", "保存当前通道的曝光、ADC、校准区域和已更新的参考值，供其他方案复用。"),
+        ("ScanDebug_ColumnSampleEditToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Drag on the preview to select sample columns", "在预览图上拖动选择取样列"),
+        ("ScanDebug_CurrentChannelReverseToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Reverse this channel’s image rows when compositing", "合成时反转当前通道的图像行序"),
+        ("ScanDebug_ClearManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Clear black and white levels from this channel", "清空当前通道的黑白参考值"),
+        ("ScanDebug_RevertManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Revert unapplied black and white levels", "撤销未更新的黑白值"),
+        ("Prototype_SaveChannelPreset.Content", "Save preset", "保存预设"),
+        ("ScanDebug_ClearChannelButton.Content", "Remove preset…", "移除预设…"),
+        ("ScanDebug_ChannelCalibrationRemoveConfirmationMessage", "Removing the local preset for {0} also resets its calibration regions to their defaults.", "移除 {0} 的本地预设后，当前通道的校准区域也会恢复默认值。"),
+        ("ScanDebug_ManualReferenceClearMessage", "Clear this channel’s black and white reference levels?", "清除当前通道的黑白参考值？"),
+        ("ScanDebug_CalibrationCopySourceComboBox.Header", "Source channel", "来源通道"),
         ("ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Copy calibration source", "复制校准来源"),
-        ("ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Select a saved channel to stage its calibration values on the selected channel.", "选择已保存的通道，将其校准值暂存到所选通道。"),
-        ("ScanDebug_CopyCalibrationProfileButton.Content", "Copy to selected channel", "复制到所选通道"),
+        ("ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Choose the channel to copy settings from.", "选择要复制参数的来源通道。"),
+        ("ScanDebug_CopyCalibrationProfileButton.Content", "Copy here", "复制到当前通道"),
         ("ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Copy calibration to selected channel", "复制校准到所选通道"),
-        ("ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Copying stages channel parameters. Use Save channel preset to reuse them in other configurations.", "复制仅暂存通道参数；“另存为通道预设”后可在其他配置中复用。"),
-        ("ScanDebug_CalibrationCopyHelperText.Text", "Copying stages channel parameters. Use Save channel preset to reuse them in other configurations.", "复制仅暂存通道参数；“另存为通道预设”后可在其他配置中复用。"),
-        ("ScanDebug_PendingCalibrationCandidateReviewTitle.Text", "Pending calibration candidate", "待审查校准候选"),
-        ("ScanDebug_PendingCalibrationCandidateReviewHelperText.Text", "Original device parameters are active during review. Accept applies the candidate to the device only; Accept and Save persists only the captured selected channel.", "审查时设备仍用原始参数。接受仅应用到设备；接受并保存仅保存捕获时所选通道。"),
-        ("ScanDebug_PendingCalibrationSelectedChannelLabel.Text", "Selected channel", "所选通道"),
+        ("ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Copy stages the settings on this channel. Choose Save preset to reuse them in other configurations.", "复制的参数只暂存到当前通道。选择“保存预设”后可跨方案复用。"),
+        ("ScanDebug_CalibrationCopyHelperText.Text", "Copy stages the settings on this channel. Choose Save preset to reuse them in other configurations.", "复制的参数只暂存到当前通道。选择“保存预设”后可跨方案复用。"),
+        ("ScanDebug_PendingCalibrationCandidateReviewTitle.Text", "Calibration results", "校准结果"),
+        ("ScanDebug_PendingCalibrationCandidateReviewHelperText.Text", "Original settings restored. Apply the result to the device and editor, optionally saving a channel preset.", "设备已恢复原参数。应用后可将当前通道保存为预设。"),
+        ("ScanDebug_PendingCalibrationSelectedChannelLabel.Text", "Captured channel", "采集通道"),
         ("ScanDebug_PendingCalibrationValidationLabel.Text", "Validation", "验证"),
         ("ScanDebug_PendingCalibrationAdcDifferenceLabel.Text", "ADC difference", "ADC 差异"),
         ("ScanDebug_PendingCalibrationBlackDeviationLabel.Text", "Black deviation", "黑电平偏差"),
         ("ScanDebug_PendingCalibrationSaturationLabel.Text", "Saturated pixels", "饱和像素"),
         ("ScanDebug_PendingCalibrationNoiseLabel.Text", "Noise", "噪声"),
-        ("ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.Content", "Accept (device only)", "接受（仅设备）"),
-        ("ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Accept pending calibration on device only", "仅在设备上接受待处理校准"),
-        ("ScanDebug_PendingCalibrationAcceptAndSaveButton.Content", "Accept and Save", "接受并保存"),
-        ("ScanDebug_PendingCalibrationAcceptAndSaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Accept pending calibration and save selected channel", "接受待处理校准并保存所选通道"),
-        ("ScanDebug_PendingCalibrationRestoreOriginalButton.Content", "Restore Original", "恢复原始参数"),
-        ("ScanDebug_PendingCalibrationRestoreOriginalButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Restore original calibration parameters", "恢复原始校准参数"),
-        ("ScanDebug_PendingCalibrationCancelButton.Content", "Cancel", "取消"),
-        ("ScanDebug_PendingCalibrationCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Cancel pending calibration review", "取消待处理校准审查"),
+        ("ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.Content", "Apply", "应用"),
+        ("ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Apply calibration to the device and current channel", "将校准结果应用到设备和当前通道"),
+        ("ScanDebug_PendingCalibrationAcceptAndSaveButton.Content", "Apply and save preset", "应用并保存预设"),
+        ("ScanDebug_PendingCalibrationAcceptAndSaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Apply calibration and save the current channel preset", "应用校准结果并保存当前通道预设"),
+        ("ScanDebug_PendingCalibrationCancelButton.Content", "Discard result", "放弃候选"),
+        ("ScanDebug_PendingCalibrationCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Discard the pending calibration result", "放弃本次校准候选"),
+        ("ScanDebug_RoiEditToggleButton.Content", "Select on image", "在图上选区"),
+        ("Prototype_ApplyAdcRanges.Content", "Apply", "应用范围"),
+        ("Prototype_ReloadAdcRanges.Content", "Revert", "还原输入"),
+        ("Prototype_ResetAdcRanges.Content", "Defaults", "恢复默认"),
+        ("ScanDebug_ApplyFocusRoiButton.Content", "Apply", "应用范围"),
+        ("ScanDebug_ReloadFocusRoiInputsButton.Content", "Revert", "还原输入"),
+        ("ScanDebug_ResetFocusRoiButton.Content", "Defaults", "恢复默认"),
+        ("ScanDebug_MotorAxisSelectorBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Motor axis", "运动轴"),
         ("ScanDebug_AdvancedAutofocusTitle.Text", "Search parameters", "搜索参数"),
         ("ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name", "Advanced autofocus settings", "高级自动对焦设置"),
         ("ScanDebug_AdvancedAutofocusExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText", "Adjust search bounds, step sizes, and iteration counts.", "调整搜索范围、步长和迭代次数。"),
@@ -151,8 +174,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_FocusMappingLeftMotorComboBox.Header", "Left focus motor", "左侧对焦电机"),
         ("ScanDebug_FocusMappingRightMotorComboBox.Header", "Right focus motor", "右侧对焦电机"),
         ("ScanDebug_SaveFocusMappingButton.Content", "Save focus mapping", "保存对焦映射"),
-        ("ScanDebug_TestLeftFocusMappingButton.Content", "Test left motor", "测试左电机"),
-        ("ScanDebug_TestRightFocusMappingButton.Content", "Test right motor", "测试右电机"),
+        ("Engineering_TestLeftMotor", "Test left motor", "测试左电机"),
+        ("Engineering_TestRightMotor", "Test right motor", "测试右电机"),
         ("ScanDebug_QuickFocusButton.Content", "Quick focus", "快速对焦"),
         ("ScanDebug_FineFocusButton.Content", "Fine focus", "精细对焦"),
         ("ScanDebug_StopAllFocusButton.Content", "Stop all focus", "停止全部对焦"),
@@ -185,13 +208,11 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_Runtime_FocusMappingDefaultStatus", "Default mapping: left Motor1, right Motor3.", "默认映射：左侧 Motor1，右侧 Motor3。"),
         ("ScanDebug_Runtime_FocusMappingSavedStatus", "Focus mapping saved.", "对焦映射已保存。"),
         ("ScanDebug_Runtime_ErrorFocusMappingDuplicateMotors", "Left and right focus motors must be different motors.", "左侧和右侧对焦电机必须不同。"),
-        ("ScanDebug_Runtime_PendingCalibrationSelectedChannel", "Captured selected channel: {0}", "捕获时所选通道：{0}"),
-        ("ScanDebug_Runtime_PendingCalibrationMetric", "Before {0} -> after {1}", "之前 {0} -> 之后 {1}"),
+        ("ScanDebug_Runtime_PendingCalibrationMetric", "{0} → {1}", "{0} → {1}"),
         ("ScanDebug_Runtime_PendingCalibrationValidationValid", "Valid", "有效"),
         ("ScanDebug_Runtime_PendingCalibrationValidationInvalid", "Invalid", "无效"),
         ("ScanDebug_Runtime_PendingCalibrationValidationWarning", "Valid with warning(s)", "有效但有警告"),
         ("ScanDebug_Runtime_PendingCalibrationValidationIssues", "Issues: {0}", "问题：{0}"),
-        ("ScanDebug_Runtime_PendingCalibrationValidationNoIssues", "No validation issues.", "没有验证问题。"),
         ("ScanDebug_Runtime_ChannelStatusSaved", "Calibration saved", "校准已保存"),
         ("ScanDebug_Runtime_ChannelStatusModified", "Calibration has unsaved changes", "校准有未保存更改"),
         ("ScanDebug_Runtime_ChannelStatusInvalid", "Parameters need correction", "参数待修正"),
@@ -199,7 +220,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("ScanDebug_Runtime_ChannelStatusCopiedUnverified", "Copied; review needed", "已复制待检查"),
         ("ScanDebug_Runtime_ChannelStatusUnconfigured", "Missing calibration", "缺少校准"),
         ("ScanDebug_FilmProfileWorkbenchBasicMetadataTitle.Text", "Image output", "图像输出"),
-        ("ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text", "Output options belong to this draft. The configuration name follows the file name.", "这些输出选项属于当前配置草稿；配置名称由文件名确定。"),
+        ("ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text", "Output options belong to this configuration. The configuration name follows the file name.", "这些输出选项属于当前配置；配置名称由文件名确定。"),
         ("ScanDebug_FilmProfileWorkbenchBasicRecipeTitle.Text", "Color management", "色彩管理"),
         ("ScanDebug_FilmProfileWorkbenchBasicRecipeDescription.Text", "Output settings do not replace the selected channel's black / white calibration.", "这些输出设置不代替所选通道的黑白场校准。"),
         ("ScanDebug_FilmProfileWorkbenchBasicValidationTitle.Text", "Output & color check", "输出与色彩检查"),
@@ -223,14 +244,15 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         ("Scan_Runtime_ProfileDngExportModeLinearRgbIrw", "RGB composite and auxiliary DNG", "RGB 合成及辅助通道 DNG"),
         ("Scan_Runtime_DngOutputPlan", "Exports {0} DNG file(s): {1}", "将导出 {0} 个 DNG：{1}"),
         ("Scan_Runtime_DngOutputMono", "{0} raw grayscale", "{0} 原始灰度"),
-        ("ScanDebug_ProfileStateDraftSaved", "Draft saved", "草稿已保存"),
-        ("ScanDebug_ProfileStateDraftUnsaved", "Draft has unsaved changes", "草稿有未保存更改"),
-        ("ScanDebug_SaveHintInvalid", "{0} issues remain. You can save a draft.", "还有 {0} 项需要修正，可保存草稿。"),
-        ("ScanDebug_SaveHintReady", "Parameter checks passed. The full configuration can be saved; sampling still depends on device and channel readiness.", "参数检查通过，可保存完整配置；采样仍取决于设备与通道状态。"),
-        ("ScanDebug_SaveHintNotValidated", "Saving checks the configuration; unfinished work is saved as a draft.", "保存时检查配置；未完成的内容保存为草稿。"),
-        ("ScanDebug_SaveScopeDraftText.Text", "Draft: keeps current edits, including unfinished input.", "草稿：保留当前编辑，含未完成输入。"),
+        ("ScanDebug_ProfileStateNoProfile", "Configuration not saved", "配置尚未保存"),
+        ("ScanDebug_ProfileStateUnsaved", "Unsaved changes", "有未保存的修改"),
+        ("ScanDebug_ProfileStateSaved", "Saved", "已保存"),
+        ("ScanDebug_SaveHintIncomplete", "Save now and finish the remaining settings before scanning.", "可先保存，补全参数后再扫描。"),
+        ("ScanDebug_SaveHintReady", "Save and continue to Scan.", "保存并前往扫描。"),
+        ("ScanDebug_SaveHintBusy", "Save after the current operation finishes.", "当前操作完成后即可保存。"),
+        ("PrototypeShell_ViewChanges.Content", "View changes", "查看修改"),
         ("ScanDebug_SaveScopeLibraryText.Text", "Channel preset: stores channel parameters for reuse in other configurations.", "通道预设：保存所选通道参数，供其他配置复用。"),
-        ("ScanDebug_SaveScopeConfigurationText.Text", "Full configuration: save after validation to use it on the scan page.", "完整配置：校验通过后保存，供扫描页使用。"),
+        ("ScanDebug_SaveScopeConfigurationText.Text", "Save a configuration at any stage. Check it before scanning.", "方案可随时保存，扫描前需通过检查。"),
         ("ScanDebug_SaveScopeDeviceText.Text", "Device: applied parameters are used for capture and calibration in the current session.", "设备：应用参数后用于当前会话的采样和校准。"),
         ("FilmProfile_Validation_NumberInvalid", "Enter a valid number for {0}.", "请为 {0} 输入有效数字。")
     ];
@@ -289,8 +311,8 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Equal("Film Profile and Calibration", english["Shell_ScanDebug.Content"]);
-        Assert.Equal("胶片配置与校准", chinese["Shell_ScanDebug.Content"]);
+        Assert.Equal("Tune", english["Shell_ScanDebug.Content"]);
+        Assert.Equal("调校", chinese["Shell_ScanDebug.Content"]);
         Assert.Equal("Film Profile and Calibration", english["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("胶片配置与校准", chinese["Main_ScanDebugCardTitle.Text"]);
         Assert.Equal("Open Film Profile and Calibration", english["Main_OpenScanDebugButton.Content"]);
@@ -365,16 +387,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var chinese = ReadResources("zh-CN");
         foreach (var (key, expectedEnglish, expectedChinese) in new[]
         {
-            ("ScanDebug_BwIssueDetailsTitle.Text", "Channel calibration issues", "通道校准问题"),
             ("ScanDebug_BwReturnToParametersButton.Content", "Return to parameters", "返回参数"),
-            ("ScanDebug_BwLocateIssueAction.Text", "Locate field", "定位修改"),
-            ("ScanDebug_BwIssueOriginSeverity", "{0} · {1}", "{0} · {1}"),
-            ("ScanDebug_BwIssueCurrentDraft", "Current profile draft", "当前配置草稿"),
-            ("ScanDebug_BwIssueImportReview", "Import review", "导入审查"),
-            ("ScanDebug_BwIssueError", "Error", "错误"),
-            ("ScanDebug_BwIssueWarning", "Warning", "警告"),
-            ("ScanDebug_BwViewingIssues.Text", "Viewing", "正在查看"),
-            ("ScanDebug_BwNoIssuesReported.Text", "No channel calibration issues reported. This alone does not mean validation ran or passed.", "没有已报告的通道校准问题；不表示已验证或验证通过。"),
             ("ScanDebug_BwLocalInputStatus.Text", "Local input not applied", "本地输入未应用"),
             ("ScanDebug_BwMissingProfileText.Text", "Missing channel profile", "缺少通道档案"),
             ("ScanDebug_BwConfigureChannelButton.Content", "Configure this channel", "配置当前通道"),
@@ -515,10 +528,11 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
 
         Assert.Equal(1, CountOccurrences(xaml, $"<TextBlock x:Uid=\"{textBlockUid}\""));
         Assert.DoesNotContain($"<TextBlock x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(xaml, $"<InfoBar x:Uid=\"{infoBarUid}\""));
+        Assert.DoesNotContain($"x:Uid=\"{infoBarUid}\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ViewModel.BasicCurrentFilmProfileValidationIssueCountText", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain($"x:Uid=\"{legacyGlobalInfoBarUid}\"", xaml, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.CurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
-        Assert.Equal(1, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
+        Assert.Equal(0, CountOccurrences(xaml, "ItemsSource=\"{x:Bind ViewModel.BasicCurrentFilmProfileValidationIssueDisplays, Mode=OneWay}\""));
         Assert.DoesNotContain("AcquisitionCurrentFilmProfileValidationIssueScrollViewer", xaml, StringComparison.Ordinal);
 
         foreach (var (culture, expectedGlobalTitle, expectedLocalTitle) in new[]
@@ -705,7 +719,13 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Equal("Correct the selected channel calibration parameters before saving.", english[key]);
+        Assert.Equal("Correct the selected channel calibration parameters.", english[key]);
+        foreach (var code in english.Keys.Where(key => key.StartsWith("FilmProfile_Validation_", StringComparison.Ordinal)))
+        {
+            Assert.DoesNotContain("before saving", english[code], StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("保存前", chinese[code], StringComparison.Ordinal);
+            Assert.DoesNotContain("保存或应用", chinese[code], StringComparison.Ordinal);
+        }
         Assert.Equal("请修正通道校准参数。", chinese[key]);
         Assert.Equal(GetPlaceholderIndexes(english[key]), GetPlaceholderIndexes(chinese[key]));
         Assert.DoesNotContain("保存前", chinese[key], StringComparison.Ordinal);
@@ -721,14 +741,23 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         var english = ReadResources("en-us");
         var chinese = ReadResources("zh-CN");
 
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.WorkbenchAdcRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssueDisplays, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding Issue}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.AutomationId=\"{Binding AutomationId}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Message}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding TechnicalPath}\"", xaml, StringComparison.Ordinal);
+        var template = Assert.Single(XDocument.Parse(xaml).Descendants(), element =>
+            (string?)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) == "PrototypeRoiIssueTemplate");
+        var issueButton = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Button");
+        Assert.Equal("{Binding DataContext.NavigateToRoiIssueCommand, ElementName=ScanDebugRootGrid}", (string?)issueButton.Attribute("Command"));
+        Assert.Equal("{Binding Issue}", (string?)issueButton.Attribute("CommandParameter"));
+        Assert.Equal("{Binding AutomationId}", (string?)issueButton.Attribute("AutomationProperties.AutomationId"));
+        Assert.Equal("{Binding AutomationName}", (string?)issueButton.Attribute("AutomationProperties.Name"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("AutomationProperties.HelpText"));
+        Assert.Equal("{Binding TechnicalPath}", (string?)issueButton.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("{Binding Message}", (string?)Assert.Single(template.Descendants(), element => element.Name.LocalName == "TextBlock").Attribute("Text"));
+        Assert.Contains("=> BuildRoiValidationIssueDisplays(BuildWorkbenchAdcRoiValidationIssues());",
+            ReadAppText("ViewModels", "ScanDebugViewModel.PrototypeWorkbench.cs"), StringComparison.Ordinal);
         Assert.Contains("AutomationId = FormatRoiIssueAutomationId(issue)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("if (!TryResolveRoiEditorTarget(issue, out var target, out var selection))", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.AdcRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.FocusRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{x:Bind ViewModel.ImageReferenceRoiValidationIssues, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
@@ -753,7 +782,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         }
 
         Assert.Equal("Set the active and shield ranges used for black/white calibration.", english["ScanDebug_AdcRoiEditorHelpText.Text"]);
-        Assert.Equal("设置黑白场校准使用的有效区和屏蔽区。", chinese["ScanDebug_AdcRoiEditorHelpText.Text"]);
+        Assert.Equal("设置黑白场校准使用的有效区和遮光区。", chinese["ScanDebug_AdcRoiEditorHelpText.Text"]);
         Assert.Equal("Set the overall, left and right ranges used for autofocus.", english["ScanDebug_FocusRoiEditorHelpText.Text"]);
         Assert.Equal("设置自动对焦使用的整体、左侧和右侧范围。", chinese["ScanDebug_FocusRoiEditorHelpText.Text"]);
         Assert.Equal("ROI 已修改，尚未应用。\n请点击“应用 ROI”。", chinese["ScanDebug_Runtime_RoiRangeChanged"]);
@@ -799,7 +828,7 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredTextBlock\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.MotionStateReadRequiredText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Visibility=\"{x:Bind ViewModel.MotionStateReadRequiredVisibility, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_MotionReadRequiredRefreshButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"ScanDebug_RefreshMotionButton\"", xaml, StringComparison.Ordinal);
 
         foreach (var property in new[]
         {
@@ -817,16 +846,21 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         foreach (var motorNumber in new[] { 1, 2, 3 })
         {
             Assert.Contains($"ViewModel.Motor{motorNumber}RoleText", axisLabels, StringComparison.Ordinal);
-            Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
+            Assert.Equal($"Move M{motorNumber}", english[$"ScanDebug_Motor{motorNumber}MoveButton.Content"]);
+            Assert.Equal($"移动 M{motorNumber}", chinese[$"ScanDebug_Motor{motorNumber}MoveButton.Content"]);
+            Assert.Contains($"M{motorNumber}", english[$"ScanDebug_Motor{motorNumber}ApplyConfigButton.Content"], StringComparison.Ordinal);
+            Assert.Contains($"M{motorNumber}", chinese[$"ScanDebug_Motor{motorNumber}ApplyConfigButton.Content"], StringComparison.Ordinal);
+            Assert.Contains($"AutomationProperties.HelpText=\"{{x:Bind ViewModel.Motor{motorNumber}DisplayStatusText, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}MoveValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"Text=\"{{x:Bind ViewModel.Motor{motorNumber}SpeedValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"ItemsSource=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirectionOptions, Mode=OneWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedValuePath=\"Token\" SelectedValue=\"{{x:Bind ViewModel.Motor{motorNumber}MoveDirection, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
             Assert.Contains($"SelectedItem=\"{{x:Bind ViewModel.Motor{motorNumber}MoveUnit, Mode=TwoWay}}\"", xaml, StringComparison.Ordinal);
         }
-        Assert.Contains("MotorAxisComboBox.Items[index]", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("item.Content =", axisLabels, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetName(item, item.Content.ToString());", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("PrototypeMotor1Select, PrototypeMotor2Select, PrototypeMotor3Select", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("SelectedMotorLabel.Text = roles[index];", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(selectors[index], label);", axisLabels, StringComparison.Ordinal);
+        Assert.Contains("ToolTipService.SetToolTip(selectors[index], label);", axisLabels, StringComparison.Ordinal);
 
         Assert.Equal("{0}.\nRequested move is invalid: {1}", english["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);
         Assert.Equal("{0}。\n请求移动无效：{1}", chinese["ScanDebug_Runtime_MotorMoveSummaryInvalid"]);
@@ -844,12 +878,9 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
         Assert.Equal("未命名胶片配置", chinese["ScanDebug_Runtime_FilmProfileUntitled"]);
         var presentation = scanDebugSource[scanDebugSource.IndexOf("public string CurrentProfileNameText =>", StringComparison.Ordinal)
             ..scanDebugSource.IndexOf("private static string GetFilmProfileDisplayName", StringComparison.Ordinal)];
-        Assert.Contains("!string.IsNullOrWhiteSpace(EditingDraftFileName)", presentation, StringComparison.Ordinal);
-        Assert.Contains("? EditingDraftFileName", presentation, StringComparison.Ordinal);
-        Assert.Contains(": string.IsNullOrWhiteSpace(FilmProfileFileName)", presentation, StringComparison.Ordinal);
-        Assert.True(presentation.IndexOf("EditingDraftFileName", StringComparison.Ordinal)
-            < presentation.IndexOf("FilmProfileFileName", StringComparison.Ordinal));
-        Assert.Contains("? \"ScanDebug_Runtime_FilmProfileUntitled\".GetLocalized()", scanDebugSource, StringComparison.Ordinal);
+        Assert.Contains("string.IsNullOrWhiteSpace(FilmProfileFileName)", presentation, StringComparison.Ordinal);
+        Assert.Contains("? \"ScanDebug_Runtime_FilmProfileUntitled\".GetLocalized()", presentation, StringComparison.Ordinal);
+        Assert.Contains(": FilmProfileFileName;", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("FilmProfileName = \"ScanDebug_Runtime_FilmProfileUntitled\".GetLocalized()", scanDebugSource, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{x:Bind ViewModel.FilmProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"{x:Bind ViewModel.CurrentProfileNameText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
@@ -898,21 +929,21 @@ public sealed class FilmProfileLocalizationAccessibilityContractTests
             }
         }
 
-        foreach (var (uid, handler) in new[]
+        const string saveUid = "ScanDebug_SaveCurrentConfigurationButton";
+        var save = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Uid") == saveUid);
+        Assert.Equal("Button", save.Name.LocalName);
+        Assert.Equal("{x:Bind ViewModel.SaveFilmProfileJsonCommand}", (string?)save.Attribute("Command"));
+        const string automationPrefix = ".[using:Microsoft.UI.Xaml.Automation]AutomationProperties.";
+        foreach (var culture in new[] { "en-us", "zh-CN" })
         {
-            ("ScanDebug_ConfigurationDraftOpenItem", "LoadFilmProfileDraftButton_Click"),
-            ("ScanDebug_ConfigurationPropertiesItem", "OpenConfigurationButton_Click")
-        })
-        {
-            var item = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Uid") == uid);
-            Assert.Equal("MenuFlyoutItem", item.Name.LocalName);
-            Assert.Equal(handler, (string?)item.Attribute("Click"));
-            Assert.Null(item.Attribute("Command"));
-            foreach (var suffix in new[] { ".Text", ".[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" })
-            {
-                Assert.Contains(uid + suffix, english);
-                Assert.Contains(uid + suffix, chinese);
-            }
+            var resources = ReadResources(culture);
+            var label = resources[saveUid + ".Content"];
+            Assert.False(string.IsNullOrWhiteSpace(label));
+            Assert.Equal(label, resources[saveUid + automationPrefix + "Name"]);
+            Assert.Equal(label, resources["ScanDebug_ConfigurationFileSaveItem.Text"]);
+            Assert.Equal(label, resources["ScanDebug_ConfigurationFileSaveItem" + automationPrefix + "Name"]);
+            Assert.Equal(label, resources["PrototypeShell_SaveProfile.Content"]);
+            Assert.False(string.IsNullOrWhiteSpace(resources[saveUid + automationPrefix + "HelpText"]));
         }
 
         foreach (var key in new[]

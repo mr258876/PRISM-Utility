@@ -1,0 +1,252 @@
+<UserControl
+    x:Class="PRISM_Utility.Views.EngineeringToolsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    IsEnabled="{x:Bind HardwareIdle(ViewModel.HasActiveWorkbenchOperation, Scan.IsRunning, Scan.IsOutputOperationRunning), Mode=OneWay}"
+    xmlns:helpers="using:PRISM_Utility.Helpers">
+  <UserControl.Resources>
+    <helpers:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    <Style x:Key="EngineeringCard" TargetType="Border">
+      <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+      <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16,14"/>
+    </Style>
+    <Style x:Key="ColumnLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+      <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+      <Setter Property="TextWrapping" Value="WrapWholeWords"/>
+    </Style>
+  </UserControl.Resources>
+  <StackPanel x:Name="EngineeringToolsSection" x:Uid="ScanDebug_EngineeringToolsSection"
+              AutomationProperties.AutomationId="EngineeringToolsSection" Spacing="8">
+    <Border Style="{StaticResource EngineeringCard}">
+      <StackPanel Spacing="8">
+        <Grid ColumnSpacing="12" RowSpacing="8" SizeChanged="MotorRow_SizeChanged">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <TextBlock x:Uid="ScanDebug_FocusMappingEngineeringTitle" VerticalAlignment="Center"
+                     Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+          <controls:WrapPanel x:Name="MotorActions" Grid.Column="1" HorizontalSpacing="8" VerticalSpacing="8">
+            <Button x:Uid="ScanDebug_OpenDevicePropertiesButton" Click="OpenMotorSettings_Click"/>
+            <Button Content="{Binding TestLeftMotorLabel}" IsEnabled="{Binding CanTestSavedMotors}"
+                    Command="{x:Bind ViewModel.TestLeftFocusMappingCommand}"/>
+            <Button Content="{Binding TestRightMotorLabel}" IsEnabled="{Binding CanTestSavedMotors}"
+                    Command="{x:Bind ViewModel.TestRightFocusMappingCommand}"/>
+          </controls:WrapPanel>
+        </Grid>
+        <TextBlock x:Name="MotorFeedback" Style="{StaticResource ColumnLabel}" Visibility="Collapsed"
+                   AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource EngineeringCard}" AutomationProperties.AutomationId="SessionIlluminationTestCard">
+      <StackPanel Spacing="12">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Uid="ScanDebug_IlluminationSessionTestTitle" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                     TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" x:Uid="Engineering_Off" AutomationProperties.AutomationId="TestIlluminationOffButton"
+                  Command="{x:Bind ViewModel.TestIlluminationOffCommand}"/>
+        </Grid>
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="0.7*"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="1.2*"/>
+          </Grid.ColumnDefinitions>
+          <ComboBox MinWidth="0" HorizontalAlignment="Stretch" x:Uid="ScanDebug_SessionTestLedIndexTextBox"
+                    AutomationProperties.AutomationId="SessionTestLedIndexTextBox"
+                    ItemsSource="{x:Bind LedNumbers}" SelectedItem="{x:Bind ViewModel.SessionTestLedIndex, Mode=TwoWay}"/>
+          <TextBox Grid.Column="1" MinWidth="0" x:Uid="ScanDebug_CurrentIlluminationLevelTextBox"
+                   AutomationProperties.AutomationId="SessionTestLedLevelTextBox"
+                   Text="{x:Bind ViewModel.SessionTestLedLevel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+          <TextBox Grid.Column="2" MinWidth="0" x:Uid="ScanDebug_CurrentIlluminationPulseClockTextBox"
+                   AutomationProperties.AutomationId="SessionTestPulseClockTextBox"
+                   Text="{x:Bind ViewModel.SessionTestPulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+        </Grid>
+        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+          <Button x:Uid="ScanDebug_TestIlluminationSteadyButton" AutomationProperties.AutomationId="TestIlluminationSteadyButton"
+                  Command="{x:Bind ViewModel.TestIlluminationSteadyCommand}"/>
+          <Button x:Uid="ScanDebug_TestIlluminationAcquisitionSyncButton" AutomationProperties.AutomationId="TestIlluminationAcquisitionSyncButton"
+                  Command="{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}"/>
+          <TextBlock x:Uid="Engineering_Pending" VerticalAlignment="Center" Margin="4,0,0,0"
+                     Visibility="{x:Bind ViewModel.HasPendingEngineeringIllumination, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                     Foreground="{ThemeResource SystemFillColorCautionBrush}" TextWrapping="Wrap"/>
+        </controls:WrapPanel>
+        <TextBlock x:Name="UnavailableReason" Style="{StaticResource ColumnLabel}" Visibility="Collapsed"
+                   AutomationProperties.AutomationId="SessionIlluminationDisabledReasonText"
+                   Text="{x:Bind ViewModel.SessionIlluminationDisabledReasonText, Mode=OneWay}"/>
+        <TextBlock x:Name="IlluminationFeedback" Style="{StaticResource ColumnLabel}" Visibility="Collapsed"
+                   AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+    </Border>
+
+    <Expander x:Name="RawIlluminationExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              AutomationProperties.AutomationId="RawIlluminationExpander">
+      <Expander.Header><TextBlock x:Uid="ScanDebug_IlluminationTitle" Style="{ThemeResource BodyStrongTextBlockStyle}"/></Expander.Header>
+      <StackPanel Spacing="12">
+        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+          <Button x:Uid="ScanDebug_RefreshIlluminationButton" AutomationProperties.AutomationId="RefreshIlluminationSnapshotButton"
+                  Command="{x:Bind ViewModel.RefreshIlluminationCommand}"/>
+          <Button x:Uid="Engineering_FillFromSnapshot" Click="FillFromSnapshot_Click"
+                  Visibility="{x:Bind SnapshotVisibility(ViewModel.IsConnected, ViewModel.DeviceIlluminationSnapshot), Mode=OneWay}"/>
+        </controls:WrapPanel>
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.8*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.25*"/>
+                <ColumnDefinition Width="1.1*"/>
+              </Grid.ColumnDefinitions>
+          <TextBlock x:Uid="ScanDebug_WhiteLightingChannelColumn" Style="{StaticResource ColumnLabel}"/>
+          <TextBlock Grid.Column="1" x:Uid="ScanDebug_WhiteLightingLevelColumn" Style="{StaticResource ColumnLabel}"/>
+          <TextBlock Grid.Column="2" x:Uid="ScanDebug_WhiteLightingPulseColumn" Style="{StaticResource ColumnLabel}"/>
+          <TextBlock Grid.Column="3" x:Uid="ScanDebug_WhiteLightingModeColumn" Style="{StaticResource ColumnLabel}"/>
+        </Grid>
+        <StackPanel x:Name="DeviceSnapshot" Spacing="12"
+                    AutomationProperties.AutomationId="DeviceIlluminationSnapshot"
+                    Visibility="{x:Bind SnapshotVisibility(ViewModel.IsConnected, ViewModel.DeviceIlluminationSnapshot), Mode=OneWay}">
+            <Grid ColumnSpacing="8" RowSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.8*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.25*"/>
+                <ColumnDefinition Width="1.1*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Text="LED 1"/>
+              <TextBlock Grid.Row="0" Grid.Column="1" x:Uid="ScanDebug_DeviceLed1LevelText"
+                         AutomationProperties.AutomationId="DeviceLed1LevelText" Text="{x:Bind ViewModel.DeviceLed1Level, Mode=OneWay}"/>
+              <TextBlock Grid.Row="0" Grid.Column="2" x:Uid="ScanDebug_DeviceLed1PulseClockText"
+                         AutomationProperties.AutomationId="DeviceLed1PulseClockText" Text="{x:Bind ViewModel.DeviceLed1PulseClock, Mode=OneWay}"/>
+              <TextBlock Grid.Row="0" Grid.Column="3" AutomationProperties.AutomationId="DeviceLed1Mode"
+                         AutomationProperties.Name="{x:Bind FieldName('LED 1', 'ScanDebug_IlluminationWorkModeHeader')}"
+                         Text="{x:Bind DeviceMode(ViewModel.IsDeviceLed1SteadyEnabled, ViewModel.IsDeviceLed1SyncEnabled), Mode=OneWay}"/>
+              <TextBlock Grid.Row="1" Text="LED 2"/>
+              <TextBlock Grid.Row="1" Grid.Column="1" x:Uid="ScanDebug_DeviceLed2LevelText"
+                         AutomationProperties.AutomationId="DeviceLed2LevelText" Text="{x:Bind ViewModel.DeviceLed2Level, Mode=OneWay}"/>
+              <TextBlock Grid.Row="1" Grid.Column="2" x:Uid="ScanDebug_DeviceLed2PulseClockText"
+                         AutomationProperties.AutomationId="DeviceLed2PulseClockText" Text="{x:Bind ViewModel.DeviceLed2PulseClock, Mode=OneWay}"/>
+              <TextBlock Grid.Row="1" Grid.Column="3" AutomationProperties.AutomationId="DeviceLed2Mode"
+                         AutomationProperties.Name="{x:Bind FieldName('LED 2', 'ScanDebug_IlluminationWorkModeHeader')}"
+                         Text="{x:Bind DeviceMode(ViewModel.IsDeviceLed2SteadyEnabled, ViewModel.IsDeviceLed2SyncEnabled), Mode=OneWay}"/>
+              <TextBlock Grid.Row="2" Text="LED 3"/>
+              <TextBlock Grid.Row="2" Grid.Column="1" x:Uid="ScanDebug_DeviceLed3LevelText"
+                         AutomationProperties.AutomationId="DeviceLed3LevelText" Text="{x:Bind ViewModel.DeviceLed3Level, Mode=OneWay}"/>
+              <TextBlock Grid.Row="2" Grid.Column="2" x:Uid="ScanDebug_DeviceLed3PulseClockText"
+                         AutomationProperties.AutomationId="DeviceLed3PulseClockText" Text="{x:Bind ViewModel.DeviceLed3PulseClock, Mode=OneWay}"/>
+              <TextBlock Grid.Row="2" Grid.Column="3" AutomationProperties.AutomationId="DeviceLed3Mode"
+                         AutomationProperties.Name="{x:Bind FieldName('LED 3', 'ScanDebug_IlluminationWorkModeHeader')}"
+                         Text="{x:Bind DeviceMode(ViewModel.IsDeviceLed3SteadyEnabled, ViewModel.IsDeviceLed3SyncEnabled), Mode=OneWay}"/>
+              <TextBlock Grid.Row="3" Text="LED 4"/>
+              <TextBlock Grid.Row="3" Grid.Column="1" x:Uid="ScanDebug_DeviceLed4LevelText"
+                         AutomationProperties.AutomationId="DeviceLed4LevelText" Text="{x:Bind ViewModel.DeviceLed4Level, Mode=OneWay}"/>
+              <TextBlock Grid.Row="3" Grid.Column="2" x:Uid="ScanDebug_DeviceLed4PulseClockText"
+                         AutomationProperties.AutomationId="DeviceLed4PulseClockText" Text="{x:Bind ViewModel.DeviceLed4PulseClock, Mode=OneWay}"/>
+              <TextBlock Grid.Row="3" Grid.Column="3" AutomationProperties.AutomationId="DeviceLed4Mode"
+                         AutomationProperties.Name="{x:Bind FieldName('LED 4', 'ScanDebug_IlluminationWorkModeHeader')}"
+                         Text="{x:Bind DeviceMode(ViewModel.IsDeviceLed4SteadyEnabled, ViewModel.IsDeviceLed4SyncEnabled), Mode=OneWay}"/>
+            </Grid>
+            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+        </StackPanel>
+        <StackPanel x:Name="RawEditor" Spacing="12">
+            <Grid ColumnSpacing="8" RowSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.8*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.25*"/>
+                <ColumnDefinition Width="1.1*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="LED 1"/>
+              <TextBox Grid.Row="0" Grid.Column="1" MinWidth="0" AutomationProperties.AutomationId="RawLed1LevelTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 1', 'ScanDebug_IlluminationLevelHeader')}"
+                       Text="{x:Bind ViewModel.RawLed1Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox Grid.Row="0" Grid.Column="2" MinWidth="0" AutomationProperties.AutomationId="RawLed1PulseClockTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 1', 'ScanDebug_IlluminationPulseClockHeader')}"
+                       ToolTipService.ToolTip="{x:Bind ClockHelp}"
+                       Text="{x:Bind ViewModel.RawLed1PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <ComboBox Grid.Row="0" Grid.Column="3" MinWidth="0" HorizontalAlignment="Stretch" Tag="1"
+                        AutomationProperties.AutomationId="RawLed1Mode"
+                        AutomationProperties.Name="{x:Bind FieldName('LED 1', 'ScanDebug_IlluminationWorkModeHeader')}"
+                        ItemsSource="{x:Bind ViewModel.IlluminationWorkModeOptions}"
+                        SelectedIndex="{x:Bind ModeIndex(ViewModel.IsRawLed1SteadyEnabled, ViewModel.IsRawLed1SyncEnabled), Mode=OneWay}"
+                        SelectionChanged="RawMode_SelectionChanged"/>
+              <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="LED 2"/>
+              <TextBox Grid.Row="1" Grid.Column="1" MinWidth="0" AutomationProperties.AutomationId="RawLed2LevelTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 2', 'ScanDebug_IlluminationLevelHeader')}"
+                       Text="{x:Bind ViewModel.RawLed2Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox Grid.Row="1" Grid.Column="2" MinWidth="0" AutomationProperties.AutomationId="RawLed2PulseClockTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 2', 'ScanDebug_IlluminationPulseClockHeader')}"
+                       ToolTipService.ToolTip="{x:Bind ClockHelp}"
+                       Text="{x:Bind ViewModel.RawLed2PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <ComboBox Grid.Row="1" Grid.Column="3" MinWidth="0" HorizontalAlignment="Stretch" Tag="2"
+                        AutomationProperties.AutomationId="RawLed2Mode"
+                        AutomationProperties.Name="{x:Bind FieldName('LED 2', 'ScanDebug_IlluminationWorkModeHeader')}"
+                        ItemsSource="{x:Bind ViewModel.IlluminationWorkModeOptions}"
+                        SelectedIndex="{x:Bind ModeIndex(ViewModel.IsRawLed2SteadyEnabled, ViewModel.IsRawLed2SyncEnabled), Mode=OneWay}"
+                        SelectionChanged="RawMode_SelectionChanged"/>
+              <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="LED 3"/>
+              <TextBox Grid.Row="2" Grid.Column="1" MinWidth="0" AutomationProperties.AutomationId="RawLed3LevelTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 3', 'ScanDebug_IlluminationLevelHeader')}"
+                       Text="{x:Bind ViewModel.RawLed3Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox Grid.Row="2" Grid.Column="2" MinWidth="0" AutomationProperties.AutomationId="RawLed3PulseClockTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 3', 'ScanDebug_IlluminationPulseClockHeader')}"
+                       ToolTipService.ToolTip="{x:Bind ClockHelp}"
+                       Text="{x:Bind ViewModel.RawLed3PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <ComboBox Grid.Row="2" Grid.Column="3" MinWidth="0" HorizontalAlignment="Stretch" Tag="3"
+                        AutomationProperties.AutomationId="RawLed3Mode"
+                        AutomationProperties.Name="{x:Bind FieldName('LED 3', 'ScanDebug_IlluminationWorkModeHeader')}"
+                        ItemsSource="{x:Bind ViewModel.IlluminationWorkModeOptions}"
+                        SelectedIndex="{x:Bind ModeIndex(ViewModel.IsRawLed3SteadyEnabled, ViewModel.IsRawLed3SyncEnabled), Mode=OneWay}"
+                        SelectionChanged="RawMode_SelectionChanged"/>
+              <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="LED 4"/>
+              <TextBox Grid.Row="3" Grid.Column="1" MinWidth="0" AutomationProperties.AutomationId="RawLed4LevelTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 4', 'ScanDebug_IlluminationLevelHeader')}"
+                       Text="{x:Bind ViewModel.RawLed4Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox Grid.Row="3" Grid.Column="2" MinWidth="0" AutomationProperties.AutomationId="RawLed4PulseClockTextBox"
+                       AutomationProperties.Name="{x:Bind FieldName('LED 4', 'ScanDebug_IlluminationPulseClockHeader')}"
+                       ToolTipService.ToolTip="{x:Bind ClockHelp}"
+                       Text="{x:Bind ViewModel.RawLed4PulseClock, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <ComboBox Grid.Row="3" Grid.Column="3" MinWidth="0" HorizontalAlignment="Stretch" Tag="4"
+                        AutomationProperties.AutomationId="RawLed4Mode"
+                        AutomationProperties.Name="{x:Bind FieldName('LED 4', 'ScanDebug_IlluminationWorkModeHeader')}"
+                        ItemsSource="{x:Bind ViewModel.IlluminationWorkModeOptions}"
+                        SelectedIndex="{x:Bind ModeIndex(ViewModel.IsRawLed4SteadyEnabled, ViewModel.IsRawLed4SyncEnabled), Mode=OneWay}"
+                        SelectionChanged="RawMode_SelectionChanged"/>
+            </Grid>
+            <TextBlock x:Name="RawFeedback" AutomationProperties.AutomationId="RawIlluminationValidationCard"
+                       AutomationProperties.LiveSetting="Polite" Style="{StaticResource ColumnLabel}" Visibility="Collapsed"/>
+            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+              <Button x:Uid="Engineering_Apply" AutomationProperties.AutomationId="ApplyRawIlluminationButton"
+                      Command="{x:Bind ViewModel.ApplyIlluminationCommand}"/>
+              <Button x:Uid="Engineering_Copy" AutomationProperties.AutomationId="CopyRawIlluminationToDraftButton"
+                      IsEnabled="{x:Bind CanCopyToDraft(Scan.HasUnpublishedScanInput, ViewModel.IsFilmProfileOperationRunning), Mode=OneWay}"
+                      Click="CopyRaw_Click" Command="{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}"/>
+            </controls:WrapPanel>
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+  </StackPanel>
+</UserControl>

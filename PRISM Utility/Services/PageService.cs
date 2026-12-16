@@ -15,6 +15,7 @@ public class PageService : IPageService
         Configure<MainPage, MainViewModel>(AppRoute.Main),
         Configure<LogPage, LogViewModel>(AppRoute.Log),
         Configure<ScanPage, ScanViewModel>(AppRoute.Scan),
+        Configure<ResultsPage, ScanViewModel>(AppRoute.Results),
         Configure<ScanDebugPage, ScanDebugViewModel>(AppRoute.ScanDebug),
         Configure<SettingsPage, SettingsViewModel>(AppRoute.Settings),
         Configure<SettingsPage, SettingsViewModel>(AppRoute.DeviceConfiguration)

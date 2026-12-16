@@ -6,7 +6,17 @@ namespace PRISM_Utility.Core.Services;
 public sealed class AtomicFileWriter : IAtomicFileWriter
 {
     public void Write(string folderPath, string fileName, string content)
+        => WriteCore(folderPath, fileName, content, overwrite: true, CancellationToken.None);
+
+    internal static void WriteNew(string path, string content, CancellationToken ct)
     {
+        var targetPath = Path.GetFullPath(path);
+        WriteCore(Path.GetDirectoryName(targetPath)!, Path.GetFileName(targetPath), content, overwrite: false, ct);
+    }
+
+    private static void WriteCore(string folderPath, string fileName, string content, bool overwrite, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(folderPath);
 
         var targetPath = Path.Combine(folderPath, fileName);
@@ -14,11 +24,11 @@ public sealed class AtomicFileWriter : IAtomicFileWriter
         try
         {
             WriteAndFlush(tempPath, content);
-
-            if (File.Exists(targetPath))
+            ct.ThrowIfCancellationRequested();
+            if (overwrite && File.Exists(targetPath))
                 File.Replace(tempPath, targetPath, destinationBackupFileName: null);
             else
-                File.Move(tempPath, targetPath);
+                File.Move(tempPath, targetPath, overwrite: false);
         }
         finally
         {

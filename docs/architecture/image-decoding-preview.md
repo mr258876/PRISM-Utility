@@ -14,7 +14,7 @@
 
 `DecodeWaterfallStripToBgra` 把多行压缩成一条 BGRA strip。它先拒绝 `rows <= 0`，再为每个列像素累加所有行的 16 位样本, 用 `columnSums[x] / rows` 得到平均值, 最后调用 `WriteGrayPixel`。
 
-`ScanPreviewPresenter` 负责把解码器产出的 BGRA 数据放入 `ScanPreviewFrame` 或 WinUI `WriteableBitmap`。普通帧按 `width * rows * 4` 排列。瀑布预览固定高度来自 `ScanDebugConstants.WaterfallPreviewHeight`, 新 strip 或新帧插入到顶部, 旧像素用 `Buffer.BlockCopy` 下移。
+`ScanPreviewPresenter` 负责把解码器产出的 BGRA 数据放入 `ScanPreviewFrame` 或 WinUI `WriteableBitmap`。普通帧按 `width * rows * 4` 排列。WinUI 的 [ScanPreviewLimits](../../PRISM%20Utility/Models/ScanPreviewModels.cs) 将瀑布预览高度固定为 512 行，新条带或新帧插入顶部，旧像素用 `Buffer.BlockCopy` 下移。调试页在采集超过 8192 行时跳过自动预览。Core 单独校验采集行数和传输上限。
 
 ## Key entry points
 
@@ -61,7 +61,7 @@ flowchart TD
     Frame --> Channel[ScanChannelImageService raw preview]
 ```
 
-单通道预览路径是 `ScanChannelImageService.TryBuildRawPreview` 调用 `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers`, 在 typed result 可用时取对应 normalized pass buffer, 再用 `ScanPreviewRenderOptions(false, false, false, 1.0, false, 0)` 调用 `ScanPreviewPresenter.TryRender`。这条路径明确关闭瀑布, gamma 和 white level。
+单通道预览路径是 `ScanChannelImageService.TryBuildRawPreview` 通过 Core 的 `ScanImageOutputService.BuildAlignedPassBuffers` 调用 `ScanChannelAlignmentService.BuildAlignedNormalizedPassBuffers`, 在 typed result 可用时取对应 normalized pass buffer, 再用 `ScanPreviewRenderOptions(false, false, false, 1.0, false, 0)` 调用 `ScanPreviewPresenter.TryRender`。这条路径明确关闭瀑布, gamma 和 white level。
 
 ## Dependencies
 
@@ -71,7 +71,7 @@ flowchart TD
 | presenter | `IScanImageDecoder`, `ScanPreviewFrame`, WinUI `WriteableBitmap` |
 | channel image service | `IScanChannelAlignmentService`, `IScanPreviewPresenter`, `IScanImageDecoder` |
 
-相关源码路径: `PRISM Utility.Core/Services/ScanImageDecoder.cs`, `PRISM Utility/Services/ScanPreviewPresenter.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Models/ScanPreviewModels.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`。
+相关源码路径: `PRISM Utility.Core/Services/ScanImageDecoder.cs`, `PRISM Utility/Services/ScanPreviewPresenter.cs`, `PRISM Utility/Services/ScanChannelImageService.cs`, `PRISM Utility.Core/Services/ScanImageOutputService.cs`, `PRISM Utility/Models/ScanPreviewModels.cs`, `PRISM Utility.Core/Models/ScanWorkflowModels.cs`。
 
 ## State and concurrency
 
@@ -113,6 +113,8 @@ Registry links: IMG-PREVIEW-ZERO-ROWS -> [IMG-001](issues-and-remediation.md#img
 
 `PRISM Utility/Services/ScanChannelImageService.cs`
 
-`PRISM Utility.Core/Models/ScanPreviewModels.cs`
+`PRISM Utility.Core/Services/ScanImageOutputService.cs`
+
+`PRISM Utility/Models/ScanPreviewModels.cs`
 
 `PRISM Utility.Core/Models/ScanWorkflowModels.cs`

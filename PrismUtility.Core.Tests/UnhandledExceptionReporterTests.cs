@@ -1,3 +1,4 @@
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Services;
 using Xunit;
 
@@ -9,21 +10,22 @@ public sealed class UnhandledExceptionReporterTests
     [Fact]
     public void Report_MirrorsNestedExceptionWithoutFallback()
     {
-        var mirrored = new List<(string Source, string Message)>();
+        var log = new PrismLogService(new PrismLogSettingsService(new Set003RecordingLocalSettings()));
         var debugFallback = new List<string>();
         var traceFallback = new List<string>();
         var exception = new Exception(message: null, innerException: new IOException("nested file scheduling failure"));
 
         var reportFailure = InvokeReport(
             exception,
-            (source, message) => mirrored.Add((source, message)),
+            log,
             debugFallback.Add,
             traceFallback.Add);
 
         Assert.Null(reportFailure);
-        var entry = Assert.Single(mirrored);
+        var entry = Assert.Single(log.RecentEntries);
+        Assert.Equal(PrismLogLevel.Critical, entry.Level);
         Assert.Equal("WinUI.UnhandledException", entry.Source);
-        Assert.Contains("nested file scheduling failure", entry.Message, StringComparison.Ordinal);
+        Assert.Contains("nested file scheduling failure", entry.ExceptionText, StringComparison.Ordinal);
         Assert.Empty(debugFallback);
         Assert.Empty(traceFallback);
     }
@@ -37,7 +39,7 @@ public sealed class UnhandledExceptionReporterTests
 
         var reportFailure = InvokeReport(
             exception,
-            (_, _) => throw new IOException("mirror file scheduling failure"),
+            new FailingLogger(),
             debugFallback.Add,
             traceFallback.Add);
 
@@ -54,7 +56,7 @@ public sealed class UnhandledExceptionReporterTests
 
         var reportFailure = InvokeReport(
             exception,
-            (_, _) => throw new InvalidOperationException("mirror subscriber failure"),
+            new FailingLogger(),
             _ => throw new InvalidOperationException("debug listener failure"),
             traceFallback.Add);
 
@@ -62,6 +64,12 @@ public sealed class UnhandledExceptionReporterTests
         Assert.Contains("log subscriber failure", Assert.Single(traceFallback), StringComparison.Ordinal);
     }
 
-    private static Exception? InvokeReport(Exception exception, Action<string, string> mirror, Action<string> debugFallback, Action<string> traceFallback)
-        => Record.Exception(() => UnhandledExceptionReporter.Report(exception, mirror, debugFallback, traceFallback));
+    private static Exception? InvokeReport(Exception exception, IPrismLogger logger, Action<string> debugFallback, Action<string> traceFallback)
+        => Record.Exception(() => UnhandledExceptionReporter.Report(exception, logger, debugFallback, traceFallback));
+
+    private sealed class FailingLogger : IPrismLogger
+    {
+        public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null)
+            => throw new IOException("Logging failed.");
+    }
 }

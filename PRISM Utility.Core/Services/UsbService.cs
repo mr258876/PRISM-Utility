@@ -7,19 +7,28 @@ public class UsbService : IUsbService
     public event EventHandler? DevicesChanged;
     public event EventHandler<BulkInStateChangedEventArgs>? BulkInStateChanged;
     private readonly UsbDeviceCatalog _catalog;
+    private readonly bool _watchDevices;
 
-    public UsbService()
+    public UsbService(IPrismLogger? logger = null, bool watchDevices = true)
     {
-        _catalog = new UsbDeviceCatalog();
-        _catalog.StartWatcher(RaiseDevicesChanged);
-        _catalog.RequestRefresh(RaiseDevicesChanged);
+        _catalog = new UsbDeviceCatalog(logger);
+        _watchDevices = watchDevices;
+        if (watchDevices)
+        {
+            _catalog.StartWatcher(RaiseDevicesChanged);
+            _catalog.RequestRefresh(RaiseDevicesChanged);
+        }
     }
 
     public IReadOnlyList<UsbDeviceDto> GetDevices()
         => _catalog.GetDevices();
 
     public Task RefreshDevicesAsync(CancellationToken ct)
-        => _catalog.RefreshAsync(ct);
+        // A one-shot host has no watcher to refresh a stale snapshot later.
+        => _catalog.RefreshAsync(ct, throwOnFailure: !_watchDevices);
+
+    public Task RefreshDevicesOrThrowAsync(CancellationToken ct)
+        => _catalog.RefreshAsync(ct, throwOnFailure: true);
 
     public IReadOnlyList<UsbConfigDto> GetConfigs(string deviceId)
         => _catalog.GetConfigs(deviceId);

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+﻿using PRISM_Utility.Core.Contracts.Services;
 using System.Globalization;
 using Microsoft.Windows.ApplicationModel.Resources;
 
@@ -9,12 +9,27 @@ public static class ResourceExtensions
     private const string ResourceFallbackSwitch = "PRISM.Utility.UseResourceFallbacks";
     private static readonly object ResourceLoaderGate = new();
     private static ResourceLoader? ResourceLoader;
+    internal static IPrismLogger? Logger { get; set; }
+
+    // The log panel itself uses resources. Report each missing key only once per language.
+    private static readonly HashSet<string> ReportedKeys = new(StringComparer.Ordinal);
+
+    private static void ReportMissing(string key, string message, Exception? exception = null)
+    {
+        lock (ResourceLoaderGate)
+        {
+            if (!ReportedKeys.Add(key))
+                return;
+        }
+        Logger.TryLog(PrismLogLevel.Warning, "UI.Resources", message, exception);
+    }
 
     public static void ResetResourceLoader()
     {
         lock (ResourceLoaderGate)
         {
             ResourceLoader = null;
+            ReportedKeys.Clear();
         }
     }
 
@@ -55,15 +70,13 @@ public static class ResourceExtensions
                 return localized;
 
             var message = $"Missing localized resource '{resourceKey}'.";
-            Debug.WriteLine(message);
-            Trace.WriteLine(message);
+            ReportMissing(resourceKey, message);
             return fallback;
         }
         catch (Exception ex)
         {
             var message = $"Failed to load localized resource '{resourceKey}'.";
-            Debug.WriteLine($"{message} {ex}");
-            Trace.WriteLine($"{message} {ex}");
+            ReportMissing(resourceKey, message, ex);
             return fallback;
         }
     }
@@ -93,15 +106,13 @@ public static class ResourceExtensions
                 return localized;
 
             var message = $"Missing localized resource '{resourceKey}'.";
-            Debug.WriteLine(message);
-            Trace.WriteLine(message);
+            ReportMissing(resourceKey, message);
             return GetMissingResourceFallback(resourceKey);
         }
         catch (Exception ex)
         {
             var message = $"Failed to load localized resource '{resourceKey}'.";
-            Debug.WriteLine($"{message} {ex}");
-            Trace.WriteLine($"{message} {ex}");
+            ReportMissing(resourceKey, message, ex);
             return GetMissingResourceFallback(resourceKey);
         }
     }

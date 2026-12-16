@@ -14,6 +14,45 @@ namespace PrismUtility.Core.Tests;
 public sealed class Set005SettingsViewModelBehaviorTests
 {
     [Fact]
+    public async Task InvalidNumberPreservesLastAcceptedDisplayAndPersistedValue()
+    {
+        var services = SettingsViewModelHarness.Create();
+        var vm = await services.CreateInitializedViewModelAsync();
+        vm.OutputGamma = "1.85";
+        vm.MultiBufferedTimeoutMs = "4096";
+        await vm.FlushSettingsPersistenceAsync();
+        var before = services.Color.Settings;
+        var writes = services.Transfer.SetSettingsCallCount;
+        var red = vm.RedWavelengthNm;
+        var temperature = vm.ManualWhitePointColorTemperatureK;
+        vm.RedWavelengthNm = "379";
+        vm.ManualWhitePointColorTemperatureK = "25001";
+        vm.OutputGamma = "NaN";
+        vm.OutputGamma = "0";
+        vm.MultiBufferedTimeoutMs = "";
+        vm.MultiBufferedRequestBytes = "-1";
+        vm.MultiBufferedOutstandingReads = "not a number";
+        await vm.FlushSettingsPersistenceAsync();
+
+        Assert.Equal(red, vm.RedWavelengthNm);
+        Assert.Equal(temperature, vm.ManualWhitePointColorTemperatureK);
+        Assert.Equal("1.85", vm.OutputGamma);
+        Assert.Equal(before, services.Color.Settings);
+        Assert.Equal("4096", vm.MultiBufferedTimeoutMs);
+        Assert.Equal(writes, services.Transfer.SetSettingsCallCount);
+        Assert.NotEmpty(vm.TransferInputWarning);
+        Assert.NotEmpty(vm.ColorInputWarning);
+
+        vm.OutputGamma = "2.2";
+        vm.MultiBufferedTimeoutMs = "5000";
+        await vm.FlushSettingsPersistenceAsync();
+        Assert.Empty(vm.TransferInputWarning);
+        Assert.Empty(vm.ColorInputWarning);
+        Assert.Equal(2.2, services.Color.Settings.OutputGamma);
+        Assert.Equal(5000, services.Transfer.Settings.TimeoutMs);
+    }
+
+    [Fact]
     public async Task Set005_SettingsViewModel_FlushCompletesWhenInitialLoadsCompleteSynchronously()
     {
         var originalContext = SynchronizationContext.Current;
@@ -433,7 +472,7 @@ internal sealed class RecordingLanguageSelectorService : ILanguageSelectorServic
     }
 }
 
-internal sealed class RecordingDebugOutputSettingsService : IDebugOutputSettingsService
+internal sealed class RecordingDebugOutputSettingsService : IPrismLogSettingsService
 {
     public bool IsDebugConsoleEnabled { get; private set; }
     public bool IsFileLogEnabled { get; private set; }
@@ -459,23 +498,16 @@ internal sealed class RecordingDebugOutputSettingsService : IDebugOutputSettings
     }
 }
 
-internal sealed class RecordingDebugOutputMirrorService : IDebugOutputMirrorService
+internal sealed class RecordingDebugOutputMirrorService : IPrismLogger
 {
-    public IReadOnlyList<DebugOutputMirrorEntry> RecentEntries => [];
     public List<string> Messages { get; } = [];
     public Action? OnMirror { get; set; }
-    public event EventHandler<DebugOutputMirrorEntry>? EntryMirrored;
 
-    public void Mirror(string source, string message)
+    public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null)
     {
-        Messages.Add($"{source}:{message}");
+        Messages.Add($"{source}:{message} {exception}");
         OnMirror?.Invoke();
-        EntryMirrored?.Invoke(this, new DebugOutputMirrorEntry(DateTimeOffset.UtcNow, source, message, message));
     }
-
-    public void ClearRecentEntries() { }
-    public Task FlushAsync() => Task.CompletedTask;
-    public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 
 internal sealed class RecordingTransferSettingsService : IScanTransferSettingsService

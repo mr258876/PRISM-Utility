@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
@@ -171,22 +172,35 @@ public sealed class DeviceGlobalClockRedTests
     }
 
     [Fact]
-    public void GivenTimingUi_WhenRendered_ThenMhzAndMicrosecondsArePrimaryAndTheFormulaIsDocumented()
+    public void GivenTimingUi_WhenRendered_ThenMhzAndMicrosecondsArePrimaryAndDerivedTicksRemainAvailableAsHelp()
     {
         var xaml = ReadAppSource("Views", "ScanDebugPage.xaml");
-        var englishResources = ReadAppSource("Strings", "en-us", "Resources.resw");
-        var chineseResources = ReadAppSource("Strings", "zh-CN", "Resources.resw");
+        var document = XDocument.Parse(xaml);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var settings = XDocument.Parse(ReadAppSource("Views", "SettingsPage.xaml"));
+        var clock = Assert.Single(settings.Descendants(), element => (string?)element.Attribute(x + "Name") == "SettingsSystemClockTextBox");
+        Assert.DoesNotContain(document.Descendants(), element => (string?)element.Attribute("Text") == "{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}");
+        var exposure = Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "ExposureMicrosecondsTextBox");
+        Assert.Equal("{x:Bind Workbench.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", (string?)clock.Attribute("Text"));
+        Assert.Equal("{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", (string?)exposure.Attribute("Text"));
+        foreach (var property in new[] { "ToolTipService.ToolTip", "AutomationProperties.HelpText" })
+            Assert.Equal("{x:Bind ViewModel.WorkbenchExposureHelpText, Mode=OneWay}", (string?)exposure.Attribute(property));
+        Assert.DoesNotContain(document.Descendants(), element =>
+            ((string?)element.Attribute("Text"))?.Contains("ViewModel.ExposureTicks, Mode=TwoWay", StringComparison.Ordinal) == true);
 
-        Assert.Contains("Text=\"{x:Bind ViewModel.SysClockMhz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.ExposureMicroseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.ExposureTicks, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("IsReadOnly=\"True\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Uid=\"ScanDebug_ExposureFormulaNote\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("name=\"ScanDebug_ExposureFormulaNote.Text\"", englishResources, StringComparison.Ordinal);
-        Assert.Contains("name=\"ScanDebug_ExposureFormulaNote.Text\"", chineseResources, StringComparison.Ordinal);
-        Assert.Contains("微秒输入；tick 只读。", chineseResources, StringComparison.Ordinal);
-        Assert.DoesNotContain("全局时钟计算", chineseResources, StringComparison.Ordinal);
-        Assert.DoesNotContain("仅作高级只读值", chineseResources, StringComparison.Ordinal);
+        var prototypeViewModel = ReadAppSource("ViewModels", "ScanDebugViewModel.PrototypeWorkbench.cs");
+        var helpStart = prototypeViewModel.IndexOf("public string WorkbenchExposureHelpText", StringComparison.Ordinal);
+        Assert.True(helpStart >= 0);
+        var helpEnd = prototypeViewModel.IndexOf("public string WorkbenchAdc1OffsetHelpText", helpStart, StringComparison.Ordinal);
+        Assert.True(helpEnd > helpStart);
+        var help = prototypeViewModel[helpStart..helpEnd];
+        Assert.Contains("\"Prototype_ExposureTicks\".GetLocalizedFormatOrFallback", help, StringComparison.Ordinal);
+        Assert.Contains("WorkbenchValueOrDash(ExposureTicks)", help, StringComparison.Ordinal);
+        Assert.Contains("ExposureTimeDisplay", help, StringComparison.Ordinal);
+        Assert.Contains("ExposureInputRangeText", help, StringComparison.Ordinal);
+        Assert.Contains("ScanTimingMath.TryConvertMicrosecondsToExposureTicks", ReadAppSource("ViewModels", "ScanDebugViewModel.cs"), StringComparison.Ordinal);
+        foreach (var culture in new[] { "en-us", "zh-CN" })
+            Assert.Contains("{0}", FilmProfileContractSource.ReadResources(culture)["Prototype_ExposureTicks"], StringComparison.Ordinal);
     }
 
     [Fact]

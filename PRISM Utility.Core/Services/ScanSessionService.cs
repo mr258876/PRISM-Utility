@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Models;
 using PRISM_Utility.Core.Models;
@@ -12,6 +11,7 @@ public class ScanSessionService : IScanSessionService
 
     private readonly IUsbService _usb;
     private readonly IScanProtocolService _protocol;
+    private readonly IPrismLogger? _logger;
     private readonly ScanAckChannel _ackChannel;
     private readonly ScanExecutionRunner _executionRunner;
 
@@ -37,13 +37,14 @@ public class ScanSessionService : IScanSessionService
     public CancellationToken ConnectionToken
         => _connectionCts?.Token ?? CancellationToken.None;
 
-    public ScanSessionService(IUsbService usb, IScanProtocolService protocol, IScanTransferSettingsService transferSettings)
+    public ScanSessionService(IUsbService usb, IScanProtocolService protocol, IScanTransferSettingsService transferSettings, IPrismLogger? logger = null)
     {
         _usb = usb;
         _protocol = protocol;
+        _logger = logger;
         _ackChannel = new ScanAckChannel(protocol);
         _ackChannel.MotionEventReceived += motionEvent => MotionEventReceived?.Invoke(motionEvent);
-        _executionRunner = new ScanExecutionRunner(protocol, transferSettings, _ackChannel);
+        _executionRunner = new ScanExecutionRunner(protocol, transferSettings, _ackChannel, logger);
         _usb.DevicesChanged += OnDevicesChanged;
         RefreshTargets();
     }
@@ -101,7 +102,10 @@ public class ScanSessionService : IScanSessionService
 
             _singleTransferMaxBytes = ResolveSingleTransferMaxBytes(_imageSession, _bulkInPipe);
 
-            _connectionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            // A command can reuse its token for connect and capture. Keep the
+            // ACK reader alive for STOP and restoration until disconnect.
+            ct.ThrowIfCancellationRequested();
+            _connectionCts = new CancellationTokenSource();
             _ackChannel.Start(_controlSession, _connectionCts.Token);
             IsConnected = true;
             return new ScanOperationResult(true, "Scanner sessions connected.");
@@ -363,7 +367,7 @@ public class ScanSessionService : IScanSessionService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[ScanSessionService] Dispose disconnect cleanup failed: {ex}");
+            _logger.TryLog(PrismLogLevel.Warning, nameof(ScanSessionService), "Dispose disconnect cleanup failed.", ex);
         }
 
         IsConnected = false;
@@ -382,8 +386,9 @@ public class ScanSessionService : IScanSessionService
         {
             await DisconnectSessionsInternalAsync();
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.TryLog(PrismLogLevel.Warning, nameof(ScanSessionService), "Async dispose disconnect cleanup failed.", ex);
         }
 
         IsConnected = false;

@@ -17,7 +17,7 @@ PageMapping: ScanDebugPage -> ScanDebugViewModel
 
 ViewModel 生命周期由 Page 构造、Frame 导航和 Page Loaded/Unloaded 共同决定；应用关闭路径先清理已创建的 ScanViewModel 和 ScanDebugViewModel，再处理设置保存及 scanner session manager。`App.GetService<T>()` 记录实际解析的扫描 ViewModel，关闭时不重新解析替代实例。所有六个页面都在 code-behind 构造函数内解析 ViewModel。轻量 ViewModel 依靠依赖注入容器和页面生命周期自然释放。订阅外部事件或持有后台回调的 ViewModel 显式提供 Deactivate、Cleanup 或 Dispose。
 
-MainViewModel 只发起导航命令。SettingsViewModel 和 DeviceConfigurationViewModel 在构造函数启动异步加载，并用 loading flag 避免加载期间保存回写。LogViewModel 订阅日志镜像服务，必须 Dispose。ScanViewModel 构造函数内先调用 `Activate()`，ScanPage Loaded 会再次调用 `Activate()`；`Activate()` 内的 `_areSessionEventsSubscribed` guard 防止重复订阅 session 事件，Page 的 `_isLoaded` guard 防止重复订阅 `PropertyChanged`。ScanPage Unloaded 调用 `Deactivate()`，应用关闭通过 `CleanupCreatedViewModelsAsync()` 调用已创建实例的 `CleanupAsync()`。ScanDebugViewModel 在 ScanDebugPage Loaded 时按 Page owner AttachRuntimeBindings，Unloaded 时按 owner Deactivate；terminal `CleanupAsync()` 另行取消自身任务、终结交互等待并解除 coordinator snapshot 订阅，再执行 Deactivate。它也订阅 film profile workspace snapshot，并在 JSON Open/Save、staged Apply/Discard、New 和 Validate 后投影 workspace state、validation 和 dirty state。
+MainViewModel 只发起导航命令。SettingsViewModel 和 DeviceConfigurationViewModel 在构造函数启动异步加载，并用 loading flag 避免加载期间保存回写。LogViewModel 在日志面板加载期间订阅 `IPrismLogService`，卸载时解除订阅。ScanViewModel 构造函数内先调用 `Activate()`，ScanPage Loaded 会再次调用 `Activate()`；`Activate()` 内的 `_areSessionEventsSubscribed` guard 防止重复订阅 session 事件，Page 的 `_isLoaded` guard 防止重复订阅 `PropertyChanged`。ScanPage Unloaded 调用 `Deactivate()`，应用关闭通过 `CleanupCreatedViewModelsAsync()` 调用已创建实例的 `CleanupAsync()`。ScanDebugViewModel 在 ScanDebugPage Loaded 时按 Page owner AttachRuntimeBindings，Unloaded 时按 owner Deactivate；terminal `CleanupAsync()` 另行取消自身任务、终结交互等待并解除 coordinator snapshot 订阅，再执行 Deactivate。它也订阅 film profile workspace snapshot，并在 JSON Open/Save、staged Apply/Discard、New 和 Validate 后投影 workspace state、validation 和 dirty state。
 
 ## Key entry points
 
@@ -25,7 +25,7 @@ MainViewModel 只发起导航命令。SettingsViewModel 和 DeviceConfigurationV
 | --- | --- |
 | `Host Software/PRISM Utility/Views/MainPage.xaml.cs` | 构造时解析 `MainViewModel` |
 | `Host Software/PRISM Utility/Views/SettingsPage.xaml.cs` | 构造时解析 `SettingsViewModel` |
-| `Host Software/PRISM Utility/Views/LogPage.xaml.cs` | 构造时解析 `LogViewModel`，Unloaded 调用 `Dispose()` |
+| `Host Software/PRISM Utility/Views/LogPage.xaml.cs` | 构造时解析 `LogViewModel`，加载时调用 `Activate()`，卸载时调用 `Deactivate()` |
 | `Host Software/PRISM Utility/Views/DeviceConfigurationPage.xaml.cs` | 构造时解析 `DeviceConfigurationViewModel` |
 | `Host Software/PRISM Utility/Views/ScanPage.xaml.cs` | Loaded 订阅 `PropertyChanged` 并调用 `Activate()`，Unloaded 解绑并调用 `Deactivate()` |
 | `Host Software/PRISM Utility/Views/ScanDebugPage.xaml.cs` | Loaded 预约 Page owner、订阅事件并通过 `AttachRuntimeBindingsForPage()` 激活；Unloaded 先失效 owner、退休对话框，再完成 QA drain、按 owner Deactivate 和 bitmap 清理 |
@@ -39,7 +39,7 @@ MainViewModel 只发起导航命令。SettingsViewModel 和 DeviceConfigurationV
 
 第一类是无外部订阅的轻量 ViewModel。MainViewModel 只持有 `INavigationService`。SettingsViewModel 和 DeviceConfigurationViewModel 持有设置服务，构造时启动加载任务，并在属性变化时保存。它们没有显式 Dispose。
 
-第二类是订阅服务事件的 ViewModel。LogViewModel 构造时复制 `RecentEntries`，订阅 `EntryMirrored`，在回调中通过 `IUiDispatcher.TryEnqueue()` 修改 `ObservableCollection`。Dispose 解绑 `EntryMirrored` 并设置 `_disposed`。
+第二类是订阅服务事件的 ViewModel。`LogViewModel.Activate()` 先订阅 `EntryMirrored`，再读取 `RecentEntries` 快照。短时间内的多条通知共用一个 `IUiDispatcher.TryEnqueue()` 回调。回调仅在面板激活时读取最新快照，按引用移除已过期的记录并补齐新记录。清空前的旧通知无法恢复已清除的记录。`Deactivate()` 解除订阅，允许面板重新打开。`Dispose()` 调用 `Deactivate()` 并阻止以后再次激活。
 
 第三类是缓存页面上的运行时绑定。ScanViewModel 构造函数在默认属性初始化后立即调用 `Activate()`，随后 `ScanPage.Loaded` 还会调用一次 `Activate()`。`Activate()` 只有在 `_areSessionEventsSubscribed` 为 false 时才绑定 `_sessionManager.TargetsChanged` 和 `_sessionManager.SnapshotChanged`，因此重复调用只会刷新 targets/snapshot，不会重复订阅。`Deactivate()` 对称解绑。应用关闭调用 `CleanupAsync()`，该方法设置 `_isDisposed`、取消 `_uiLifetimeCts`、调用 `Deactivate()`、清空输出状态和预览图。
 
@@ -80,15 +80,15 @@ ScanDebug 的胶片档案流程是：Loaded 调用 `AttachRuntimeBindings()` 并
 | ViewModel | 生命周期相关依赖 |
 | --- | --- |
 | `MainViewModel` | `INavigationService` |
-| `SettingsViewModel` | `IThemeSelectorService`、`ILanguageSelectorService`、`IDebugOutputSettingsService`、`IScanTransferSettingsService`、`IScanColorManagementSettingsService` |
-| `LogViewModel` | `IDebugOutputMirrorService`、`IUiDispatcher` |
+| `SettingsViewModel` | `IThemeSelectorService`、`ILanguageSelectorService`、`IPrismLogSettingsService`、`IPrismLogger`、`IScanTransferSettingsService`、`IScanColorManagementSettingsService` |
+| `LogViewModel` | `IPrismLogService`、`IUiDispatcher` |
 | `DeviceConfigurationViewModel` | `IScanDeviceSettingsService`、`IScanDngGeometrySettingsService` |
-| `ScanViewModel` | `IScannerDeviceSessionManager`、`IScanWorkflowSessionCoordinator`、扫描参数和图像服务、`IUiDispatcher`、`CancellationTokenSource` |
-| `ScanDebugViewModel` | scan debug session、transfer settings、film profile workspace、校准/预览/导出服务、`IUiDispatcher` |
+| `ScanViewModel` | `IScannerDeviceSessionManager`、`IScanWorkflowSessionCoordinator`、扫描参数和图像服务、`IPrismLogger`、`IUiDispatcher`、`CancellationTokenSource` |
+| `ScanDebugViewModel` | scan debug session、transfer settings、film profile workspace、校准/预览/导出服务、`IPrismLogger`、`IUiDispatcher` |
 
 ## State and concurrency
 
-事件订阅必须与解除订阅成对出现。`LogViewModel` 的 `EntryMirrored +=` 对应 `Dispose()` 中的 `EntryMirrored -=`。`ScanViewModel.Activate()` 可由构造函数和 Loaded 两条路径触发，但 session 事件 `+=` 受 `_areSessionEventsSubscribed` guard 保护，并对应 `Deactivate()` 中的解绑。`ScanDebugViewModel.AttachRuntimeBindings()` 中的 session 和 transfer 事件对应 `DetachRuntimeBindings()`。`SubscribeFilmProfileWorkspace()` 对应 `UnsubscribeFilmProfileWorkspace()`。
+事件订阅必须与解除订阅成对出现。`LogViewModel` 在 `Activate()` 中订阅 `EntryMirrored`，在 `Deactivate()` 中解除订阅。`ScanViewModel.Activate()` 可由构造函数和 Loaded 两条路径触发，但 session 事件 `+=` 受 `_areSessionEventsSubscribed` guard 保护，并对应 `Deactivate()` 中的解绑。`ScanDebugViewModel.AttachRuntimeBindings()` 中的 session 和 transfer 事件对应 `DetachRuntimeBindings()`。`SubscribeFilmProfileWorkspace()` 对应 `UnsubscribeFilmProfileWorkspace()`。
 
 UI dispatch 的职责是保护 `ObservableCollection`、绑定属性和 WinUI 控件状态只在 UI 线程更新。`UiDispatcherService.TryEnqueue()` 选择 `App.MainWindow.DispatcherQueue`，没有时退回 `DispatcherQueue.GetForCurrentThread()`。Scan 和 ScanDebug 的服务回调均通过该接口投影状态。ScanDebugPage 自己操作 Canvas 和控件，因此使用 Page 的 `DispatcherQueue.TryEnqueue()`。
 

@@ -24,7 +24,7 @@ public sealed class App001UnhandledExceptionBaselineTests
 
         Assert.Contains("UnhandledExceptionReporter.Report(", handler, StringComparison.Ordinal);
         Assert.Contains("e.Exception", handler, StringComparison.Ordinal);
-        Assert.Contains("GetService<IDebugOutputMirrorService>().Mirror", handler, StringComparison.Ordinal);
+        Assert.Contains("_logger,", handler, StringComparison.Ordinal);
         Assert.Contains("Debug.WriteLine", handler, StringComparison.Ordinal);
         Assert.Contains("Trace.WriteLine", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("e.Handled", handler, StringComparison.Ordinal);

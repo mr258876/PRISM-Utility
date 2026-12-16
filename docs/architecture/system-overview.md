@@ -4,11 +4,11 @@
 
 本文说明 PRISM Utility Host Software 的 C1 到 C6 架构切分、依赖方向，以及用户从启动、连接、扫描、处理到导出的端到端路径。它把 16 篇专题文档和问题登记目录连成一个系统视图。
 
-本文不替代专题文档，不审计固件、硬件、机械结构，也不把环境阻塞的 smoke 写成通过。源码事实以当前文档集和可定位入口为准，关键路径包括 `Host Software/PRISM Utility/App.xaml.cs`、`Host Software/PRISM Utility/Services/ActivationService.cs`、`Host Software/PRISM Utility.Core/Services/ScanSessionService.cs`、`Host Software/PRISM Utility.Core/Services/ScannerDeviceSessionManager.cs`、`Host Software/PRISM Utility.Core/Services/ScanWorkflowService.cs`、`Host Software/PRISM Utility.Core/Services/ScanExecutionRunner.cs`、`Host Software/PRISM Utility/Services/ScanChannelImageService.cs` 和 `Host Software/PRISM Utility.Core/Services/DngWriterService.cs`。
+本文不替代专题文档，不审计固件、硬件、机械结构，也不把环境阻塞的 smoke 写成通过。源码事实以当前文档集和可定位入口为准，关键路径包括 `Host Software/PRISM Utility/App.xaml.cs`、`Host Software/PRISM Utility/Services/ActivationService.cs`、`Host Software/PRISM Utility.Core/Services/ScanSessionService.cs`、`Host Software/PRISM Utility.Core/Services/ScannerDeviceSessionManager.cs`、`Host Software/PRISM Utility.Core/Services/ScanWorkflowService.cs`、`Host Software/PRISM Utility.Core/Services/ScanExecutionRunner.cs`、`Host Software/PRISM Utility/Services/ScanChannelImageService.cs`、`Host Software/PRISM Utility.Core/Services/ScanImageOutputService.cs` 和 `Host Software/PRISM Utility.Core/Services/DngWriterService.cs`。
 
 ## Functionality
 
-Host Software 是一个 WinUI 3 桌面应用。C1 建立应用 Host、Shell 和导航。C2 把 Page、ViewModel 和 UI 生命周期连到服务层。C3 提供设置、profile 工作区、日志、本地化和主题。C4 发现 USB 设备，打开 619C 和 619D 两个 USB 功能，并用 lease 和 session manager 管理扫描仪所有权。C5 执行扫描协议、工作流、校准、自动对焦、解码、预览、对齐和合成。C6 负责 DNG 输出、原生桥接、构建测试边界和问题登记。
+Host Software 包含 WinUI 3 桌面应用和 CLI。两个入口复用 Core 的扫描、日志和图像输出服务。C1 建立应用 Host、Shell 和导航。C2 把 Page、ViewModel 和 UI 生命周期连到服务层。C3 提供设置、profile 工作区、日志、本地化和主题。C4 发现 USB 设备，打开 619C 和 619D 两个 USB 功能，并用 lease 和 session manager 管理扫描仪所有权。C5 执行扫描协议、工作流、校准、自动对焦、解码、预览、对齐和合成。C6 负责 DNG 输出、原生桥接、构建测试边界和问题登记。
 
 启动到导出的主路径如下。
 
@@ -28,8 +28,8 @@ Host Software 是一个 WinUI 3 桌面应用。C1 建立应用 Host、Shell 和�
 | C1 | `Host Software/PRISM Utility/Services/ActivationService.cs` `ActivateAsync` | 创建 Shell，运行默认导航，应用主题 | [Navigation and shell](navigation-and-shell.md) |
 | C2 | `Host Software/PRISM Utility/Services/PageService.cs` `PageService` | 建立七个 `AppRoute` 到 Page type 的 typed 导航映射，并校验 route 闭集 | [UI and MVVM structure](ui-mvvm.md) |
 | C2 | `Host Software/PRISM Utility/ViewModels/ScanViewModel.cs` `Activate` | 缓存页面运行时订阅与扫描页状态投影 | [ViewModel lifecycle](viewmodel-lifecycle.md) |
-| C3 | `Host Software/PRISM Utility/Services/LocalSettingsService.cs` `ReadSettingAsync<T>` | 本地设置读写入口 | [Settings persistence](settings-persistence.md) |
-| C3 | `Host Software/PRISM Utility/Services/DebugOutputMirrorService.cs` `Mirror` | 日志镜像到近期内存、Debug、Trace 和可选文件 | [Logging, localization, and theme](logging-localization-theme.md) |
+| C3 | `Host Software/PRISM Utility.Core/Services/JsonLocalSettingsService.cs` `ReadSettingAsync<T>` | 非打包应用设置读写入口 | [Settings persistence](settings-persistence.md) |
+| C3 | `Host Software/PRISM Utility.Core/Services/PrismLogService.cs` `Log` | WinUI、CLI 和业务层使用同一套分级日志，各进程保留最近 500 条，可选文件输出 | [Logging, localization, and theme](logging-localization-theme.md) |
 | C4 | `Host Software/PRISM Utility.Core/Services/UsbDeviceCatalog.cs` `RequestRefresh` | 维护 USB 设备目录和 watcher 刷新 | [USB transport](usb-transport.md) |
 | C4 | `Host Software/PRISM Utility.Core/Services/ScannerDeviceSessionManager.cs` `ConnectAsync` | 扫描仪所有权、连接、快照和释放 | [Scanner session and access coordination](scanner-session-and-access.md) |
 | C5 | `Host Software/PRISM Utility.Core/Services/ScanExecutionRunner.cs` `StartScanAsync` | 执行 SET_SCAN_LINES、START_SCAN、图像读和 done ACK | [Scan protocol and execution](scan-protocol-and-execution.md) |
@@ -86,7 +86,7 @@ C4 owns transport and exclusive hardware access. USB discovery feeds `ScanSessio
 
 C5 owns scanner behavior and image data. Protocol execution runs control and image channels, workflow wraps parameters, illumination and motor transport, then image services decode, preview, align, color-manage and composite the results. Calibration and autofocus reuse the same session and decoder boundary.
 
-C6 owns export and quality boundaries. `ScanChannelImageService` builds PNG or DNG requests. `DngWriterService` validates, pins and calls the C ABI. Testing and build docs explain managed coverage, WinUI gaps, native bridge prerequisites and issue registry checks.
+C6 owns export and quality boundaries. `ScanImageOutputService` builds PNG or DNG requests for WinUI and the CLI. `DngWriterService` validates, pins and calls the C ABI. Testing and build docs explain managed coverage, WinUI gaps, native bridge prerequisites and issue registry checks.
 
 ## Control and data flow
 
@@ -101,6 +101,7 @@ sequenceDiagram
     participant Workflow as ScanWorkflowService
     participant Runner as ScanExecutionRunner
     participant Image as ScanChannelImageService
+    participant Output as ScanImageOutputService
     participant Dng as DngWriterService
 
     User->>App: Launch PRISM Utility
@@ -120,13 +121,14 @@ sequenceDiagram
     Runner-->>Workflow: ScanWorkflowResult pass bytes
     Workflow-->>UI: Result and progress
     UI->>Image: Build preview, composite, PNG or DNG data
-    Image->>Dng: WriteRawDng for DNG export
+    Image->>Output: Request pixels or file output
+    Output->>Dng: WriteRawDng for DNG export
     Dng-->>User: Output file or validation error
 ```
 
 The connect path requires both USB functions. `ScanSessionService.ConnectAsync` refreshes devices, then selects FIFO Buffer `VID 0x1D50 PID 0x619C IN 0x82` and Control Interface `VID 0x1D50 PID 0x619D OUT 0x01 plus ACK IN 0x81`. The scan path requires `SET_SCAN_LINES -> START_SCAN -> done ACK`, with image read armed before `START_SCAN` so 619C data is not missed.
 
-The process path splits into two families. Raw preview uses `ScanImageDecoder` and `ScanPreviewPresenter`. Composite preview uses `ScanChannelAlignmentService`, `ScanCompositeImageProcessor` and `ScanChannelImageService`. Export uses `ScanChannelImageService` for PNG or DNG request construction, then `DngWriterService` and the native bridge for DNG.
+The process path splits into two families. Raw preview uses `ScanImageDecoder` and `ScanPreviewPresenter`. Composite preview uses `ScanChannelAlignmentService`, `ScanCompositeImageProcessor` and `ScanChannelImageService`. WinUI calls `ScanImageOutputService` through `ScanChannelImageService`, while the CLI calls it from `ScanOutput`. Both use `DngWriterService` and the native bridge for DNG.
 
 ## Dependencies
 
@@ -136,19 +138,19 @@ The process path splits into two families. Raw preview uses `ScanImageDecoder` a
 | C2 to C3-C6 | UI and ViewModels call services but should not own transport or native details | `ScanViewModel`, `ScanDebugViewModel`, `SettingsViewModel` |
 | C3 to C5 | Settings and profile state feed scan behavior and image processing | `ScanTransferSettingsService`, `ScanCalibrationProfileRepository`, `ScanFilmProfileWorkspace` |
 | C4 to C5 | USB sessions and scanner ownership enable protocol execution | `ScanSessionService`, `ScannerDeviceSessionManager`, `UsbUsageCoordinator` |
-| C5 to C6 | Processed scan data becomes PNG or DNG output and testable quality evidence | `ScanChannelImageService`, `DngWriterService`, `validate-docs.ps1` |
+| C5 to C6 | Processed scan data becomes PNG or DNG output and testable quality evidence | `ScanImageOutputService`, `DngWriterService`, `validate-docs.ps1` |
 
 The desired source boundary is one-way at the system level, but current code still has a known reverse concrete coupling: `LanguageSelectorService.RefreshShellAsync` resolves `ShellPage` and navigates to `SettingsViewModel`. Treat contract, event and ViewModel projection as the target direction for future cleanup, not as a claim that every current dependency already follows it. C5 services depend on C4 sessions and C3 settings. UI code in C2 depends on contracts and services. C6 DNG export is called after scan data exists, not during scanner ownership arbitration. The issue registry depends on module documents and source evidence, but application runtime does not depend on the registry.
 
 ## State and concurrency
 
-Global application state starts in C1 with `App.Host`, `App.MainWindow` and Shell content. UI state in C2 lives in Page instances, ViewModels, `ObservableCollection` values and cached page subscriptions. C3 state includes local settings dictionaries, debug mirror recent entries, static resource loader, profile repository snapshots and film profile workspace snapshots. C4 state includes USB catalog snapshots, active USB lease, scanner session snapshot and reconnect prompt state. C5 state is mostly per operation, such as active pass result, ACK buffers, image buffers, alignment matrices and preview caches. C6 state includes pinned DNG pixel arrays during the native call and thread local native last-error text.
+Global application state starts in C1 with `App.Host`, `App.MainWindow` and Shell content. UI state in C2 lives in Page instances, ViewModels, `ObservableCollection` values and cached page subscriptions. C3 state includes local settings dictionaries, recent `PrismLogEntry` records, static resource loader, profile repository snapshots and film profile workspace snapshots. C4 state includes USB catalog snapshots, active USB lease, scanner session snapshot and reconnect prompt state. C5 state is mostly per operation, such as active pass result, ACK buffers, image buffers, alignment matrices and preview caches. C6 state includes pinned DNG pixel arrays during the native call and thread local native last-error text.
 
 Concurrency boundaries come from documented gates rather than a single global scheduler. `ScannerDeviceSessionManager` uses state and mutation gates. `UsbUsageCoordinator` uses release tokens. `ScanAckChannel` separates ACK queue and motion event state. `ScanFilmProfileWorkspace` uses immutable snapshots and interlocked exchange. UI changes must return to the dispatcher through `IUiDispatcher` or page `DispatcherQueue`.
 
 ## Error handling
 
-Errors cross the architecture in different forms. Startup and navigation failures may reach WinUI top-level exception handling, where `App_UnhandledException` now reports through `UnhandledExceptionReporter` to Debug mirror, Debug and Trace without setting `Handled`; live WinUI controlled-event smoke requires separate runtime verification. Settings and logging often use fallback or fire-and-forget paths, so failures may be diagnostic only, but settings/log application-data fallback roots now share `ApplicationDataPathResolver`. USB and scanner access return structured blocked reasons, snapshots, exceptions or failed result models depending on boundary. Raw Bulk IN stopping uses `StartBulkInAsync` cancellation because the old `StopBulkIn` API is retired. Scan execution converts cancellation and scan failures to result objects at `ScanExecutionRunner`, while workflow setup and device control can throw to callers. Workflow owns warm-up enable/disable when requested; cleanup failures are reported safely and aggregated with any primary failure before being surfaced to the caller. DNG export validates early in managed code, then maps native status and last-error text into managed exceptions.
+`App_UnhandledException` uses `UnhandledExceptionReporter` to log WinUI exceptions as `Critical` and leaves `Handled` unchanged. If logging throws, the reporter falls back to Debug and Trace. The live WinUI event still needs verification. Settings and log files share the application data root resolved by `ApplicationDataPathResolver`. The log service tracks asynchronous file writes through shutdown. USB and scanner access return structured blocked reasons, snapshots, exceptions or failed result models depending on boundary. Raw Bulk IN stopping uses `StartBulkInAsync` cancellation because the old `StopBulkIn` API is retired. Scan execution converts cancellation and scan failures to result objects at `ScanExecutionRunner`, while workflow setup and device control can throw to callers. Workflow owns warm-up enable/disable when requested; cleanup failures are reported safely and aggregated with any primary failure before being surfaced to the caller. DNG export validates early in managed code, then maps native status and last-error text into managed exceptions.
 
 The canonical list of current defects, design risks and test gaps is [Issues and remediation](issues-and-remediation.md). This overview only summarizes cross-component behavior.
 
@@ -189,7 +191,9 @@ Short term, use the registry as a review checklist before touching a component. 
 | `Host Software/PRISM Utility.Core/Services/ScanImageDecoder.cs` | `ScanImageDecoder`, `TryGetSample16`, `DecodeToBgra` |
 | `Host Software/PRISM Utility.Core/Services/ScanCompositeImageProcessor.cs` | `ScanCompositeImageProcessor`, `TryBuildRgbComposite`, `TryBuildPartialRgbComposite` |
 | `Host Software/PRISM Utility/Services/ScanChannelImageService.cs` | `ScanChannelImageService`, `TryBuildRgbComposite`, `ExportDngChannelsAsync` |
+| `Host Software/PRISM Utility.Core/Services/ScanImageOutputService.cs` | `ScanImageOutputService`, `BuildRgbCompositeBufferAsync`, `SaveRgbImageAsync` |
+| `Host Software/PRISM Utility.Core/Services/ScanImageOutputService.Dng.cs` | `ExportDngChannelsAsync`, `ExportMonochromeDngAsync` |
 | `Host Software/PRISM Utility.Core/Services/DngWriterService.cs` | `DngWriterService`, `WriteRawDng` |
 | `Host Software/docs/architecture/validate-docs.ps1` | `Partial`, `Full`, `BrokenLink` |
 
-The current close path runs before the window closes: `MainWindow_Closing` cancels the initial system close, then awaits `ShutdownAsync`. QA builds first drain accepted capture work; shutdown then disables window content, cleans up the actual scan ViewModels, finishes or cancels settings work, shuts down the scanner manager, disposes the settings coordinator and finally shuts down the log mirror. Only then does the handler allow the final window close. Native close/capture concurrency remains part of [TODO T04](../TODO.md#开发与验证).
+The current close path runs before the window closes: `MainWindow_Closing` cancels the initial system close, then awaits `ShutdownAsync`. QA builds first drain accepted capture work; shutdown then disables window content, cleans up the actual scan ViewModels, finishes or cancels settings work, shuts down the scanner manager, disposes the settings coordinator and finally waits up to two seconds for pending log file writes. Only then does the handler allow the final window close. Native close/capture concurrency remains part of [TODO T04](../TODO.md#开发与验证).

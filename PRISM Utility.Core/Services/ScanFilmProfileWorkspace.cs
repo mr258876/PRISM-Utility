@@ -225,21 +225,24 @@ public sealed class ScanFilmProfileWorkspace : IScanFilmProfileWorkspace
         return new ScanFilmProfileWorkspaceExportResult(_documents.Build(exportedDraft), patchIncluded);
     }
 
-    public void MarkExported(ScanFilmParameterProfileSet exportedDocument)
+    public void MarkExported(ScanFilmParameterProfileSet exportedDocument, ScanFilmProfileDraft? newerDraft = null)
     {
         ArgumentNullException.ThrowIfNull(exportedDocument);
         var exportedDraft = ScanFilmProfileDraft.FromDocument(exportedDocument).Draft;
         Volatile.Write(ref _lastSavedDraft, exportedDraft);
-        Update(exportedDraft, exportedDraft, Snapshot.ImportResult);
+        // Publish both values together so subscribers never see an intermediate rollback.
+        Update(newerDraft ?? exportedDraft, exportedDraft, Snapshot.ImportResult);
     }
 
-    public void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft)
+    public void MarkEditingDraftSaved(ScanFilmProfileDraft savedDraft, ScanFilmProfileDraft? currentDraft = null)
     {
         ArgumentNullException.ThrowIfNull(savedDraft);
         var snapshot = Snapshot;
         // The file contains the values captured before writing. Edits made while
         // the picker or write was pending must remain visible and remain dirty.
-        Update(snapshot.CurrentDraft, savedDraft, snapshot.ImportResult);
+        // An incomplete save may have overwritten the previously runnable file.
+        Volatile.Write(ref _lastSavedDraft, null);
+        Update(currentDraft ?? snapshot.CurrentDraft, savedDraft, snapshot.ImportResult);
     }
 
     public void RestoreEditingDraft(ScanFilmProfileDraft draft)

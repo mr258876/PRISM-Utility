@@ -1,3 +1,4 @@
+using PRISM_Utility.Core.Contracts.Services;
 using System.Diagnostics.CodeAnalysis;
 
 using Microsoft.UI.Dispatching;
@@ -68,7 +69,7 @@ public class NavigationViewService : INavigationViewService
                 RestoreSelectionAfterCanceledNavigation(sender);
         }
         else if (resolution.Diagnostic is not null)
-            NavigationTimingLogger.Write(resolution.Diagnostic);
+            NavigationTimingLogger.Write(resolution.Diagnostic, PrismLogLevel.Warning);
     }
 
     private void RestoreSelectionAfterCanceledNavigation(NavigationView sender)

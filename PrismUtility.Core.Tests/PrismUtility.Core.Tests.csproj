@@ -35,8 +35,6 @@
     <Compile Include="..\PRISM Utility\Contracts\Navigation\NavigationTransitionDecision.cs" Link="Contracts\Navigation\NavigationTransitionDecision.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Navigation\NavigationViewRouteResolver.cs" Link="Contracts\Navigation\NavigationViewRouteResolver.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IPageService.cs" Link="Services\IPageService.cs" />
-    <Compile Include="..\PRISM Utility\Contracts\Services\IDebugOutputMirrorService.cs" Link="Services\IDebugOutputMirrorService.cs" />
-    <Compile Include="..\PRISM Utility\Contracts\Services\IDebugOutputSettingsService.cs" Link="Services\IDebugOutputSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanChannelImageService.cs" Link="Services\IScanChannelImageService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanOutputLocationService.cs" Link="Services\IScanOutputLocationService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanPreviewPresenter.cs" Link="Services\IScanPreviewPresenter.cs" />
@@ -51,20 +49,26 @@
     <Compile Include="..\PRISM Utility\Helpers\NavigationTimingLogger.cs" Link="Helpers\NavigationTimingLogger.cs" />
     <Compile Include="..\PRISM Utility\Helpers\ResourceExtensions.cs" Link="Helpers\ResourceExtensions.cs" />
     <Compile Include="..\PRISM Utility\Helpers\RuntimeHelper.cs" Link="Helpers\RuntimeHelper.cs" />
+    <Compile Include="..\PRISM Utility\Helpers\ScanColorInputs.cs" Link="Helpers\ScanColorInputs.cs" />
     <Compile Include="..\PRISM Utility\Helpers\ScanRuntimeMessageLocalizer.cs" Link="Helpers\ScanRuntimeMessageLocalizer.cs" />
     <Compile Include="..\PRISM Utility\Helpers\ScanSelectorDisplayNameConverter.cs" Link="Helpers\ScanSelectorDisplayNameConverter.cs" />
     <Compile Include="..\PRISM Utility\Views\ScanDebugDialogLifetime.cs" Link="Views\ScanDebugDialogLifetime.cs" />
     <Compile Include="..\PRISM Utility\Models\AppLanguageOption.cs" Link="Models\AppLanguageOption.cs" />
-    <Compile Include="..\PRISM Utility\Models\LocalSettingsOptions.cs" Link="Models\LocalSettingsOptions.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanWorkflowModels.cs" Link="Models\ScanWorkflowModels.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanCaptureRecord.cs" Link="Models\ScanCaptureRecord.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanPreviewModeOption.cs" Link="Models\ScanPreviewModeOption.cs" />
-    <Compile Include="..\PRISM Utility\Models\ScanDngOutputPlan.cs" Link="Models\ScanDngOutputPlan.cs" />
-    <Compile Include="..\PRISM Utility\Services\DebugOutputMirrorService.cs" Link="Services\DebugOutputMirrorService.cs" />
-    <Compile Include="..\PRISM Utility\Services\DebugOutputSettingsService.cs" Link="Services\DebugOutputSettingsService.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanFilmProfileEditorInputs.cs" Link="Models\ScanFilmProfileEditorInputs.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanFilmProfileIssueNavigation.cs" Link="Models\ScanFilmProfileIssueNavigation.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanObservationSnapshot.cs" Link="Models\ScanObservationSnapshot.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanPreviewModels.cs" Link="Models\ScanPreviewModels.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanRawPreviewRowMapping.cs" Link="Models\ScanRawPreviewRowMapping.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanRoiDragMath.cs" Link="Models\ScanRoiDragMath.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanRoiIssueNavigation.cs" Link="Models\ScanRoiIssueNavigation.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanRoiOverlayLabelLayout.cs" Link="Models\ScanRoiOverlayLabelLayout.cs" />
+    <Compile Include="..\PRISM Utility\Models\ScanWorkbenchPreviewLayout.cs" Link="Models\ScanWorkbenchPreviewLayout.cs" />
     <Compile Include="..\PRISM Utility\Services\LanguageSelectorService.cs" Link="Services\LanguageSelectorService.cs" />
-    <Compile Include="..\PRISM Utility\Services\LocalSettingsService.cs" Link="Services\LocalSettingsService.cs" />
-    <Compile Include="..\PRISM Utility\Services\LocalSettingsScanCalibrationProfileStorage.cs" Link="Services\LocalSettingsScanCalibrationProfileStorage.cs" />
     <Compile Include="..\PRISM Utility\Services\PageService.cs" Link="Services\PageService.cs" />
+    <Compile Include="..\PRISM Utility\Services\ScanChannelImageService.cs" Link="Services\ScanChannelImageService.cs" />
     <Compile Include="..\PRISM Utility\Services\ThemeSelectorService.cs" Link="Services\ThemeSelectorService.cs" />
   </ItemGroup>
 
@@ -78,11 +82,15 @@
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.ScanHandoff.cs" Link="ViewModels\ScanDebugViewModel.ScanHandoff.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.UiRefinement.cs" Link="ViewModels\ScanDebugViewModel.UiRefinement.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.EditorInputs.cs" Link="ViewModels\ScanDebugViewModel.EditorInputs.cs" />
-    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.EditingDraftFiles.cs" Link="ViewModels\ScanDebugViewModel.EditingDraftFiles.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.IncompleteProfile.cs" Link="ViewModels\ScanDebugViewModel.IncompleteProfile.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.Workflow.cs" Link="ViewModels\ScanDebugViewModel.Workflow.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" Link="ViewModels\ScanDebugViewModel.WorkbenchStatus.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.cs" Link="ViewModels\ScanViewModel.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Presentation.cs" Link="ViewModels\ScanViewModel.Presentation.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Results.cs" Link="ViewModels\ScanViewModel.Results.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanViewModel.Workspace.cs" Link="ViewModels\ScanViewModel.Workspace.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.PrototypeSampling.cs" Link="ViewModels\ScanDebugViewModel.PrototypeSampling.cs" />
+    <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.PrototypeWorkbench.cs" Link="ViewModels\ScanDebugViewModel.PrototypeWorkbench.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.Observation.cs" Link="ViewModels\ScanDebugViewModel.Observation.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.RawSignal.cs" Link="ViewModels\ScanDebugViewModel.RawSignal.cs" />
     <Compile Include="..\PRISM Utility\ViewModels\ScanDebugViewModel.RawSignal.Worker.cs" Link="ViewModels\ScanDebugViewModel.RawSignal.Worker.cs" />

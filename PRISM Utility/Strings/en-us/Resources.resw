@@ -265,6 +265,8 @@
   <data name="DeviceConfiguration_Motor3LeadLengthTextBox.PlaceholderText" xml:space="preserve">
     <value>e.g. 2.0</value>
   </data>
+  <data name="Settings_RestoreMotorDefaults.Content" xml:space="preserve"><value>Restore motor defaults</value></data>
+  <data name="Settings_RestoreLightDefaults.Content" xml:space="preserve"><value>Restore LED mapping defaults</value></data>
   <data name="DeviceConfiguration_RestoreDeviceSettingsDefaultsButton.Content" xml:space="preserve">
     <value>Restore device defaults</value>
   </data>
@@ -407,19 +409,19 @@
     <value>Scanner Log</value>
   </data>
   <data name="Log_Description.Text" xml:space="preserve">
-    <value>Passive mirrored diagnostic logs from scan and scanner workflows. This page does not expose device, endpoint, or transfer controls.</value>
+    <value>Review recent application and scanner activity.</value>
   </data>
   <data name="Log_ClearButton.Content" xml:space="preserve">
     <value>Clear</value>
   </data>
   <data name="Log_EmptyState.Text" xml:space="preserve">
-    <value>No mirrored log entries yet.</value>
+    <value>No log entries yet.</value>
   </data>
   <data name="Log_StatusEmpty" xml:space="preserve">
-    <value>No mirrored log entries yet.</value>
+    <value>No log entries yet.</value>
   </data>
   <data name="Log_StatusFormat" xml:space="preserve">
-    <value>{0} mirrored log entries.</value>
+    <value>{0} log entries.</value>
   </data>
   <data name="UsbDebug_SelectDevice.Text" xml:space="preserve">
     <value>Select PRISM scanner device</value>
@@ -491,7 +493,7 @@
     <value>PRISM device</value>
   </data>
   <data name="Shell_ScanDebug.Content" xml:space="preserve">
-    <value>Film Profile and Calibration</value>
+    <value>Tune</value>
   </data>
   <data name="Scan_StartButton.Content" xml:space="preserve">
     <value>Start Scan</value>
@@ -820,15 +822,9 @@
   <data name="ScanDebug_ScanLedAutoControlToggleSwitch.OffContent" xml:space="preserve">
     <value>Off</value>
   </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.Header" xml:space="preserve">
-    <value>Waterfall</value>
-  </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.OnContent" xml:space="preserve">
-    <value>Waterfall</value>
-  </data>
-  <data name="ScanDebug_WaterfallToggleSwitch.OffContent" xml:space="preserve">
-    <value>Normal</value>
-  </data>
+  <data name="ScanDebug_WaterfallToggleSwitch.OnContent" xml:space="preserve"><value>Waterfall</value></data>
+  <data name="ScanDebug_WaterfallToggleSwitch.OffContent" xml:space="preserve"><value>Waterfall</value></data>
+  <data name="ScanDebug_WaterfallToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Waterfall</value></data>
   <data name="ScanDebug_OpenPreviewButton.Content" xml:space="preserve">
     <value>Open preview</value>
   </data>
@@ -847,30 +843,16 @@
   <data name="ScanDebug_PreviewSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>Drag or use Left and Right arrow keys to resize the editor and preview panes.</value>
   </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.Header" xml:space="preserve">
-    <value>Preview gamma</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.OnContent" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaToggleSwitch.OffContent" xml:space="preserve">
-    <value>Off</value>
-  </data>
-  <data name="ScanDebug_PreviewGammaTextBox.Header" xml:space="preserve">
-    <value>Preview gamma value</value>
-  </data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.OnContent" xml:space="preserve"><value>Gamma</value></data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.OffContent" xml:space="preserve"><value>Gamma</value></data>
+  <data name="ScanDebug_PreviewGammaToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Gamma</value></data>
+  <data name="ScanDebug_PreviewGammaTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Preview gamma value</value></data>
   <data name="ScanDebug_PreviewGammaTextBox.PlaceholderText" xml:space="preserve">
     <value>e.g. 2.2</value>
   </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.Header" xml:space="preserve">
-    <value>Compress To One Line</value>
-  </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OnContent" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OffContent" xml:space="preserve">
-    <value>Off</value>
-  </data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OnContent" xml:space="preserve"><value>Compress to one row</value></data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.OffContent" xml:space="preserve"><value>Compress to one row</value></data>
+  <data name="ScanDebug_WaterfallCompressionToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Compress to one row</value></data>
   <data name="ScanDebug_GammaCorrectionToggleSwitch.Header" xml:space="preserve">
     <value>Gamma Correction</value>
   </data>
@@ -914,7 +896,7 @@
     <value>Remove this channel preset?</value>
   </data>
   <data name="ScanDebug_ChannelCalibrationRemoveConfirmationMessage" xml:space="preserve">
-    <value>Remove the saved channel preset for {0}?</value>
+    <value>Removing the local preset for {0} also resets its calibration regions to their defaults.</value>
   </data>
   <data name="ScanDebug_ChannelCalibrationRemoveConfirmationRemoveButton" xml:space="preserve">
     <value>Remove</value>
@@ -938,7 +920,7 @@
     <value>Save channel preset</value>
   </data>
   <data name="ScanDebug_ClearChannelButton.Content" xml:space="preserve">
-    <value>Remove this channel preset</value>
+    <value>Remove preset…</value>
   </data>
   <data name="ScanDebug_SaveJsonButton.Content" xml:space="preserve">
     <value>Save configuration file</value>
@@ -1006,9 +988,6 @@
   <data name="ScanDebug_ExposureMicrosecondsTextBox.Header" xml:space="preserve">
     <value>Exposure (microseconds)</value>
   </data>
-  <data name="ScanDebug_ExposureMicrosecondsTextBox.PlaceholderText" xml:space="preserve">
-    <value>Representable exposure in µs</value>
-  </data>
   <data name="ScanDebug_ExposureTicksTextBox.Header" xml:space="preserve">
     <value>Exposure ticks (advanced)</value>
   </data>
@@ -1027,13 +1006,13 @@
     <value>Full auto calibration</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCandidateReviewTitle.Text" xml:space="preserve">
-    <value>Pending calibration candidate</value>
+    <value>Calibration results</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCandidateReviewHelperText.Text" xml:space="preserve">
-    <value>Original device parameters are active during review. Accept applies the candidate to the device only; Accept and Save persists only the captured selected channel.</value>
+    <value>Original settings restored. Apply the result to the device and editor, optionally saving a channel preset.</value>
   </data>
   <data name="ScanDebug_PendingCalibrationSelectedChannelLabel.Text" xml:space="preserve">
-    <value>Selected channel</value>
+    <value>Captured channel</value>
   </data>
   <data name="ScanDebug_PendingCalibrationValidationLabel.Text" xml:space="preserve">
     <value>Validation</value>
@@ -1051,28 +1030,22 @@
     <value>Noise</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.Content" xml:space="preserve">
-    <value>Accept (device only)</value>
+    <value>Apply</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptDeviceOnlyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Accept pending calibration on device only</value>
+    <value>Apply calibration to the device and current channel</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptAndSaveButton.Content" xml:space="preserve">
-    <value>Accept and Save</value>
+    <value>Apply and save preset</value>
   </data>
   <data name="ScanDebug_PendingCalibrationAcceptAndSaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Accept pending calibration and save selected channel</value>
-  </data>
-  <data name="ScanDebug_PendingCalibrationRestoreOriginalButton.Content" xml:space="preserve">
-    <value>Restore Original</value>
-  </data>
-  <data name="ScanDebug_PendingCalibrationRestoreOriginalButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Restore original calibration parameters</value>
+    <value>Apply calibration and save the current channel preset</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCancelButton.Content" xml:space="preserve">
-    <value>Cancel</value>
+    <value>Discard result</value>
   </data>
   <data name="ScanDebug_PendingCalibrationCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Cancel pending calibration review</value>
+    <value>Discard the pending calibration result</value>
   </data>
   <data name="ScanDebug_AutofocusTitle.Text" xml:space="preserve">
     <value>Autofocus</value>
@@ -1167,13 +1140,13 @@
   <data name="ScanDebug_SaveFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Save focus mapping</value>
   </data>
-  <data name="ScanDebug_TestLeftFocusMappingButton.Content" xml:space="preserve">
+  <data name="Engineering_TestLeftMotor" xml:space="preserve">
     <value>Test left motor</value>
   </data>
   <data name="ScanDebug_TestLeftFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Test left focus motor mapping</value>
   </data>
-  <data name="ScanDebug_TestRightFocusMappingButton.Content" xml:space="preserve">
+  <data name="Engineering_TestRightMotor" xml:space="preserve">
     <value>Test right motor</value>
   </data>
   <data name="ScanDebug_TestRightFocusMappingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -1212,8 +1185,9 @@
   <data name="ScanDebug_ManualFocusDistanceMmTextBox.Header" xml:space="preserve">
     <value>Jog distance (mm)</value>
   </data>
+  <data name="ScanDebug_PendingFocusRoi" xml:space="preserve"><value>{0} · Pending changes</value></data>
   <data name="ScanDebug_ManualFocusDistanceLabel.Text" xml:space="preserve">
-    <value>Jog distance (mm)</value>
+    <value>Manual Z jog (mm)</value>
   </data>
   <data name="ScanDebug_ManualFocusDistanceInput.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Jog distance (mm)</value>
@@ -1225,7 +1199,7 @@
     <value>Z+</value>
   </data>
   <data name="ScanDebug_IlluminationTitle.Text" xml:space="preserve">
-    <value>Engineering illumination control</value>
+    <value>Per-channel illumination</value>
   </data>
   <data name="ScanDebug_IlluminationNote.Text" xml:space="preserve">
     <value>Raw engineering controls show the current device snapshot separately from editable raw values. Profile acquisition illumination remains in the selected-channel card.</value>
@@ -1235,9 +1209,6 @@
   </data>
   <data name="ScanDebug_CurrentIlluminationHelpText.Text" xml:space="preserve">
     <value>Set illumination parameters for the next capture on this channel.</value>
-  </data>
-  <data name="ScanDebug_CurrentChannelReverseToggleSwitch.Header" xml:space="preserve">
-    <value>Reverse row direction</value>
   </data>
   <data name="ScanDebug_CurrentChannelReverseToggleSwitch.OnContent" xml:space="preserve">
     <value>On</value>
@@ -1369,7 +1340,7 @@
     <value>Apply raw edits</value>
   </data>
   <data name="ScanDebug_CopyRawIlluminationToDraftButton.Content" xml:space="preserve">
-    <value>Copy raw edits to current profile Draft</value>
+    <value>Copy changes to configuration</value>
   </data>
   <data name="ScanDebug_IlluminationDeviceSnapshotTitle.Text" xml:space="preserve">
     <value>Device snapshot</value>
@@ -1378,7 +1349,7 @@
     <value>Raw engineering edit</value>
   </data>
   <data name="ScanDebug_IlluminationSessionTestTitle.Text" xml:space="preserve">
-    <value>Illumination test (this session)</value>
+    <value>Illumination test</value>
   </data>
   <data name="ScanDebug_IlluminationLed1RowTitle.Text" xml:space="preserve">
     <value>LED1 raw boundary</value>
@@ -1570,10 +1541,10 @@
     <value>Raw validation</value>
   </data>
   <data name="ScanDebug_IlluminationRawApplyScopeText.Text" xml:space="preserve">
-    <value>Apply raw edits sends the values to the device only; it does not update the current profile draft.</value>
+    <value>Apply raw edits sends the values to the device only; it does not update the current configuration.</value>
   </data>
   <data name="ScanDebug_IlluminationRawCopyScopeText.Text" xml:space="preserve">
-    <value>Copy raw edits to the current profile draft updates the Draft only; it sends no device command.</value>
+    <value>Copy raw edits to the current profile updates the configuration only; it sends no device command.</value>
   </data>
   <data name="ScanDebug_IlluminationSessionTestHelpText.Text" xml:space="preserve">
     <value>Tests send illumination commands to the device immediately, but do not change acquisition settings. Turn the lights off when done.</value>
@@ -1648,13 +1619,13 @@
     <value>Interval (us)</value>
   </data>
   <data name="ScanDebug_Motor1MoveButton.Content" xml:space="preserve">
-    <value>Move</value>
+    <value>Move M1</value>
   </data>
   <data name="ScanDebug_Motor1StopButton.Content" xml:space="preserve">
     <value>Stop M1</value>
   </data>
   <data name="ScanDebug_Motor1ApplyConfigButton.Content" xml:space="preserve">
-    <value>Apply device motor config and refresh</value>
+    <value>Apply M1 settings</value>
   </data>
   <data name="ScanDebug_Motor2Title.Text" xml:space="preserve">
     <value>Motor2</value>
@@ -1690,13 +1661,13 @@
     <value>Interval (us)</value>
   </data>
   <data name="ScanDebug_Motor2MoveButton.Content" xml:space="preserve">
-    <value>Move</value>
+    <value>Move M2</value>
   </data>
   <data name="ScanDebug_Motor2StopButton.Content" xml:space="preserve">
     <value>Stop M2</value>
   </data>
   <data name="ScanDebug_Motor2ApplyConfigButton.Content" xml:space="preserve">
-    <value>Apply device motor config and refresh</value>
+    <value>Apply M2 settings</value>
   </data>
   <data name="ScanDebug_Motor3Title.Text" xml:space="preserve">
     <value>Motor3</value>
@@ -1732,23 +1703,16 @@
     <value>Interval (us)</value>
   </data>
   <data name="ScanDebug_Motor3MoveButton.Content" xml:space="preserve">
-    <value>Move</value>
+    <value>Move M3</value>
   </data>
   <data name="ScanDebug_Motor3StopButton.Content" xml:space="preserve">
     <value>Stop M3</value>
   </data>
   <data name="ScanDebug_Motor3ApplyConfigButton.Content" xml:space="preserve">
-    <value>Apply device motor config and refresh</value>
+    <value>Apply M3 settings</value>
   </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.Header" xml:space="preserve">
-    <value>Edit preview selection on image</value>
-  </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.OnContent" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="ScanDebug_RoiEditToggleSwitch.OffContent" xml:space="preserve">
-    <value>Off</value>
-  </data>
+  <data name="ScanDebug_RoiEditToggleButton.Content" xml:space="preserve"><value>Select on image</value></data>
+  <data name="ScanDebug_MotorAxisSelectorBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Motor axis</value></data>
   <data name="ScanDebug_RoiTargetComboBox.Header" xml:space="preserve">
     <value>ROI Target</value>
   </data>
@@ -1767,9 +1731,6 @@
   <data name="ScanDebug_OverlayToolsHeader.Text" xml:space="preserve">
     <value>Overlay and ROI tools</value>
   </data>
-  <data name="ScanDebug_VisibleOverlaysText.Text" xml:space="preserve">
-    <value>Visible overlays</value>
-  </data>
   <data name="ScanDebug_BwActiveOverlayCheckBox.Content" xml:space="preserve">
     <value>BW Active</value>
   </data>
@@ -1786,10 +1747,10 @@
     <value>Focus Right</value>
   </data>
   <data name="ScanDebug_RoiStartTextBox.Header" xml:space="preserve">
-    <value>ROI Start</value>
+    <value>First column</value>
   </data>
   <data name="ScanDebug_RoiEndTextBox.Header" xml:space="preserve">
-    <value>ROI End</value>
+    <value>Last column</value>
   </data>
   <data name="ScanDebug_ApplyRoiButton.Content" xml:space="preserve">
     <value>Apply ROI</value>
@@ -1804,13 +1765,13 @@
     <value>Discard unapplied edits</value>
   </data>
   <data name="ScanDebug_ApplyFocusRoiButton.Content" xml:space="preserve">
-    <value>Apply selected range</value>
+    <value>Apply</value>
   </data>
   <data name="ScanDebug_ResetFocusRoiButton.Content" xml:space="preserve">
-    <value>Restore default range</value>
+    <value>Defaults</value>
   </data>
   <data name="ScanDebug_ReloadFocusRoiInputsButton.Content" xml:space="preserve">
-    <value>Discard unapplied edits</value>
+    <value>Revert</value>
   </data>
   <data name="ScanDebug_RoiDraftSourceText.Text" xml:space="preserve">
     <value>Edit this channel&apos;s range, then choose Apply selected range to update the configuration.</value>
@@ -1843,16 +1804,16 @@
     <value>Fill copies the sample into the inputs. Save stores the reference level in this channel&apos;s preset.</value>
   </data>
   <data name="ScanDebug_ReferenceColumnSampleStartTextBox.Header" xml:space="preserve">
-    <value>Reference start column</value>
+    <value>First column</value>
   </data>
   <data name="ScanDebug_ReferenceColumnSampleEndTextBox.Header" xml:space="preserve">
-    <value>Reference end column</value>
+    <value>Last column</value>
   </data>
   <data name="ScanDebug_ManualReferenceLevelsTitle.Text" xml:space="preserve">
     <value>Channel black/white reference (RAW 16-bit ADU)</value>
   </data>
   <data name="ScanDebug_ManualReferenceLevelsHelpText.Text" xml:space="preserve">
-    <value>Black: 0–65535; white: 1–65535. Use integers with black below white. After editing or filling a sample, choose Update reference levels.</value>
+    <value>Black 0–65535, white 1–65535. Keep black below white, then choose Update references.</value>
   </data>
   <data name="ScanDebug_ManualReferenceTargetLabel.Text" xml:space="preserve">
     <value>Selected logical channel and LED mapping</value>
@@ -1873,22 +1834,19 @@
     <value>Input source</value>
   </data>
   <data name="ScanDebug_ManualReferenceStatusLabel.Text" xml:space="preserve">
-    <value>Draft status</value>
+    <value>Reference status</value>
   </data>
   <data name="ScanDebug_ApplyManualReferenceLevelsButton.Content" xml:space="preserve">
-    <value>Update reference levels</value>
+    <value>Update references</value>
   </data>
   <data name="ScanDebug_RevertManualReferenceLevelsButton.Content" xml:space="preserve">
-    <value>Revert this edit</value>
+    <value>Revert</value>
   </data>
   <data name="ScanDebug_ClearManualReferenceLevelsButton.Content" xml:space="preserve">
-    <value>Clear channel references...</value>
+    <value>Clear…</value>
   </data>
   <data name="ScanDebug_ManualReferenceClearHelpText.Text" xml:space="preserve">
     <value>Clear this channel&apos;s black and white reference levels to enter or sample new values.</value>
-  </data>
-  <data name="ScanDebug_OverlayVisibilityScopeDescription.Text" xml:space="preserve">
-    <value>Preview overlay visibility only. Edit ADC, autofocus, and image-reference ranges in their owning feature panels.</value>
   </data>
   <data name="ScanDebug_ImageReferenceOverlayCheckBox.Content" xml:space="preserve">
     <value>Image reference</value>
@@ -2232,8 +2190,13 @@
   <data name="Scan_Runtime_WorkflowPrepareMotorOnExposureSync" xml:space="preserve">
     <value>Pass {0}/{1}: preparing Motor{2} {3} for {4} step(s), waiting for EXPOSURE_SYNC...</value>
   </data>
+  <data name="Scan_ParameterReadbackMismatch" xml:space="preserve"><value>The {0} channel requested {2} for {1}. The device returned {3}.</value></data>
+  <data name="Scan_ParameterReadbackFailed" xml:space="preserve"><value>Could not read back the {0} channel parameters. {1}</value></data>
   <data name="Scan_Runtime_WorkflowCaptureRows" xml:space="preserve">
     <value>Pass {0}/{1}: LED{2} active, capturing {3} row(s)...</value>
+  </data>
+  <data name="Scan_ProgressUncontrolledLighting" xml:space="preserve">
+    <value>Pass {0}/{1}: uncontrolled lighting, capturing {2} rows...</value>
   </data>
   <data name="Scan_Runtime_WorkflowReturnMotor" xml:space="preserve">
     <value>Pass {0}/{1}: returning Motor{2} to start position before the next channel scan...</value>
@@ -2551,7 +2514,7 @@
     <value>White</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleIr" xml:space="preserve">
-    <value>IR</value>
+    <value>Infrared</value>
   </data>
   <data name="Scan_Runtime_ChannelRoleUnused" xml:space="preserve">
     <value>Unused</value>
@@ -2683,10 +2646,10 @@
     <value>Configuration not saved</value>
   </data>
   <data name="ScanDebug_ProfileStateUnsaved" xml:space="preserve">
-    <value>Full configuration has unsaved changes</value>
+    <value>Unsaved changes</value>
   </data>
   <data name="ScanDebug_ProfileStateSaved" xml:space="preserve">
-    <value>Full configuration saved</value>
+    <value>Saved</value>
   </data>
   <data name="ScanDebug_AcquisitionPlanNoActiveChannels" xml:space="preserve">
     <value>No active acquisition channels.</value>
@@ -2735,25 +2698,25 @@
     <value>not selected</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.Header" xml:space="preserve">
-    <value>Copy from channel</value>
+    <value>Source channel</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Copy calibration source</value>
   </data>
   <data name="ScanDebug_CalibrationCopySourceComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>Select a saved channel to stage its calibration values on the selected channel.</value>
+    <value>Choose the channel to copy settings from.</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.Content" xml:space="preserve">
-    <value>Copy to selected channel</value>
+    <value>Copy here</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Copy calibration to selected channel</value>
   </data>
   <data name="ScanDebug_CopyCalibrationProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>Copying stages channel parameters. Use Save channel preset to reuse them in other configurations.</value>
+    <value>Copy stages the settings on this channel. Choose Save preset to reuse them in other configurations.</value>
   </data>
   <data name="ScanDebug_CalibrationCopyHelperText.Text" xml:space="preserve">
-    <value>Copying stages channel parameters. Use Save channel preset to reuse them in other configurations.</value>
+    <value>Copy stages the settings on this channel. Choose Save preset to reuse them in other configurations.</value>
   </data>
   <data name="ScanDebug_DisabledReasonReady" xml:space="preserve">
     <value>Ready.</value>
@@ -2781,9 +2744,6 @@
   </data>
   <data name="ScanDebug_DisabledReasonInvalidRows" xml:space="preserve">
     <value>Enter a valid row count.</value>
-  </data>
-  <data name="ScanDebug_DisabledReasonNoCapture" xml:space="preserve">
-    <value>No captured scan data is available.</value>
   </data>
   <data name="ScanDebug_DisabledReasonRequiresFourChannelCapture" xml:space="preserve">
     <value>Export requires a four-channel capture.</value>
@@ -2837,13 +2797,13 @@
     <value>Edit and save configurations offline.&#10;Connect the scanner for sampling, calibration, and focus.</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionChannelUncalibrated" xml:space="preserve">
-    <value>Configure {0} ({1}) in Black / white. No profile is created automatically.</value>
+    <value>Calibrate {0} ({1}) in Black / white.</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionCapturedNoPreview" xml:space="preserve">
-    <value>Check the preview toggle and row count in Sampling; existing data can be exported as DNG from Image tools.</value>
+    <value>Check the preview toggle and row count. You can export the capture as DNG.</value>
   </data>
   <data name="ScanDebug_PreviewEmptyDescriptionReady" xml:space="preserve">
-    <value>Start sampling from the run row to see the image and line profile here.</value>
+    <value>Start sampling to see the image and line profile.</value>
   </data>
   <data name="ScanDebug_Runtime_ColumnSampleUnavailable" xml:space="preserve">
     <value>Column sampling is unavailable until a valid preview is captured.</value>
@@ -2927,10 +2887,10 @@
     <value>Numeric ROI range mirrors {0}: {1} ~ {2}.</value>
   </data>
   <data name="ScanDebug_Runtime_RoiNumericConflict" xml:space="preserve">
-    <value>{0}: ROI was changed since the draft opened. Use Reload current range to discard unapplied inputs before Apply.</value>
+    <value>{0}: ROI was changed during editing. Use Reload current range to discard unapplied inputs before Apply.</value>
   </data>
   <data name="ScanDebug_Runtime_RoiNumericPendingInput" xml:space="preserve">
-    <value>{0}: Local ROI input not applied. Apply the selected ROI to update this channel draft.</value>
+    <value>{0}: Local ROI input not applied. Apply the selected ROI to update this channel.</value>
   </data>
   <data name="ScanDebug_Runtime_RoiEditModeOn" xml:space="preserve">
     <value>edit mode: ON</value>
@@ -2942,10 +2902,10 @@
     <value>Selected ROI: {0}&#10;Columns {1}–{2}; width {3}&#160;px&#10;{4}.</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionBwActive" xml:space="preserve">
-    <value>BW Active</value>
+    <value>Active</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionBwShield" xml:space="preserve">
-    <value>BW Shield</value>
+    <value>Shielded</value>
   </data>
   <data name="ScanDebug_Runtime_RoiSelectionFocusOverall" xml:space="preserve">
     <value>Focus Overall</value>
@@ -3293,13 +3253,13 @@
     <value>{0} disable failed: {1}</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoBlackCompleted" xml:space="preserve">
-    <value>Auto black calibration completed.</value>
+    <value>Black calibration is ready for review.</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoWhiteCompleted" xml:space="preserve">
-    <value>Auto white calibration completed.</value>
+    <value>White calibration is ready for review.</value>
   </data>
   <data name="ScanDebug_Runtime_StatusAutoCalibrationCompleted" xml:space="preserve">
-    <value>Auto calibration completed.</value>
+    <value>Calibration is ready for review.</value>
   </data>
   <data name="ScanDebug_Runtime_StatusCalibrationChannelProfileSaved" xml:space="preserve">
     <value>Channel preset saved for {0}.</value>
@@ -3323,7 +3283,7 @@
     <value>Clear channel profile failed: {0}</value>
   </data>
   <data name="ScanDebug_Runtime_StatusFilmProfileExported" xml:space="preserve">
-    <value>Full configuration &apos;{0}&apos; saved and ready for scanning.</value>
+    <value>Saved “{0}”.</value>
   </data>
   <data name="ScanDebug_Runtime_StatusFilmProfileExportCanceled" xml:space="preserve">
     <value>Save film profile canceled.</value>
@@ -3577,11 +3537,8 @@
   <data name="ScanDebug_Runtime_StatusAutoCalibrationFailed" xml:space="preserve">
     <value>Auto calibration failed: {0}</value>
   </data>
-  <data name="ScanDebug_Runtime_PendingCalibrationSelectedChannel" xml:space="preserve">
-    <value>Captured selected channel: {0}</value>
-  </data>
   <data name="ScanDebug_Runtime_PendingCalibrationMetric" xml:space="preserve">
-    <value>Before {0} -&gt; after {1}</value>
+    <value>{0} → {1}</value>
   </data>
   <data name="ScanDebug_Runtime_PendingCalibrationValidationValid" xml:space="preserve">
     <value>Valid</value>
@@ -3594,9 +3551,6 @@
   </data>
   <data name="ScanDebug_Runtime_PendingCalibrationValidationIssues" xml:space="preserve">
     <value>Issues: {0}</value>
-  </data>
-  <data name="ScanDebug_Runtime_PendingCalibrationValidationNoIssues" xml:space="preserve">
-    <value>No validation issues.</value>
   </data>
   <data name="ScanDebug_Runtime_DispatchFailed" xml:space="preserve">
     <value>Failed to dispatch work to the UI thread.</value>
@@ -3934,9 +3888,7 @@
   <data name="Scan_OutputWorkflowTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Output actions use the current scan result and the loaded configuration DNG mode. DNG mode is saved with the scan configuration, not the global settings.</value>
   </data>
-  <data name="Scan_DngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>DNG geometry defaults describe exported metadata and active/masked columns; preview ROI tools in Scan Debug are separate unless their selected ROI target is explicitly applied there.</value>
-  </data>
+  <data name="Scan_DngModeLabel.Text" xml:space="preserve"><value>DNG output mode</value></data>
   <data name="ScanDebug_DebugDngExportModeComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Selects the DNG mode for debug exports from the latest Scan Debug acquisition only. It does not change the authored scan configuration.</value>
   </data>
@@ -3997,14 +3949,11 @@
   <data name="ScanDebug_CalibrationDescription.Text" xml:space="preserve">
     <value>Use the preview canvas to choose sample columns, then save them as black or white level calibration data for the selected channel/profile.</value>
   </data>
-  <data name="ScanDebug_ColumnSampleEditToggleSwitch.Header" xml:space="preserve">
-    <value>Edit column sample selection</value>
-  </data>
   <data name="ScanDebug_ColumnSampleEditToggleSwitch.OnContent" xml:space="preserve">
-    <value>On</value>
+    <value>Select columns</value>
   </data>
   <data name="ScanDebug_ColumnSampleEditToggleSwitch.OffContent" xml:space="preserve">
-    <value>Off</value>
+    <value>Select columns</value>
   </data>
   <data name="ScanDebug_SaveColumnBlackLevelButton.Content" xml:space="preserve">
     <value>Save black to preset</value>
@@ -4012,27 +3961,14 @@
   <data name="ScanDebug_SaveColumnWhiteLevelButton.Content" xml:space="preserve">
     <value>Save white to preset</value>
   </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.Header" xml:space="preserve">
-    <value>Use saved white level in preview</value>
-  </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OnContent" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OffContent" xml:space="preserve">
-    <value>Off</value>
-  </data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OnContent" xml:space="preserve"><value>Use saved white level</value></data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.OffContent" xml:space="preserve"><value>Use saved white level</value></data>
+  <data name="ScanDebug_WhiteLevelPreviewToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use saved white level</value></data>
   <data name="ScanDebug_PreviewDisplayToolsHeader.Text" xml:space="preserve">
     <value>Preview display tools</value>
   </data>
-  <data name="ScanDebug_PreviewDisplayToolsDescription.Text" xml:space="preserve">
-    <value>Adjust the displayed preview.</value>
-  </data>
-  <data name="ScanDebug_PreviewDisplayToolsButton.Content" xml:space="preserve">
-    <value>Display</value>
-  </data>
-  <data name="ScanDebug_OverlayToolsButton.Content" xml:space="preserve">
-    <value>Show overlays</value>
-  </data>
+  <data name="ScanDebug_PreviewDisplayToolsButton.Text" xml:space="preserve"><value>Display</value></data>
+  <data name="ScanDebug_OverlayToolsButton.Text" xml:space="preserve"><value>Overlays</value></data>
   <data name="ScanDebug_PreviewToolbarLabel.Text" xml:space="preserve">
     <value>Zoom and preview tools stay close to the image canvas.</value>
   </data>
@@ -4276,8 +4212,8 @@
   <data name="ScanDebug_ChannelParamsTitle.Text" xml:space="preserve">
     <value>Channel Parameters</value>
   </data>
-  <data name="FilmProfile_Validation_DocumentMissing" xml:space="preserve"><value>Open a film profile document before saving or applying changes.</value></data>
-  <data name="FilmProfile_Validation_ChannelProfilesMissing" xml:space="preserve"><value>Add at least one channel profile before saving.</value></data>
+  <data name="FilmProfile_Validation_DocumentMissing" xml:space="preserve"><value>Open a film profile document.</value></data>
+  <data name="FilmProfile_Validation_ChannelProfilesMissing" xml:space="preserve"><value>Add at least one channel profile.</value></data>
   <data name="FilmProfile_Validation_MalformedJson" xml:space="preserve"><value>Select a readable film profile JSON file and try opening it again.</value></data>
   <data name="FilmProfile_Validation_SchemaVersionMissing" xml:space="preserve"><value>Export the file with schema version 5 before importing it here.</value></data>
   <data name="FilmProfile_Validation_SchemaVersionUnsupported" xml:space="preserve"><value>Convert the file to the current film profile schema before importing.</value></data>
@@ -4285,13 +4221,13 @@
   <data name="FilmProfile_Validation_ProfileNameInvalid" xml:space="preserve"><value>Profile name is empty; the UI shows Untitled until you name it.</value></data>
   <data name="FilmProfile_Validation_SavedAtUtcInvalid" xml:space="preserve"><value>Use a valid saved-at timestamp in the imported profile file.</value></data>
   <data name="FilmProfile_Validation_ChannelRoleInvalid" xml:space="preserve"><value>Use a non-empty channel role for this channel profile.</value></data>
-  <data name="FilmProfile_Validation_ChannelRoleDuplicate" xml:space="preserve"><value>Keep each channel role unique before saving.</value></data>
-  <data name="FilmProfile_Validation_ChannelParametersInvalid" xml:space="preserve"><value>Correct the selected channel calibration parameters before saving.</value></data>
-  <data name="FilmProfile_Validation_AcquisitionInputInvalid" xml:space="preserve"><value>Correct the acquisition settings before saving or applying the film profile.</value></data>
-  <data name="FilmProfile_Validation_RoiInputInvalid" xml:space="preserve"><value>Correct the selected channel ROI range before saving.</value></data>
-  <data name="FilmProfile_Validation_NoValidChannelProfiles" xml:space="preserve"><value>Add or repair one valid channel profile before saving.</value></data>
+  <data name="FilmProfile_Validation_ChannelRoleDuplicate" xml:space="preserve"><value>Keep each channel role unique.</value></data>
+  <data name="FilmProfile_Validation_ChannelParametersInvalid" xml:space="preserve"><value>Correct the selected channel calibration parameters.</value></data>
+  <data name="FilmProfile_Validation_AcquisitionInputInvalid" xml:space="preserve"><value>Correct the acquisition settings.</value></data>
+  <data name="FilmProfile_Validation_RoiInputInvalid" xml:space="preserve"><value>Correct the selected channel ROI range.</value></data>
+  <data name="FilmProfile_Validation_NoValidChannelProfiles" xml:space="preserve"><value>Add or repair one valid channel profile.</value></data>
   <data name="FilmProfile_Validation_ColorManagementInvalid" xml:space="preserve"><value>Enter positive color-management wavelength and gamma values.</value></data>
-  <data name="FilmProfile_Validation_ScanRecipeInputInvalid" xml:space="preserve"><value>Correct the scan recipe settings before saving or applying the film profile.</value></data>
+  <data name="FilmProfile_Validation_ScanRecipeInputInvalid" xml:space="preserve"><value>Correct the scan recipe settings.</value></data>
   <data name="FilmProfile_Validation_AlignmentModeInvalid" xml:space="preserve"><value>Choose a supported alignment mode.</value></data>
   <data name="FilmProfile_Validation_DngExportModeInvalid" xml:space="preserve"><value>Choose a supported DNG export mode.</value></data>
   <data name="FilmProfile_Validation_GenericInputInvalid" xml:space="preserve"><value>Review this film profile setting and try again.</value></data>
@@ -4363,7 +4299,7 @@
   <data name="ScanDebug_FilmProfileWorkbenchStagedImportNoChannels" xml:space="preserve"><value>No staged channels</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchStagedImportDirtyWarning" xml:space="preserve"><value>Applying this import replaces the current unsaved profile changes.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataTitle.Text" xml:space="preserve"><value>Image output</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text" xml:space="preserve"><value>Output options belong to this draft. The configuration name follows the file name.</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchBasicMetadataDescription.Text" xml:space="preserve"><value>Output options belong to this configuration. The configuration name follows the file name.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicRecipeTitle.Text" xml:space="preserve"><value>Color management</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicRecipeDescription.Text" xml:space="preserve"><value>Output settings do not replace the selected channel's black / white calibration.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicValidationTitle.Text" xml:space="preserve"><value>Output &amp; color check</value></data>
@@ -4384,9 +4320,9 @@
   <data name="ScanDebug_FilmProfileWorkbenchBasicTargetWhitePointManualComboBoxItem.Content" xml:space="preserve"><value>Manual color temperature</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchBasicManualWhitePointColorTemperatureTextBox.Header" xml:space="preserve"><value>Manual color temperature (K)</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupTitle.Text" xml:space="preserve"><value>Acquisition setup</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text" xml:space="preserve"><value>Plan and channel settings belong to the draft; transport settings apply only to that capture mode.</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionSetupDescription.Text" xml:space="preserve"><value>Plan and channel settings belong to the configuration; transport settings apply only to that capture mode.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusTitle.Text" xml:space="preserve"><value>Save and validation state</value></data>
-  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusDescription.Text" xml:space="preserve"><value>Edits update the capture summary. Validate to save the full configuration, or save a draft to continue later.</value></data>
+  <data name="ScanDebug_FilmProfileWorkbenchAcquisitionStatusDescription.Text" xml:space="preserve"><value>Edits update the capture summary.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugTitle.Text" xml:space="preserve"><value>Engineering tools</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchEngineeringAcquisitionDebugDescription.Text" xml:space="preserve"><value>Illumination tests and raw-value application can act on the device immediately. Follow the hardware validation procedure.</value></data>
   <data name="ScanDebug_FilmProfileWorkbenchLiveRuntimeTitle.Text" xml:space="preserve"><value>Export captured data</value></data>
@@ -4434,7 +4370,7 @@
   <data name="ScanDebug_FilmProfileWorkbenchCalibrationLibraryRemovePrecise.Content" xml:space="preserve"><value>Remove the selected channel preset</value></data>
   <data name="ScanDebug_AcquisitionTransportStrategyTitle.Text" xml:space="preserve"><value>Transport strategy</value></data>
   <data name="ScanDebug_AcquisitionTransportStrategyHelpText.Text" xml:space="preserve"><value>Return to start scans every selected channel in the same physical direction, then returns before the next channel. Alternate direction scans adjacent selected channels in opposite directions and relies on matching geometry.</value></data>
-  <data name="ScanDebug_AcquisitionTransportStrategySafetyText.Text" xml:space="preserve"><value>Changes the current profile draft transport strategy only. Geometry and timing checks still block unsafe motion.</value></data>
+  <data name="ScanDebug_AcquisitionTransportStrategySafetyText.Text" xml:space="preserve"><value>Changes the current configuration transport strategy only. Geometry and timing checks still block unsafe motion.</value></data>
   <data name="ScanDebug_AdvancedAdcAdjustmentTitle.Text" xml:space="preserve"><value>Advanced ADC manual adjustment</value></data>
   <data name="ScanDebug_AdvancedAdcAdjustmentHelpText.Text" xml:space="preserve"><value>Manual ADC offset and gain overrides for the selected channel.</value></data>
   <data name="ScanDebug_AdvancedAdcAdjustmentScopeText.Text" xml:space="preserve"><value>Apply current channel to device uses these parameters on the scanner. Save channel preset keeps them for reuse.</value></data>
@@ -4486,23 +4422,8 @@
   <data name="ScanDebug_FocusEvaluationScope.Text" xml:space="preserve"><value>Autofocus evaluates this channel's overall, left and right focus ROIs; the summary shows only the selected editor range.</value></data>
   <data name="ScanDebug_PreviewSelectionLabel.Text" xml:space="preserve"><value>Preview selection (global)</value></data>
   <data name="ScanDebug_RawSignalDetailsTitle.Text" xml:space="preserve"><value>Reading guide</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRawReadoutsTitle.Text" xml:space="preserve"><value>RAW row readout</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEvidenceTitle.Text" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="ScanDebug_InspectionMeanReadout" xml:space="preserve"><value>Mean: {0} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionRangeReadout" xml:space="preserve"><value>Range: {0}–{1} RAW ADU</value></data>
-  <data name="ScanDebug_InspectionSamplesReadout" xml:space="preserve"><value>{0} samples · saturated {1}</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.Content" xml:space="preserve"><value>Inspect</value></data>
-  <data name="ScanDebug_WorkbenchInspectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Show or hide existing ROI and sample status. Press again to close.</value></data>
-  <data name="ScanDebug_WorkbenchInspectionTitle.Text" xml:space="preserve"><value>Signal inspection</value></data>
-  <data name="ScanDebug_WorkbenchInspectionSource.Text" xml:space="preserve"><value>These are existing device, ROI and column-sample states. Unavailable means not measured, not zero.</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureSourceLabel.Text" xml:space="preserve"><value>Capture source</value></data>
-  <data name="ScanDebug_WorkbenchInspectionDeviceEvidenceLabel.Text" xml:space="preserve"><value>Device</value></data>
-  <data name="ScanDebug_WorkbenchInspectionCaptureComparisonLabel.Text" xml:space="preserve"><value>Capture / device / draft comparison</value></data>
-  <data name="ScanDebug_WorkbenchInspectionRoiTitle.Text" xml:space="preserve"><value>Black / white ROI</value></data>
-  <data name="ScanDebug_WorkbenchInspectionColumnTitle.Text" xml:space="preserve"><value>Column sample</value></data>
-  <data name="ScanDebug_WorkbenchInspectionEditButton.Content" xml:space="preserve"><value>Edit black / white ROI</value></data>
   <data name="ScanDebug_WorkbenchEventReviewButton.Content" xml:space="preserve"><value>Review status</value></data>
-  <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>Operation history</value></data>
+  <data name="ScanDebug_OperationFeedbackButton.Content" xml:space="preserve"><value>Pending</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.Content" xml:space="preserve"><value>View connection</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>View scanner connection status, connect or disconnect, and open device settings.</value></data>
   <data name="ScanDebug_RunScannerConnectionButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>View connection status and device settings</value></data>
@@ -4517,23 +4438,12 @@
   <data name="ScanDebug_BwRoiSummaryTitle.Text" xml:space="preserve"><value>BW ROI</value></data>
   <data name="ScanDebug_BwRoiEditButton.Content" xml:space="preserve"><value>Edit ROI</value></data>
   <data name="ScanDebug_BwActiveRoiLabel.Text" xml:space="preserve"><value>Active</value></data>
-  <data name="ScanDebug_BwShieldRoiLabel.Text" xml:space="preserve"><value>Shield</value></data>
+  <data name="ScanDebug_BwShieldRoiLabel.Text" xml:space="preserve"><value>Shielded</value></data>
   <data name="ScanDebug_BwRoiRange" xml:space="preserve"><value>{0}–{1} · {2}&#160;px</value></data>
   <data name="ScanDebug_BwRoiUnknown" xml:space="preserve"><value>Loading channel ROI…</value></data>
   <data name="ScanDebug_BwRoiUnavailable" xml:space="preserve"><value>Channel ROI unavailable.</value></data>
   <data name="ScanDebug_BwRoiInvalidRange" xml:space="preserve"><value>{0}–{1} (invalid range)</value></data>
-  <data name="ScanDebug_BwValidationLabel.Text" xml:space="preserve"><value>Validation</value></data>
-  <data name="ScanDebug_BwViewIssuesButton.Content" xml:space="preserve"><value>View issues</value></data>
-  <data name="ScanDebug_BwIssueDetailsTitle.Text" xml:space="preserve"><value>Channel calibration issues</value></data>
   <data name="ScanDebug_BwReturnToParametersButton.Content" xml:space="preserve"><value>Return to parameters</value></data>
-  <data name="ScanDebug_BwLocateIssueAction.Text" xml:space="preserve"><value>Locate field</value></data>
-  <data name="ScanDebug_BwIssueOriginSeverity" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="ScanDebug_BwIssueCurrentDraft" xml:space="preserve"><value>Current profile draft</value></data>
-  <data name="ScanDebug_BwIssueImportReview" xml:space="preserve"><value>Import review</value></data>
-  <data name="ScanDebug_BwIssueError" xml:space="preserve"><value>Error</value></data>
-  <data name="ScanDebug_BwIssueWarning" xml:space="preserve"><value>Warning</value></data>
-  <data name="ScanDebug_BwViewingIssues.Text" xml:space="preserve"><value>Viewing</value></data>
-  <data name="ScanDebug_BwNoIssuesReported.Text" xml:space="preserve"><value>No channel calibration issues reported. This alone does not mean validation ran or passed.</value></data>
   <data name="ScanDebug_BwLocalInputStatus.Text" xml:space="preserve"><value>Local input not applied</value></data>
   <data name="ScanDebug_BwMissingProfileText.Text" xml:space="preserve"><value>Missing channel profile</value></data>
   <data name="ScanDebug_BwConfigureChannelButton.Content" xml:space="preserve"><value>Configure this channel</value></data>
@@ -4541,48 +4451,38 @@
   <data name="ScanDebug_BwDiscardInputTitle" xml:space="preserve"><value>Discard local black / white input?</value></data>
   <data name="ScanDebug_BwDiscardInputMessage" xml:space="preserve"><value>Switching channels discards unapplied black / white input. Keep editing or discard this local input?</value></data>
   <data name="ScanDebug_BwDiscardInputConfirm" xml:space="preserve"><value>Discard local input</value></data>
-  <data name="ScanDebug_BwIssueList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Channel calibration issues</value></data>
-  <data name="ScanDebug_BwValidationZero" xml:space="preserve"><value>0 channel issues</value></data>
-  <data name="ScanDebug_BwValidationBlocking" xml:space="preserve"><value>{0} blocking issue(s)</value></data>
-  <data name="ScanDebug_BwValidationWarnings" xml:space="preserve"><value>{0} warning(s)</value></data>
   <data name="ScanDebug_ManualReferenceManualSource" xml:space="preserve"><value>Manual input; ready to update configuration reference levels.</value></data>
   <data name="ScanDebug_ManualReferenceUnknownSource" xml:space="preserve"><value>Original source not recorded.</value></data>
   <data name="ScanDebug_ManualReferencePendingCandidate" xml:space="preserve"><value>Finish reviewing the pending calibration candidate before applying manual reference values.</value></data>
-  <data name="ScanDebug_ManualReferenceMissingTarget" xml:space="preserve"><value>No editable channel draft. Configure this channel first.</value></data>
-  <data name="ScanDebug_ManualReferenceConflict" xml:space="preserve"><value>The channel or workspace draft changed during this edit. Review the latest values before applying again; nothing was overwritten.</value></data>
-  <data name="ScanDebug_ManualReferenceBusy" xml:space="preserve"><value>A conflicting operation temporarily blocks applying manual reference values to the channel draft. You can still edit the inputs; try applying again when it finishes.</value></data>
+  <data name="ScanDebug_ManualReferenceMissingTarget" xml:space="preserve"><value>Configure this channel first.</value></data>
+  <data name="ScanDebug_ManualReferenceConflict" xml:space="preserve"><value>The channel or workspace changed during this edit. Review the latest values before applying again; nothing was overwritten.</value></data>
+  <data name="ScanDebug_ManualReferenceBusy" xml:space="preserve"><value>A conflicting operation temporarily blocks applying manual reference values to the channel. You can still edit the inputs; try applying again when it finishes.</value></data>
   <data name="ScanDebug_ManualReferenceSampleUnavailable" xml:space="preserve"><value>The current preview or capture data has no valid column sample attributable to the selected channel. Check the preview frame and sample column range before filling an input.</value></data>
   <data name="ScanDebug_ManualReferenceEdited" xml:space="preserve"><value>Reference levels edited; ready to update.</value></data>
   <data name="ScanDebug_ManualReferenceLoaded" xml:space="preserve"><value>Current channel reference levels loaded.</value></data>
   <data name="ScanDebug_ManualReferenceInvalidValues" xml:space="preserve"><value>Enter blank or an integer from 0 to 65535 for black, blank or 1 to 65535 for white. If both are set, black must be lower than white. Nothing was applied.</value></data>
-  <data name="ScanDebug_ManualReferenceApplied" xml:space="preserve"><value>Channel reference levels updated in this configuration. Save the full configuration to keep them.</value></data>
+  <data name="ScanDebug_ManualReferenceApplied" xml:space="preserve"><value>Channel references updated.</value></data>
   <data name="ScanDebug_ManualReferenceClearTitle" xml:space="preserve"><value>Clear channel reference values?</value></data>
-  <data name="ScanDebug_ManualReferenceClearMessage" xml:space="preserve"><value>Clear the black and white reference levels in this channel&apos;s draft?</value></data>
+  <data name="ScanDebug_ManualReferenceClearMessage" xml:space="preserve"><value>Clear this channel’s black and white reference levels?</value></data>
   <data name="ScanDebug_ManualReferenceClearConfirm" xml:space="preserve"><value>Clear both values</value></data>
   <data name="ScanDebug_ManualReferenceSampleSource" xml:space="preserve"><value>Capture {0} · Channel {1} · Columns {2}–{3} · Processing stage {4}</value></data>
   <data name="ScanDebug_CaptureSource" xml:space="preserve"><value>Capture {0}; logical channel {1}; mode {2}; completed/requested rows {3}/{4}; data stage {5}; parameter evidence: {6}.</value></data>
   <data name="ScanDebug_CaptureSourceDetails" xml:space="preserve"><value>&#10;Device ID: {0}; app session generation: {1}; submitted LED index: {2}; raw LED level: {3}.&#10;Request prepared (UTC): {4}; result recorded (UTC): {5}.&#10;Configuration ID: {6}; calibration ID: {7}; result version: {8}.</value></data>
   <data name="ScanDebug_CaptureUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="ScanDebug_CaptureParametersUnknown" xml:space="preserve"><value>original capture parameters not recorded</value></data>
-  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>submitted request snapshot {0} (not device readback)</value></data>
+  <data name="ScanDebug_CaptureSubmittedParameters" xml:space="preserve"><value>submitted parameters {0}</value></data>
+  <data name="ScanDebug_CaptureReadbackParameters" xml:space="preserve"><value>device readback {0}</value></data>
   <data name="ScanDebug_CaptureRawStage" xml:space="preserve"><value>device sample buffer before display processing</value></data>
   <data name="ScanDebug_CaptureAlignedChannelStage" xml:space="preserve"><value>geometry-aligned channel data (not device RAW)</value></data>
   <data name="ScanDebug_CaptureSingleMode" xml:space="preserve"><value>single capture</value></data>
   <data name="ScanDebug_CaptureContinuousMode" xml:space="preserve"><value>continuous capture</value></data>
   <data name="ScanDebug_CaptureWorkflowMode" xml:space="preserve"><value>multichannel workflow</value></data>
-  <data name="ScanDebug_CaptureComparisonUnknown" xml:space="preserve"><value>Capture-to-current comparison unavailable: capture parameters or current device evidence are insufficient.</value></data>
-  <data name="ScanDebug_CaptureHistorical" xml:space="preserve"><value>The current session or channel cannot be confirmed for this image, including when disconnected. Treat its capture context as historical; do not attribute current device or draft values to it.</value></data>
-  <data name="ScanDebug_CaptureComparisonSubmittedNotReadback" xml:space="preserve"><value>The capture request records submitted parameters for the current session and channel. There is no device parameter readback; equality with the current draft or file is unverified.</value></data>
-  <data name="ScanDebug_DeviceEvidenceConnected" xml:space="preserve"><value>Scanner control link connected; device ID {0}; app session generation {1}; timing state code {2}. Connection and this state do not prove parameter readback.</value></data>
-  <data name="ScanDebug_DeviceEvidenceUnknown" xml:space="preserve"><value>No connected control session. Current device parameters and peripheral reachability are unknown.</value></data>
   <data name="ScanDebug_ImagePreviewModeItem.Text" xml:space="preserve"><value>Image</value></data>
   <data name="ScanDebug_RawSignalProfileModeItem.Text" xml:space="preserve"><value>Line profile</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.Header" xml:space="preserve"><value>Row position</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.PlaceholderText" xml:space="preserve"><value>Starts at row 1</value></data>
-  <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>Full decoded row | X: decoded column | Y: 0-65535 RAW ADU</value></data>
-  <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>ROI histogram | 256 bins | X: 0-65535 RAW ADU | Y: relative sample count</value></data>
-  <data name="ScanDebug_RawSignalSourceLabel.Text" xml:space="preserve"><value>RAW capture source</value></data>
-  <data name="ScanDebug_RawSignalStatisticsLabel.Text" xml:space="preserve"><value>ROI statistics</value></data>
+  <data name="ScanDebug_RawSignalProfileAxis.Text" xml:space="preserve"><value>Profile · Column number vs. signal (0–65535 ADU).</value></data>
+  <data name="ScanDebug_RawSignalHistogramAxis.Text" xml:space="preserve"><value>Histogram · Signal (0–65535 ADU) vs. relative sample count.</value></data>
   <data name="ScanDebug_RawSignalUnavailable" xml:space="preserve"><value>No RAW sample is available. Capture a matching single-channel frame to inspect its signal.</value></data>
   <data name="ScanDebug_RawSignalCalculating" xml:space="preserve"><value>Calculating RAW signal for the selected completed row and column ROI.</value></data>
   <data name="ScanDebug_RawSignalReady" xml:space="preserve"><value>RAW signal ready. The profile spans the full row; histogram and statistics use the column ROI.</value></data>
@@ -4608,53 +4508,34 @@
   <data name="ScanDebug_SetObservationBaselineButton.Content" xml:space="preserve"><value>Set baseline A</value></data>
   <data name="ScanDebug_SetObservationBaselineButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy the displayed sample and its source, replacing baseline A.</value></data>
   <data name="ScanDebug_ClearObservationBaselineButton.Content" xml:space="preserve"><value>Clear baseline</value></data>
-  <data name="ScanDebug_ObservationSourceSummary" xml:space="preserve"><value>{1} / LED index {2} · #{0} · {4}</value></data>
-  <data name="ScanDebug_ObservationSourceUnknown" xml:space="preserve"><value>No verified capture source; the image cannot validate current parameters.</value></data>
-  <data name="ScanDebug_ObservationChannelMismatch" xml:space="preserve"><value>The display is from {0}; editing {1}. Resample to validate the selected channel.</value></data>
-  <data name="ScanDebug_ObservationParametersChanged" xml:space="preserve"><value>Device parameter command history has changed. This image is from an earlier capture; resample to verify.</value></data>
   <data name="ScanDebug_ObservationBaselineEmpty" xml:space="preserve"><value>Baseline A is empty. Freeze and baseline affect display only.</value></data>
   <data name="ScanDebug_ObservationBaselineSummary" xml:space="preserve"><value>Baseline A: sample {0} · image source {1} · RAW {3} mean {2} ADU; compare each sample with its own source.</value></data>
   <data name="ScanDebug_ObservationCopyUnavailable" xml:space="preserve"><value>Cannot copy this display: no valid image or its buffer exceeds 64 MiB. Acquisition was not stopped.</value></data>
   <data name="ScanDebug_SaveChannelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Save current channel parameters, ranges and applied reference levels for reuse in other configurations.</value></data>
   <data name="ScanDebug_ManageChannelProfilesButton.Content" xml:space="preserve"><value>Manage channel presets</value></data>
   <data name="ScanDebug_ChannelSaveScopeText.Text" xml:space="preserve"><value>Save reusable channel parameters here. Use the Configuration file menu to save the entire film configuration.</value></data>
-  <data name="ScanDebug_ReviewCalibrationCandidateButton.Content" xml:space="preserve"><value>Review calibration candidate</value></data>
-  <data name="ScanDebug_ManualReferenceScopeText.Text" xml:space="preserve"><value>Update this channel&apos;s reference levels in the configuration. Save the full configuration when editing is complete.</value></data>
+  <data name="ScanDebug_ReviewCalibrationCandidateButton.Content" xml:space="preserve"><value>Review calibration</value></data>
+  <data name="ScanDebug_ManualReferenceScopeText.Text" xml:space="preserve"><value>Update this channel&apos;s reference levels in the configuration. Save the configuration when editing is complete.</value></data>
   <data name="ScanDebug_ObservationSelectionSummary" xml:space="preserve"><value>Observation selection: RAW columns {0}–{1}, inclusive. Independent of calibration and focus ranges.</value></data>
   <data name="ScanDebug_ObservationSelectionInvalid" xml:space="preserve"><value>Invalid observation selection: enter integer columns within the decoded width, start no greater than end.</value></data>
-  <data name="ScanDebug_ObservationSelectionCopied" xml:space="preserve"><value>Filled the {0} inputs. Apply them in the corresponding editor; configuration and device parameters are unchanged.</value></data>
+  <data name="ScanDebug_ObservationSelectionCopied" xml:space="preserve"><value>Filled {0}. Apply the range in its editor.</value></data>
   <data name="ScanDebug_ObservationSelectionExpander.Header" xml:space="preserve"><value>Observation selection (RAW measurement only)</value></data>
   <data name="ScanDebug_ObservationStartInput.Header" xml:space="preserve"><value>Start column</value></data>
   <data name="ScanDebug_ObservationEndInput.Header" xml:space="preserve"><value>End column (inclusive)</value></data>
-  <data name="ScanDebug_ObservationSelectionToggle.Header" xml:space="preserve"><value>Drag observation range on a single-channel image</value></data>
-  <data name="ScanDebug_ObservationUseRangeButton.Content" xml:space="preserve"><value>Use for algorithm ROI…</value></data>
+  <data name="ScanDebug_PreviewToolsSelector.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Observation tools</value></data>
   <data name="ScanDebug_ObservationCopyTarget.Header" xml:space="preserve"><value>Target range</value></data>
-  <data name="ScanDebug_ObservationCopyRangeScope.Text" xml:space="preserve"><value>After filling the target range, choose Apply selected range in its editor.</value></data>
-  <data name="ScanDebug_ObservationCopyRangeButton.Content" xml:space="preserve"><value>Fill target range inputs</value></data>
-  <data name="ScanDebug_ObservationInvertToggle.Header" xml:space="preserve"><value>Invert display (RAW unchanged)</value></data>
-  <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW measurement: {0} · row {1} · columns {2}–{3}; not display pixel values.</value></data>
+  <data name="ScanDebug_ObservationCopyRangeButton.Content" xml:space="preserve"><value>Fill</value></data>
+  <data name="ScanDebug_ObservationCopyRangeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Fill the selected range without applying it</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.OnContent" xml:space="preserve"><value>Invert display</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.OffContent" xml:space="preserve"><value>Invert display</value></data>
+  <data name="ScanDebug_ObservationInvertToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Invert display</value></data>
+  <data name="ScanDebug_ObservationRawContext" xml:space="preserve"><value>RAW {0} · Row {1} · Columns {2}–{3} · {4}</value></data>
   <data name="ScanDebug_ObservationSelectionSnapshot" xml:space="preserve"><value>Snapshot selection: RAW columns {0}–{1}. Resume the current display to edit.</value></data>
-  <data name="ScanDebug_ObservationDisplaySettingsScope.Text" xml:space="preserve"><value>Gamma and white-level settings apply to the live display. Frozen frames and baselines retain their original display pixels. Inversion can be toggled separately.</value></data>
-  <data name="ScanDebug_ObservationCompositeRole" xml:space="preserve"><value>reference pass {0} (composite)</value></data>
-  <data name="ScanDebug_ObservationCompositeComparison" xml:space="preserve"><value>This is a channel composite. RAW measurements use a separate channel and original pass coordinates; verify each source individually.</value></data>
-  <data name="ScanDebug_ObservationEmpty" xml:space="preserve"><value>No sample yet</value></data>
-  <data name="ScanDebug_ObservationLatest" xml:space="preserve"><value>Latest sample</value></data>
   <data name="ScanDebug_ObservationUpdating" xml:space="preserve"><value>Updating sample</value></data>
-  <data name="ScanDebug_ObservationSourceUnconfirmed" xml:space="preserve"><value>Source unconfirmed</value></data>
-  <data name="ScanDebug_ObservationEvidenceUnconfirmed" xml:space="preserve"><value>Source unconfirmed · Parameters unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceParametersChanged" xml:space="preserve"><value>Previous parameters · New sample needed</value></data>
-  <data name="ScanDebug_ObservationEvidenceHistorical" xml:space="preserve"><value>Historical sample · Current device unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceOtherChannel" xml:space="preserve"><value>Other channel · Current channel unverified</value></data>
-  <data name="ScanDebug_ObservationEvidenceRecorded" xml:space="preserve"><value>Source recorded · Parameters need review</value></data>
-  <data name="ScanDebug_ObservationEvidenceConnectNext" xml:space="preserve"><value>Connect the scanner, then start a new sample from the top bar.</value></data>
-  <data name="ScanDebug_ObservationEvidenceResumeNext" xml:space="preserve"><value>Resume the current display to collect a new sample with updated source details.</value></data>
-  <data name="ScanDebug_ObservationEvidenceAcquiring" xml:space="preserve"><value>Sampling is in progress. Review the result when it finishes.</value></data>
-  <data name="ScanDebug_ObservationEvidenceSampleNext" xml:space="preserve"><value>Start a new sample from the top bar to record the current device, channel and parameters.</value></data>
-  <data name="ScanDebug_ObservationEvidenceComparisonPending" xml:space="preserve"><value>A match between the sample parameters and current draft has not been confirmed.</value></data>
+  <data name="ScanDebug_ObservationHistorical" xml:space="preserve"><value>Historical sample</value></data>
   <data name="ScanDebug_AllRoiLabelsCheckBox.Content" xml:space="preserve"><value>Show all region labels</value></data>
-  <data name="ScanDebug_ObservationCompareButton.Content" xml:space="preserve"><value>Compare</value></data>
-  <data name="ScanDebug_ObservationCompareScope.Text" xml:space="preserve"><value>Baseline A keeps a copy of the displayed sample. Freeze and baseline affect display only.</value></data>
-  <data name="ScanDebug_ObservationSelectionButton.Content" xml:space="preserve"><value>Measurement range</value></data>
+  <data name="ScanDebug_ObservationCompareButton.Text" xml:space="preserve"><value>Compare</value></data>
+  <data name="ScanDebug_ObservationSelectionButton.Text" xml:space="preserve"><value>Range</value></data>
   <data name="ScanDebug_CalibrationChannelShortRed" xml:space="preserve"><value>R</value></data>
   <data name="ScanDebug_CalibrationChannelShortGreen" xml:space="preserve"><value>G</value></data>
   <data name="ScanDebug_CalibrationChannelShortBlue" xml:space="preserve"><value>B</value></data>
@@ -4688,7 +4569,7 @@
   <data name="ScanDebug_CalibrationGuideDetail_PrepareDeviceClock" xml:space="preserve"><value>Enter the clock in Device settings, then choose Apply clock to device.</value></data>
   <data name="ScanDebug_CalibrationGuideAction_PrepareDeviceClock" xml:space="preserve"><value>Open device clock</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_ReviewConfiguration" xml:space="preserve"><value>Check configuration issues</value></data>
-  <data name="ScanDebug_CalibrationGuideDetail_ReviewConfiguration" xml:space="preserve"><value>Candidate accepted. Resolve the remaining issues before saving the full configuration, or save a draft to continue later.</value></data>
+  <data name="ScanDebug_CalibrationGuideDetail_ReviewConfiguration" xml:space="preserve"><value>Candidate accepted. Resolve the remaining issues before scanning.</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ReviewConfiguration" xml:space="preserve"><value>View configuration issues</value></data>
   <data name="ScanDebug_CalibrationGuideDetail_ConnectDevice" xml:space="preserve"><value>{0} calibration requires a device connection. Open the connection panel and check its status.</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ConnectDevice" xml:space="preserve"><value>Open connection panel</value></data>
@@ -4705,7 +4586,7 @@
   <data name="ScanDebug_CalibrationGuideDetail_ReviewCandidate" xml:space="preserve"><value>Check the candidate report and device restoration status. Accept it to include the result in this configuration.</value></data>
   <data name="ScanDebug_CalibrationGuideAction_ReviewCandidate" xml:space="preserve"><value>Review candidate</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_SaveConfiguration" xml:space="preserve"><value>{0}: Save configuration file</value></data>
-  <data name="ScanDebug_CalibrationGuideDetail_SaveConfiguration" xml:space="preserve"><value>Candidate accepted. Save the full configuration for use on the scan page.</value></data>
+  <data name="ScanDebug_CalibrationGuideDetail_SaveConfiguration" xml:space="preserve"><value>Candidate accepted. Save the configuration for use on the scan page.</value></data>
   <data name="ScanDebug_CalibrationGuideAction_SaveConfiguration" xml:space="preserve"><value>Go to configuration save</value></data>
   <data name="ScanDebug_CalibrationGuideTitle_Busy" xml:space="preserve"><value>Wait for the current operation</value></data>
   <data name="ScanDebug_CalibrationGuideDetail_Busy" xml:space="preserve"><value>The recommended next step updates automatically when the operation finishes.</value></data>
@@ -4737,25 +4618,25 @@
   <data name="ScanDebug_BwRoiSummaryTitle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI is the image region used for measurement or calibration. Black/white uses active and shield regions; focus has separate regions.</value></data>
   <data name="ScanDebug_AdcRoiTargetComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI is the image region used for black/white measurement and calibration. Select the active or shield region, then edit its column boundaries.</value></data>
   <data name="ScanDebug_FocusRoiTargetComboBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ROI is the image region used for focus evaluation. Overall, left and right regions are set separately and do not change the black/white ROI.</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.Content" xml:space="preserve"><value>Save full configuration…</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.Content" xml:space="preserve"><value>Save configuration</value></data>
   <data name="ScanDebug_PropertiesDeviceTab.Text" xml:space="preserve"><value>Device</value></data>
   <data name="ScanDebug_PropertiesEngineeringTab.Text" xml:space="preserve"><value>Engineering tools</value></data>
   <data name="ScanDebug_PreviewOpenAction" xml:space="preserve"><value>Open preview</value></data>
   <data name="ScanDebug_PreviewHideAction" xml:space="preserve"><value>Hide preview</value></data>
   <data name="ScanDebug_ChannelDetailsPanelTitle" xml:space="preserve"><value>Channel details</value></data>
   <data name="ScanDebug_FocusMappingEngineeringTitle.Text" xml:space="preserve"><value>Focus mapping tests</value></data>
-  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>Test the current mapping from device settings. Edit the mapping in Properties.</value></data>
-  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>Device settings</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save full film configuration…</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Choose a file location to save the full film configuration.</value></data>
-  <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>Save the full film configuration (choose a file location)</value></data>
+  <data name="ScanDebug_FocusMappingEngineeringHelp.Text" xml:space="preserve"><value>Tests use the saved motor mapping.</value></data>
+  <data name="ScanDebug_OpenDevicePropertiesButton.Content" xml:space="preserve"><value>Motor settings</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Keep current edits, including unfinished input.</value></data>
+  <data name="ScanDebug_SaveConfigurationFileButton.ToolTipService.ToolTip" xml:space="preserve"><value>Save configuration (Ctrl+S)</value></data>
   <data name="ScanDebug_WorkbenchValidationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Check configuration and show fixes</value></data>
   <data name="ScanDebug_WorkbenchValidationButton.ToolTipService.ToolTip" xml:space="preserve"><value>Check configuration and show issues; select an issue to fix it</value></data>
   <data name="ScanDebug_WorkbenchValidationWithIssues" xml:space="preserve"><value>Validate · {0} issue(s)</value></data>
-  <data name="ScanDebug_OperationFeedbackCompact" xml:space="preserve"><value>Operation history</value></data>
-  <data name="ScanDebug_OperationFeedbackWithCount" xml:space="preserve"><value>Operation history · {0}</value></data>
-  <data name="ScanDebug_OperationFeedbackEntry.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Operation history</value></data>
-  <data name="ScanDebug_OperationFeedbackEntry.ToolTipService.ToolTip" xml:space="preserve"><value>View operation notices and the latest message</value></data>
+  <data name="ScanDebug_OperationFeedbackCompact" xml:space="preserve"><value>Pending</value></data>
+  <data name="ScanDebug_OperationFeedbackWithCount" xml:space="preserve"><value>Pending · {0}</value></data>
+  <data name="ScanDebug_OperationFeedbackEntry.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Errors awaiting acknowledgment</value></data>
+  <data name="ScanDebug_OperationFeedbackEntry.ToolTipService.ToolTip" xml:space="preserve"><value>View and acknowledge errors</value></data>
   <data name="ScanDebug_ValidationLocateAction.Text" xml:space="preserve"><value>Go to fix →</value></data>
   <data name="ScanDebug_CloseValidationReviewButton.Content" xml:space="preserve"><value>Hide issues</value></data>
   <data name="FilmProfile_Field_ProfileName" xml:space="preserve"><value>Profile name</value></data>
@@ -4776,13 +4657,11 @@
   <data name="FilmProfile_Field_Channels" xml:space="preserve"><value>Channel configuration</value></data>
   <data name="FilmProfile_Field_Acquisition" xml:space="preserve"><value>Acquisition settings</value></data>
   <data name="FilmProfile_Field_Configuration" xml:space="preserve"><value>Film configuration</value></data>
-  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}: In channel details, enter an exposure in μs within the allowed range. {1}</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>System clock is not set. In Configuration properties → Device settings, enter 30–200 MHz with at most three decimal places. You can save a draft now.</value></data>
-  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>In Configuration properties → Device settings, enter a system clock from 30–200 MHz with at most three decimal places.</value></data>
+  <data name="FilmProfile_Validation_ExposureInputInvalid" xml:space="preserve"><value>{0}: In Tune → Exposure, enter an exposure in μs within the allowed range. {1}</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputMissing" xml:space="preserve"><value>System clock is not set. In Settings → Connection and clock, enter 30–200 MHz with at most three decimal places.</value></data>
+  <data name="FilmProfile_Validation_SystemClockInputInvalid" xml:space="preserve"><value>In Settings → Connection and clock, enter a system clock from 30–200 MHz with at most three decimal places.</value></data>
   <data name="FilmProfile_Validation_PendingCount" xml:space="preserve"><value>{0} to fill in</value></data>
-  <data name="FilmProfile_Validation_PendingLabel" xml:space="preserve"><value>To fill in</value></data>
   <data name="FilmProfile_Validation_CheckPendingAction" xml:space="preserve"><value>Check · {0} to fill in</value></data>
-  <data name="FilmProfile_Validation_SaveHintPending" xml:space="preserve"><value>{0} fields remain. You can save a draft.</value></data>
   <data name="FilmProfile_Validation_AdcOffsetInputInvalid" xml:space="preserve"><value>{0}: Enter an integer from −255 to +255 for {1} offset.</value></data>
   <data name="FilmProfile_Validation_AdcGainInputInvalid" xml:space="preserve"><value>{0}: Enter an integer from 0–63 for {1} gain.</value></data>
   <data name="Scan_PreparationConnectButton.Content" xml:space="preserve"><value>Connect scanner</value></data>
@@ -4812,18 +4691,20 @@
   <data name="Log_SearchTextBox.PlaceholderText" xml:space="preserve"><value>Message, source, or time</value></data>
   <data name="Log_LevelFilter.Header" xml:space="preserve"><value>Level</value></data>
   <data name="Log_FilterAll.Content" xml:space="preserve"><value>All</value></data>
-  <data name="Log_FilterError.Content" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterDebug.Content" xml:space="preserve"><value>Debug</value></data>
+  <data name="Log_FilterInfo.Content" xml:space="preserve"><value>Info</value></data>
   <data name="Log_FilterWarning.Content" xml:space="preserve"><value>Warning</value></data>
-  <data name="Log_FilterInformation.Content" xml:space="preserve"><value>Information</value></data>
-  <data name="Log_FilterUnknown.Content" xml:space="preserve"><value>Unclassified</value></data>
-  <data name="Log_LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterError.Content" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterCritical.Content" xml:space="preserve"><value>Critical</value></data>
+  <data name="Log_LevelDebug" xml:space="preserve"><value>Debug</value></data>
+  <data name="Log_LevelInfo" xml:space="preserve"><value>Info</value></data>
   <data name="Log_LevelWarning" xml:space="preserve"><value>Warning</value></data>
-  <data name="Log_LevelInformation" xml:space="preserve"><value>Info</value></data>
-  <data name="Log_LevelUnknown" xml:space="preserve"><value>Unclassified</value></data>
+  <data name="Log_LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_LevelCritical" xml:space="preserve"><value>Critical</value></data>
   <data name="Log_FollowToggle.Header" xml:space="preserve"><value>Auto-scroll</value></data>
   <data name="Log_FollowToggle.OnContent" xml:space="preserve"><value>Following new entries</value></data>
   <data name="Log_FollowToggle.OffContent" xml:space="preserve"><value>Following paused</value></data>
-  <data name="Log_FilterHelp.Text" xml:space="preserve"><value>Levels are inferred from log text; unrecognized entries stay unclassified. New entries still arrive while following is paused.</value></data>
+  <data name="Log_FilterHelp.Text" xml:space="preserve"><value>Filter by the recorded log level. New entries still arrive while following is paused.</value></data>
   <data name="Log_CopyVisibleErrorsButton.Content" xml:space="preserve"><value>Copy visible errors</value></data>
   <data name="Log_CopySelectedButton.Content" xml:space="preserve"><value>Copy selected entry</value></data>
   <data name="Log_CopySucceeded" xml:space="preserve"><value>Copied to clipboard.</value></data>
@@ -4839,9 +4720,8 @@
   <data name="ScanDebug_SaveAndOpenScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Check and save the film configuration, then open scanning</value></data>
   <data name="ScanDebug_SaveAndOpenScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Save the full film configuration and load it on the scan page, ready to start scanning.</value></data>
   <data name="ScanDebug_SaveAndOpenScanButton.ToolTipService.ToolTip" xml:space="preserve"><value>Save the full film configuration and load it on the scan page, ready to start scanning.</value></data>
-  <data name="ScanDebug_SaveHintInvalid" xml:space="preserve"><value>{0} issues remain. You can save a draft.</value></data>
-  <data name="ScanDebug_SaveHintBusy" xml:space="preserve"><value>Save the full configuration after the current operation finishes.</value></data>
-  <data name="ScanDebug_SaveHintReady" xml:space="preserve"><value>Parameter checks passed. The full configuration can be saved; sampling still depends on device and channel readiness.</value></data>
+  <data name="ScanDebug_SaveHintBusy" xml:space="preserve"><value>Save after the current operation finishes.</value></data>
+  <data name="ScanDebug_SaveHintReady" xml:space="preserve"><value>Save and continue to Scan.</value></data>
   <data name="ScanDebug_ReturnToTaskFormat" xml:space="preserve"><value>← Back to {0}</value></data>
   <data name="ScanDebug_Runtime_ClockDraftFormat" xml:space="preserve"><value>Configured clock: {0}</value></data>
   <data name="ScanDebug_Runtime_ClockDraftIdle" xml:space="preserve"><value>Configured clock: not entered</value></data>
@@ -4860,13 +4740,6 @@
   <data name="Scan_Runtime_SavedFilmProfileUnavailable" xml:space="preserve"><value>No saved film configuration yet. Edit and save one, or load a file.</value></data>
   <data name="Scan_Runtime_SavedFilmProfileMissing" xml:space="preserve"><value>Save a configuration in the film configuration editor first.</value></data>
   <data name="Scan_Runtime_StatusSavedFilmProfileLoaded" xml:space="preserve"><value>Using saved configuration “{0}”.</value></data>
-  <data name="ScanDebug_FilmProfileDraftMenuScopeText.Text" xml:space="preserve"><value>Drafts let you continue editing later. Validate and save a full configuration to use it for scanning.</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.Content" xml:space="preserve"><value>Save configuration…</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save configuration, or a draft if incomplete</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Keep current edits, including unfinished or invalid input.</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.Content" xml:space="preserve"><value>Open draft…</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open draft</value></data>
-  <data name="ScanDebug_LoadFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Restore a draft to continue editing. Validate and save a full configuration before scanning.</value></data>
   <data name="ScanDebug_FilmProfileWorkflowMenuTitle.Text" xml:space="preserve"><value>From film configuration to scanning</value></data>
   <data name="ScanDebug_FilmProfileWorkflowConfigurationStepButton.Content" xml:space="preserve"><value>1 · Configure acquisition and properties</value></data>
   <data name="ScanDebug_FilmProfileWorkflowConfigurationStepButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Step one: configure acquisition and properties</value></data>
@@ -4881,23 +4754,14 @@
   <data name="ScanDebug_WorkflowCalibrationTitle" xml:space="preserve"><value>Suggested: review channel references</value></data>
   <data name="ScanDebug_WorkflowReviewTitle" xml:space="preserve"><value>Suggested: check configuration</value></data>
   <data name="ScanDebug_WorkflowSaveTitle" xml:space="preserve"><value>Suggested: save and use for scanning</value></data>
-  <data name="ScanDebug_WorkflowSetupDetail" xml:space="preserve"><value>Choose channels and acquisition settings. Save a draft at any stage.</value></data>
-  <data name="ScanDebug_WorkflowCalibrationDetail" xml:space="preserve"><value>Review selected-channel parameters and black/white references. Connect hardware to acquire calibration samples. You can still validate and save the full configuration.</value></data>
-  <data name="ScanDebug_WorkflowReviewDetail" xml:space="preserve"><value>There are {0} configuration issue(s). Locate them here, or save a draft.</value></data>
-  <data name="ScanDebug_WorkflowSaveDetail" xml:space="preserve"><value>Structural checks passed. Save the full configuration to use it on the scan page.</value></data>
+  <data name="ScanDebug_WorkflowSetupDetail" xml:space="preserve"><value>Choose channels and acquisition settings.</value></data>
+  <data name="ScanDebug_WorkflowCalibrationDetail" xml:space="preserve"><value>Review selected-channel parameters and black/white references. Connect hardware to acquire calibration samples. You can still validate and save the configuration.</value></data>
+  <data name="ScanDebug_WorkflowReviewDetail" xml:space="preserve"><value>Review {0} configuration issue(s).</value></data>
+  <data name="ScanDebug_WorkflowSaveDetail" xml:space="preserve"><value>Structural checks passed. Save the configuration to use it on the scan page.</value></data>
   <data name="ScanDebug_WorkflowSetupAction" xml:space="preserve"><value>Prepare configuration</value></data>
   <data name="ScanDebug_WorkflowCalibrationAction" xml:space="preserve"><value>Review channels</value></data>
   <data name="ScanDebug_WorkflowReviewAction" xml:space="preserve"><value>Validate and fix</value></data>
   <data name="ScanDebug_WorkflowSaveAction" xml:space="preserve"><value>Go to save and scan</value></data>
-  <data name="ScanDebug_DraftSaved" xml:space="preserve"><value>Draft saved: {0}.</value></data>
-  <data name="ScanDebug_DraftOpened" xml:space="preserve"><value>Draft restored: {0}. Continue editing, or validate and save the full configuration.</value></data>
-  <data name="ScanDebug_DraftCanceled" xml:space="preserve"><value>Draft operation canceled.</value></data>
-  <data name="ScanDebug_DraftOpenSuperseded" xml:space="preserve"><value>Your configuration changed while opening the draft. The current input was kept.</value></data>
-  <data name="ScanDebug_DraftSaveFailed" xml:space="preserve"><value>Could not save draft: {0}</value></data>
-  <data name="ScanDebug_DraftOpenFailed" xml:space="preserve"><value>This draft could not be opened. The file is unsupported or damaged.</value></data>
-  <data name="ScanDebug_DraftTooLarge" xml:space="preserve"><value>The draft is too large. Choose a file smaller than 2 MB.</value></data>
-  <data name="ScanDebug_DraftSaveHint" xml:space="preserve"><value>Drafts keep unfinished input. Validate and save a full configuration before scanning.</value></data>
-  <data name="ScanDebug_DraftSuggestedName" xml:space="preserve"><value>Film configuration draft</value></data>
   <data name="Scan_DeviceDiagnosticsButton.Content" xml:space="preserve"><value>Connection details</value></data>
   <data name="Scan_DeviceDiagnosticsText.Text" xml:space="preserve"><value>PRISM USB identifiers: VID 0x0483, PID 0x619C / 0x619D</value></data>
   <data name="ScanDebug_WorkflowOverviewButton.Content" xml:space="preserve"><value>Workflow</value></data>
@@ -4914,13 +4778,10 @@
   <data name="ScanDebug_RunAutofocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Start autofocus with the selected preset.</value></data>
   <data name="ScanDebug_QuickFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Switch to the Quick preset and start autofocus.</value></data>
   <data name="ScanDebug_FineFocusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Switch to the Fine preset and start autofocus.</value></data>
-  <data name="ScanDebug_ProfileStateDraftSaved" xml:space="preserve"><value>Draft saved</value></data>
-  <data name="ScanDebug_ProfileStateDraftUnsaved" xml:space="preserve"><value>Draft has unsaved changes</value></data>
   <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>View save and apply scopes</value></data>
-  <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>View the purposes of drafts, channel presets, full configurations and device application.</value></data>
-  <data name="ScanDebug_SaveScopeDraftText.Text" xml:space="preserve"><value>Draft: keeps current edits, including unfinished input.</value></data>
+  <data name="ScanDebug_ProfileSaveStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Review configurations, channel presets and device settings.</value></data>
   <data name="ScanDebug_SaveScopeLibraryText.Text" xml:space="preserve"><value>Channel preset: stores channel parameters for reuse in other configurations.</value></data>
-  <data name="ScanDebug_SaveScopeConfigurationText.Text" xml:space="preserve"><value>Full configuration: save after validation to use it on the scan page.</value></data>
+  <data name="ScanDebug_SaveScopeConfigurationText.Text" xml:space="preserve"><value>Save a configuration at any stage. Check it before scanning.</value></data>
   <data name="ScanDebug_SaveScopeDeviceText.Text" xml:space="preserve"><value>Device: applied parameters are used for capture and calibration in the current session.</value></data>
   <data name="ScanDebug_Runtime_MotorMoveFocusPositive" xml:space="preserve"><value>Focus positive (Z+)</value></data>
   <data name="ScanDebug_Runtime_MotorMoveFocusNegative" xml:space="preserve"><value>Focus negative (Z−)</value></data>
@@ -4928,7 +4789,6 @@
   <data name="ScanDebug_Runtime_MotorMoveTransportReverse" xml:space="preserve"><value>Film reverse</value></data>
   <data name="ScanDebug_Runtime_MotorMoveDirection0" xml:space="preserve"><value>Direction 0</value></data>
   <data name="ScanDebug_Runtime_MotorMoveDirection1" xml:space="preserve"><value>Direction 1</value></data>
-  <data name="ScanDebug_SaveHintNotValidated" xml:space="preserve"><value>Saving checks the configuration; unfinished work is saved as a draft.</value></data>
   <data name="Settings_DeviceChannels.Header" xml:space="preserve"><value>Device and channels</value></data>
   <data name="Settings_DeviceChannelsScope.Text" xml:space="preserve"><value>Saved on this computer. Loaded film profiles retain their sampling parameters and illumination channels.</value></data>
   <data name="Settings_DeviceMotorAssignments.Text" xml:space="preserve"><value>Motor assignments</value></data>
@@ -4976,10 +4836,9 @@
   <data name="ScanDebug_RawSignalPrecisePosition.Content" xml:space="preserve"><value>Precise position…</value></data>
   <data name="ScanDebug_RawSignalRowTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Precise row position, starting at row 1</value></data>
   <data name="ScanDebug_DeviceChannelsEntry.Content" xml:space="preserve"><value>Device and channel settings…</value></data>
-  <data name="ScanDebug_DeviceClockEntry.Content" xml:space="preserve"><value>Set device clock…</value></data>
+  <data name="ScanDebug_DeviceClockEntry.Content" xml:space="preserve"><value>Device clock</value></data>
   <data name="ScanDebug_ClockNotSet" xml:space="preserve"><value>Clock not entered</value></data>
   <data name="ScanDebug_ClockOffline" xml:space="preserve"><value>Device offline</value></data>
-  <data name="ScanDebug_SaveFilmProfileDraftButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Save current edits; incomplete configurations are saved as editable drafts.</value></data>
   <data name="ScanDebug_SaveChannelProfileButton.Content" xml:space="preserve"><value>Save channel preset</value></data>
   <data name="ScanDebug_ChannelStatusListDescription.Text" xml:space="preserve"><value>Select a channel to edit its parameters.</value></data>
   <data name="ScanDebug_RawSignalFollowLatest.OffContent" xml:space="preserve"><value>Fixed position</value></data>
@@ -4993,9 +4852,9 @@
   <data name="Scan_PreparationReplaceAction" xml:space="preserve"><value>Missing channel calibration · Replace configuration…</value></data>
   <data name="Scan_PreparationColorAction" xml:space="preserve"><value>Color settings need attention · Review →</value></data>
   <data name="Scan_ExecutionSummaryTitle.Text" xml:space="preserve"><value>Execution summary</value></data>
-  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}: Exposure time is not entered. Set it in channel details, in μs.</value></data>
-  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}: {1} offset is not entered. Enter an integer from −255 to +255 in channel details.</value></data>
-  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}: {1} gain is not entered. Enter an integer from 0–63 in channel details.</value></data>
+  <data name="FilmProfile_Validation_ExposureInputMissing" xml:space="preserve"><value>{0}: Exposure time is not entered. Set it in Tune → Exposure, in μs.</value></data>
+  <data name="FilmProfile_Validation_AdcOffsetInputMissing" xml:space="preserve"><value>{0}: {1} offset is not entered. Enter an integer from −255 to +255 in Tune → Exposure.</value></data>
+  <data name="FilmProfile_Validation_AdcGainInputMissing" xml:space="preserve"><value>{0}: {1} gain is not entered. Enter an integer from 0–63 in Tune → Exposure.</value></data>
   <data name="FilmProfile_Field_SystemClock" xml:space="preserve"><value>System clock</value></data>
   <data name="FilmProfile_Field_Exposure" xml:space="preserve"><value>Exposure time</value></data>
   <data name="FilmProfile_Field_Adc1Offset" xml:space="preserve"><value>ADC1 offset</value></data>
@@ -5015,8 +4874,6 @@
   <data name="Settings_DebugConsoleMirrorToggleSwitch.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="Settings_DebugFileLogToggleSwitch.OffContent" xml:space="preserve"><value>Off</value></data>
-  <data name="Settings_ThemeDescription.Text" xml:space="preserve"><value>Choose light, dark, or your system setting.</value></data>
-  <data name="Settings_LanguageDescription.Text" xml:space="preserve"><value>Choose the app display language.</value></data>
   <data name="Settings_SpectralMappingTitle.Text" xml:space="preserve"><value>Spectral wavelength mapping</value></data>
   <data name="Settings_SpectralMappingDescription.Text" xml:space="preserve"><value>Use for RGB preview and PNG output.</value></data>
   <data name="Settings_OutputGroup.Text" xml:space="preserve"><value>Output color</value></data>
@@ -5135,10 +4992,8 @@
   <data name="ScanDebug_ConfigurationFileNewItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New film configuration</value></data>
   <data name="ScanDebug_ConfigurationFileOpenItem.Text" xml:space="preserve"><value>Open configuration…</value></data>
   <data name="ScanDebug_ConfigurationFileOpenItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open film configuration file</value></data>
-  <data name="ScanDebug_ConfigurationFileSaveItem.Text" xml:space="preserve"><value>Save full configuration…</value></data>
-  <data name="ScanDebug_ConfigurationFileSaveItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save full film configuration</value></data>
-  <data name="ScanDebug_ConfigurationDraftOpenItem.Text" xml:space="preserve"><value>Open editing draft…</value></data>
-  <data name="ScanDebug_ConfigurationDraftOpenItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open an editing draft and continue editing</value></data>
+  <data name="ScanDebug_ConfigurationFileSaveItem.Text" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="ScanDebug_ConfigurationFileSaveItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save configuration</value></data>
   <data name="ScanDebug_ConfigurationPropertiesItem.Text" xml:space="preserve"><value>Configuration properties…</value></data>
   <data name="ScanDebug_ConfigurationPropertiesItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>View and edit film configuration properties</value></data>
   <data name="ScanDebug_OfflineConnectionAction.Content" xml:space="preserve"><value>View connection</value></data>
@@ -5283,16 +5138,255 @@
     <value>Preview</value>
   </data>
   <data name="Scan_ConfigurationDetailsExpander.Header" xml:space="preserve"><value>Loaded configuration details</value></data>
-  <data name="ScanDebug_InspectionCloseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close signal inspection</value></data>
-  <data name="ScanDebug_InspectionCloseButton.ToolTipService.ToolTip" xml:space="preserve"><value>Close signal inspection</value></data>
-  <data name="ScanDebug_InspectionAwaitingSample.Text" xml:space="preserve"><value>Capture a sample to see column readings and data sources.</value></data>
   <data name="ScanDebug_Runtime_MotorMovePreview" xml:space="preserve"><value>Estimated {1}&#160;mm · {2} steps · {3}&#160;s&#10;Logical direction: {4}</value></data>
   <data name="ScanDebug_AcquisitionOrderLabel.Text" xml:space="preserve"><value>Order</value></data>
   <data name="ScanDebug_FocusRangeHeader.Text" xml:space="preserve"><value>Focus range</value></data>
   <data name="ScanDebug_MotorSettingsMenu.Content" xml:space="preserve"><value>Axis settings</value></data>
   <data name="ScanDebug_MotorEnableMenuItem.Text" xml:space="preserve"><value>Enable</value></data>
   <data name="ScanDebug_MotorDisableMenuItem.Text" xml:space="preserve"><value>Disable</value></data>
-  <data name="ScanDebug_MotorApplyMenuItem.Text" xml:space="preserve"><value>Apply device configuration and refresh</value></data>
-  <data name="ScanDebug_InspectionDetailsButton.Content" xml:space="preserve"><value>Source and device details</value></data>
   <data name="ScanDebug_FocusRangeExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Focus range</value></data>
+  <data name="Shell_Results.Content" xml:space="preserve"><value>Results</value></data>
+  <data name="PrototypeShell_Logs.Content" xml:space="preserve"><value>Logs</value></data>
+  <data name="PrototypeShell_OpenConnectionSettings.Content" xml:space="preserve"><value>Connection and clock settings</value></data>
+  <data name="PrototypeShell_TaskScan" xml:space="preserve"><value>Scanning</value></data>
+  <data name="PrototypeShell_TaskOutput" xml:space="preserve"><value>Output</value></data>
+  <data name="PrototypeShell_ChangesCount" xml:space="preserve"><value>{0} changed fields</value></data>
+  <data name="PrototypeShell_PendingInput" xml:space="preserve"><value>Some parameter edits are incomplete. Check the affected fields.</value></data>
+  <data name="PrototypeShell_NoChanges" xml:space="preserve"><value>The current configuration matches the saved values.</value></data>
+  <data name="PrototypeShell_OpenProfile.Content" xml:space="preserve"><value>Open configuration…</value></data>
+  <data name="PrototypeShell_NewProfile.Content" xml:space="preserve"><value>New configuration</value></data>
+  <data name="PrototypeShell_SaveProfile.Content" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="PrototypeShell_SaveAsProfile.Content" xml:space="preserve"><value>Save as…</value></data>
+  <data name="PrototypeShell_StopTask.Content" xml:space="preserve"><value>Stop task</value></data>
+  <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close side panel</value></data>
+  <data name="PrototypeShell_Revert.Content" xml:space="preserve"><value>Restore saved values</value></data>
+  <data name="PrototypeShell_DiscardImport.Content" xml:space="preserve"><value>Discard import</value></data>
+  <data name="PrototypeShell_ApplyImport.Content" xml:space="preserve"><value>Use this configuration</value></data>
+  <data name="PrototypeShell_ResumeImportFile" xml:space="preserve"><value>Continue reviewing {0}</value></data>
+  <data name="PrototypeShell_ResumeImport" xml:space="preserve"><value>Continue import review</value></data>
+  <data name="Log_Actions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log actions</value></data>
+  <data name="Log_CopyVisibleErrorsItem.Text" xml:space="preserve"><value>Copy visible errors and critical entries</value></data>
+  <data name="Log_CopySelectedItem.Text" xml:space="preserve"><value>Copy selected entry</value></data>
+  <data name="Log_ClearItem.Text" xml:space="preserve"><value>Clear recent entries</value></data>
+  <data name="PrototypeShell_LogTitle.Text" xml:space="preserve"><value>Logs</value></data>
+  <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close logs</value></data>
+  <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>Current changes</value></data>
+  <data name="PrototypeShell_ImportTitle" xml:space="preserve"><value>Review import</value></data>
+  <data name="PrototypeShell_IssuesTitle" xml:space="preserve"><value>Configuration check</value></data>
+  <data name="PrototypeShell_ProfileName" xml:space="preserve"><value>Configuration name</value></data>
+  <data name="PrototypeShell_SaveAsTitle" xml:space="preserve"><value>Save configuration as</value></data>
+  <data name="PrototypeShell_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="PrototypeShell_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="PrototypeShell_LogSearch.PlaceholderText" xml:space="preserve"><value>Search logs</value></data>
+  <data name="PrototypeShell_LogSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search logs</value></data>
+  <data name="PrototypeShell_LogLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log level</value></data>
+  <data name="PrototypeShell_LogFollow.Content" xml:space="preserve"><value>Follow</value></data>
+  <data name="SettingsPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Settings</value></data>
+  <data name="PrototypeSettings_Title.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="PrototypeSettings_Connection.Text" xml:space="preserve"><value>Connection &amp; USB</value></data>
+  <data name="PrototypeSettings_Motors.Text" xml:space="preserve"><value>Motors &amp; directions</value></data>
+  <data name="PrototypeSettings_Channels.Text" xml:space="preserve"><value>Channels &amp; sensor</value></data>
+  <data name="PrototypeSettings_Application.Text" xml:space="preserve"><value>App &amp; output</value></data>
+  <data name="PrototypeSettings_Engineering.Text" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="Engineering_Apply.Content" xml:space="preserve"><value>Write all 4 LEDs to device</value></data>
+  <data name="Engineering_Copy.Content" xml:space="preserve"><value>Copy all 4 LEDs to configuration</value></data>
+  <data name="Engineering_FillFromSnapshot.Content" xml:space="preserve"><value>Fill all 4 from device</value></data>
+  <data name="Engineering_Off.Content" xml:space="preserve"><value>Turn off all LEDs</value></data>
+  <data name="Engineering_Pending.Text" xml:space="preserve"><value>Test lighting may be on</value></data>
+  <data name="Engineering_Copied" xml:space="preserve"><value>Copied to the configuration</value></data>
+  <data name="Engineering_OffUnconfirmed" xml:space="preserve"><value>Could not confirm the lights are off</value></data>
+  <data name="Engineering_LeaveTitle" xml:space="preserve"><value>Turn off test lighting before leaving?</value></data>
+  <data name="Engineering_LeaveOff" xml:space="preserve"><value>Turn off and leave</value></data>
+  <data name="Engineering_LeaveOn" xml:space="preserve"><value>Leave without turning off</value></data>
+  <data name="Engineering_LeaveCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Engineering_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="PrototypeSettings_Busy.Message" xml:space="preserve"><value>A task is running. Device parameters are read-only until the task finishes or is stopped from the task bar.</value></data>
+  <data name="Settings_TransferPositiveInteger" xml:space="preserve"><value>Enter a positive whole number. The previous value was kept.</value></data>
+  <data name="PrototypeSettings_ClockInput.Header" xml:space="preserve"><value>System clock / MHz</value></data>
+  <data name="PrototypeSettings_ClockInput.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>System clock, MHz</value></data>
+  <data name="PrototypeSettings_ApplyClock.Content" xml:space="preserve"><value>Apply clock</value></data>
+  <data name="PrototypeShell_Enabled" xml:space="preserve"><value>On</value></data>
+  <data name="PrototypeShell_Disabled" xml:space="preserve"><value>Off</value></data>
+  <data name="PrototypeShell_Unused" xml:space="preserve"><value>Unused</value></data>
+  <data name="PrototypeShell_DedicatedWhite" xml:space="preserve"><value>Dedicated white LED</value></data>
+  <data name="PrototypeShell_RgbWhite" xml:space="preserve"><value>RGB composite</value></data>
+  <data name="PrototypeShell_ReturnToStart" xml:space="preserve"><value>Return to start</value></data>
+  <data name="PrototypeShell_AlternateDirection" xml:space="preserve"><value>Alternate directions</value></data>
+  <data name="PrototypeShell_Steady" xml:space="preserve"><value>Steady</value></data>
+  <data name="PrototypeShell_Synchronized" xml:space="preserve"><value>Synchronized</value></data>
+  <data name="PrototypeShell_FieldLevel" xml:space="preserve"><value>LED brightness</value></data>
+  <data name="PrototypeShell_FieldPulseClock" xml:space="preserve"><value>Pulse duration / clocks</value></data>
+  <data name="PrototypeShell_FieldRole" xml:space="preserve"><value>Channel role</value></data>
+  <data name="PrototypeShell_FieldChannel" xml:space="preserve"><value>Channel {0}</value></data>
+  <data name="PrototypeShell_FieldReversed" xml:space="preserve"><value>Reversed readout</value></data>
+  <data name="PrototypeShell_FieldExposureTicks" xml:space="preserve"><value>Exposure / clocks</value></data>
+  <data name="PrototypeShell_FieldClockKhz" xml:space="preserve"><value>System clock / kHz</value></data>
+  <data name="PrototypeShell_FieldEffectiveRange" xml:space="preserve"><value>Effective pixels</value></data>
+  <data name="PrototypeShell_FieldShieldRange" xml:space="preserve"><value>Shielded pixels</value></data>
+  <data name="PrototypeShell_FieldFocusLeft" xml:space="preserve"><value>Left focus ROI</value></data>
+  <data name="PrototypeShell_FieldFocusRight" xml:space="preserve"><value>Right focus ROI</value></data>
+  <data name="PrototypeShell_FieldFocusOverall" xml:space="preserve"><value>Overall focus ROI</value></data>
+  <data name="PrototypeShell_FieldBlackLevel" xml:space="preserve"><value>Black reference</value></data>
+  <data name="PrototypeShell_FieldWhiteLevel" xml:space="preserve"><value>White reference</value></data>
+  <data name="PrototypeShell_FieldLightMode" xml:space="preserve"><value>LED drive mode</value></data>
+  <data name="PrototypeShell_FieldWhiteSource" xml:space="preserve"><value>White light source</value></data>
+  <data name="PrototypeShell_FieldSteadyMask" xml:space="preserve"><value>Steady LED mask</value></data>
+  <data name="PrototypeShell_FieldSyncMask" xml:space="preserve"><value>Synchronized LED mask</value></data>
+  <data name="PrototypeShell_FieldStartPositive" xml:space="preserve"><value>Start in positive direction</value></data>
+  <data name="PrototypeShell_FieldWarmup" xml:space="preserve"><value>Warm-up</value></data>
+  <data name="PrototypeShell_FieldMotorInterval" xml:space="preserve"><value>Motor interval / ns</value></data>
+  <data name="Prototype_ExposureTask.Text" xml:space="preserve"><value>Exposure</value></data>
+  <data name="Prototype_ExposureTaskCombo.Content" xml:space="preserve"><value>Exposure</value></data>
+  <data name="Prototype_ScanPlanTitle" xml:space="preserve"><value>Scan settings</value></data>
+  <data name="Prototype_TrialTarget.Header" xml:space="preserve"><value>Sample channels</value></data>
+  <data name="Prototype_TrialCurrent.Content" xml:space="preserve"><value>Current channel</value></data>
+  <data name="Prototype_TrialChannels.Content" xml:space="preserve"><value>Selected channels</value></data>
+  <data name="Prototype_TrialRows.Header" xml:space="preserve"><value>Sample rows</value></data>
+  <data name="Prototype_TrialMode.Header" xml:space="preserve"><value>Sample mode</value></data>
+  <data name="Prototype_TrialSkipIllumination.Content" xml:space="preserve"><value>Skip built-in lighting</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Keep the lights in their current state and sample one channel. Use an external light source or block the light for a dark sample.</value></data>
+  <data name="Prototype_TrialSkipIllumination.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Keep the lights in their current state and sample one channel. Use an external light source or block the light for a dark sample.</value></data>
+  <data name="Prototype_TrialSkipMotor.Content" xml:space="preserve"><value>Skip motor</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Take single or continuous samples at the current position. Transport scanning requires the motor.</value></data>
+  <data name="Prototype_TrialSkipMotor.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Take single or continuous samples at the current position. Transport scanning requires the motor.</value></data>
+  <data name="Prototype_TrialUncontrolledSingleChannel" xml:space="preserve"><value>Select one sample channel when skipping the built-in lighting.</value></data>
+  <data name="Prototype_TrialMotionNotStopped" xml:space="preserve"><value>Confirm that the motor has stopped before sampling.</value></data>
+  <data name="Prototype_TrialMotorRequired" xml:space="preserve"><value>With the motor skipped, select single or continuous sampling.</value></data>
+  <data name="Prototype_TrialUncontrolledIllumination" xml:space="preserve"><value>Uncontrolled lighting</value></data>
+  <data name="Prototype_StopTrial.Content" xml:space="preserve"><value>Stop sampling</value></data>
+  <data name="Prototype_ThreeAxisStatus.Text" xml:space="preserve"><value>Three-axis status</value></data>
+  <data name="Prototype_MotorEnabled.Content" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Prototype_MotionRunning" xml:space="preserve"><value>Motor motion</value></data>
+  <data name="Prototype_RevertedSavedConfiguration" xml:space="preserve"><value>Restored the saved configuration.</value></data>
+  <data name="Prototype_DeviceOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Prototype_MotionReadRequired" xml:space="preserve"><value>Read required</value></data>
+  <data name="Prototype_MotorRunning" xml:space="preserve"><value>Moving</value></data>
+  <data name="Prototype_MotorIdle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Prototype_MotorRemaining" xml:space="preserve"><value>{0} steps remaining</value></data>
+  <data name="Prototype_CurrentTrialChannel" xml:space="preserve"><value>Current channel {0}</value></data>
+  <data name="Prototype_SelectedTrialChannels" xml:space="preserve"><value>Selected {0}</value></data>
+  <data name="Prototype_StartTrialSample" xml:space="preserve"><value>Apply and sample {0}</value></data>
+  <data name="Prototype_TrialSamplingScope" xml:space="preserve"><value>The selected channels, row count, mode and hardware options apply only to tuning samples.</value></data>
+  <data name="Prototype_TrialRowsInvalid" xml:space="preserve"><value>Enter a positive sample row count.</value></data>
+  <data name="Prototype_TrialChannelRequired" xml:space="preserve"><value>Select at least one channel.</value></data>
+  <data name="Prototype_TrialTransportPlan" xml:space="preserve"><value>{0} {1}/line · {2} · {3}</value></data>
+  <data name="Prototype_TrialTransportPlanInvalid" xml:space="preserve"><value>Check the transport settings in Scan. {0}</value></data>
+  <data name="Prototype_TrialMappingRequired" xml:space="preserve"><value>Configure an LED mapping for every trial channel.</value></data>
+  <data name="PrototypeShell_ClosePanel.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close side panel</value></data>
+  <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close logs</value></data>
+  <data name="Results_Title.Text" xml:space="preserve"><value>Results</value></data>
+  <data name="Results_CaptureSelector.Header" xml:space="preserve"><value>Capture</value></data>
+  <data name="Results_CaptureList.AutomationProperties.Name" xml:space="preserve"><value>Captured scans</value></data>
+  <data name="Results_ChannelSelector.Header" xml:space="preserve"><value>Preview channel</value></data>
+  <data name="Results_ContinueButton.Content" xml:space="preserve"><value>Continue scanning</value></data>
+  <data name="Results_OutputTitle.Text" xml:space="preserve"><value>Processing and output</value></data>
+  <data name="Results_ColorProcessingExpander.Header" xml:space="preserve"><value>RGB color processing</value></data>
+  <data name="Results_EmptyTitle.Text" xml:space="preserve"><value>No captured scans yet</value></data>
+  <data name="Results_EmptyDescriptionText.Text" xml:space="preserve"><value>Complete a scan to inspect its channels, adjust processing, and export files.</value></data>
+  <data name="Results_StartButton.Content" xml:space="preserve"><value>Go to Scan</value></data>
+  <data name="Results_Count" xml:space="preserve"><value>{0} captures</value></data>
+  <data name="Results_CaptureName" xml:space="preserve"><value>Scan {0:000}</value></data>
+  <data name="Results_CaptureCaption" xml:space="preserve"><value>{0} · {1:N0} rows</value></data>
+  <data name="Results_Provenance" xml:space="preserve"><value>{0} · {1} · submitted acquisition parameters</value></data>
+  <data name="Results_OutputPlan" xml:space="preserve"><value>{0} DNG file(s) · {1}</value></data>
+  <data name="Results_PassAcquiring" xml:space="preserve"><value>Acquiring</value></data>
+  <data name="Results_PassAcquired" xml:space="preserve"><value>Captured</value></data>
+  <data name="Results_PassReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="Results_LedRole" xml:space="preserve"><value>{0} light</value></data>
+  <data name="Results_HistoryReleased" xml:space="preserve"><value>Older in-memory results were released. Exported files are unchanged.</value></data>
+  <data name="Results_InvalidProcessing" xml:space="preserve"><value>Check wavelengths (380–780 nm), gamma (at least 0.1), and manual white point (1,667–25,000 K).</value></data>
+  <data name="Results_EmptyDescription" xml:space="preserve"><value>Complete a scan to inspect channels and export files.</value></data>
+  <data name="Results_PreviewRgb" xml:space="preserve"><value>RGB composite · captured calibration references</value></data>
+  <data name="Results_PreviewRaw" xml:space="preserve"><value>{0} · raw channel</value></data>
+  <data name="Results_OutputCancelRequested" xml:space="preserve"><value>Cancellation requested. Waiting for the current output step to finish.</value></data>
+  <data name="Results_ChoosePngLocation" xml:space="preserve"><value>Choose where to save the RGB image.</value></data>
+  <data name="Results_ChooseDngLocation" xml:space="preserve"><value>Choose a folder for the DNG files.</value></data>
+  <data name="ScanWorkbench_IncludeChannel" xml:space="preserve"><value>Include {0} in this scan</value></data>
+  <data name="ScanWorkbench_Channel.Text" xml:space="preserve"><value>Channel</value></data>
+  <data name="ScanWorkbench_Light.Text" xml:space="preserve"><value>Illumination</value></data>
+  <data name="ScanWorkbench_Exposure.Text" xml:space="preserve"><value>Exposure</value></data>
+  <data name="ScanWorkbench_Direction.Text" xml:space="preserve"><value>Direction</value></data>
+  <data name="ScanWorkbench_State.Text" xml:space="preserve"><value>State</value></data>
+  <data name="ScanWorkbench_LightLevel.Text" xml:space="preserve"><value>LED level</value></data>
+  <data name="ScanWorkbench_ReferenceLevels.Text" xml:space="preserve"><value>Black / white</value></data>
+  <data name="ScanWorkbench_Offset.Text" xml:space="preserve"><value>Offset</value></data>
+  <data name="ScanWorkbench_Gain.Text" xml:space="preserve"><value>Gain</value></data>
+  <data name="ScanWorkbench_Processing.Text" xml:space="preserve"><value>Color and output</value></data>
+  <data name="ScanWorkbench_ViewResults.Content" xml:space="preserve"><value>View results</value></data>
+  <data name="ScanWorkbench_ChooseProfile.Content" xml:space="preserve"><value>Choose configuration</value></data>
+  <data name="ScanWorkbench_ChooseOrCreate" xml:space="preserve"><value>Choose a configuration, or create one in Tuning.</value></data>
+  <data name="ScanWorkbench_UnpublishedTuningInput" xml:space="preserve"><value>Complete the highlighted inputs in Tuning before scanning this configuration.</value></data>
+  <data name="PrototypeShell_PendingScanInput" xml:space="preserve"><value>Complete the remaining inputs in Scan before scanning.</value></data>
+  <data name="PrototypeShell_ReviewScanInput.Content" xml:space="preserve"><value>Review scan inputs</value></data>
+  <data name="ScanWorkbench_UnpublishedScanInput" xml:space="preserve"><value>Complete the current scan inputs before using the shared configuration. Your input is preserved.</value></data>
+  <data name="ScanWorkbench_ChangedDuringPreparation" xml:space="preserve"><value>The configuration changed during preparation. Review the current values and start again.</value></data>
+  <data name="Prototype_EditingChannelContext.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Editing channel and default trial sampling channel</value></data>
+  <data name="Prototype_OpticalLedLevel.Header" xml:space="preserve"><value>LED level</value></data>
+  <data name="Prototype_OpticalLedLevel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Current channel LED level</value></data>
+  <data name="Prototype_ApplyExposure.Content" xml:space="preserve"><value>Apply exposure and ADC</value></data>
+  <data name="Prototype_ChannelPresetDetails.Header" xml:space="preserve"><value>Channel presets</value></data>
+  <data name="Prototype_SampleMean" xml:space="preserve"><value>Mean {0} ADU</value></data>
+  <data name="Prototype_ReverseRows.Text" xml:space="preserve"><value>Reverse rows in composite</value></data>
+  <data name="ScanDebug_CurrentChannelReverseToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Reverse this channel’s image rows when compositing</value></data>
+  <data name="ScanDebug_ColumnSampleEditToggleSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Drag on the preview to select sample columns</value></data>
+  <data name="ScanDebug_RevertManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Revert unapplied black and white levels</value></data>
+  <data name="ScanDebug_ClearManualReferenceLevelsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Clear black and white levels from this channel</value></data>
+  <data name="Prototype_ChannelPresetDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Save exposure, ADC, calibration regions and applied reference levels for reuse in other configurations.</value></data>
+  <data name="Prototype_OpticalReferenceDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>These levels normalize the image. Use Black / white for ADC calibration.</value></data>
+  <data name="Prototype_ReferencePending.Text" xml:space="preserve"><value>Pending level edits</value></data>
+  <data name="Prototype_OpticalReferenceDetails.Header" xml:space="preserve"><value>Black and white levels</value></data>
+  <data name="Prototype_UseSampleBlack.Content" xml:space="preserve"><value>Fill black</value></data>
+  <data name="Prototype_UseSampleBlack.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use column sample as black reference</value></data>
+  <data name="Prototype_UseSampleWhite.Content" xml:space="preserve"><value>Fill white</value></data>
+  <data name="Prototype_UseSampleWhite.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use column sample as white reference</value></data>
+  <data name="Prototype_SaveChannelPreset.Content" xml:space="preserve"><value>Save preset</value></data>
+  <data name="Prototype_RoiStartColumn.Text" xml:space="preserve"><value>Start column</value></data>
+  <data name="Prototype_RoiEndColumn.Text" xml:space="preserve"><value>End column</value></data>
+  <data name="Prototype_RoiPreviewTarget.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC range to edit in the preview</value></data>
+  <data name="Prototype_CalibrationMode.Header" xml:space="preserve"><value>Calibration mode</value></data>
+  <data name="Prototype_CalibrationBoth.Content" xml:space="preserve"><value>Black and white</value></data>
+  <data name="Prototype_CalibrationBlack.Content" xml:space="preserve"><value>Black only</value></data>
+  <data name="Prototype_CalibrationWhite.Content" xml:space="preserve"><value>White only</value></data>
+  <data name="Prototype_OffsetColumn.Text" xml:space="preserve"><value>Offset</value></data>
+  <data name="Prototype_GainColumn.Text" xml:space="preserve"><value>Gain</value></data>
+  <data name="Prototype_Adc1Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 offset</value></data>
+  <data name="Prototype_Adc1Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 1 gain</value></data>
+  <data name="Prototype_Adc2Offset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 offset</value></data>
+  <data name="Prototype_Adc2Gain.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC 2 gain</value></data>
+  <data name="Prototype_AdcActiveStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC active range start column</value></data>
+  <data name="Prototype_AdcActiveEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC active range end column</value></data>
+  <data name="Prototype_AdcShieldStart.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC shield range start column</value></data>
+  <data name="Prototype_AdcShieldEnd.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ADC shield range end column</value></data>
+  <data name="Prototype_AdcSummary" xml:space="preserve"><value>ADC 1: offset {0} · gain {1}    ADC 2: offset {2} · gain {3}</value></data>
+  <data name="Prototype_AdcRangesPending" xml:space="preserve"><value>Apply the edited ranges before calibrating.</value></data>
+  <data name="Prototype_ApplyAdcRanges.Content" xml:space="preserve"><value>Apply</value></data>
+  <data name="Prototype_ReloadAdcRanges.Content" xml:space="preserve"><value>Revert</value></data>
+  <data name="Prototype_ResetAdcRanges.Content" xml:space="preserve"><value>Defaults</value></data>
+  <data name="Prototype_CalibrationNeedsClock" xml:space="preserve"><value>Check the device clock before calibration.</value></data>
+  <data name="Prototype_CalibrationNeedsExposure" xml:space="preserve"><value>Complete the exposure and ADC values for this channel.</value></data>
+  <data name="Prototype_ExposureTicks" xml:space="preserve"><value>Exposure clock ticks: {0}</value></data>
+  <data name="ScanDebug_SampleOutputSource" xml:space="preserve"><value>Capture #{0} · {1} · {2:N0} rows</value></data>
+  <data name="ScanDebug_SampleOutputUnavailable" xml:space="preserve"><value>No complete capture available.</value></data>
+  <data name="Shell_CloseTitle" xml:space="preserve"><value>Close PRISM Utility?</value></data>
+  <data name="Shell_CloseProfile" xml:space="preserve"><value>The current configuration has unsaved changes.</value></data>
+  <data name="Shell_CloseSave" xml:space="preserve"><value>Save and exit</value></data>
+  <data name="Shell_CloseDiscard" xml:space="preserve"><value>Discard and exit</value></data>
+  <data name="Settings_LanguageCalibrationBusy.Text" xml:space="preserve"><value>Respond to the calibration prompt or wait for calibration to finish before changing the language.</value></data>
+  <data name="ScanWorkbench_ClockChanged" xml:space="preserve"><value>The scanner clock changed. Review the updated exposure and line distance before starting again.</value></data>
+  <data name="ScanWorkbench_ClockUnavailable" xml:space="preserve"><value>The scanner clock could not be verified. Reconnect the device and check the clock settings.</value></data>
+  <data name="ScanWorkbench_ProfileClock" xml:space="preserve"><value>Profile clock {0} MHz</value></data>
+  <data name="Scan_Runtime_InvalidOutputGamma" xml:space="preserve"><value>Enter an output gamma of at least 0.1.</value></data>
+  <data name="Scan_Runtime_InvalidWavelength" xml:space="preserve"><value>Enter red, green and blue wavelengths between 380 and 780 nm.</value></data>
+  <data name="Scan_Runtime_InvalidManualTemperature" xml:space="preserve"><value>Enter a manual color temperature between 1667 and 25000 K.</value></data>
+  <data name="ScanDebug_Runtime_StatusFilmProfileSavedWithNewEdits" xml:space="preserve"><value>Saved {0}. Changes made during the save are still unsaved.</value></data>
+  <data name="Prototype_RawReadout" xml:space="preserve"><value>Mean {0:F2} · Range {1}–{2} ADU</value></data>
+  <data name="Prototype_RawSampleCount" xml:space="preserve"><value>Samples {0:N0} · Saturated {1:N0} ({2:P2})</value></data>
+  <data name="ScanDebug_ObservationMean" xml:space="preserve"><value>Mean {0:F2} ADU</value></data>
+  <data name="PrototypeShell_ViewChanges.Content" xml:space="preserve"><value>View changes</value></data>
+  <data name="ScanDebug_ProfileOpenSuperseded" xml:space="preserve"><value>The configuration changed while opening a file. Your edits were kept.</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.Content" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Keep current edits, including unfinished input.</value></data>
+  <data name="ScanDebug_SaveCurrentConfigurationButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Save configuration (Ctrl+S)</value></data>
+  <data name="ScanDebug_SaveHintIncomplete" xml:space="preserve"><value>Save now and finish the remaining settings before scanning.</value></data>
 </root>

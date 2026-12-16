@@ -17,6 +17,7 @@ public sealed class NavigationRouteRuntimeHarnessTests
             [AppRoute.Main] = typeof(PRISM_Utility.Views.MainPage),
             [AppRoute.Log] = typeof(PRISM_Utility.Views.LogPage),
             [AppRoute.Scan] = typeof(PRISM_Utility.Views.ScanPage),
+            [AppRoute.Results] = typeof(PRISM_Utility.Views.ResultsPage),
             [AppRoute.ScanDebug] = typeof(PRISM_Utility.Views.ScanDebugPage),
             [AppRoute.Settings] = typeof(PRISM_Utility.Views.SettingsPage),
             [AppRoute.DeviceConfiguration] = typeof(PRISM_Utility.Views.SettingsPage)

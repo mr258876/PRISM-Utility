@@ -1,6 +1,6 @@
 # PRISM Utility
 
-PRISM Utility is a WinUI 3 desktop application for [PRISM-Film-Scanner](https://github.com/mr258876/PRISM-Film-Scanner/tree/main) on Windows.
+PRISM Utility provides a WinUI 3 desktop application and a [Windows x64 command-line client](docs/cli.md) for [PRISM-Film-Scanner](https://github.com/mr258876/PRISM-Film-Scanner/tree/main) on Windows.
 
 The repository currently contains two interactive tools:
 
@@ -11,6 +11,8 @@ The repository currently contains two interactive tools:
 
 - `PRISM Utility/` - WinUI 3 desktop application, pages, view models, packaging files, and app resources
 - `PRISM Utility.Core/` - shared services, models, file helpers, and USB abstractions
+- `PRISM Utility.Cli/` - standalone console host for device queries, profile validation, scanning, autofocus and calibration
+- `PrismUtility.Cli.Tests/` - offline commands and simulated scanner integration tests
 - `docs/architecture/` - [Architecture documentation](docs/architecture/README.md)
 - `docs/` - [Documentation index](docs/README.md) and [current backlog and verification status](docs/TODO.md)
 
@@ -43,7 +45,21 @@ Use `-Configuration Release` for a release build. The script locates Visual Stud
 
 Current test results, known failures, and remaining validation are tracked in the [development backlog](docs/TODO.md).
 
-## Run
+## Run the CLI
+
+Build the console client separately and try an offline scan plan from the repository root.
+
+```powershell
+dotnet publish 'PRISM Utility.Cli' -c Release -r win-x64 --self-contained false -o '.artifacts/cli/win-x64'
+$prism = '.\.artifacts\cli\win-x64\prism.exe'
+& $prism --help
+& $prism scan --profile '.\PrismUtility.Core.Tests\Fixtures\FilmProfile\5207-v5.json' --channels Blue --rows 16 --dry-run --json
+& $prism batch --file .\docs\cli-batch.example.json --dry-run --json
+```
+
+The CLI targets .NET 8 x64 and has no WinUI dependency. DNG export requires the matching native bridge to be built before publishing. See [the CLI guide](docs/cli.md) for stationary trials, continuous capture, batch jobs, focus, calibration, device controls and exit codes.
+
+## Run the desktop application
 
 In Visual Studio, use **File > Open > Project/Solution** to open `PRISM Utility.sln`. Opening the repository as a folder does not load the solution's startup profiles. Select **Debug / x64**, set **PrismUtility** as the startup project, and start the **PRISM Utility (Unpackaged)** profile from `PRISM Utility/Properties/launchSettings.json`.
 

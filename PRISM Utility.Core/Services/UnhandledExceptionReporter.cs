@@ -1,3 +1,5 @@
+using PRISM_Utility.Core.Contracts.Services;
+
 namespace PRISM_Utility.Core.Services;
 
 public static class UnhandledExceptionReporter
@@ -6,15 +8,14 @@ public static class UnhandledExceptionReporter
 
     public static void Report(
         Exception exception,
-        Action<string, string> mirror,
+        IPrismLogger logger,
         Action<string> debugFallback,
         Action<string> traceFallback)
     {
-        var message = Format(exception);
-
-        if (TryInvoke(() => mirror(Source, message)))
+        if (TryInvoke(() => logger.Log(PrismLogLevel.Critical, Source, "Unhandled WinUI exception.", exception)))
             return;
 
+        var message = Format(exception);
         TryInvoke(() => debugFallback(message));
         TryInvoke(() => traceFallback(message));
     }

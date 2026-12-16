@@ -134,40 +134,38 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
     {
         var scanDebugViewModel = ReadHostFile("PRISM Utility", "ViewModels", "ScanDebugViewModel.cs");
         var scanDebugPageXaml = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml");
+        var engineeringXaml = ReadHostFile("PRISM Utility", "Views", "EngineeringToolsPanel.xaml");
         var scanDebugPageCodeBehind = ReadHostFile("PRISM Utility", "Views", "ScanDebugPage.xaml.cs");
-        var zhCnResources = ReadHostFile("PRISM Utility", "Strings", "zh-CN", "Resources.resw");
-        var normalizedZhCnResources = zhCnResources.Replace("\r\n", "\n", StringComparison.Ordinal);
-
         var multiChannelChanged = ExtractMemberBody(scanDebugViewModel, "OnIsMultiChannelScanEnabledChanged");
         Assert.Contains("NotifyScanWorkflowDependencyEditabilityChanged();", multiChannelChanged, StringComparison.Ordinal);
         Assert.Contains("NotifyAcquisitionPlanChanged();", multiChannelChanged, StringComparison.Ordinal);
 
         var notifyAcquisitionPlanChanged = ExtractMemberBodyAtDeclaration(scanDebugViewModel, "private void NotifyAcquisitionPlanChanged()");
         Assert.Contains("if (GetSelectedAcquisitionChannelCount() > 1 && IsWaterfallEnabled)", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
-        Assert.Contains("IsMultiChannelScanEnabled = GetSelectedAcquisitionChannelCount() > 1;", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
+        Assert.Contains("IsMultiChannelScanEnabled = CaptureChannels(useTrialCapture: false).Count() > 1;", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
         Assert.Contains("NotifyScanWorkflowDependencyEditabilityChanged();", notifyAcquisitionPlanChanged, StringComparison.Ordinal);
 
         Assert.Contains("private bool ShouldUseDebugWorkflowScan()", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("=> IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("=> _trialCaptureContext is not null || IsScanMotorTransportEnabled || GetSelectedAcquisitionChannelCount() > 1;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditCaptureMode => AreScanAcquisitionSettingsEditable;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditWaterfall => AreScanAcquisitionSettingsEditable && GetSelectedAcquisitionChannelCount() == 1;", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("public bool IsContinuousScanEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Continuous;", scanDebugViewModel, StringComparison.Ordinal);
-        Assert.Contains("public bool IsScanMotorTransportEnabled => SelectedCaptureMode == ScanDebugCaptureMode.Transport;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("public bool IsContinuousScanEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Continuous;", scanDebugViewModel, StringComparison.Ordinal);
+        Assert.Contains("public bool IsScanMotorTransportEnabled => EffectiveCaptureMode == ScanDebugCaptureMode.Transport;", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("public bool CanEditScanLedAutoControl => false;", scanDebugViewModel, StringComparison.Ordinal);
 
         Assert.Contains("OnPropertyChanged(nameof(CanEditCaptureMode));", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("OnPropertyChanged(nameof(CanEditWaterfall));", scanDebugViewModel, StringComparison.Ordinal);
         Assert.Contains("OnPropertyChanged(nameof(CanEditScanLedAutoControl));", scanDebugViewModel, StringComparison.Ordinal);
 
-        Assert.Contains("AutomationProperties.AutomationId=\"CaptureModeComboBox\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.SelectedCaptureMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditCaptureMode, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"Prototype_TrialMode\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("SelectedItem=\"{x:Bind ViewModel.TrialCaptureMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditTrialSampling, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{x:Bind ViewModel.CanEditWaterfall, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ContinuousToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ScanMotorTransportToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_ScanLedAutoControlToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_MultiChannelToggleSwitch", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.AcquisitionChannelsInDisplayOrder, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{x:Bind ViewModel.TrialChannels, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsSelected, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("EnsureAtLeastOneAcquisitionChannelSelected", scanDebugViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ScanDebug_Runtime_StatusAtLeastOneAcquisitionChannelRequired", scanDebugViewModel, StringComparison.Ordinal);
@@ -177,10 +175,18 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         Assert.DoesNotContain("Text=\"{Binding Level, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding PulseClock, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("SelectedItem=\"{Binding WorkMode, Mode=TwoWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.DeviceLed1Level, Mode=OneWay}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{x:Bind ViewModel.RawLed1Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\"", scanDebugPageXaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}\"", scanDebugPageXaml, StringComparison.Ordinal);
+        foreach (var binding in new[]
+        {
+            "Text=\"{x:Bind ViewModel.DeviceLed1Level, Mode=OneWay}\"",
+            "Text=\"{x:Bind ViewModel.RawLed1Level, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            "Command=\"{x:Bind ViewModel.CopyRawIlluminationToDraftCommand}\"",
+            "Command=\"{x:Bind ViewModel.ApplyIlluminationCommand}\"",
+            "Command=\"{x:Bind ViewModel.TestIlluminationAcquisitionSyncCommand}\""
+        })
+        {
+            Assert.Contains(binding, engineeringXaml, StringComparison.Ordinal);
+            Assert.DoesNotContain(binding, scanDebugPageXaml, StringComparison.Ordinal);
+        }
         Assert.Contains("DirectXPixelFormat.B8G8R8A8UIntNormalized, 96, CanvasAlphaMode.Premultiplied", scanDebugPageCodeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("DirectXPixelFormat.B8G8R8A8UIntNormalized, 96, CanvasAlphaMode.Straight", scanDebugPageCodeBehind, StringComparison.Ordinal);
 
@@ -206,10 +212,7 @@ public sealed class ScannerLifecycleIntegrationRegressionTests
         Assert.DoesNotContain("OnIsContinuousScanEnabledChanged", scanDebugViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("OnIsScanMotorTransportEnabledChanged", scanDebugViewModel, StringComparison.Ordinal);
 
-        Assert.Contains(
-            "<data name=\"ScanDebug_CaptureModeComboBox.Header\" xml:space=\"preserve\">\n    <value>采集模式</value>",
-            normalizedZhCnResources,
-            StringComparison.Ordinal);
+        Assert.Equal("采样模式", FilmProfileContractSource.ReadResources("zh-CN")["Prototype_TrialMode.Header"]);
     }
 
     private static ScannerSessionOwner CreateOwner(string ownerId, ScannerSessionOwnerType ownerType, ScannerSessionOperation operation, string leaseId)

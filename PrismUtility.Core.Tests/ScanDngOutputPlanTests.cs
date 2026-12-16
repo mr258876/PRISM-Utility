@@ -1,5 +1,4 @@
 using PRISM_Utility.Core.Models;
-using PRISM_Utility.Models;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;

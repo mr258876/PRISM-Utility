@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Configuration;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
@@ -18,6 +17,7 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
     private static readonly string[] LegacyKeys = [BulkInReadModeKey, RequestBytesKey, OutstandingReadsKey, TimeoutMsKey, RawIoEnabledKey];
 
     private readonly ILocalSettingsService _localSettingsService;
+    private readonly IPrismLogger? _logger;
     private readonly SemaphoreSlim _settingsGate = new(1, 1);
     private bool _isInitialized;
 
@@ -29,9 +29,10 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
 
     public ScanBulkInTransferOptions Settings { get; private set; } = ScanTransferDefaults.Settings;
 
-    public ScanTransferSettingsService(ILocalSettingsService localSettingsService)
+    public ScanTransferSettingsService(ILocalSettingsService localSettingsService, IPrismLogger? logger = null)
     {
         _localSettingsService = localSettingsService;
+        _logger = logger;
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -115,7 +116,7 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Failed to read versioned transfer settings: {ex}");
+            WriteDiagnostic("Failed to read versioned transfer settings. Using defaults.", ex);
             _isInitialized = true;
             return;
         }
@@ -168,7 +169,7 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Ignoring malformed transfer legacy setting '{key}': {ex}");
+            WriteDiagnostic($"Ignoring malformed transfer legacy setting '{key}'.", ex);
             return default;
         }
     }
@@ -187,7 +188,7 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Transfer legacy cleanup failed after document commit: {ex}");
+            WriteDiagnostic("Transfer legacy cleanup failed after document commit.", ex);
         }
     }
 
@@ -209,9 +210,6 @@ public sealed class ScanTransferSettingsService : IScanTransferSettingsService
             && settings.OutstandingReads > 0
             && settings.TimeoutMs > 0;
 
-    private static void WriteDiagnostic(string message)
-    {
-        Debug.WriteLine($"[ScanTransferSettingsService] {message}");
-        Trace.WriteLine($"[ScanTransferSettingsService] {message}");
-    }
+    private void WriteDiagnostic(string message, Exception? exception = null)
+        => _logger.TryLog(PrismLogLevel.Warning, nameof(ScanTransferSettingsService), message, exception);
 }

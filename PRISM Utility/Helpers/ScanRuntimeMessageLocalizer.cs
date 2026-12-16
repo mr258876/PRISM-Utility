@@ -53,6 +53,27 @@ internal static partial class ScanRuntimeMessageLocalizer
                 Localize(passFailedMatch.Groups["message"].Value, prefix));
         }
 
+        var mismatch = ParameterReadbackMismatchRegex().Match(text);
+        if (mismatch.Success)
+        {
+            var field = mismatch.Groups["field"].Value;
+            var fieldKey = field switch
+            {
+                "ExposureTicks" => "PrototypeShell_FieldExposureTicks",
+                "SysClockKhz" => "PrototypeShell_FieldClockKhz",
+                _ => $"FilmProfile_Field_{field}"
+            };
+            return "Scan_ParameterReadbackMismatch".GetLocalizedFormatOrFallback(
+                "{0} parameter mismatch: {1} expected {2}, read {3}.", LocalizeChannelRole(mismatch.Groups["role"].Value),
+                fieldKey.GetLocalizedOrFallback(field), mismatch.Groups["expected"].Value, mismatch.Groups["actual"].Value);
+        }
+
+        var readFailure = ParameterReadbackFailedRegex().Match(text);
+        if (readFailure.Success)
+            return "Scan_ParameterReadbackFailed".GetLocalizedFormatOrFallback(
+                "{0} parameter readback failed: {1}", LocalizeChannelRole(readFailure.Groups["role"].Value),
+                Localize(readFailure.Groups["reason"].Value, prefix));
+
         switch (text)
         {
             case "619C/619D not detected.":
@@ -120,6 +141,12 @@ internal static partial class ScanRuntimeMessageLocalizer
                 LocalizeDirection(workflowPrepareMotorMatch.Groups["direction"].Value),
                 workflowPrepareMotorMatch.Groups["steps"].Value);
         }
+
+        var uncontrolledCapture = WorkflowUncontrolledCaptureRegex().Match(text);
+        if (uncontrolledCapture.Success)
+            return "Scan_ProgressUncontrolledLighting".GetLocalizedFormatOrFallback(
+                "Pass {0}/{1}: uncontrolled lighting, capturing {2} rows...",
+                uncontrolledCapture.Groups["pass"].Value, uncontrolledCapture.Groups["total"].Value, uncontrolledCapture.Groups["rows"].Value);
 
         var workflowCaptureRowsMatch = WorkflowCaptureRowsRegex().Match(text);
         if (workflowCaptureRowsMatch.Success)
@@ -291,6 +318,12 @@ internal static partial class ScanRuntimeMessageLocalizer
     [GeneratedRegex(@"^Pass (?<pass>\d+) failed: (?<message>.+)$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowPassFailedRegex();
 
+    [GeneratedRegex(@"^(?<role>.+?) parameter mismatch: (?<field>\w+) expected (?<expected>-?\d+), read (?<actual>-?\d+)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex ParameterReadbackMismatchRegex();
+
+    [GeneratedRegex(@"^(?<role>.+?) parameter readback failed: (?<reason>.+)$", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex ParameterReadbackFailedRegex();
+
     [GeneratedRegex(@"^Connect failed: (?<message>.+)$", RegexOptions.CultureInvariant)]
     private static partial Regex ConnectFailedRegex();
 
@@ -305,6 +338,9 @@ internal static partial class ScanRuntimeMessageLocalizer
 
     [GeneratedRegex(@"^Pass (?<pass>\d+)\/(?<total>\d+): LED(?<led>\d+) active, capturing (?<rows>\d+) row\(s\)\.\.\.$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowCaptureRowsRegex();
+
+    [GeneratedRegex(@"^Pass (?<pass>\d+)/(?<total>\d+): uncontrolled lighting, capturing (?<rows>\d+) rows\.\.\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex WorkflowUncontrolledCaptureRegex();
 
     [GeneratedRegex(@"^Pass (?<pass>\d+)\/(?<total>\d+): White \((?<source>DedicatedLed|RgbComposite)\) active, capturing (?<rows>\d+) row\(s\)\.\.\.$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkflowWhiteCaptureRowsRegex();

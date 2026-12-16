@@ -1,9 +1,7 @@
 using System.Collections.Concurrent;
-using Microsoft.Extensions.Options;
-using PRISM_Utility.Contracts.Services;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
-using PRISM_Utility.Models;
-using PRISM_Utility.Services;
+using PRISM_Utility.Core.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -18,10 +16,10 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            var notifications = new List<DebugOutputMirrorEntry>();
+            var notifications = new List<PrismLogEntry>();
             fixture.Service.EntryMirrored += (_, entry) => notifications.Add(entry);
 
-            fixture.Service.Mirror("Log001", "immediate");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "immediate");
 
             Assert.Equal(["immediate"], fixture.Service.RecentEntries.Select(entry => entry.Message));
             Assert.Equal(["immediate"], notifications.Select(entry => entry.Message));
@@ -41,8 +39,8 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            fixture.Service.Mirror("Log001", "first");
-            fixture.Service.Mirror("Log001", "second");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "first");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "second");
             var flush = fixture.Service.FlushAsync();
 
             Assert.False(flush.IsCompleted);
@@ -68,9 +66,9 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            fixture.Service.Mirror("Log001", "before-flush");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "before-flush");
             var firstFlush = fixture.Service.FlushAsync();
-            fixture.Service.Mirror("Log001", "after-flush");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "after-flush");
 
             scheduler.CompleteNext();
             await firstFlush;
@@ -92,7 +90,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            fixture.Service.Mirror("Log001", "concurrent");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "concurrent");
             var flushes = Enumerable.Range(0, 8).Select(_ => fixture.Service.FlushAsync()).ToArray();
 
             Assert.All(flushes, flush => Assert.False(flush.IsCompleted));
@@ -115,7 +113,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
             fileAppendScheduler: _ => Task.FromException(new IOException("LOG001 append failure")),
             diagnosticSink: diagnostics.Enqueue);
 
-        fixture.Service.Mirror("Log001", "failure");
+        fixture.Service.Log(PrismLogLevel.Info, "Log001", "failure");
 
         var flushException = await Record.ExceptionAsync(fixture.Service.FlushAsync);
 
@@ -129,7 +127,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         var diagnostics = new ConcurrentQueue<string>();
         var scheduler = new ControlledAppendScheduler();
         var sinkReentered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        DebugOutputMirrorService? service = null;
+        PrismLogService? service = null;
         await using var fixture = CreateFixture(scheduler.Schedule, diagnostic =>
         {
             diagnostics.Enqueue(diagnostic);
@@ -140,7 +138,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         service = fixture.Service;
         try
         {
-            service.Mirror("Log001", "reentrant-diagnostic");
+            service.Log(PrismLogLevel.Info, "Log001", "reentrant-diagnostic");
             scheduler.FailNext(new IOException("LOG001 reentrant failure"));
 
             await sinkReentered.Task.WaitAsync(TimeSpan.FromSeconds(1));
@@ -162,7 +160,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         var sinkReentered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var allowDiagnosticReturn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reentrantShutdownCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        DebugOutputMirrorService? service = null;
+        PrismLogService? service = null;
         await using var fixture = CreateFixture(scheduler.Schedule, diagnostic =>
         {
             diagnostics.Enqueue(diagnostic);
@@ -179,7 +177,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         Task? externalShutdown = null;
         try
         {
-            service.Mirror("Log001", "external-shutdown-reentrant-diagnostic");
+            service.Log(PrismLogLevel.Info, "Log001", "external-shutdown-reentrant-diagnostic");
             externalShutdown = service.ShutdownAsync();
             scheduler.FailNext(new IOException("LOG001 external shutdown reentrant failure"));
 
@@ -215,7 +213,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         });
         try
         {
-            fixture.Service.Mirror("Log001", "throwing-diagnostic-sink");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "throwing-diagnostic-sink");
             var shutdown = fixture.Service.ShutdownAsync();
             scheduler.FailNext(new IOException("LOG001 append failure with throwing diagnostic sink"));
 
@@ -236,7 +234,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            fixture.Service.Mirror("Log001", "in-flight");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "in-flight");
             var firstShutdown = fixture.Service.ShutdownAsync();
             var repeatedShutdown = fixture.Service.ShutdownAsync();
 
@@ -261,7 +259,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(fileAppendScheduler: scheduler.Schedule);
         try
         {
-            fixture.Service.Mirror("Log001", "hung-append");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "hung-append");
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
 
@@ -287,7 +285,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(scheduler.Schedule, diagnostics.Enqueue);
 
         await fixture.Service.ShutdownAsync();
-        fixture.Service.Mirror("Log001", "after-shutdown");
+        fixture.Service.Log(PrismLogLevel.Info, "Log001", "after-shutdown");
 
         Assert.Equal(["after-shutdown"], fixture.Service.RecentEntries.Select(entry => entry.Message));
         Assert.Empty(scheduler.Lines);
@@ -310,7 +308,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         await using var fixture = CreateFixture(scheduler.Schedule, diagnostics.Enqueue);
         try
         {
-            fixture.Service.Mirror("Log001", "faulted-background-append");
+            fixture.Service.Log(PrismLogLevel.Info, "Log001", "faulted-background-append");
             var appendTaskReference = scheduler.LastTaskReference;
             scheduler.FailNext(new IOException("LOG001 background failure"));
 
@@ -337,10 +335,10 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         var secondMarker = $"LOG001_SECOND_{Guid.NewGuid():N}";
         var rejectedMarker = $"LOG001_REJECTED_{Guid.NewGuid():N}";
 
-        fixture.Service.Mirror("Log001", firstMarker);
-        fixture.Service.Mirror("Log001", secondMarker);
+        fixture.Service.Log(PrismLogLevel.Info, "Log001", firstMarker);
+        fixture.Service.Log(PrismLogLevel.Info, "Log001", secondMarker);
         await fixture.Service.ShutdownAsync();
-        fixture.Service.Mirror("Log001", rejectedMarker);
+        fixture.Service.Log(PrismLogLevel.Info, "Log001", rejectedMarker);
 
         var lines = await File.ReadAllLinesAsync(fixture.Paths.DebugOutputLogPath);
 
@@ -360,13 +358,13 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         var closing = ExtractMethod(source, "private async void MainWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)");
 
         Assert.Contains("using var mirrorShutdownTimeout = new CancellationTokenSource(MirrorShutdownTimeout);", handler, StringComparison.Ordinal);
-        Assert.Contains("await GetService<IDebugOutputMirrorService>().ShutdownAsync(mirrorShutdownTimeout.Token);", handler, StringComparison.Ordinal);
+        Assert.Contains("await GetService<IPrismLogService>().ShutdownAsync(mirrorShutdownTimeout.Token);", handler, StringComparison.Ordinal);
         Assert.Contains("catch (OperationCanceledException) when (mirrorShutdownTimeout.IsCancellationRequested)", handler, StringComparison.Ordinal);
         Assert.Contains("Debugger.Log", handler, StringComparison.Ordinal);
         Assert.Contains("_scannerDeviceSessionManager.ShutdownAsync", handler, StringComparison.Ordinal);
         Assert.True(
             handler.IndexOf("_scannerDeviceSessionManager.ShutdownAsync", StringComparison.Ordinal) <
-            handler.IndexOf("GetService<IDebugOutputMirrorService>().ShutdownAsync", StringComparison.Ordinal),
+            handler.IndexOf("GetService<IPrismLogService>().ShutdownAsync", StringComparison.Ordinal),
             "Scanner cleanup must begin before bounded mirror shutdown.");
         Assert.DoesNotContain("GetAwaiter().GetResult", handler, StringComparison.Ordinal);
         Assert.DoesNotContain(".Wait()", handler, StringComparison.Ordinal);
@@ -385,9 +383,9 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
     {
         var relativeRoot = Path.Combine("PRISM_LOG001", Guid.NewGuid().ToString("N"));
         var paths = ApplicationDataPathResolver.Resolve(relativeRoot);
-        var service = new DebugOutputMirrorService(
-            new TestDebugOutputSettingsService(fileLogEnabled: true),
-            Options.Create(new LocalSettingsOptions { ApplicationDataFolder = relativeRoot }),
+        var service = new PrismLogService(
+            new TestPrismLogSettingsService(fileLogEnabled: true),
+            relativeRoot,
             fileAppendScheduler,
             diagnosticSink);
 
@@ -458,9 +456,9 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         throw new DirectoryNotFoundException("Could not locate Host Software source root.");
     }
 
-    private sealed class Log001Fixture(DebugOutputMirrorService service, ApplicationDataPaths paths) : IAsyncDisposable
+    private sealed class Log001Fixture(PrismLogService service, ApplicationDataPaths paths) : IAsyncDisposable
     {
-        public DebugOutputMirrorService Service { get; } = service;
+        public PrismLogService Service { get; } = service;
 
         public ApplicationDataPaths Paths { get; } = paths;
 
@@ -475,7 +473,7 @@ public sealed class Log001DebugOutputMirrorLifecycleTests
         }
     }
 
-    private sealed class TestDebugOutputSettingsService(bool fileLogEnabled) : IDebugOutputSettingsService
+    private sealed class TestPrismLogSettingsService(bool fileLogEnabled) : IPrismLogSettingsService
     {
         public bool IsDebugConsoleEnabled => false;
 

@@ -50,7 +50,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
     public void Load_InvalidCoordinatorResult_ReturnsBeforeStageImport()
     {
         var load = ExtractMethod(ReadViewModelSource(), "LoadFilmProfileJson");
-        var importIndex = load.IndexOf("_filmProfileFiles.ImportAsync(CancellationToken.None)", StringComparison.Ordinal);
+        var importIndex = load.IndexOf("_filmProfileFiles.ImportAsync(_terminalCleanupCts.Token)", StringComparison.Ordinal);
         var invalidIndex = load.IndexOf("if (imported.Profile is null)", StringComparison.Ordinal);
         var returnIndex = load.IndexOf("return;", invalidIndex, StringComparison.Ordinal);
         var stageIndex = load.IndexOf("_filmProfileWorkspace.StageImport", StringComparison.Ordinal);
@@ -90,15 +90,10 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         var load = ExtractMethod(source, "LoadFilmProfileJson");
         var apply = ExtractMethod(source, "ApplyStagedFilmProfileImport");
 
-        foreach (var messageKey in new[]
-        {
-            "ScanDebug_Runtime_StatusFilmProfileExported",
-            "ScanDebug_Runtime_StatusSaveFilmProfileFailed"
-        })
-        {
-            Assert.Contains(messageKey, save, StringComparison.Ordinal);
-        }
-        Assert.Equal(2, Count(save, "FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);"));
+        var saved = File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.IncompleteProfile.cs"));
+        Assert.Contains("ScanDebug_Runtime_StatusFilmProfileExported", saved, StringComparison.Ordinal);
+        Assert.Contains("ScanDebug_Runtime_StatusSaveFilmProfileFailed", save, StringComparison.Ordinal);
+        Assert.Equal(2, Count(save, "await SaveIncompleteProfileAsync(target);"));
 
         foreach (var messageKey in new[]
         {
@@ -197,7 +192,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         var publish = ExtractMethod(source, "PublishFilmProfileOperation");
         var save = ExtractMethod(source, "SaveFilmProfileJson");
 
-        Assert.Contains("IsCurrentFilmProfileValidationValid", canSave, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsCurrentFilmProfileValidationValid", canSave, StringComparison.Ordinal);
         Assert.DoesNotContain("HasUnsavedProfileChanges", canSave, StringComparison.Ordinal);
         Assert.Contains("FilmProfileOperationMessage = message;", publish, StringComparison.Ordinal);
         Assert.Contains("FilmProfileOperationSeverity = severity;", publish, StringComparison.Ordinal);
@@ -208,7 +203,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
     }
 
     [Fact]
-    public void Todo5DesiredContract_ExportIsCurrentValidationGatedAndDirtyIndependent()
+    public void Save_IsIndependentOfCompletenessAndScanRemainsValidationGated()
     {
         var source = ReadViewModelSource();
         var canSave = ExtractMethod(source, "CanSaveFilmProfile");
@@ -216,8 +211,8 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         var projection = ExtractMethod(source, "RefreshFilmProfileWorkspaceProjection");
 
         Assert.Contains("CanExecuteRuntimeCommand(ScanDebugRuntimeCommandKind.SaveFilmProfileJson)", canSave, StringComparison.Ordinal);
-        Assert.Contains("IsCurrentFilmProfileValidationValid", canSave, StringComparison.Ordinal);
-        Assert.Contains("!_hasInvalidFilmProfileInput", canSave, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsCurrentFilmProfileValidationValid", canSave, StringComparison.Ordinal);
+        Assert.Contains("CanSaveFilmProfileForScan => CanSaveFilmProfile() && !RequiresIncompleteProfileSave", source, StringComparison.Ordinal);
         Assert.DoesNotContain("HasUnsavedProfileChanges", canSave, StringComparison.Ordinal);
         Assert.Contains("SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();", synchronize, StringComparison.Ordinal);
         Assert.Contains("SaveFilmProfileJsonCommand.NotifyCanExecuteChanged();", projection, StringComparison.Ordinal);
@@ -376,7 +371,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.True(apply.IndexOf("if (result.Status != ScanFilmProfileApplyStatus.Applied)", StringComparison.Ordinal) < applyClearIndex);
         Assert.Equal(1, Count(apply, "_isNewFilmProfilePendingExport = false;"));
         Assert.Contains("_isNewFilmProfilePendingExport", projection, StringComparison.Ordinal);
-        Assert.Contains("ScanFilmProfileDirtyState.IsDirty", projection, StringComparison.Ordinal);
+        Assert.Contains("HasUnsavedWorkbenchEdits", projection, StringComparison.Ordinal);
         Assert.DoesNotContain("_isNewFilmProfilePendingExport = false;", synchronize, StringComparison.Ordinal);
     }
 
@@ -400,9 +395,9 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
 
         Assert.DoesNotContain("RequestFilmProfileImportConfirmationAsync", load, StringComparison.Ordinal);
         Assert.DoesNotContain("RequestFilmProfileDiscardConfirmationAsync", load, StringComparison.Ordinal);
-        Assert.Contains("if (imported.WasCanceled)", load, StringComparison.Ordinal);
-        Assert.True(load.IndexOf("if (imported.WasCanceled)", StringComparison.Ordinal) < load.IndexOf("SetFilmProfileImportError", StringComparison.Ordinal));
-        Assert.True(load.IndexOf("if (imported.WasCanceled)", StringComparison.Ordinal) < load.IndexOf("_filmProfileWorkspace.StageImport", StringComparison.Ordinal));
+        Assert.Contains("if (imported.WasCanceled || !CanReplace())", load, StringComparison.Ordinal);
+        Assert.True(load.IndexOf("if (imported.WasCanceled || !CanReplace())", StringComparison.Ordinal) < load.IndexOf("SetFilmProfileImportError", StringComparison.Ordinal));
+        Assert.True(load.IndexOf("if (imported.WasCanceled || !CanReplace())", StringComparison.Ordinal) < load.IndexOf("_filmProfileWorkspace.StageImport", StringComparison.Ordinal));
         Assert.Contains("SetFilmProfileImportError(imported.Validation ?? new ScanFilmProfileValidationResult())", load, StringComparison.Ordinal);
         Assert.Contains("SetFilmProfileImportError(staged.Validation)", load, StringComparison.Ordinal);
         Assert.DoesNotContain("SetCurrentFilmProfileValidation", load, StringComparison.Ordinal);
@@ -419,7 +414,9 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
     {
         var app = File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), "PRISM Utility", "App.xaml.cs"));
 
-        Assert.Contains("services.AddSingleton<ScanDebugViewModel>();", app, StringComparison.Ordinal);
+        Assert.Contains("services.AddSingleton<ScanDebugViewModel>(provider =>", app, StringComparison.Ordinal);
+        Assert.Contains("ActivatorUtilities.CreateInstance<ScanDebugViewModel>(provider)", app, StringComparison.Ordinal);
+        Assert.Contains("TrackResolvedViewModel(viewModel);", app, StringComparison.Ordinal);
         Assert.DoesNotContain("services.AddTransient<ScanDebugViewModel>();", app, StringComparison.Ordinal);
     }
 
@@ -495,7 +492,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         var projection = ExtractMethod(source, "RefreshFilmProfileWorkspaceProjection");
 
         Assert.Equal(1, Count(source, "HasUnsavedProfileChanges ="));
-        Assert.Contains("ScanFilmProfileDirtyState.IsDirty", projection, StringComparison.Ordinal);
+        Assert.Contains("HasUnsavedWorkbenchEdits", projection, StringComparison.Ordinal);
         Assert.DoesNotContain("MarkProfileDirty", source, StringComparison.Ordinal);
         Assert.Contains("_hasInvalidFilmProfileInput", source, StringComparison.Ordinal);
         Assert.Contains("_isSynchronizingFilmProfileWorkspace", source, StringComparison.Ordinal);
@@ -561,7 +558,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.Contains("var acquisitionDevice = _deviceSettings.Settings.Normalize();", acquisition, StringComparison.Ordinal);
         foreach (var channel in Enumerable.Range(1, 4))
             Assert.Contains($"acquisitionDevice.Channel{channel}Role", acquisition, StringComparison.Ordinal);
-        Assert.Contains("AcquisitionChannelAssignment: BuildDebugChannelAssignment()", acquisition, StringComparison.Ordinal);
+        Assert.Contains("AcquisitionChannelAssignment: BuildDebugChannelAssignment(useTrialCapture: false)", acquisition, StringComparison.Ordinal);
         Assert.Contains("WhiteChannelSettings: _whiteChannelSettings", acquisition, StringComparison.Ordinal);
         Assert.Contains("clearUnusedInputs: false", acquisition, StringComparison.Ordinal);
     }
@@ -627,7 +624,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.Contains("_filmProfileWorkspace.ApplyStagedImportAsync", apply, StringComparison.Ordinal);
         Assert.DoesNotContain("ApplyDraftToFields", apply, StringComparison.Ordinal);
         Assert.True(selection.IndexOf("if (_isSynchronizingFilmProfileWorkspace)", StringComparison.Ordinal) < selection.IndexOf("HandleSelectedCalibrationChannelChangedAsync", StringComparison.Ordinal));
-        Assert.Contains("ScanFilmProfileDirtyState.IsDirty", projection, StringComparison.Ordinal);
+        Assert.Contains("HasUnsavedWorkbenchEdits", projection, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -668,7 +665,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
 
         AssertNoExactSymbol(source, "FilmProfileValidationIssues");
         AssertNoExactSymbol(source, "FilmProfileValidationSummary");
-        Assert.Contains("FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);", save, StringComparison.Ordinal);
+        Assert.DoesNotContain("FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);", save, StringComparison.Ordinal);
         Assert.Contains("FilmProfileValidationReviewRequested?.Invoke(this, EventArgs.Empty);", validate, StringComparison.Ordinal);
         Assert.Contains("SetCurrentFilmProfileValidation(validation);", validate, StringComparison.Ordinal);
         AssertNoExactSymbol(setCurrent, "FilmProfileValidationIssues");
@@ -725,7 +722,12 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
         Assert.DoesNotContain("_calibrationProfiles.SaveProfileAsync", save, StringComparison.Ordinal);
         Assert.DoesNotContain("_calibrationProfiles.ReplaceAsync", load, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.ApplyStagedImportAsync", apply, StringComparison.Ordinal);
-        Assert.Contains("if (!TryGetSavedCalibrationProfile(channelRole, out var profile))", workflow, StringComparison.Ordinal);
+        Assert.Contains("if (!TryGetCaptureProfile(channelRole, out var profile))", workflow, StringComparison.Ordinal);
+        var trialSampling = File.ReadAllText(Path.Combine(FindHostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.PrototypeSampling.cs"));
+        var captureProfile = ExtractMethod(trialSampling, "TryGetCaptureProfile");
+        Assert.Contains("if (_trialCaptureContext is null) return TryGetSavedCalibrationProfile(role, out profile!);", captureProfile, StringComparison.Ordinal);
+        Assert.Contains("return TryBuildCurrentCalibrationProfile(out profile!);", captureProfile, StringComparison.Ordinal);
+        Assert.Contains("return TryGetCalibrationProfile(role, out profile!);", captureProfile, StringComparison.Ordinal);
         Assert.Contains("ScanDebug_Runtime_CalibrationChannel_NoSavedProfile", workflow, StringComparison.Ordinal);
         Assert.Contains("passProfiles[passIndex] = profile.Parameters;", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("? profile.Parameters : fallbackSnapshot", workflow, StringComparison.Ordinal);
@@ -1044,6 +1046,7 @@ public sealed class ScanDebugFilmProfileOrchestrationSourceTests
             var declaration = source[lineStart..candidate];
             if (declaration.Contains("private ", StringComparison.Ordinal)
                 || declaration.Contains("internal ", StringComparison.Ordinal)
+                || declaration.Contains("protected ", StringComparison.Ordinal)
                 || declaration.Contains("public ", StringComparison.Ordinal)
                 || declaration.Contains("partial ", StringComparison.Ordinal))
             {

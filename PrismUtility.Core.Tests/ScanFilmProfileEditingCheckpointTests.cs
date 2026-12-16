@@ -33,8 +33,7 @@ public sealed class ScanFilmProfileEditingCheckpointTests
         Assert.Same(capturedForFile, workspace.Snapshot.BaselineDraft);
         Assert.Same(import, workspace.Snapshot.ImportResult);
         Assert.True(workspace.Snapshot.IsDirty);
-        Assert.Equal(runnable.ProfileName, workspace.LastSavedDocument!.ProfileName);
-        Assert.Equal(runnable.AcquisitionSettings, workspace.LastSavedDocument.AcquisitionSettings);
+        Assert.Null(workspace.LastSavedDocument);
         Assert.Same(workspace.Snapshot, Assert.Single(notifications));
         Assert.Empty(repository.CallLog);
 

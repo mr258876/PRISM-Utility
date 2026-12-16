@@ -31,6 +31,7 @@ public sealed class ScanProfileFacadeRetirementSourceTests
         var scan = File.ReadAllText(Path.Combine(HostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanViewModel.cs"));
         var scanDebug = File.ReadAllText(Path.Combine(HostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.cs"));
         var whiteChannel = File.ReadAllText(Path.Combine(HostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.WhiteChannel.cs"));
+        var sampling = File.ReadAllText(Path.Combine(HostSoftwareRoot(), "PRISM Utility", "ViewModels", "ScanDebugViewModel.PrototypeSampling.cs"));
 
         Assert.Contains("IScanCalibrationProfileRepository", scan, StringComparison.Ordinal);
         Assert.Contains("IScanFilmProfileFileCoordinator", scan, StringComparison.Ordinal);
@@ -38,7 +39,9 @@ public sealed class ScanProfileFacadeRetirementSourceTests
         Assert.Contains("IScanCalibrationProfileRepository", scanDebug, StringComparison.Ordinal);
         Assert.Contains("_calibrationProfiles.Snapshot.Profiles", scanDebug, StringComparison.Ordinal);
         Assert.Contains("_filmProfileWorkspace.ApplyStagedImportAsync", scanDebug, StringComparison.Ordinal);
-        Assert.Contains("if (!TryGetSavedCalibrationProfile(channelRole, out var profile))", scanDebug, StringComparison.Ordinal);
+        Assert.Contains("if (!TryGetCaptureProfile(channelRole, out var profile))", scanDebug, StringComparison.Ordinal);
+        Assert.Contains("if (_trialCaptureContext is null) return TryGetSavedCalibrationProfile(role, out profile!);", sampling, StringComparison.Ordinal);
+        Assert.Contains("return TryBuildCurrentCalibrationProfile(out profile!);", sampling, StringComparison.Ordinal);
         var savedProfile = ScanDebugFilmProfileOrchestrationSourceTests.ExtractMethod(whiteChannel, "TryGetSavedCalibrationProfile");
         Assert.Contains("_calibrationProfiles.TryGetProfile(role, out profile!)", savedProfile, StringComparison.Ordinal);
         Assert.Contains("saved?.GetSourceSettings(SelectedWhiteLightSource)?.Profile", savedProfile, StringComparison.Ordinal);
