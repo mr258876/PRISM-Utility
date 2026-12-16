@@ -10,6 +10,12 @@ public static class ScanChannelRoleHelper
     public static int CountRole(IEnumerable<string> roles, string role)
         => roles.Count(candidate => string.Equals(candidate, role, StringComparison.OrdinalIgnoreCase));
 
+    public static bool HasRgbChannels(IEnumerable<string> roles)
+    {
+        var captured = roles as IReadOnlyCollection<string> ?? roles.ToArray();
+        return CountRole(captured, "Red") == 1 && CountRole(captured, "Green") == 1 && CountRole(captured, "Blue") == 1;
+    }
+
     public static int CountActiveRoles(IEnumerable<string> roles)
         => roles.Count(IsActiveRole);
 

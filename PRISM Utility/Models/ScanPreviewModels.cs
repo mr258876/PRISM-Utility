@@ -1,4 +1,10 @@
-namespace PRISM_Utility.Core.Models;
+namespace PRISM_Utility.Models;
+
+internal static class ScanPreviewLimits
+{
+    public const int MaxPreviewRows = 8192;
+    public const int WaterfallPreviewHeight = 512;
+}
 
 public enum ScanPreviewPixelFormat
 {

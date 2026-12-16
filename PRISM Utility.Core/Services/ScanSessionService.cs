@@ -102,7 +102,10 @@ public class ScanSessionService : IScanSessionService
 
             _singleTransferMaxBytes = ResolveSingleTransferMaxBytes(_imageSession, _bulkInPipe);
 
-            _connectionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            // A command can reuse its token for connect and capture. Keep the
+            // ACK reader alive for STOP and restoration until disconnect.
+            ct.ThrowIfCancellationRequested();
+            _connectionCts = new CancellationTokenSource();
             _ackChannel.Start(_controlSession, _connectionCts.Token);
             IsConnected = true;
             return new ScanOperationResult(true, "Scanner sessions connected.");

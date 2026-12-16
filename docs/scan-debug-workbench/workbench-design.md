@@ -117,6 +117,6 @@
 
 - [页面 XAML](../../PRISM%20Utility/Views/ScanDebugPage.xaml)和[页面生命周期与交互](../../PRISM%20Utility/Views/ScanDebugPage.xaml.cs)
 - [工作台 ViewModel](../../PRISM%20Utility/ViewModels/ScanDebugViewModel.cs)及同目录相关 partial 文件
-- [预览布局计算](../../PRISM%20Utility.Core/Models/ScanWorkbenchPreviewLayout.cs)
+- [预览布局计算](../../PRISM%20Utility/Models/ScanWorkbenchPreviewLayout.cs)
 - [配置工作区](../../PRISM%20Utility.Core/Services/ScanFilmProfileWorkspace.cs)
 - [中文资源](../../PRISM%20Utility/Strings/zh-CN/Resources.resw)和[英文资源](../../PRISM%20Utility/Strings/en-us/Resources.resw)

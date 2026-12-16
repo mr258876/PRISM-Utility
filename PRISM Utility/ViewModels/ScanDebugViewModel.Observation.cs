@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 using Microsoft.UI.Xaml;
 
 namespace PRISM_Utility.ViewModels;

@@ -1,4 +1,4 @@
-namespace PRISM_Utility.Core.Models;
+namespace PRISM_Utility.Models;
 
 public readonly record struct ScanRoiOverlayLabelLayoutInput(
     int Index,

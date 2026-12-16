@@ -79,12 +79,84 @@ public sealed class ScanFifoClearTests
         Assert.Equal("clear", scanner.Events.Last());
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    public async Task InterruptedImageRead_StopsOnlyStartedSegmentAndWaitsForStopAck(int segment, bool cancel)
+    {
+        var scanner = new Scanner { InterruptAt = segment, CancelRead = cancel };
+        var diagnostics = new List<string>();
+
+        var result = await scanner.RunAsync(segments: segment == 1 ? 1 : 3, onDiagnostic: diagnostics.Add);
+
+        Assert.False(result.Success);
+        Assert.Null(result.ImageBytes);
+        Assert.Equal(cancel, result.IsCanceled);
+        Assert.Contains(cancel ? "Scan stopped." : "image read failed", result.Message);
+        Assert.Equal(segment, scanner.Events.Count(e => e == "start"));
+        Assert.Single(scanner.Events, e => e == "stop");
+        Assert.Equal("stop", scanner.Events.Last());
+        Assert.True(scanner.StopTokenWasUsable);
+        Assert.Contains(diagnostics, entry => entry.Contains("STOP_SCAN ACK received", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CancellationWaitingForDoneAck_StopsAndReturnsCancellation()
+    {
+        var scanner = new Scanner { CancelAfterImage = true };
+        var diagnostics = new List<string>();
+
+        var result = await scanner.RunAsync(onDiagnostic: diagnostics.Add);
+
+        Assert.True(result.IsCanceled);
+        Assert.Equal("stop", scanner.Events.Last());
+        Assert.Contains(diagnostics, entry => entry.Contains("STOP_SCAN ACK received", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RejectedStopAck_IsReportedWithoutReplacingImageReadFailure()
+    {
+        var scanner = new Scanner { InterruptAt = 1, StopStatus = 0xEE };
+        var diagnostics = new List<string>();
+
+        var result = await scanner.RunAsync(ScanBulkInReadMode.MultiBuffered, onDiagnostic: diagnostics.Add);
+
+        Assert.False(result.Success);
+        Assert.False(result.IsCanceled);
+        Assert.Contains("image read failed", result.Message);
+        Assert.Contains(diagnostics, entry => entry.Contains("STOP_SCAN ACK status: USB_STATUS_HW_ERROR", StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, entry => entry.Contains("STOP_SCAN ACK received", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task MissingDoneAck_RetainsGraceCheckAndStopsOnce()
+    {
+        var scanner = new Scanner { StartStatus = 0xE5 };
+        var diagnostics = new List<string>();
+
+        var result = await scanner.RunAsync(onDiagnostic: diagnostics.Add);
+
+        Assert.False(result.Success);
+        Assert.False(result.IsCanceled);
+        Assert.Contains("done ACK not received in time", result.Message);
+        Assert.Contains(diagnostics, entry => entry.Contains("grace wait", StringComparison.Ordinal));
+        Assert.Single(scanner.Events, e => e == "stop");
+    }
+
     internal sealed class Scanner
     {
         public List<string> Events { get; } = [];
         public bool Busy { get; init; }
         public int FailClearAt { get; init; }
         public bool CancelOnClear { get; init; }
+        public int InterruptAt { get; init; }
+        public bool CancelRead { get; init; }
+        public bool CancelAfterImage { get; init; }
+        public byte StartStatus { get; init; }
+        public byte StopStatus { get; init; }
+        public bool StopTokenWasUsable { get; private set; }
         private CancellationTokenSource? _scan;
         private readonly Channel<byte[]> _acks = Channel.CreateUnbounded<byte[]>();
         private TaskCompletionSource<byte[]>? _read;
@@ -100,13 +172,32 @@ public sealed class ScanFifoClearTests
             using var control = new Session(this, false);
             using var image = new Session(this, true);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            _scan = timeout;
+            // The connection's ACK reader outlives cancellation of one scan.
+            using var scan = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+            _scan = scan;
             channel.Start(control, timeout.Token);
+            void InterruptPendingRead(string status)
+            {
+                if (_segment != InterruptAt || !status.Contains("receiving image lines", StringComparison.Ordinal))
+                    return;
+                if (CancelRead)
+                    scan.Cancel();
+                else
+                    _read!.SetException(new IOException("image read failed"));
+            }
+            void ReportDiagnostic(string message)
+            {
+                onDiagnostic?.Invoke(message);
+                if (CancelAfterImage && message.Contains("619C image bytes:", StringComparison.Ordinal))
+                    scan.Cancel();
+            }
             try
             {
+                Action<string>? status = InterruptAt > 0 ? InterruptPendingRead : null;
+                Action<string>? diagnostic = CancelAfterImage ? ReportDiagnostic : onDiagnostic;
                 return segments == 1
-                    ? await runner.StartScanAsync(control, image, 1, timeout.Token, onDiagnostic: onDiagnostic)
-                    : await runner.StartSegmentedScanAsync(control, image, segments, 1, timeout.Token, onDiagnostic: onDiagnostic);
+                    ? await runner.StartScanAsync(control, image, 1, scan.Token, status, diagnostic)
+                    : await runner.StartSegmentedScanAsync(control, image, segments, 1, scan.Token, status, diagnostic);
             }
             finally
             {
@@ -149,14 +240,25 @@ public sealed class ScanFifoClearTests
                     if (scanner.Busy)
                         status = 0xE6;
                 }
+                else if (opcode == ScanDebugConstants.UsbCmdStopScan)
+                {
+                    scanner.Events.Add("stop");
+                    scanner.StopTokenWasUsable = ct.CanBeCanceled && !ct.IsCancellationRequested;
+                    status = scanner.StopStatus;
+                }
                 else
                 {
                     Assert.Equal(ScanDebugConstants.UsbCmdStartScan, opcode);
                     scanner.Events.Add("start");
-                    var frame = new byte[ScanDebugConstants.BytesPerLine];
-                    frame[0] = (byte)scanner._segment;
-                    scanner._read!.SetResult(frame);
-                    completed = 1;
+                    status = scanner.StartStatus;
+                    if (scanner.InterruptAt != scanner._segment)
+                    {
+                        var frame = new byte[ScanDebugConstants.BytesPerLine];
+                        frame[0] = (byte)scanner._segment;
+                        scanner._read!.SetResult(frame);
+                        if (!scanner.CancelAfterImage)
+                            completed = 1;
+                    }
                 }
 
                 scanner._acks.Writer.TryWrite([0x5A, opcode, status, 8, 0, 1, 0, 0, 0, completed, 0, 0, 0]);

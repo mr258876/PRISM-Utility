@@ -42,6 +42,8 @@ public sealed class CliApplicationTests : IDisposable
     [InlineData("device list --log-level 1")]
     [InlineData("focus auto --quiet --quiet")]
     [InlineData("calibrate blue")]
+    [InlineData("calibrate black --yes --save-profile new.json")]
+    [InlineData("profile info test.json --save-profile new.json")]
     [InlineData("scan --ignore")]
     public async Task InvalidOptionFailsBeforeDeviceAccess(string command)
         => Assert.Equal(2, (await RunAsync(command.Split(' '))).Code);
@@ -57,6 +59,19 @@ public sealed class CliApplicationTests : IDisposable
         Assert.Equal(5, result.Code);
         Assert.NotEmpty(result.Json["details"]!);
         Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public async Task OversizedOrUnfinishedProfileIsNeverExecutable()
+    {
+        var path = Path.Combine(_root, "draft.json");
+        var source = File.ReadAllText(Fixture("5207-v5"));
+        File.WriteAllText(path, source.PadRight(ScanFilmProfileEditStateService.MaximumFileBytes + 1));
+        Assert.Equal(5, (await RunAsync("profile", "validate", path)).Code);
+        var draft = JObject.Parse(source);
+        draft["RawFields"] = new JObject();
+        File.WriteAllText(path, draft.ToString());
+        Assert.Equal(5, (await RunAsync("scan", "--profile", path, "--channels", "Blue", "--settings", Settings, "--dry-run")).Code);
     }
 
     [Fact]
@@ -154,6 +169,19 @@ public sealed class CliApplicationTests : IDisposable
         var result = await RunAsync("scan", "--profile", Fixture("5207-v5"), "--settings", Settings, "--channels", "Blue", "--output", Settings);
         Assert.Equal(7, result.Code);
         Assert.Equal("{}", File.ReadAllText(Settings));
+    }
+
+    [Fact]
+    public async Task CalibrationNeverOverwritesAnExistingFileOrUsesTheOutputAsALog()
+    {
+        var source = Fixture("5207-v5");
+        var path = Path.Combine(_root, "copy.json");
+        File.WriteAllText(path, "original");
+        var blocked = await RunAsync("calibrate", "white", "--yes", "--profile", source, "--settings", Settings, "--save-profile", path);
+        Assert.Equal(7, blocked.Code);
+        var collision = await RunAsync("calibrate", "black", "--yes", "--profile", source, "--log-file", path, "--save-profile", path);
+        Assert.Equal(2, collision.Code);
+        Assert.Equal("original", File.ReadAllText(path));
     }
 
     [Fact]

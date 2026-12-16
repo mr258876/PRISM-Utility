@@ -1,4 +1,4 @@
-namespace PRISM_Utility.Core.Models;
+namespace PRISM_Utility.Models;
 
 /// <summary>Editor text retained separately from the validated, scan-ready profile.</summary>
 public sealed record ScanFilmProfileEditorInputs(

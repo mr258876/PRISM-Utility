@@ -3722,7 +3722,7 @@ public sealed class FilmProfileSourceContractTests
         Assert.Contains("[RelayCommand(CanExecute = nameof(CanRunAutoFocus))]", viewModel, StringComparison.Ordinal);
         Assert.Contains("if (!TryClaimRuntimeOperation(ScanDebugRuntimeCommandKind.AutoFocus, out var runtimeClaim))", autofocus, StringComparison.Ordinal);
         Assert.Contains("RunConnectedSessionStateAsync", autofocus, StringComparison.Ordinal);
-        Assert.Contains("_autoFocus.AutoFocusAsync", autofocus, StringComparison.Ordinal);
+        Assert.Contains("_adjustments.AutoFocusAsync", autofocus, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string source, string value)

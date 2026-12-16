@@ -54,9 +54,10 @@ dotnet publish 'PRISM Utility.Cli' -c Release -r win-x64 --self-contained false 
 $prism = '.\.artifacts\cli\win-x64\prism.exe'
 & $prism --help
 & $prism scan --profile '.\PrismUtility.Core.Tests\Fixtures\FilmProfile\5207-v5.json' --channels Blue --rows 16 --dry-run --json
+& $prism batch --file .\docs\cli-batch.example.json --dry-run --json
 ```
 
-The CLI targets .NET 8 x64 and has no WinUI dependency. DNG export requires the matching native bridge to be built before publishing. See [the CLI guide](docs/cli.md) for settings, commands and exit codes.
+The CLI targets .NET 8 x64 and has no WinUI dependency. DNG export requires the matching native bridge to be built before publishing. See [the CLI guide](docs/cli.md) for stationary trials, continuous capture, batch jobs, focus, calibration, device controls and exit codes.
 
 ## Run the desktop application
 

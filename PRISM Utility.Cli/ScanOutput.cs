@@ -24,17 +24,54 @@ internal sealed class ScanOutput : IDisposable
         Directory.CreateDirectory(_staging);
     }
 
-    public static ScanOutput Begin(string directory, string format, IPrismLogger log)
+    public static ScanOutput Begin(string directory, string format, IPrismLogger log, bool requireDng = false)
     {
         try
         {
-            if (format == "dng")
+            if (format == "dng" || requireDng)
                 DngWriterService.VerifyDeployment();
             return new(directory, format, log);
         }
         catch (Exception ex)
         {
             throw new CliException(7, $"Cannot prepare {format} output: {ex.Message}", inner: ex);
+        }
+    }
+
+    private async Task CommitAsync(object manifest, CancellationToken ct)
+    {
+        await File.WriteAllTextAsync(Path.Combine(_staging, "manifest.json"), CliApplication.Serialize(manifest, true), ct);
+        ct.ThrowIfCancellationRequested();
+        Directory.Move(_staging, _destination);
+        _published = true;
+    }
+
+    public async Task<string> PublishFrameAsync(int frame, int rows, DateTimeOffset started, ScanParameterSnapshot parameters,
+        byte[] image, IScanImageOutputService output, CancellationToken ct)
+    {
+        try
+        {
+            var file = "frame.raw";
+            if (_format == "dng")
+            {
+                var metadata = new ScanDngCaptureMetadata(started, await output.SnapshotDngGeometryAsync(), null)
+                    { IlluminationUncontrolled = true };
+                var path = await output.ExportMonochromeDngAsync(_staging, image, rows,
+                    parameters.ExposureTicks, parameters.SysClockKhz, "CCD", cancellationToken: ct, captureMetadata: metadata);
+                file = Path.GetFileName(path);
+            }
+            else
+            {
+                await File.WriteAllBytesAsync(Path.Combine(_staging, file), image, ct);
+            }
+
+            await CommitAsync(new { frame, rows, started, parameters, format = _format,
+                rawBytesPerLine = ScanDebugConstants.BytesPerLine, files = new[] { file } }, ct);
+            return _destination;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new CliException(7, $"Cannot export frame {frame}: {ex.Message}", inner: ex);
         }
     }
 
@@ -83,6 +120,7 @@ internal sealed class ScanOutput : IDisposable
             {
                 format = _format,
                 plan.ProfileName,
+                plan.Request.EnableMotorTransport,
                 result.CaptureId,
                 started,
                 result.Rows,
@@ -100,10 +138,7 @@ internal sealed class ScanOutput : IDisposable
                 alignment,
                 files
             };
-            await File.WriteAllTextAsync(Path.Combine(_staging, "manifest.json"), CliApplication.Serialize(manifest, true), ct);
-            ct.ThrowIfCancellationRequested();
-            Directory.Move(_staging, _destination);
-            _published = true;
+            await CommitAsync(manifest, ct);
             return new { directory = _destination, result.CaptureId, result.Rows, files, manifest = "manifest.json", alignment };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

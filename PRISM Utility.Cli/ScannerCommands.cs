@@ -6,9 +6,9 @@ using PRISM_Utility.Core.Services;
 
 namespace PRISM_Utility.Cli;
 
-internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger log)
+internal sealed partial class ScannerCommands(IServiceProvider services, IPrismLogger log)
 {
-    public async Task<object> ExecuteAsync(CliOptions options, LocalSettingsSnapshot settings, CancellationToken ct)
+    public async Task<object> ExecuteAsync(CliOptions options, LocalSettingsSnapshot settings, CancellationToken ct, ScanBatch? batch = null)
     {
         if (options.Command == "device list")
         {
@@ -42,7 +42,15 @@ internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger lo
             };
         }
         if (options.Command.StartsWith("calibrate ", StringComparison.Ordinal))
+        {
+            if (options.SaveProfile is { } destination)
+            {
+                var path = Path.GetFullPath(destination);
+                if (Path.Exists(path) || !Directory.Exists(Path.GetDirectoryName(path)))
+                    throw new CliException(7, "--save-profile requires a new file in an existing directory.");
+            }
             AdjustmentCommands.CheckConfirmation(options.Confirmed, options.Json);
+        }
 
         var transfer = services.GetRequiredService<IScanTransferSettingsService>();
         var device = services.GetRequiredService<IScanDeviceSettingsService>();
@@ -51,12 +59,10 @@ internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger lo
         {
             await transfer.InitializeAsync(ct);
             await device.InitializeAsync();
-            if (options.Command == "scan")
-            {
+            if (options.Command is "scan" or "capture trial" or "batch")
                 await color.InitializeAsync(ct);
-                if (options.Format == "dng")
-                    await services.GetRequiredService<IScanDngGeometrySettingsService>().InitializeAsync();
-            }
+            if (options.Format == "dng" || batch?.Jobs.Any(job => job.Format == "dng") == true)
+                await services.GetRequiredService<IScanDngGeometrySettingsService>().InitializeAsync();
             settings.ThrowIfReadFailed();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -65,7 +71,14 @@ internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger lo
         }
 
         ct.ThrowIfCancellationRequested();
-        if (options.Command != "scan")
+        if (batch != null)
+            return await RunBatchAsync(batch, options, device.Settings, color.Settings, transfer.Settings, ct);
+        if (options.Command is "capture single" or "capture continuous")
+            return await CaptureFramesAsync(options, ct);
+        if (options.Engineering is { } engineering)
+            return await WithScannerAsync((session, token) => engineering.ExecuteAsync(services, session, token), ct);
+
+        if (options.Command is not ("scan" or "capture trial"))
         {
             return await WithScannerAsync(async (session, token) =>
             {
@@ -75,74 +88,27 @@ internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger lo
                 if (options.Command == "device status")
                     return new { session.IsConnected, session.Targets, illumination = await session.GetIlluminationStateAsync(token),
                         motors = await session.GetMotionStateAsync(token) };
-                return await AdjustmentCommands.RunAsync(options.Command, services, session, profile, options.Confirmed, token);
+                return await AdjustmentCommands.RunAsync(options.Command, services, session, profile, options.Confirmed, token, options.SaveProfile);
             }, ct);
         }
 
-        var acquisition = profile!.AcquisitionSettings!;
-        var assignment = acquisition.AcquisitionChannelAssignment!;
-        if (options.Channels != null)
-        {
-            var slots = options.Channels.Concat(Enumerable.Repeat("Unused", 4)).Take(5).ToArray();
-            assignment = ScanPreparationService.ProjectAssignment(slots, assignment.Roles, assignment.ReversedFlags);
-        }
-        var selectedProfile = profile with
-        {
-            AcquisitionSettings = acquisition with
-            {
-                Rows = options.Rows ?? acquisition.Rows,
-                AcquisitionChannelAssignment = assignment
-            }
-        };
-        var selection = ScanPreparationService.ResolveProfile(selectedProfile, device.Settings, color.Settings);
-        var roles = selection.ChannelAssignment.Roles.Where(ScanChannelRoleHelper.IsActiveRole).ToArray();
-        if (options.Format == "png" && !new[] { "Red", "Green", "Blue" }.All(roles.Contains))
-            throw new CliException(5, "PNG export requires Red, Green and Blue channels.");
-
+        var job = CreateJob(profile!, new ScanBatch.Job(options.Profile!, options.Format, options.Rows,
+            options.Channels, Trial: options.IsTrial), device.Settings, color.Settings);
         if (options.DryRun)
-        {
-            var preview = ScanPreparationService.Prepare(selection, transfer.Settings);
-            var request = preview.Request;
-            return new
-            {
-                dryRun = true,
-                preview.ProfileName,
-                options.Format,
-                request.Rows,
-                channels = request.PassChannelRoles.Where(ScanChannelRoleHelper.IsActiveRole),
-                request.SysClockKhz,
-                request.ScanMotorId,
-                request.MotorIntervalNs,
-                request.AlternateMotorDirection,
-                request.LinePitchInput!.TargetLinePitchMicrometers,
-                preview.LinePitchPlan.Issues,
-                preview.RequiresLiveClockVerification,
-                estimatedRawBytes = (long)request.Rows * ScanDebugConstants.BytesPerLine * roles.Length
-            };
-        }
+            return Preview(job, transfer.Settings);
 
-        var output = services.GetRequiredService<IScanImageOutputService>();
         using var files = ScanOutput.Begin(options.Output!, options.Format, log);
-        var capture = await WithScannerAsync(async (session, token) =>
-        {
-            var parameters = services.GetRequiredService<IScanParameterService>();
-            var plan = ScanPreparationService.Prepare(selection, transfer.Settings,
-                await parameters.LoadAsync(session, token), session.SingleTransferMaxRows);
-            ScanPreparationService.VerifyClock(plan.Request, await parameters.LoadAsync(session, token));
-            var started = DateTimeOffset.Now;
-            var result = await services.GetRequiredService<IScanWorkflowService>().ExecuteAsync(session,
-                plan.Request, token, onProgress: progress => log.TryLog(PrismLogLevel.Info, "Scan",
-                    $"{progress.CurrentPass}/{progress.TotalPasses} {progress.ChannelRole} {progress.Stage}"));
-            return (plan, result, started);
-        }, ct);
-        return await files.PublishAsync(capture.plan, capture.result, capture.started, output, ct);
+        var capture = await WithScannerAsync((session, token) =>
+            AcquireAsync(job, transfer.Settings, session, restoreParameters: job.Trial, token), ct);
+        return await files.PublishAsync(capture.Plan, capture.Result, capture.Started,
+            services.GetRequiredService<IScanImageOutputService>(), ct);
     }
 
     private async Task<ScanFilmProfileDocumentParseResult> ReadProfileAsync(string path, CancellationToken ct)
     {
         try
         {
-            var json = await File.ReadAllTextAsync(path, ct);
+            var json = await services.GetRequiredService<ScanFilmProfileFileService>().ReadJsonAsync(path, ct);
             var parsed = services.GetRequiredService<IScanFilmProfileDocumentService>().Parse(json);
             if (!parsed.CanApply)
             {
@@ -180,7 +146,10 @@ internal sealed class ScannerCommands(IServiceProvider services, IPrismLogger lo
         }
         catch (Exception ex) when (ex is not (CliException or ScanPreparationException or OperationCanceledException))
         {
-            ct.ThrowIfCancellationRequested();
+            // Workflow and adjustment services aggregate cleanup failures with
+            // the original cancellation. Do not hide a failed restoration.
+            if (ex is not AggregateException)
+                ct.ThrowIfCancellationRequested();
             throw new CliException(6, $"Scanner operation failed: {ex.Message}", inner: ex);
         }
         finally

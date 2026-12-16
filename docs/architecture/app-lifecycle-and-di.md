@@ -30,7 +30,7 @@
 
 ## 实现机制 Implementation mechanism
 
-WinUI 与 [CLI](../cli.md) 均通过 [AddPrismScanner](../../PRISM%20Utility.Core/Services/ScannerServiceCollectionExtensions.cs) 注册扫描服务，包括 USB 使用协调、设备会话、扫描参数、工作流、图像处理和导出。两个入口各自提供 `ILocalSettingsService` 与日志实例。CLI 使用进程内的设置快照，关闭 USB 热插拔监听，按命令需要解析设备服务。离线命令不创建设备会话。
+WinUI 与 [CLI](../cli.md) 均通过 [AddPrismScanner](../../PRISM%20Utility.Core/Services/ScannerServiceCollectionExtensions.cs) 注册扫描服务，包括 USB 使用协调、设备会话、扫描参数、工作流、图像处理和导出。两个入口各自提供 `ILocalSettingsService` 与日志实例。WinUI 根据 `RuntimeHelper.IsMSIX` 在 `MsixLocalSettingsService` 和 Core 的 `JsonLocalSettingsService` 之间选择。两端通过 `ScanFilmProfileFileService` 读写胶片档案，文件选择器和事务句柄由 WinUI 管理。CLI 使用进程内的设置快照，关闭 USB 热插拔监听，按命令需要解析设备服务。离线命令不创建设备会话。
 
 `App` 使用 `Host.CreateDefaultBuilder().UseContentRoot(AppContext.BaseDirectory).ConfigureServices(...).Build()` 建立 Host。注册有三类 lifetime。
 

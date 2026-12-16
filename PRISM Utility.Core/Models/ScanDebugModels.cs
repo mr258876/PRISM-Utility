@@ -16,8 +16,6 @@ public static class ScanDebugConstants
     public const int PackedGroupBytes = 4;
     public const int PackedGroupPixels = 2;
     public const int MaxRows = 137;
-    public const int MaxPreviewRows = 8192;
-    public const int WaterfallPreviewHeight = 512;
     public const int CalibrationSampleRows = 512;
     public const int ShieldPixelStart = 26;
     public const int ShieldPixelEnd = 115;

@@ -27,6 +27,20 @@ public sealed class ConnectedCommandTests : IDisposable, IScanSessionServiceFact
     private int _disconnects;
     private int _disposals;
     private int _reads;
+    private int _restores;
+    private int _workflowCalls;
+    private int _failAt;
+    private int _frames;
+    private bool _cancelSecondFrame;
+    private bool _restoreFailure;
+    private string _settingsJson = "{}";
+    private bool _segmented;
+    private ScanMotorState[] _motors =
+    [
+        new(2, true, false, true, 0, 500_000, 0),
+        new(0, false, false, true, 0, 500_000, 0),
+        new(1, false, false, true, 0, 500_000, 0)
+    ];
     private ScanWorkflowRequest? _request;
 
     [Fact]
@@ -149,13 +163,182 @@ public sealed class ConnectedCommandTests : IDisposable, IScanSessionServiceFact
         Assert.Empty(Directory.GetFileSystemEntries(Output));
     }
 
+    [Theory]
+    [InlineData("single", 1)]
+    [InlineData("continuous", 3)]
+    public async Task FrameCapture_WritesCompleteRawFramesWithoutTransport(string command, int count)
+    {
+        string[] counts = count == 1 ? [] : ["--count", count.ToString()];
+        var result = await RunAsync(0, ["capture", command, "--rows", "16", "--output", Output, ..counts]);
+        var directories = result.GetProperty("result").GetProperty("directories").EnumerateArray().ToArray();
+        Assert.Equal(count, directories.Length);
+        Assert.Equal(count, _frames);
+        Assert.Equal(1, _connects);
+        Assert.Null(_request);
+        foreach (var directory in directories)
+        {
+            var path = directory.GetString()!;
+            Assert.Equal(_image, await File.ReadAllBytesAsync(Path.Combine(path, "frame.raw")));
+            Assert.True(File.Exists(Path.Combine(path, "manifest.json")));
+        }
+    }
+
+    [Fact]
+    public async Task SingleFrameDng_ExportsMonochromeImageAndManifest()
+    {
+        var native = File.Exists(Path.Combine(AppContext.BaseDirectory, "DngSdkWarpper.dll"));
+        var response = await RunAsync(native ? 0 : 7, "capture", "single", "--rows", "16", "--output", Output, "--format", "dng");
+        if (!native)
+        {
+            Assert.Equal(0, _connects);
+            return;
+        }
+        var dir = response.GetProperty("result").GetProperty("directories")[0].GetString()!;
+        var dng = Assert.Single(Directory.GetFiles(dir, "*.dng"));
+        var bytes = await File.ReadAllBytesAsync(dng);
+        Assert.True(bytes.AsSpan().StartsWith("II*\0"u8) || bytes.AsSpan().StartsWith("MM\0*"u8));
+        using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dir, "manifest.json")));
+        Assert.Equal(Path.GetFileName(dng), manifest.RootElement.GetProperty("files")[0].GetString());
+    }
+
+    [Fact]
+    public async Task CaptureOverTransferLimitWithoutRawIo_UsesSegmentedReads()
+    {
+        _settingsJson = """{"ScanBulkInRawIoEnabled":"false"}""";
+        await RunAsync(0, "capture", "single", "--rows", "138", "--output", Output);
+        Assert.True(_segmented);
+        var file = Assert.Single(Directory.GetFiles(Output, "*.raw", SearchOption.AllDirectories));
+        Assert.Equal(138 * ScanDebugConstants.BytesPerLine, new FileInfo(file).Length);
+    }
+
+    [Fact]
+    public async Task ContinuousCapture_CancelledSecondFrameLeavesFirstAndNoPartialFiles()
+    {
+        _cancelSecondFrame = true;
+        await RunAsync(130, "capture", "continuous", "--rows", "16", "--count", "3", "--output", Output);
+        Assert.Equal(2, _frames);
+        var path = Assert.Single(Directory.GetFileSystemEntries(Output));
+        Assert.True(File.Exists(Path.Combine(path, "frame.raw")));
+    }
+
+    [Fact]
+    public async Task TruncatedFrameIsRejectedBeforePublishing()
+    {
+        await RunAsync(6, "capture", "single", "--rows", "17", "--output", Output);
+        Assert.Empty(Directory.GetFileSystemEntries(Output));
+    }
+
+    [Fact]
+    public async Task TrialCapture_SkipsTransportAndRestoresTheCcd()
+    {
+        await RunAsync(0, "capture", "trial", "--profile", Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"),
+            "--channels", "Blue,Green", "--rows", "16", "--output", Output);
+        Assert.False(_request!.EnableMotorTransport);
+        Assert.Null(_request.LinePitchInput);
+        Assert.Equal(1, _restores);
+        Assert.Equal(2, Directory.GetFiles(Output, "*.raw", SearchOption.AllDirectories).Length);
+    }
+
+    [Theory]
+    [InlineData("trial", "running")]
+    [InlineData("trial", "armed")]
+    [InlineData("single", "incomplete")]
+    [InlineData("single", "duplicate")]
+    [InlineData("continuous", "armed")]
+    public async Task CaptureRequiresCompleteIdleMotorStatus(string mode, string fault)
+    {
+        switch (fault)
+        {
+            case "running": _motors[2] = _motors[2] with { Running = true }; break;
+            case "armed": _motors[0] = _motors[0] with { RemainingSteps = 10 }; break;
+            case "incomplete": _motors = _motors[..2]; break;
+            case "duplicate": _motors[1] = _motors[0]; break;
+        }
+        string[] extra = mode switch
+        {
+            "trial" => ["--profile", Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"), "--channels", "Blue"],
+            "continuous" => ["--count", "2"],
+            _ => []
+        };
+        var response = await RunAsync(6, ["capture", mode, "--rows", "16", "--output", Output, ..extra]);
+        Assert.Contains("motor", response.GetProperty("error").GetString()!, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, _frames + _workflowCalls + _restores);
+        Assert.Empty(Directory.GetFileSystemEntries(Output));
+    }
+
+    [Theory]
+    [InlineData(true, false, 130)]
+    [InlineData(true, true, 6)]
+    [InlineData(false, true, 6)]
+    public async Task TrialRestorationFailureIsReportedEvenAfterCancellation(bool cancel, bool failRestore, int expectedExit)
+    {
+        _cancelDuringScan = cancel;
+        _restoreFailure = failRestore;
+        var response = await RunAsync(expectedExit, "capture", "trial", "--profile",
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"),
+            "--channels", "Blue", "--rows", "16", "--output", Output);
+        if (failRestore)
+            Assert.Contains("restore CCD", response.GetProperty("error").GetString()!);
+        Assert.Equal(1, _restores);
+        Assert.Empty(Directory.GetFileSystemEntries(Output));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 3)]
+    [InlineData(2, 6, 1)]
+    public async Task Batch_RestoresAfterEachJobAndStopsAtTheFirstFailure(int failAt, int exit, int expected)
+    {
+        _failAt = failAt;
+        var list = Path.Combine(_root.FullName, "batch.json");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"), Path.Combine(_root.FullName, "film.json"));
+        await File.WriteAllTextAsync(list, """
+            {"version":1,"jobs":[
+              {"profile":"film.json","rows":16,"channels":["Blue"],"repeat":2},
+              {"profile":"film.json","rows":16,"channels":["Green"],"trial":true}
+            ]}
+            """);
+        var response = await RunAsync(exit, "batch", "--file", list, "--output", Output);
+        var summary = response.GetProperty(exit == 0 ? "result" : "details");
+        Assert.Equal(expected, summary.GetProperty("completed").GetArrayLength());
+        Assert.Equal(3, summary.GetProperty("totalCaptures").GetInt32());
+        Assert.Equal(expected, Directory.GetFileSystemEntries(Output).Length);
+        Assert.Equal(1, _connects);
+        Assert.Equal(failAt == 0 ? 3 : failAt, _workflowCalls);
+        Assert.Equal(_workflowCalls, _restores);
+    }
+
+    [Fact]
+    public async Task Batch_SecondJobOverLiveRowLimitRejectsAllBeforeFirstScan()
+    {
+        _settingsJson = """{"ScanBulkInRawIoEnabled":"false"}""";
+        var list = Path.Combine(_root.FullName, "batch.json");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"), Path.Combine(_root.FullName, "film.json"));
+        await File.WriteAllTextAsync(list, """
+            {"version":1,"jobs":[
+              {"profile":"film.json","rows":16,"channels":["Blue"]},
+              {"profile":"film.json","rows":138,"channels":["Green"]}
+            ]}
+            """);
+        var response = await RunAsync(5, "batch", "--file", list, "--output", Output);
+        Assert.Contains("job 2", response.GetProperty("error").GetString());
+        Assert.Equal(0, _workflowCalls + _restores);
+        Assert.Empty(Directory.GetFileSystemEntries(Output));
+    }
+
+    [Fact]
+    public async Task EngineeringQueriesUseTheSessionAndOneBasedMotorNumbers()
+    {
+        var response = await RunAsync(0, "motor", "status", "--motor", "3");
+        Assert.Equal(3, response.GetProperty("result").GetProperty("motor").GetInt32());
+    }
+
     private Task<JsonElement> ScanAsync(int expectedExit)
         => RunAsync(expectedExit, "scan", "--profile", Path.Combine(AppContext.BaseDirectory, "Fixtures", "5207-v5.json"),
             "--channels", "Blue", "--rows", "16", "--output", Output);
 
     private async Task<JsonElement> RunAsync(int expectedExit, params string[] args)
     {
-        await File.WriteAllTextAsync(Settings, "{}");
+        await File.WriteAllTextAsync(Settings, _settingsJson);
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         var code = await CliApplication.RunAsync([.. args, "--settings", Settings, "--json"], stdout, stderr, _stop.Token, services =>
@@ -174,7 +357,7 @@ public sealed class ConnectedCommandTests : IDisposable, IScanSessionServiceFact
         Assert.Null(_usage.ActiveLease);
         Assert.Equal(expectedExit == 7 ? 0 : 1, _disconnects);
         Assert.Equal(expectedExit == 7 ? 0 : 1, _disposals);
-        Assert.Equal("{}", await File.ReadAllTextAsync(Settings));
+        Assert.Equal(_settingsJson, await File.ReadAllTextAsync(Settings));
         return json.RootElement.Clone();
     }
 
@@ -185,6 +368,8 @@ public sealed class ConnectedCommandTests : IDisposable, IScanSessionServiceFact
         Action<int, int>? onByteProgress, ScanWorkflowRowsAvailableHandler? onRowsAvailable)
     {
         _request = request;
+        if (++_workflowCalls == _failAt)
+            throw new IOException("Simulated read failure.");
         if (_cancelDuringScan)
             _stop.Cancel();
         ct.ThrowIfCancellationRequested();
@@ -227,7 +412,19 @@ public sealed class ConnectedCommandTests : IDisposable, IScanSessionServiceFact
             case "GetIlluminationStateAsync":
                 return Task.FromResult(new ScanIlluminationState(71, 0, 0, 0, 1, 0, 0, 4, 4, 4, 4));
             case "GetMotionStateAsync":
-                return Task.FromResult<IReadOnlyList<ScanMotorState>>([new ScanMotorState(2, true, false, true, 0, 500_000, 0)]);
+                return Task.FromResult<IReadOnlyList<ScanMotorState>>(_motors);
+            case "ApplyAsync":
+                ++_restores;
+                if (_restoreFailure)
+                    throw new IOException("Simulated CCD write failure.");
+                return Task.CompletedTask;
+            case "StartSegmentedScanAsync":
+                _segmented = true;
+                return Task.FromResult(new ScanStartResult(true, "OK", new byte[138 * ScanDebugConstants.BytesPerLine]));
+            case "StartScanAsync":
+                if (++_frames == 2 && _cancelSecondFrame)
+                    _stop.Cancel();
+                return Task.FromResult(new ScanStartResult(true, "OK", _image));
             case "LoadAsync":
                 _reads++;
                 return Task.FromResult(new ScanParameterSnapshot(1234, 1, 7, 2, 8, _clockChanged && _reads > 1 ? 53_000u : 52_000u));

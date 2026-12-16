@@ -1,13 +1,11 @@
-using System.Text;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Services;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Windows.Storage.Streams;
 
 namespace PRISM_Utility.Services;
 
-public sealed class ScanFilmProfileFileGateway : IScanFilmProfileFileGateway
+public sealed class ScanFilmProfileFileGateway(ScanFilmProfileFileService files) : IScanFilmProfileFileGateway
 {
     public async Task<ScanFilmProfileFileReadResult> ReadJsonAsync()
     {
@@ -17,9 +15,8 @@ public sealed class ScanFilmProfileFileGateway : IScanFilmProfileFileGateway
         var file = await picker.PickSingleFileAsync();
         if (file is null)
             return new ScanFilmProfileFileReadResult(true, null);
-        if ((await file.GetBasicPropertiesAsync()).Size > ScanFilmProfileEditStateService.MaximumFileBytes)
-            throw new InvalidDataException("The configuration exceeds the maximum file size.");
-        return new ScanFilmProfileFileReadResult(false, await FileIO.ReadTextAsync(file), file.Name, CreateSaveTarget(file));
+        using var stream = await file.OpenStreamForReadAsync();
+        return new ScanFilmProfileFileReadResult(false, await files.ReadJsonAsync(stream), file.Name, CreateSaveTarget(file));
     }
 
     public async Task<ScanFilmProfileFileWriteResult> WriteJsonAsync(string suggestedFileName, Func<string, string> createText)
@@ -36,18 +33,13 @@ public sealed class ScanFilmProfileFileGateway : IScanFilmProfileFileGateway
         return result with { SaveTarget = target };
     }
 
-    private static ScanFilmProfileFileWriter CreateSaveTarget(StorageFile file) => async createText =>
+    private ScanFilmProfileFileWriter CreateSaveTarget(StorageFile file) => async createText =>
     {
         var name = file.Name;
         var text = createText(name);
-        if (Encoding.UTF8.GetByteCount(text) > ScanFilmProfileEditStateService.MaximumFileBytes)
-            throw new InvalidDataException("The configuration exceeds the maximum file size.");
         using var transaction = await file.OpenTransactedWriteAsync();
-        transaction.Stream.Size = 0;
-        using var writer = new DataWriter(transaction.Stream);
-        writer.WriteString(text);
-        await writer.StoreAsync();
-        writer.DetachStream();
+        using var stream = transaction.Stream.AsStream();
+        await files.WriteJsonAsync(stream, text);
         await transaction.CommitAsync();
         return new ScanFilmProfileFileWriteResult(false, name);
     };

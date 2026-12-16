@@ -1,7 +1,6 @@
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
-using PRISM_Utility.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;

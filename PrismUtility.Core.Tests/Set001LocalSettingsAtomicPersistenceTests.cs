@@ -1,14 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
+using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
-using PRISM_Utility.Models;
-using PRISM_Utility.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -33,6 +31,56 @@ public sealed class Set001LocalSettingsAtomicPersistenceTests : IDisposable
         var document = JObject.Parse(await File.ReadAllTextAsync(settingsPath));
         Assert.Equal("42", document["answer"]?.Value<string>());
         Assert.Equal(42, await CreateService(applicationDataFolder, writer).ReadSettingAsync<int?>("answer"));
+    }
+
+    [Fact]
+    public async Task IndependentWritersMergeTheLatestFileWhileCliSnapshotStaysPrivate()
+    {
+        var folder = CreateApplicationDataFolder();
+        var path = GetSettingsPath(folder);
+        var first = CreateService(folder, new AtomicFileWriter());
+        var second = CreateService(folder, new AtomicFileWriter());
+        await first.SaveSettingAsync("film", "电影胶片");
+        var snapshot = await LocalSettingsSnapshot.LoadAsync(path, CancellationToken.None);
+        Assert.Equal("电影胶片", await snapshot.ReadSettingAsync<string>("film"));
+        Assert.Equal("电影胶片", await second.ReadSettingAsync<string>("film"));
+
+        await snapshot.SaveSettingAsync("film", "private");
+        await snapshot.SaveSettingAsync("in-memory-migration", 7);
+        await Task.WhenAll(Enumerable.Range(0, 20)
+            .Select(index => (index % 2 == 0 ? first : second).SaveSettingAsync($"key-{index}", index)));
+        var reloaded = await LocalSettingsSnapshot.LoadAsync(path, CancellationToken.None);
+        for (var index = 0; index < 20; index++)
+            Assert.Equal(index, await reloaded.ReadSettingAsync<int?>($"key-{index}"));
+        Assert.Equal("电影胶片", await reloaded.ReadSettingAsync<string>("film"));
+        Assert.Null(await first.ReadSettingAsync<int?>("in-memory-migration"));
+        Assert.Null(await snapshot.ReadSettingAsync<int?>("key-1"));
+        Assert.Equal("private", await snapshot.ReadSettingAsync<string>("film"));
+        Assert.Empty(GetTaskOwnedTemps(path));
+    }
+
+    [Fact]
+    public async Task WriterDoesNotReplaceAnInvalidDocumentWithAOneKeyFile()
+    {
+        var folder = CreateApplicationDataFolder();
+        var path = GetSettingsPath(folder);
+        var service = CreateService(folder, new AtomicFileWriter());
+        await service.SaveSettingAsync("initial", true);
+        await File.WriteAllTextAsync(path, "null");
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.SaveSettingAsync("next", 2));
+        await Assert.ThrowsAsync<InvalidDataException>(() => LocalSettingsSnapshot.LoadAsync(path, CancellationToken.None));
+        Assert.Equal("null", await File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
+    public async Task MissingSettingsAreOptionalForTheWritableStoreButExplicitSnapshotPathsMustExist()
+    {
+        var folder = CreateApplicationDataFolder();
+        var path = GetSettingsPath(folder);
+        var service = CreateService(folder, new AtomicFileWriter());
+        Assert.Null(await service.ReadSettingAsync<int?>("unset"));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => LocalSettingsSnapshot.LoadAsync(path, CancellationToken.None));
+        Assert.False(File.Exists(path));
     }
 
     [Fact]
@@ -66,17 +114,17 @@ public sealed class Set001LocalSettingsAtomicPersistenceTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IFileService, FileService>();
         services.AddSingleton<IAtomicFileWriter, AtomicFileWriter>();
-        services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
-        services.Configure<LocalSettingsOptions>(options =>
+        services.AddSingleton<ILocalSettingsService, JsonLocalSettingsService>();
+        services.AddSingleton(new LocalSettingsOptions
         {
-            options.ApplicationDataFolder = applicationDataFolder;
-            options.LocalSettingsFile = "LocalSettings.json";
+            ApplicationDataFolder = applicationDataFolder,
+            LocalSettingsFile = "LocalSettings.json"
         });
 
         using var provider = services.BuildServiceProvider();
         var resolved = provider.GetRequiredService<ILocalSettingsService>();
 
-        Assert.IsType<LocalSettingsService>(resolved);
+        Assert.IsType<JsonLocalSettingsService>(resolved);
         Assert.Same(resolved, provider.GetRequiredService<ILocalSettingsService>());
     }
 
@@ -163,15 +211,15 @@ public sealed class Set001LocalSettingsAtomicPersistenceTests : IDisposable
         return relativeFolder;
     }
 
-    private static LocalSettingsService CreateService(string applicationDataFolder, IAtomicFileWriter writer)
+    private static JsonLocalSettingsService CreateService(string applicationDataFolder, IAtomicFileWriter writer)
         => new(
             new FileService(),
             writer,
-            Options.Create(new LocalSettingsOptions
+            new LocalSettingsOptions
             {
                 ApplicationDataFolder = applicationDataFolder,
                 LocalSettingsFile = "LocalSettings.json"
-            }));
+            });
 
     private static string GetSettingsPath(string applicationDataFolder)
         => ApplicationDataPathResolver.Resolve(applicationDataFolder, "LocalSettings.json").LocalSettingsPath;

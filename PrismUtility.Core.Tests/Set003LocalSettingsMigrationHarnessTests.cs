@@ -1,13 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Options;
 using PRISM_Utility.Core.Configuration;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
-using PRISM_Utility.Models;
-using PRISM_Utility.Services;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -109,15 +106,15 @@ public sealed class Set003LocalSettingsMigrationHarnessTests : IDisposable
         return relativeFolder;
     }
 
-    private static LocalSettingsService CreateSettings(string applicationDataFolder, IAtomicFileWriter writer)
+    private static JsonLocalSettingsService CreateSettings(string applicationDataFolder, IAtomicFileWriter writer)
         => new(
             new FileService(),
             writer,
-            Options.Create(new LocalSettingsOptions
+            new LocalSettingsOptions
             {
                 ApplicationDataFolder = applicationDataFolder,
                 LocalSettingsFile = "LocalSettings.json"
-            }));
+            });
 
     private static string GetSettingsPath(string applicationDataFolder)
         => ApplicationDataPathResolver.Resolve(applicationDataFolder, "LocalSettings.json").LocalSettingsPath;

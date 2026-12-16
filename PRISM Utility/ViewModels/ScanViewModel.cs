@@ -1075,7 +1075,7 @@ public partial class ScanViewModel : ObservableRecipient
         if (IsOutputOperationRunning)
             blockers.Add(new(ScanWorkflowBlockerIds.Output, "Scan_Runtime_ReadinessOutputBusy".GetLocalized()));
 
-        if (!int.TryParse(SelectedRows, out var rows) || rows <= 0)
+        if (!int.TryParse(SelectedRows, out var rows) || !ScanRowCountValidation.IsValidForHostBuffer(rows))
             blockers.Add(new(ScanWorkflowBlockerIds.Execution, "Scan_Runtime_ErrorRowsPositiveInteger".GetLocalized()));
 
         if (!TryParseSelectedMotor(out _, out var motorError))
@@ -1267,7 +1267,7 @@ public partial class ScanViewModel : ObservableRecipient
         if (!HasLoadedScannerParameters())
             blockers.Add(new(ScanWorkflowBlockerIds.Device, "Scan_Runtime_ReadinessParametersMissing".GetLocalizedOrFallback("Scanner parameters are still missing. Reconnect before starting.")));
 
-        if (!int.TryParse(SelectedRows, out var rows) || rows <= 0)
+        if (!int.TryParse(SelectedRows, out var rows) || !ScanRowCountValidation.IsValidForHostBuffer(rows))
             blockers.Add(new(ScanWorkflowBlockerIds.Execution, "Scan_Runtime_ErrorRowsPositiveInteger".GetLocalized()));
 
         if (!TryParseSelectedMotor(out var motorId, out var motorError))
@@ -2311,7 +2311,7 @@ public partial class ScanViewModel : ObservableRecipient
     {
         if (_isRestoringLoadedSettings)
             return;
-        if (!int.TryParse(SelectedRows, out var rows) || rows <= 0)
+        if (!int.TryParse(SelectedRows, out var rows) || !ScanRowCountValidation.IsValidForHostBuffer(rows))
         {
             ComputedMotorSummaryText = "Scan_Runtime_ComputedMotorUnavailableUntilRowsValid".GetLocalized();
             return;
@@ -2351,7 +2351,7 @@ public partial class ScanViewModel : ObservableRecipient
             return false;
         }
 
-        if (!int.TryParse(SelectedRows, out var rows) || rows <= 0)
+        if (!int.TryParse(SelectedRows, out var rows) || !ScanRowCountValidation.IsValidForHostBuffer(rows))
         {
             error = "Scan_Runtime_ErrorRowsPositiveInteger".GetLocalized();
             return false;
@@ -2852,10 +2852,7 @@ public partial class ScanViewModel : ObservableRecipient
                 .Where(item => ScanChannelRoleHelper.IsActiveRole(item.role)).Select(item => item.slot).ToArray();
 
     private static bool HasRgbChannels(IEnumerable<string> roles)
-    {
-        var capturedRoles = roles.ToArray();
-        return new[] { "Red", "Green", "Blue" }.All(role => capturedRoles.Count(candidate => candidate == role) == 1);
-    }
+        => ScanChannelRoleHelper.HasRgbChannels(roles);
 
     private WhiteLightSource GetConfiguredWhiteLightSource()
         => _selectedConfigAcquisitionSettings?.WhiteChannelSettings?.Source ?? WhiteLightSource.DedicatedLed;

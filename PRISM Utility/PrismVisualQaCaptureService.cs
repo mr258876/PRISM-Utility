@@ -491,7 +491,7 @@ internal static partial class PrismVisualQaCaptureService
             throw new InvalidOperationException("Capture output path is required.");
 
         var frame = page.ViewModel.PreviewFrame ?? throw new InvalidOperationException("Preview frame is unavailable.");
-        if (frame.PixelFormat != Core.Models.ScanPreviewPixelFormat.Bgra8)
+        if (frame.PixelFormat != Models.ScanPreviewPixelFormat.Bgra8)
             throw new InvalidOperationException($"Preview frame pixel format '{frame.PixelFormat}' is not capturable as BGRA8.");
 
         var outputDirectory = Path.GetDirectoryName(request.OutputPath);
@@ -538,7 +538,7 @@ internal static partial class PrismVisualQaCaptureService
             DateTimeOffset.UtcNow);
     }
 
-    private static byte[] GetPreviewPixels(Core.Models.ScanPreviewFrame frame)
+    private static byte[] GetPreviewPixels(Models.ScanPreviewFrame frame)
     {
         var rowBytes = frame.Width * 4;
         if (frame.StrideBytes == rowBytes)

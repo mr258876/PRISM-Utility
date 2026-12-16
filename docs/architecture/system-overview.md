@@ -28,7 +28,7 @@ Host Software 包含 WinUI 3 桌面应用和 CLI。两个入口复用 Core 的�
 | C1 | `Host Software/PRISM Utility/Services/ActivationService.cs` `ActivateAsync` | 创建 Shell，运行默认导航，应用主题 | [Navigation and shell](navigation-and-shell.md) |
 | C2 | `Host Software/PRISM Utility/Services/PageService.cs` `PageService` | 建立七个 `AppRoute` 到 Page type 的 typed 导航映射，并校验 route 闭集 | [UI and MVVM structure](ui-mvvm.md) |
 | C2 | `Host Software/PRISM Utility/ViewModels/ScanViewModel.cs` `Activate` | 缓存页面运行时订阅与扫描页状态投影 | [ViewModel lifecycle](viewmodel-lifecycle.md) |
-| C3 | `Host Software/PRISM Utility/Services/LocalSettingsService.cs` `ReadSettingAsync<T>` | 本地设置读写入口 | [Settings persistence](settings-persistence.md) |
+| C3 | `Host Software/PRISM Utility.Core/Services/JsonLocalSettingsService.cs` `ReadSettingAsync<T>` | 非打包应用设置读写入口 | [Settings persistence](settings-persistence.md) |
 | C3 | `Host Software/PRISM Utility.Core/Services/PrismLogService.cs` `Log` | WinUI、CLI 和业务层使用同一套分级日志，各进程保留最近 500 条，可选文件输出 | [Logging, localization, and theme](logging-localization-theme.md) |
 | C4 | `Host Software/PRISM Utility.Core/Services/UsbDeviceCatalog.cs` `RequestRefresh` | 维护 USB 设备目录和 watcher 刷新 | [USB transport](usb-transport.md) |
 | C4 | `Host Software/PRISM Utility.Core/Services/ScannerDeviceSessionManager.cs` `ConnectAsync` | 扫描仪所有权、连接、快照和释放 | [Scanner session and access coordination](scanner-session-and-access.md) |

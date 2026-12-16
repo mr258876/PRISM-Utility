@@ -464,8 +464,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private readonly IScanImageDecoder _imageDecoder;
     private readonly IScanPreviewPresenter _previewPresenter;
     private readonly IScanChannelImageService _channelImages;
-    private readonly IScanAutoCalibrationService _autoCalibration;
-    private readonly IScanAutoFocusService _autoFocus;
+    private readonly IScanAdjustmentService _adjustments;
     private readonly IScanIlluminationService _illumination;
     private readonly IScanTransferSettingsService _transferSettings;
     private readonly IScanWorkflowService _workflow;
@@ -2727,7 +2726,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public event Action<ScanFilmProfileIssueNavigationRequest>? CurrentFilmProfileIssueNavigationRequested;
 
-    public ScanDebugViewModel(IScanSessionService session, IScanParameterService parameters, IScanImageDecoder imageDecoder, IScanPreviewPresenter previewPresenter, IScanChannelImageService channelImages, IScanAutoCalibrationService autoCalibration, IScanAutoFocusService autoFocus, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings, IScanWorkflowService workflow, IScanDeviceSettingsService deviceSettings, IScanCalibrationProfileRepository calibrationProfiles, IScanFilmProfileWorkspace filmProfileWorkspace, IScanFilmProfileFileCoordinator filmProfileFiles, IPrismLogger logger, IScanDebugSessionCoordinator sessionCoordinator, IUiDispatcher dispatcher, TimeProvider? operationTimeProvider = null)
+    public ScanDebugViewModel(IScanSessionService session, IScanParameterService parameters, IScanImageDecoder imageDecoder, IScanPreviewPresenter previewPresenter, IScanChannelImageService channelImages, IScanAutoCalibrationService autoCalibration, IScanAutoFocusService autoFocus, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings, IScanWorkflowService workflow, IScanDeviceSettingsService deviceSettings, IScanCalibrationProfileRepository calibrationProfiles, IScanFilmProfileWorkspace filmProfileWorkspace, IScanFilmProfileFileCoordinator filmProfileFiles, IPrismLogger logger, IScanDebugSessionCoordinator sessionCoordinator, IUiDispatcher dispatcher, TimeProvider? operationTimeProvider = null, IScanAdjustmentService? adjustments = null)
     {
         var totalStopwatch = Stopwatch.StartNew();
         var stepStopwatch = Stopwatch.StartNew();
@@ -2737,8 +2736,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _imageDecoder = imageDecoder;
         _previewPresenter = previewPresenter;
         _channelImages = channelImages;
-        _autoCalibration = autoCalibration;
-        _autoFocus = autoFocus;
+        _adjustments = adjustments ?? new ScanAdjustmentService(parameters, illumination, autoFocus, autoCalibration, imageDecoder);
         _illumination = illumination;
         _transferSettings = transferSettings;
         _workflow = workflow;
@@ -5266,15 +5264,15 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     [RelayCommand(CanExecute = nameof(CanAutoBlackAdjust))]
     private Task AutoBlackAdjust()
-        => RunAutoCalibrationAsync((session, snapshot, roiSettings, prompt, status, applied, frame, ct) => _autoCalibration.AutoBlackAdjustCandidateAsync(session, snapshot, roiSettings, prompt, status, applied, frame, ct), "ScanDebug_Runtime_StatusAutoBlackCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoBlackAdjust);
+        => RunAutoCalibrationAsync(ScanCalibrationMode.Black, "ScanDebug_Runtime_StatusAutoBlackCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoBlackAdjust);
 
     [RelayCommand(CanExecute = nameof(CanAutoWhiteAdjust))]
     private Task AutoWhiteAdjust()
-        => RunAutoCalibrationAsync((session, snapshot, roiSettings, prompt, status, applied, frame, ct) => _autoCalibration.AutoWhiteAdjustCandidateAsync(session, snapshot, roiSettings, prompt, status, applied, frame, ct), "ScanDebug_Runtime_StatusAutoWhiteCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoWhiteAdjust);
+        => RunAutoCalibrationAsync(ScanCalibrationMode.White, "ScanDebug_Runtime_StatusAutoWhiteCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoWhiteAdjust);
 
     [RelayCommand(CanExecute = nameof(CanAutoCalibrate))]
     private Task AutoCalibrate()
-        => RunAutoCalibrationAsync((session, snapshot, roiSettings, prompt, status, applied, frame, ct) => _autoCalibration.AutoCalibrateCandidateAsync(session, snapshot, roiSettings, prompt, status, applied, frame, ct), "ScanDebug_Runtime_StatusAutoCalibrationCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoCalibrate);
+        => RunAutoCalibrationAsync(ScanCalibrationMode.Auto, "ScanDebug_Runtime_StatusAutoCalibrationCompleted".GetLocalized(), ScanDebugRuntimeCommandKind.AutoCalibrate);
 
     private bool CanCopyCalibrationProfileFromChannel()
         => !string.IsNullOrWhiteSpace(SelectedCalibrationChannel)
@@ -6009,12 +6007,13 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
             var result = await _sessionCoordinator.RunConnectedSessionStateAsync(
                 ScannerSessionState.Running,
-                (session, token) => RunWithWhiteCaptureSourceAsync(session, SelectedCalibrationChannel, token, () => _autoFocus.AutoFocusAsync(
+                (session, token) => _adjustments.AutoFocusAsync(
                     session,
                     request,
+                    GetCaptureSource(SelectedCalibrationChannel),
                     status => _dispatcher.TryEnqueue(() => StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status)),
                     (imageBytes, rows, phase) => _dispatcher.TryEnqueue(() => ShowCalibrationFrame(imageBytes, rows, phase)),
-                    token)),
+                    token),
                 autofocusCts.Token);
 
             await LoadMotionStateAsync(_session.ConnectionToken);
@@ -7471,7 +7470,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (IsPreviewForcedOffForRows(rows))
         {
             ClearPreview();
-            StatusText = "ScanDebug_Runtime_StatusPreviewSkippedAuto".GetLocalizedFormat(successStatus, ScanDebugConstants.MaxPreviewRows);
+            StatusText = "ScanDebug_Runtime_StatusPreviewSkippedAuto".GetLocalizedFormat(successStatus, ScanPreviewLimits.MaxPreviewRows);
             return;
         }
 
@@ -7527,7 +7526,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
     }
 
-    private async Task RunAutoCalibrationAsync(Func<IScanSessionService, ScanParameterSnapshot, ScanCalibrationRoiSettings, Func<ScanCalibrationPrompt, Task<bool>>, Action<string>, Action<ScanParameterSnapshot>, Action<byte[], int, string>, CancellationToken, Task<ScanAutoCalibrationCandidateResult>> operation, string successMessage, ScanDebugRuntimeCommandKind command)
+    private async Task RunAutoCalibrationAsync(ScanCalibrationMode mode, string successMessage, ScanDebugRuntimeCommandKind command)
     {
         // Async commands may also be invoked directly, bypassing CanExecute.
         if (IsCalibrationAwaitingReview)
@@ -7593,56 +7592,28 @@ public partial class ScanDebugViewModel : ObservableRecipient
             StatusText = "ScanDebug_Runtime_StatusAutoCalibrationStarted".GetLocalized();
             var captured = await _sessionCoordinator.RunConnectedSessionStateAsync(
                 ScannerSessionState.Running,
-                async (session, token) =>
-                {
-                    var originalSnapshot = await _parameters.LoadAsync(session, token);
-                    var workingSnapshot = isWhiteCalibration
-                        ? capturedProfile!.Parameters with { SysClockKhz = originalSnapshot.SysClockKhz }
-                        : originalSnapshot;
-                    ScanIlluminationState? originalIllumination = null;
-                    try
+                (session, token) => _adjustments.CalibrateAsync(
+                    session, mode, validatedRoiSettings, GetCaptureSource(context.SelectedChannel, capturedProfile),
+                    RequestCalibrationPromptAsync,
+                    status => _dispatcher.TryEnqueue(() =>
                     {
-                        originalIllumination = await _illumination.GetStateAsync(session, token);
-                        if (isWhiteCalibration)
-                            await _parameters.ApplyAsync(session, workingSnapshot, token);
-                        await ApplyWhiteCaptureSourceAsync(session, context.SelectedChannel, token, applyParameters: false);
-                        var appliedParameters = workingSnapshot;
-                        var calibrated = await operation(
-                            session,
-                            workingSnapshot,
-                            validatedRoiSettings,
-                            RequestCalibrationPromptAsync,
-                            status => _dispatcher.TryEnqueue(() =>
-                            {
-                                if (IsCurrentCalibrationContext(context))
-                                    StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status);
-                            }),
-                            applied => appliedParameters = applied,
-                            (imageBytes, rows, phase) =>
-                            {
-                                var frameParameters = appliedParameters;
-                                _dispatcher.TryEnqueue(() =>
-                                {
-                                    if (IsCurrentCalibrationContext(context))
-                                        ShowCalibrationFrame(imageBytes, rows, phase, frameParameters);
-                                });
-                            },
-                            token);
-                        return (originalSnapshot: workingSnapshot, calibrated);
-                    }
-                    finally
+                        if (IsCurrentCalibrationContext(context))
+                            StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status);
+                    }),
+                    (imageBytes, rows, phase, frameParameters) => _dispatcher.TryEnqueue(() =>
                     {
-                        await RestoreCalibrationStateAsync(session, originalSnapshot, originalIllumination);
-                    }
-                },
+                        if (IsCurrentCalibrationContext(context))
+                            ShowCalibrationFrame(imageBytes, rows, phase, frameParameters);
+                    }),
+                    token),
                 calibrationCts.Token);
             var published = PendingCalibrationResult.Create(
-                    captured.originalSnapshot,
-                    captured.calibrated.CandidateSnapshot,
-                    captured.calibrated.BeforeMetrics,
-                    captured.calibrated.AfterMetrics,
+                    captured.OriginalSnapshot,
+                    captured.CandidateSnapshot,
+                    captured.BeforeMetrics,
+                    captured.AfterMetrics,
                     context,
-                    captured.calibrated.Validation,
+                    captured.Validation,
                     validatedRoiSettings,
                     capturedBlackLevel,
                     capturedWhiteLevel)
@@ -7751,39 +7722,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
         SynchronizeFilmProfileDraftFromInputs();
     }
 
-    private async Task RestoreCalibrationStateAsync(IScanSessionService session, ScanParameterSnapshot originalSnapshot, ScanIlluminationState? originalIllumination)
-    {
-        Exception? parameterFailure = null;
-        try
-        {
-            await _parameters.ApplyAsync(session, originalSnapshot, CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            parameterFailure = ex;
-        }
-
-        Exception? illuminationFailure = null;
-        if (originalIllumination is not null)
-        {
-            try
-            {
-                await _illumination.RestoreStateAsync(session, originalIllumination, CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                illuminationFailure = ex;
-            }
-        }
-
-        if (parameterFailure is null && illuminationFailure is null)
-            return;
-
-        throw new InvalidOperationException(
-            "Calibration completed but original device state could not be restored.",
-            parameterFailure ?? illuminationFailure);
-    }
-
     private CalibrationCandidateContext CreateCalibrationCandidateContext()
         => new(
             string.IsNullOrWhiteSpace(SelectedCalibrationChannel) ? "NONE" : SelectedCalibrationChannel,
@@ -7876,7 +7814,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         transitioned.RoiSettings,
                         transitioned.BlackLevel,
                         transitioned.WhiteLevel,
-                        useCapturedLevels: true);
+                        validation: transitioned.Validation);
                 // A programmatic channel or workspace change can still replace the editor
                 // while the device or preset write is pending.
                 if (_isCleanedUp || !IsCurrentCalibrationContext(transitioned.Context))
@@ -8143,23 +8081,19 @@ public partial class ScanDebugViewModel : ObservableRecipient
         ScanCalibrationRoiSettings roiSettings,
         ushort? blackLevel = null,
         ushort? whiteLevel = null,
-        bool useCapturedLevels = false)
+        ScanCalibrationCandidateValidation? validation = null)
     {
         if (string.IsNullOrWhiteSpace(channelRole))
             return;
 
         var existingProfile = TryGetCalibrationProfile(channelRole, out var profile) ? profile : null;
+        var saved = validation is null
+            ? new ScanChannelCalibrationProfile(snapshot, roiSettings, existingProfile?.BlackLevel, existingProfile?.WhiteLevel)
+            : ScanAdjustmentService.CreateCandidateProfile(snapshot, validation, roiSettings, blackLevel, whiteLevel);
         var previousProjectionVersion = Volatile.Read(ref _calibrationProjectionVersion);
         AdvanceCalibrationProjectionVersion();
         await PrepareWhitePresetWriteAsync(channelRole);
-        await _calibrationProfiles.SaveProfileAsync(
-            channelRole,
-            new ScanChannelCalibrationProfile(
-                snapshot,
-                roiSettings,
-                useCapturedLevels ? blackLevel : existingProfile?.BlackLevel,
-                useCapturedLevels ? whiteLevel : existingProfile?.WhiteLevel),
-            CancellationToken.None);
+        await _calibrationProfiles.SaveProfileAsync(channelRole, saved, CancellationToken.None);
         _copiedUnverifiedCalibrationProfiles.Remove(channelRole);
         if (IsCurrentCalibrationChannel(channelRole))
         {
@@ -8959,9 +8893,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         request.HostCancellationToken.ThrowIfCancellationRequested();
     }
 
-    private bool CanRunExtendedScan() =>
-        _transferSettings.Settings.ReadMode == ScanBulkInReadMode.MultiBuffered &&
-        _transferSettings.Settings.RawIoEnabled;
+    private bool CanRunExtendedScan() => ScanCaptureService.SupportsExtendedRead(_transferSettings.Settings);
 
     private void ReportScanReadProgress(int transferredBytes, int totalBytes)
         => _dispatcher.TryEnqueue(() =>
@@ -13184,18 +13116,14 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!TryBuildFocusMotorMappingFromInputs(out var mapping, out error))
             return false;
 
-        ScanAutofocusResolvedOptions resolved;
         try
         {
-            var leftMechanics = settings.GetMotorSettings(mapping.LeftMotorId);
-            var rightMechanics = settings.GetMotorSettings(mapping.RightMotorId);
-            if (leftMechanics != rightMechanics)
-            {
-                error = "ScanDebug_Runtime_ErrorAutofocusMappedMechanicsMismatch".GetLocalized();
-                return false;
-            }
-
-            resolved = ScanAutofocusPresetResolver.Resolve(definition, leftMechanics);
+            request = ScanAdjustmentService.BuildFocusRequest(settings, _roiSettings, definition, mapping);
+        }
+        catch (ScanPreparationException)
+        {
+            error = "ScanDebug_Runtime_ErrorAutofocusMappedMechanicsMismatch".GetLocalized();
+            return false;
         }
         catch (Exception ex)
         {
@@ -13203,15 +13131,6 @@ public partial class ScanDebugViewModel : ObservableRecipient
             return false;
         }
 
-        request = new ScanAutofocusRequest(
-            definition.SampleRows,
-            resolved.TiltProbeSteps,
-            resolved.ZProbeSteps,
-            definition.MotorIntervalNs,
-            definition.MaxTiltIterations,
-            definition.MaxZIterations,
-            _roiSettings,
-            mapping);
         error = string.Empty;
         return true;
     }
@@ -13582,7 +13501,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         => int.TryParse(SelectedRows, out var rows) && IsPreviewForcedOffForRows(rows);
 
     private static bool IsPreviewForcedOffForRows(int rows)
-        => rows > ScanDebugConstants.MaxPreviewRows;
+        => rows > ScanPreviewLimits.MaxPreviewRows;
 
     public async Task RefreshDeviceSettingsBindingsAsync()
     {

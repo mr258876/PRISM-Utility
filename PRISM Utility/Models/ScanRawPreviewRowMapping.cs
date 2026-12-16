@@ -1,4 +1,4 @@
-namespace PRISM_Utility.Core.Models;
+namespace PRISM_Utility.Models;
 
 /// <summary>Maps only preview pixels that belong to an individual row of the current RAW capture.</summary>
 public static class ScanRawPreviewRowMapping

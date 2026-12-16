@@ -7,6 +7,7 @@ using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 using PRISM_Utility.ViewModels;
 using Windows.System;
 

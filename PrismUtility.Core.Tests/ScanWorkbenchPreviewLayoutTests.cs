@@ -1,4 +1,4 @@
-using PRISM_Utility.Core.Models;
+using PRISM_Utility.Models;
 using Xunit;
 
 namespace PrismUtility.Core.Tests;
@@ -445,14 +445,16 @@ public sealed class ScanWorkbenchPreviewLayoutTests
     }
 
     [Fact]
-    public void PublicDescriptors_AreImmutablePlainCoreTypesWithoutUiDependency()
+    public void PublicDescriptors_AreImmutableValuesWithoutControlDependencies()
     {
         var resultType = typeof(ScanWorkbenchPreviewLayoutResult);
-        var layoutAssembly = typeof(ScanWorkbenchPreviewLayout).Assembly.GetReferencedAssemblies();
 
         Assert.True(resultType.IsValueType);
-        Assert.All(resultType.GetProperties(), property => Assert.True(PropertyIsInitOnly(property.SetMethod), $"{property.Name} must be init-only."));
-        Assert.DoesNotContain(layoutAssembly, assembly => assembly.Name is "Microsoft.WinUI" or "Microsoft.UI.Xaml" or "WindowsAppSDK");
+        Assert.All(resultType.GetProperties(), property =>
+        {
+            Assert.True(PropertyIsInitOnly(property.SetMethod), $"{property.Name} must be init-only.");
+            Assert.True(property.PropertyType.IsPrimitive || property.PropertyType.IsEnum, property.Name);
+        });
     }
 
     private static bool PropertyIsInitOnly(System.Reflection.MethodInfo? setMethod) => setMethod is not null

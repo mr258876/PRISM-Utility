@@ -16,22 +16,38 @@ public sealed class LocalSettingsSnapshot : ILocalSettingsService
 
     public static async Task<LocalSettingsSnapshot> LoadAsync(string path, CancellationToken ct)
     {
-        var json = await File.ReadAllTextAsync(path, ct);
-        var values = JsonConvert.DeserializeObject<Dictionary<string, string>>(json)
-            ?? throw new InvalidDataException($"Expected a settings object in {path}.");
-        return new LocalSettingsSnapshot(values);
+        ct.ThrowIfCancellationRequested();
+        var fullPath = Path.GetFullPath(path);
+        var snapshot = await Task.Run(() => Load(new FileService(), fullPath, required: true), ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return snapshot;
+    }
+
+    internal static LocalSettingsSnapshot Load(IFileService files, string path, bool required)
+    {
+        var values = files.Read<Dictionary<string, string>>(Path.GetDirectoryName(path)!, Path.GetFileName(path));
+        if (values is not null)
+            return new LocalSettingsSnapshot(values);
+        if (File.Exists(path))
+            throw new InvalidDataException($"Expected a settings object in {path}.");
+        if (required)
+            throw new FileNotFoundException($"Settings file not found: {path}", path);
+        return new LocalSettingsSnapshot();
     }
 
     public Task<T?> ReadSettingAsync<T>(string key)
+        => Task.FromResult(ReadValue<T>(key));
+
+    internal T? ReadValue<T>(string key)
     {
         lock (_values)
         {
             if (!_values.TryGetValue(key, out var json))
-                return Task.FromResult<T?>(default);
+                return default;
 
             try
             {
-                return Task.FromResult(JsonConvert.DeserializeObject<T>(json));
+                return JsonConvert.DeserializeObject<T>(json);
             }
             catch (Exception ex) when (ex is JsonException or ArgumentException)
             {
@@ -56,8 +72,19 @@ public sealed class LocalSettingsSnapshot : ILocalSettingsService
 
     public Task SaveSettingAsync<T>(string key, T value)
     {
+        SetValue(key, value);
+        return Task.CompletedTask;
+    }
+
+    internal void SetValue<T>(string key, T value)
+    {
         lock (_values)
             _values[key] = JsonConvert.SerializeObject(value);
-        return Task.CompletedTask;
+    }
+
+    internal string Serialize()
+    {
+        lock (_values)
+            return JsonConvert.SerializeObject(_values);
     }
 }

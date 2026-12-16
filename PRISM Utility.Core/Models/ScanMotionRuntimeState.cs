@@ -151,7 +151,7 @@ public sealed class ScanMotionRuntimeState : IDisposable
         }
     }
 
-    private static bool HasExactlyOneStateForEachMotor(IReadOnlyList<ScanMotorState> states)
+    internal static bool HasExactlyOneStateForEachMotor(IReadOnlyList<ScanMotorState> states)
         => states.Count == ScanDebugConstants.MotionMotorCount
             && states.Select(state => state.MotorId).OrderBy(id => id).SequenceEqual([(byte)0, (byte)1, (byte)2]);
 

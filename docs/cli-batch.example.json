@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "profile": "../PrismUtility.Core.Tests/Fixtures/FilmProfile/5207-v5.json",
+      "channels": ["Blue"],
+      "rows": 16,
+      "repeat": 2,
+      "trial": true
+    },
+    {
+      "profile": "../PrismUtility.Core.Tests/Fixtures/FilmProfile/5207-v5.json",
+      "channels": ["Green", "Blue"],
+      "rows": 16,
+      "format": "dng",
+      "trial": true
+    }
+  ]
+}

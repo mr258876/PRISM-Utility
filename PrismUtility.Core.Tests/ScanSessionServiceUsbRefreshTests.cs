@@ -14,7 +14,7 @@ public sealed class ScanSessionServiceUsbRefreshTests
     public async Task ConnectAsync_RefreshesUsbDevicesBeforeCheckingTargets()
     {
         using var usb = new RefreshingUsbService();
-        var service = new ScanSessionService(usb, new ScanProtocolService(), new FakeTransferSettingsService());
+        await using var service = new ScanSessionService(usb, new ScanProtocolService(), new FakeTransferSettingsService());
 
         Assert.False(service.Targets.IsDevicesPresent);
 
@@ -24,6 +24,23 @@ public sealed class ScanSessionServiceUsbRefreshTests
         Assert.Equal(1, usb.RefreshDevicesCallCount);
         Assert.Equal(2, usb.OpenSessionCallCount);
         Assert.True(service.Targets.IsDevicesPresent);
+    }
+
+    [Fact]
+    public async Task CancellingConnectedCommand_LeavesAckReaderAvailableForStopUntilDisconnect()
+    {
+        using var usb = new RefreshingUsbService();
+        using var command = new CancellationTokenSource();
+        await using var service = new ScanSessionService(usb, new ScanProtocolService(), new FakeTransferSettingsService());
+        Assert.True((await service.ConnectAsync(command.Token)).Success);
+        var connection = service.ConnectionToken;
+        command.Cancel();
+        Assert.False(connection.IsCancellationRequested);
+        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var stopped = await service.StopScanAsync(cleanup.Token);
+        Assert.True(stopped.Success, stopped.Message);
+        await service.DisconnectAsync();
+        Assert.True(connection.IsCancellationRequested);
     }
 
     private sealed class RefreshingUsbService : IUsbService
@@ -101,10 +118,16 @@ public sealed class ScanSessionServiceUsbRefreshTests
 
     private sealed class FakeUsbBulkDuplexSession : IUsbBulkDuplexSession
     {
+        private readonly System.Threading.Channels.Channel<byte[]> _acks =
+            System.Threading.Channels.Channel.CreateUnbounded<byte[]>();
+
         public Task ClearImageFifoAsync(CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<(int transferred, byte[] data)> ReadBulkInOnceAsync(int bufferSize, int timeoutMs, CancellationToken ct)
-            => throw new NotSupportedException();
+        public async Task<(int transferred, byte[] data)> ReadBulkInOnceAsync(int bufferSize, int timeoutMs, CancellationToken ct)
+        {
+            var ack = await _acks.Reader.ReadAsync(ct);
+            return (ack.Length, ack);
+        }
 
         public Task<byte[]> ReadBulkInExactAsync(int expectedBytes, int timeoutMs, CancellationToken ct, Action<int, int>? onProgress = null, ScanRowsAvailableHandler? onRowsAvailable = null)
             => throw new NotSupportedException();
@@ -115,7 +138,12 @@ public sealed class ScanSessionServiceUsbRefreshTests
         public int? GetBulkInMaxTransferSize() => 4096;
 
         public Task<int> WriteBulkOutAsync(byte[] data, int timeoutMs, CancellationToken ct)
-            => throw new NotSupportedException();
+        {
+            ct.ThrowIfCancellationRequested();
+            Assert.Equal(ScanDebugConstants.UsbCmdStopScan, data[1]);
+            _acks.Writer.TryWrite([0x5A, data[1], 0, 8, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+            return Task.FromResult(data.Length);
+        }
 
         public void Dispose()
         {

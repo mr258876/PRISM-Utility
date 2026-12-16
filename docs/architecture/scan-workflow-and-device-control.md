@@ -10,6 +10,10 @@
 
 `ScanWorkflowService.ExecuteAsync` 把一次用户层扫描拆成若干活动 pass。每个活动 pass 对应一个通道角色、一个 LED index、一个 CCD 参数 profile、一个电机方向和一次图像捕获。工作流可以启用或关闭 warm-up、自动照明和电机输片。
 
+WinUI 和 [CLI](../cli.md) 通过 `ScanPreparationService` 共用通道投影、校准检查、照明配置与行距计划。CLI 先解析档案与临时覆盖值，在持有会话时按设备实际时钟和传输上限生成请求。正式扫描和试扫描都会检查电机状态。试扫描将 `EnableMotorTransport` 设为 `false`，跳过行距计算与运动准备，沿用通道照明和图像采集流程。`batch` 在同一会话中预检全部任务，每次采集后恢复原有 CCD 参数，逐次发布输出。
+
+直接采集由 Core 的 `ScanCaptureService` 读取当前 CCD 参数，每帧检查电机均已空闲，再根据行数、传输模式和 RAW I/O 选择单次或分段读取。完整图像交给 CLI 的 `ScanOutput` 保存，写完再读下一帧。工程命令由 `ScanEngineeringService` 调用已有会话和参数服务，负责写入、读回核对和失败恢复。命令语法、交互确认、结果 JSON 与退出码由 CLI 处理。
+
 工作流覆盖以下主机行为。
 
 1. 请求校验，确认行数、连接状态、LED 数量、pass role 数量、参数 profile 数量、电机 id、最小 interval 和系统时钟。

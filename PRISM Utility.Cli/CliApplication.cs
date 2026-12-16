@@ -46,7 +46,11 @@ internal static class CliApplication
                 var ct = lifetime.Token;
                 ct.ThrowIfCancellationRequested();
                 var settingsPath = options.Settings ?? ApplicationDataPathResolver.Resolve(null).LocalSettingsPath;
-                log = await CreateLogAsync(options, settingsPath, stderr, ct);
+                if (options.SaveProfile is { } saveProfile && string.Equals(Path.GetFullPath(saveProfile),
+                    Path.GetFullPath(settingsPath), StringComparison.OrdinalIgnoreCase))
+                    throw new CliException(2, "--save-profile cannot target the settings file.");
+                var batch = options.BatchFile == null ? null : await ScanBatch.LoadAsync(options.BatchFile, ct);
+                log = await CreateLogAsync(options, settingsPath, batch, stderr, ct);
                 echoErrors = !options.Quiet && options.LogLevel <= PrismLogLevel.Error;
                 log.Log(PrismLogLevel.Info, "CLI", command);
                 var settings = await LoadSettingsAsync(options, settingsPath, ct);
@@ -57,7 +61,7 @@ internal static class CliApplication
                 services.AddPrismScanner(watchDevices: false);
                 configure?.Invoke(services);
                 await using var provider = services.BuildServiceProvider();
-                result = await new ScannerCommands(provider, log).ExecuteAsync(options, settings, ct);
+                result = await new ScannerCommands(provider, log).ExecuteAsync(options, settings, ct, batch);
                 log.Log(PrismLogLevel.Info, "CLI", $"{command} completed.");
             }
 
@@ -107,16 +111,20 @@ internal static class CliApplication
         }
     }
 
-    private static async Task<PrismLogService> CreateLogAsync(CliOptions options, string settingsPath,
+    private static async Task<PrismLogService> CreateLogAsync(CliOptions options, string settingsPath, ScanBatch? batch,
         TextWriter stderr, CancellationToken ct)
     {
         var preferences = new PrismLogSettingsService(new LocalSettingsSnapshot());
         if (options.LogFile != null)
         {
             var path = Path.GetFullPath(options.LogFile);
-            if (new[] { options.Profile, settingsPath }.Any(input => input != null &&
-                path.Equals(Path.GetFullPath(input), StringComparison.OrdinalIgnoreCase)))
-                throw new CliException(2, "The log file must be separate from the profile and settings files.");
+            var protectedFiles = new[] { options.Profile, options.SaveProfile, options.BatchFile, settingsPath }
+                .Concat(batch?.Jobs.Select(job => job.Profile) ?? [])
+                .Where(input => input != null).Select(input => Path.GetFullPath(input!))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (protectedFiles.Contains(path) || Enumerable.Range(1, PrismLogService.BackupCount)
+                .Any(i => protectedFiles.Contains($"{path}.{i}")))
+                throw new CliException(2, "The log file and backups must be separate from profile, batch and settings files.");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using (File.Open(path, FileMode.Append, FileAccess.Write, FileShare.Read))
                 await preferences.SetFileLogEnabledAsync(true, ct);

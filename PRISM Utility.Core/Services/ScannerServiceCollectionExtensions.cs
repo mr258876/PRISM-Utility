@@ -15,7 +15,10 @@ public static class ScannerServiceCollectionExtensions
         services.AddSingleton<IScanDeviceSettingsService, ScanDeviceSettingsService>();
         services.AddSingleton<IScanColorManagementSettingsService, ScanColorManagementSettingsService>();
         services.AddSingleton<IScanDngGeometrySettingsService, ScanDngGeometrySettingsService>();
+        services.AddSingleton<IScanCalibrationProfileStorage, LocalSettingsScanCalibrationProfileStorage>();
+        services.AddSingleton<IScanCalibrationProfileRepository, ScanCalibrationProfileRepository>();
         services.AddSingleton<IScanFilmProfileDocumentService, ScanFilmProfileDocumentService>();
+        services.AddSingleton<ScanFilmProfileFileService>();
         services.AddSingleton<IUsbUsageCoordinator, UsbUsageCoordinator>();
         services.AddSingleton<IScanSessionServiceFactory, ScanSessionServiceFactory>();
         services.AddSingleton<IScannerDeviceSessionManager, ScannerDeviceSessionManager>();
@@ -28,6 +31,9 @@ public static class ScannerServiceCollectionExtensions
         services.AddTransient<IScanParameterService, ScanParameterService>();
         services.AddTransient<IScanAutoCalibrationService, ScanAutoCalibrationService>();
         services.AddTransient<IScanAutoFocusService, ScanAutoFocusService>();
+        services.AddTransient<IScanAdjustmentService, ScanAdjustmentService>();
+        services.AddTransient<ScanEngineeringService>();
+        services.AddTransient<ScanCaptureService>();
         services.AddTransient<IScanSessionService, ScanSessionService>();
         services.AddSingleton<IScanWorkflowSessionCoordinator, ScanWorkflowSessionCoordinator>();
         services.AddTransient<IDngWriterService, DngWriterService>();

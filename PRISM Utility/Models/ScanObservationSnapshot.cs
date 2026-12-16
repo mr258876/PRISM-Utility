@@ -1,4 +1,6 @@
-namespace PRISM_Utility.Core.Models;
+using PRISM_Utility.Core.Models;
+
+namespace PRISM_Utility.Models;
 
 /// <summary>A display-only copy. It never retains a decoder or presenter's reusable buffer.</summary>
 public sealed record ScanObservationSnapshot(ScanPreviewFrame Frame, ScanRawSignalResult? Signal)

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
-using PRISM_Utility.Core.Models;
+using PRISM_Utility.Models;
 
 namespace PRISM_Utility.Services;
 
@@ -88,7 +88,7 @@ public sealed class ScanPreviewPresenter : IScanPreviewPresenter
     private ScanPreviewFrame RenderWaterfallPreviewFrame(byte[] lineBuffer, int rows, ScanPreviewRenderOptions options, double gamma)
     {
         var previewWidth = _imageDecoder.GetDecodedPixelsPerLine();
-        var previewHeight = ScanDebugConstants.WaterfallPreviewHeight;
+        var previewHeight = ScanPreviewLimits.WaterfallPreviewHeight;
         var rowBytes = previewWidth * 4;
         var totalBytes = rowBytes * previewHeight;
 
@@ -100,7 +100,7 @@ public sealed class ScanPreviewPresenter : IScanPreviewPresenter
     private WriteableBitmap RenderWaterfallPreview(byte[] lineBuffer, int rows, ScanPreviewRenderOptions options, WriteableBitmap? bitmap, double gamma)
     {
         var previewWidth = _imageDecoder.GetDecodedPixelsPerLine();
-        var previewHeight = ScanDebugConstants.WaterfallPreviewHeight;
+        var previewHeight = ScanPreviewLimits.WaterfallPreviewHeight;
         var rowBytes = previewWidth * 4;
         var totalBytes = rowBytes * previewHeight;
 

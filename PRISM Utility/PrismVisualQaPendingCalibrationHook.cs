@@ -94,7 +94,7 @@ internal static class PrismVisualQaPendingCalibrationHook
         {
             viewModel.SelectedCaptureMode = ScanDebugCaptureMode.Single;
             viewModel.IsPreviewEnabled = true;
-            ApplySyntheticScanBuffer(viewModel, Math.Min(previewHeight, ScanDebugConstants.MaxPreviewRows));
+            ApplySyntheticScanBuffer(viewModel, Math.Min(previewHeight, ScanPreviewLimits.MaxPreviewRows));
         }
         else
         {

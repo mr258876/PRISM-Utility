@@ -115,15 +115,15 @@ sequenceDiagram
 
 ACK 错误分三层处理。`ReadAckForCommandAsync` 超时会抛 `IOException`。`ParseScanAck` 负责 payload 长度。`EnsureAckOk` 负责 status 和 target 行数。START_SCAN monitor 额外处理 `USB_STATUS_DEVICE_BUSY = 0xE6`，按指数退避重试，超过 `StartScanBusyMaxCount` 后返回 false。
 
-图像读取成功但 done ACK 没到时，`FinalizeAfterFailedImageReadAsync` 先给 ACK task 一个 grace wait，再尝试发送 `STOP_SCAN` 并等待 ACK，最后 drain pending ACK。这个路径用诊断回调记录失败，不把 STOP_SCAN 收尾失败伪装成成功。
+发出 `START_SCAN` 后，如果图像读取失败、字节数不符或调用方取消，`FinalizeInterruptedScanAsync` 会先结束 START 的 ACK 监听，避免两个命令争用同一队列。随后用独立的 6 秒预算发送 `STOP_SCAN` 并核对 ACK。收尾失败会另记错误日志，保留原始的读取错误或取消结果。若仅是 done ACK 超时，程序先给迟到的 ACK 留出等待时间，仍然缺失时再停扫并清理残留 ACK。
 
-取消边界也有限制。正常扫描使用调用方 token。失败收尾的 STOP_SCAN 发送使用 `CancellationToken.None`，目的是在外部取消后仍尽量让设备回到空闲。session 断开时，`DisconnectSessionsInternalAsync` 取消连接 token、等待 ACK loop、释放两个 USB session、清空 ACK 状态。
+`ScanSessionService` 在连接成功后单独维护连接令牌。取消某次操作时，控制通道仍可接收停扫、停机和恢复参数的回复。断开连接时，`DisconnectSessionsInternalAsync` 取消连接令牌、等待 ACK 读循环结束、释放两个 USB 会话并清空 ACK 状态。
 
 ## Test coverage
 
-`Host Software/PrismUtility.Core.Tests/ScanFifoClearTests.cs` 覆盖 EP0 请求、逐段清空、预读顺序、取消以及清空失败时禁止启动。
+`Host Software/PrismUtility.Core.Tests/ScanFifoClearTests.cs` 覆盖 EP0 请求、逐段清空、预读顺序、清空失败时禁止启动、启动后取消或读取失败时停扫，以及停扫回复异常。
 
-可定位的相关测试包括 `Host Software/PrismUtility.Core.Tests/ScanSessionServiceUsbRefreshTests.cs` 对 session/USB 刷新的覆盖，以及 `Host Software/PrismUtility.Core.Tests/ScanWorkflowServiceTests.cs` 对工作流选择和 pass 行为的覆盖。建议的产品级验证还应覆盖真实设备或 fake USB 的 ACK、取消和失败收尾路径。
+可定位的相关测试包括 `Host Software/PrismUtility.Core.Tests/ScanSessionServiceUsbRefreshTests.cs` 对 USB 刷新和取消后仍可接收停扫 ACK 的覆盖，以及 `Host Software/PrismUtility.Core.Tests/ScanWorkflowServiceTests.cs` 对工作流选择和 pass 行为的覆盖。建议的产品级验证还应覆盖真实设备或 fake USB 的 ACK、取消和失败收尾路径。
 
 本文档的可执行检查由 `Host Software/docs/architecture/validate-docs.ps1` 覆盖，Partial 模式要求本文件具备标准章节、可解析 Mermaid、本地链接和有效源码路径。`-SelfTest MissingProtocolStep` 会把 fixture 中的 `done ACK` 移除，并确认协议步骤缺失会被拒绝。
 

@@ -3,6 +3,7 @@ using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
 using PRISM_Utility.Helpers;
+using PRISM_Utility.Models;
 using PRISM_Utility.ViewModels;
 using Xunit;
 

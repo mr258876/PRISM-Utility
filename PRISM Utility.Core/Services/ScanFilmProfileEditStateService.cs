@@ -197,7 +197,7 @@ public sealed class ScanFilmProfileEditStateService
     private static Dictionary<string, string?> ReadFields(JObject fields)
         => fields.Properties().ToDictionary(property => property.Name, property => property.Value.Value<string?>(), StringComparer.Ordinal);
 
-    private static bool IsTooLarge(string text)
+    internal static bool IsTooLarge(string text)
         => text.Length > MaximumFileBytes || Encoding.UTF8.GetByteCount(text) > MaximumFileBytes;
 
     private static ScanFilmProfileEditStateParseResult Failure(ScanFilmProfileEditStateError error, string? path = null)

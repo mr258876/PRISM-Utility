@@ -80,14 +80,14 @@ public static class ScanPreparationService
     }
 
     public static PreparedScan Prepare(ScanProfileSelection selection, ScanBulkInTransferOptions transfer,
-        ScanParameterSnapshot? live = null, int? singleTransferMaxRows = null)
+        ScanParameterSnapshot? live = null, int? singleTransferMaxRows = null, bool enableMotorTransport = true)
     {
         var (document, device, assignment, color) = selection;
         var acquisition = document.AcquisitionSettings!;
         var recipe = document.ScanRecipeSettings;
         var roles = assignment.Roles;
         var scanner = live ?? GetProfile(roles.First(ScanChannelRoleHelper.IsActiveRole), acquisition, document.ChannelProfiles).Parameters;
-        var request = BuildWorkflowRequest(acquisition, device, scanner, assignment, document.ChannelProfiles, out var plan);
+        var request = BuildWorkflowRequest(acquisition, device, scanner, assignment, document.ChannelProfiles, out var plan, enableMotorTransport);
         if (singleTransferMaxRows is int limit && !IsTransferSupported(request, transfer, limit))
             throw new ScanPreparationException($"Scan exceeds the single-transfer limit of {limit} rows.");
 
@@ -99,35 +99,15 @@ public static class ScanPreparationService
             recipe?.AlignmentMode ?? ScanChannelAlignmentMode.Ecc, dng, document.ProfileName, live is null, plan);
     }
 
-    // Import accepts historical values. Check active processing inputs before
-    // capturing and supply valid defaults for inactive fields, as the editor does.
     private static ScanColorManagementOptions PrepareColor(ScanColorManagementOptions color)
-    {
-        if (!double.IsFinite(color.OutputGamma) || color.OutputGamma < 0.1)
-            throw new ScanPreparationException("Output gamma must be at least 0.1.");
-
-        static bool ValidWavelength(double value) => value is >= 380 and <= 780;
-        var modeValid = Enum.IsDefined(color.TargetWhitePointMode);
-        var temperatureValid = color.ManualWhitePointColorTemperatureK is >= 1667 and <= 25000;
-        if (color.IsEnabled)
+        => ScanColorValidation.Normalize(color, out var normalized) switch
         {
-            if (!ValidWavelength(color.RedWavelengthNm) || !ValidWavelength(color.GreenWavelengthNm) || !ValidWavelength(color.BlueWavelengthNm))
-                throw new ScanPreparationException("RGB wavelengths must be between 380 and 780 nm.");
-            if (!modeValid)
-                throw new ScanPreparationException("Invalid target white point mode.");
-            if (color.TargetWhitePointMode == ScanTargetWhitePointMode.ManualColorTemperature && !temperatureValid)
-                throw new ScanPreparationException("Manual white point color temperature must be between 1667 and 25000 K.");
-        }
-        var defaults = ScanColorManagementOptions.CreateDefault();
-        return color with
-        {
-            RedWavelengthNm = ValidWavelength(color.RedWavelengthNm) ? color.RedWavelengthNm : defaults.RedWavelengthNm,
-            GreenWavelengthNm = ValidWavelength(color.GreenWavelengthNm) ? color.GreenWavelengthNm : defaults.GreenWavelengthNm,
-            BlueWavelengthNm = ValidWavelength(color.BlueWavelengthNm) ? color.BlueWavelengthNm : defaults.BlueWavelengthNm,
-            TargetWhitePointMode = modeValid ? color.TargetWhitePointMode : defaults.TargetWhitePointMode,
-            ManualWhitePointColorTemperatureK = temperatureValid ? color.ManualWhitePointColorTemperatureK : defaults.ManualWhitePointColorTemperatureK
+            ScanColorIssue.None => normalized,
+            ScanColorIssue.OutputGamma => throw new ScanPreparationException("Output gamma must be at least 0.1."),
+            ScanColorIssue.WhitePoint => throw new ScanPreparationException("Invalid target white point mode."),
+            ScanColorIssue.Temperature => throw new ScanPreparationException("Manual white point color temperature must be between 1667 and 25000 K."),
+            _ => throw new ScanPreparationException("RGB wavelengths must be between 380 and 780 nm.")
         };
-    }
 
     public static bool IsValidClock(uint khz)
         => khz is >= ScanDebugConstants.MinSysClockKhz and <= ScanDebugConstants.MaxSysClockKhz;
@@ -142,7 +122,7 @@ public static class ScanPreparationService
 
     public static bool IsTransferSupported(ScanWorkflowRequest request, ScanBulkInTransferOptions transfer, int singleTransferMaxRows)
         => request.Rows <= singleTransferMaxRows || request.WarmUpEnabled
-            || (transfer.ReadMode == ScanBulkInReadMode.MultiBuffered && transfer.RawIoEnabled);
+            || ScanCaptureService.SupportsExtendedRead(transfer);
 
     public static bool SupportsDualFileDng(IEnumerable<string> channelRoles)
     {
@@ -150,7 +130,7 @@ public static class ScanPreparationService
         var extras = ScanChannelRoleHelper.CountIrOrWhiteRoles(roles);
         return extras is 1 or 2 && roles.Length == 3 + extras
             && roles.Distinct(StringComparer.OrdinalIgnoreCase).Count() == roles.Length
-            && new[] { "Red", "Green", "Blue" }.All(role => roles.Contains(role));
+            && ScanChannelRoleHelper.HasRgbChannels(roles);
     }
 
     public static bool TryValidateChannelMapping(
@@ -210,7 +190,7 @@ public static class ScanPreparationService
     public static ScanWorkflowRequest BuildWorkflowRequest(
         ScanFilmAcquisitionSettings acquisition, ScanDeviceSettings device, ScanParameterSnapshot scanner,
         ScanChannelAssignment assignment, IReadOnlyDictionary<string, ScanChannelCalibrationProfile> profiles,
-        out ScanLinePitchPlanResult linePitchPlan)
+        out ScanLinePitchPlanResult linePitchPlan, bool enableMotorTransport = true)
     {
         if (!IsValidClock(scanner.SysClockKhz))
             throw new ScanPreparationException("The scanner clock is unavailable.");
@@ -219,6 +199,23 @@ public static class ScanPreparationService
             throw new ScanPreparationException($"Rows must be in [1, {ScanRowCountValidation.MaxHostRows}].");
         device = device.Normalize();
         var motorId = device.DefaultScanMotorId!.Value;
+        var passRoles = assignment.Roles.ToArray();
+        var passProfiles = passRoles.Select(role => ScanChannelRoleHelper.IsActiveRole(role)
+            ? GetProfile(role, acquisition, profiles).Parameters with { SysClockKhz = scanner.SysClockKhz }
+            : scanner).ToArray();
+
+        // A stationary trial uses the same illumination and per-channel parameters
+        // as a scan, without calculating a transport plan or arming a motor.
+        if (!enableMotorTransport)
+        {
+            var trial = ProjectLighting(acquisition.Normalize(), device, assignment, profiles.GetValueOrDefault("White"));
+            linePitchPlan = new ScanLinePitchPlanResult([], []);
+            return new ScanWorkflowRequest(rows, trial.WarmUpEnabled,
+                [trial.Led1Level, trial.Led2Level, trial.Led3Level, trial.Led4Level],
+                passRoles, passProfiles, motorId, 0, true, false, scanner.ExposureTicks, scanner.SysClockKhz, trial,
+                EnableMotorTransport: false);
+        }
+
         var motorSettings = device.GetMotorSettings(motorId);
         var intervalNs = acquisition.MotorIntervalNs;
         var pitch = acquisition.TargetLinePitchMicrometers;
@@ -229,10 +226,6 @@ public static class ScanPreparationService
         var targetPitch = pitch ?? ScanTimingMath.ConvertMotorIntervalToLineDistanceMillimeters(
             intervalNs, scanner.ExposureTicks, scanner.SysClockKhz, motorSettings) * 1_000.0;
 
-        var passRoles = assignment.Roles.ToArray();
-        var passProfiles = passRoles.Select(role => ScanChannelRoleHelper.IsActiveRole(role)
-            ? GetProfile(role, acquisition, profiles).Parameters with { SysClockKhz = scanner.SysClockKhz }
-            : scanner).ToArray();
         var alternate = acquisition.TransportStrategy == ScanFilmTransportStrategy.AlternateDirection;
         var linePitchInput = new ScanWorkflowLinePitchInput(
             targetPitch, motorSettings, ScanDebugConstants.MotionMinIntervalNs, new uint?[passRoles.Length]);

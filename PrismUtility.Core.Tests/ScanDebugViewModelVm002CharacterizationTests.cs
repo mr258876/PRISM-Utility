@@ -245,14 +245,14 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("ScanAdcCalibrationRoi.TryCreate(_roiSettings, GetRoiEditingWidth())", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("_roiSettings.Normalize()", calibration, StringComparison.Ordinal);
         Assert.Contains("RequestCalibrationPromptAsync", calibration, StringComparison.Ordinal);
-        Assert.Contains("var originalSnapshot = await _parameters.LoadAsync(session, token);", calibration, StringComparison.Ordinal);
-        Assert.Contains("originalIllumination = await _illumination.GetStateAsync(session, token);", calibration, StringComparison.Ordinal);
-        Assert.Contains("await RestoreCalibrationStateAsync(session, originalSnapshot, originalIllumination);", calibration, StringComparison.Ordinal);
+        Assert.Contains("_adjustments.CalibrateAsync(", calibration, StringComparison.Ordinal);
+        Assert.Contains("GetCaptureSource(context.SelectedChannel, capturedProfile)", calibration, StringComparison.Ordinal);
+        Assert.Contains("captured.OriginalSnapshot", calibration, StringComparison.Ordinal);
         Assert.Contains("var published = PendingCalibrationResult.Create(", calibration, StringComparison.Ordinal);
         Assert.Contains(".InvalidateIfStale(CreateCalibrationCandidateContext());", calibration, StringComparison.Ordinal);
         Assert.Contains("if (published.State == PendingCalibrationResultState.Pending)", calibration, StringComparison.Ordinal);
         Assert.Contains("StatusText = successMessage;", calibration, StringComparison.Ordinal);
-        Assert.DoesNotContain("ApplyCalibrationSnapshotProjection(captured.originalSnapshot);", calibration, StringComparison.Ordinal);
+        Assert.DoesNotContain("ApplyCalibrationSnapshotProjection(captured.OriginalSnapshot);", calibration, StringComparison.Ordinal);
         Assert.Contains("ShowCalibrationFrame(imageBytes, rows, phase, frameParameters)", calibration, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveSelectedCalibrationProfileAsync", calibration, StringComparison.Ordinal);
         Assert.Contains("IsAutoCalibrating = false;", calibration, StringComparison.Ordinal);

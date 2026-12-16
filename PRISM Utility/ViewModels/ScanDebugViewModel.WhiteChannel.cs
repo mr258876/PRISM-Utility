@@ -255,56 +255,20 @@ public partial class ScanDebugViewModel
         return settings with { Led1ChannelColor = roles[0], Led2ChannelColor = roles[1], Led3ChannelColor = roles[2], Led4ChannelColor = roles[3], WhiteChannelSettings = _whiteChannelSettings };
     }
 
-    private async Task ApplyWhiteCaptureSourceAsync(IScanSessionService session, string role, CancellationToken ct, bool applyParameters = true)
+    private ScanAdjustmentSource GetCaptureSource(string role, ScanChannelCalibrationProfile? profile = null)
     {
-        if (!string.Equals(role, "White", StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(role, "White", StringComparison.OrdinalIgnoreCase))
+            return new ScanAdjustmentSource();
         var settings = BuildCurrentChannelAcquisition();
         var index = Array.FindIndex(GetEffectiveDeviceChannelRoles(), candidate => candidate == "White");
         var state = ScanIlluminationService.BuildChannelState(settings, "White", (byte)(index < 0 ? 4 : index));
-        ScanChannelCalibrationProfile? profile = null;
-        if (applyParameters && !TryGetCalibrationProfile("White", out profile!))
+        if (profile is null && !TryGetCalibrationProfile("White", out profile!))
             throw new InvalidOperationException("ScanDebug_WhiteSourceProfileRequired".GetLocalizedFormatOrFallback(
                 "Configure the white channel exposure and calibration for {0} first.", GetWhiteSourceName(SelectedWhiteLightSource)));
-        if (profile is not null)
-            await _parameters.ApplyAsync(session, profile.Parameters, ct);
-        await _illumination.ApplyStateWithSafeTransitionAsync(session, state, ct);
+        return new ScanAdjustmentSource(profile.Parameters, state);
     }
 
     private async Task<T> RunWithWhiteCaptureSourceAsync<T>(IScanSessionService session, string role, CancellationToken ct,
         Func<Task<T>> operation)
-    {
-        if (!string.Equals(role, "White", StringComparison.OrdinalIgnoreCase)) return await operation();
-        var settings = BuildCurrentChannelAcquisition();
-        var index = Array.FindIndex(GetEffectiveDeviceChannelRoles(), candidate => candidate == "White");
-        _ = ScanIlluminationService.BuildChannelState(settings, "White", (byte)(index < 0 ? 4 : index));
-        if (!TryGetCalibrationProfile("White", out _))
-            throw new InvalidOperationException("ScanDebug_WhiteSourceProfileRequired".GetLocalizedFormatOrFallback(
-                "Configure the white channel exposure and calibration for {0} first.", GetWhiteSourceName(SelectedWhiteLightSource)));
-        var original = await _illumination.GetStateAsync(session, ct);
-        var originalParameters = await _parameters.LoadAsync(session, ct);
-        Exception? primaryFailure = null;
-        try
-        {
-            await ApplyWhiteCaptureSourceAsync(session, role, ct);
-            return await operation();
-        }
-        catch (Exception failure)
-        {
-            primaryFailure = failure;
-            throw;
-        }
-        finally
-        {
-            var cleanupFailures = new List<Exception>();
-            try { await _illumination.TurnOffAsync(session, CancellationToken.None); }
-            catch (Exception failure) { cleanupFailures.Add(failure); }
-            try { await _parameters.ApplyAsync(session, originalParameters, CancellationToken.None); }
-            catch (Exception failure) { cleanupFailures.Add(failure); }
-            try { await _illumination.RestoreStateAsync(session, original, CancellationToken.None); }
-            catch (Exception failure) { cleanupFailures.Add(failure); }
-            if (cleanupFailures.Count > 0)
-                throw new AggregateException("White channel capture state could not be fully restored.",
-                    primaryFailure is null ? cleanupFailures : new[] { primaryFailure }.Concat(cleanupFailures));
-        }
-    }
+        => await _adjustments.RunWithCaptureSourceAsync(session, GetCaptureSource(role), operation, ct);
 }

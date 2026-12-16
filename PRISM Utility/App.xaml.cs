@@ -10,9 +10,9 @@ using Microsoft.UI.Xaml.Controls;
 using PRISM_Utility.Activation;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
+using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
 using PRISM_Utility.Helpers;
-using PRISM_Utility.Models;
 using PRISM_Utility.Services;
 using PRISM_Utility.ViewModels;
 using PRISM_Utility.Views;
@@ -124,7 +124,12 @@ public partial class App : Application
             // Other Activation Handlers
 
             // Services
-            services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
+            services.AddSingleton<ILocalSettingsService>(provider => RuntimeHelper.IsMSIX
+                ? new MsixLocalSettingsService()
+                : new JsonLocalSettingsService(
+                    provider.GetRequiredService<IFileService>(),
+                    provider.GetRequiredService<IAtomicFileWriter>(),
+                    provider.GetRequiredService<IOptions<LocalSettingsOptions>>().Value));
             services.AddSingleton<IPrismLogSettingsService, PrismLogSettingsService>();
             services.AddSingleton<IPrismLogService>(provider => new PrismLogService(
                 provider.GetRequiredService<IPrismLogSettingsService>(),
@@ -132,8 +137,6 @@ public partial class App : Application
             services.AddSingleton<IPrismLogger>(provider => provider.GetRequiredService<IPrismLogService>());
             services.AddPrismScanner();
             services.AddSingleton<SettingsSaveCoordinator>();
-            services.AddSingleton<IScanCalibrationProfileStorage, LocalSettingsScanCalibrationProfileStorage>();
-            services.AddSingleton<IScanCalibrationProfileRepository, ScanCalibrationProfileRepository>();
             services.AddSingleton<IScanFilmProfileFileGateway, ScanFilmProfileFileGateway>();
             services.AddSingleton<IScanFilmProfileFileCoordinator, ScanFilmProfileFileCoordinator>();
             services.AddSingleton<IScanFilmProfileWorkspace, ScanFilmProfileWorkspace>();

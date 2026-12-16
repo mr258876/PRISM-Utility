@@ -198,34 +198,51 @@ internal sealed class ScanExecutionRunner
         diagnostics.Report($"{segmentPrefix}619C {(readMode == ScanBulkInReadMode.MultiBuffered ? "multi-buffer" : "single-request")} read armed for {targetBytes} bytes");
 
         onStatus?.Invoke("Sending START_SCAN...");
+        ct.ThrowIfCancellationRequested();
         await controlSession.WriteBulkOutAsync(_protocol.BuildStartScanCommand(), ScanDebugConstants.AckTimeoutMs, ct);
         diagnostics.Report($"{segmentPrefix}START_SCAN sent");
 
-        var ackTask = _ackChannel.MonitorStartScanAcksAsync(rows, doneAckWaitTimeoutMs, ct, diagnostics, onStatus);
-        onStatus?.Invoke("Scan command sent, receiving image lines...");
-
-        var transferWatch = Stopwatch.StartNew();
-        var buffer = await imageReadTask;
-        transferWatch.Stop();
-        diagnostics.Report($"{segmentPrefix}619C image bytes: {buffer.Length}/{targetBytes} (transfer={transferWatch.ElapsedMilliseconds} ms)");
-
-        var ackWaitWatch = Stopwatch.StartNew();
-        var gotDoneAck = await WaitForStartScanDoneAckAsync(ackTask, doneAckWaitTimeoutMs);
-        ackWaitWatch.Stop();
-        diagnostics.Report($"{segmentPrefix}{(gotDoneAck ? "Done ACK observed" : "Done ACK wait timed out")} (ack-wait={ackWaitWatch.ElapsedMilliseconds} ms)",
-            gotDoneAck ? PrismLogLevel.Debug : PrismLogLevel.Warning);
-
-        if (!gotDoneAck)
+        using var monitor = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var ackTask = _ackChannel.MonitorStartScanAcksAsync(rows, doneAckWaitTimeoutMs, monitor.Token, diagnostics, onStatus);
+        var waitForLateAck = false;
+        try
         {
-            onStatus?.Invoke("START_SCAN done ACK not received in time.");
-            await FinalizeAfterFailedImageReadAsync(controlSession, ackTask, ct, diagnostics);
-            throw new IOException($"{segmentPrefix}START_SCAN done ACK not received in time.");
+            onStatus?.Invoke("Scan command sent, receiving image lines...");
+            var transferWatch = Stopwatch.StartNew();
+            var buffer = await imageReadTask;
+            transferWatch.Stop();
+            diagnostics.Report($"{segmentPrefix}619C image bytes: {buffer.Length}/{targetBytes} (transfer={transferWatch.ElapsedMilliseconds} ms)");
+            if (buffer.Length != targetBytes)
+                throw new IOException($"{segmentPrefix}619C transfer size mismatch: expected {targetBytes}, actual {buffer.Length}");
+
+            var ackWaitWatch = Stopwatch.StartNew();
+            var gotDoneAck = await WaitForStartScanDoneAckAsync(ackTask, doneAckWaitTimeoutMs);
+            ackWaitWatch.Stop();
+            diagnostics.Report($"{segmentPrefix}{(gotDoneAck ? "Done ACK observed" : "Done ACK wait timed out")} (ack-wait={ackWaitWatch.ElapsedMilliseconds} ms)",
+                gotDoneAck ? PrismLogLevel.Debug : PrismLogLevel.Warning);
+            if (!gotDoneAck)
+            {
+                // The monitor also returns false when its token is cancelled.
+                ct.ThrowIfCancellationRequested();
+                onStatus?.Invoke("START_SCAN done ACK not received in time.");
+                waitForLateAck = true;
+                throw new IOException($"{segmentPrefix}START_SCAN done ACK not received in time.");
+            }
+
+            return new ScanSegmentResult(buffer, transferWatch.ElapsedMilliseconds, ackWaitWatch.ElapsedMilliseconds);
         }
-
-        if (buffer.Length != targetBytes)
-            throw new IOException($"{segmentPrefix}619C transfer size mismatch: expected {targetBytes}, actual {buffer.Length}");
-
-        return new ScanSegmentResult(buffer, transferWatch.ElapsedMilliseconds, ackWaitWatch.ElapsedMilliseconds);
+        catch
+        {
+            try
+            {
+                await FinalizeInterruptedScanAsync(controlSession, ackTask, monitor, waitForLateAck, diagnostics);
+            }
+            catch (Exception ex)
+            {
+                diagnostics.Report($"Finalize: scan cleanup failed: {ex.Message}", PrismLogLevel.Error, ex);
+            }
+            throw;
+        }
     }
 
     public async Task<ScanStopResult> StopScanAsync(IUsbBulkDuplexSession controlSession, CancellationToken ct)
@@ -256,17 +273,22 @@ internal sealed class ScanExecutionRunner
         return await _ackChannel.ReadAckForCommandAsync(expectedCommand, totalTimeoutMs, ct, ignoreForeignCommands);
     }
 
-    private async Task FinalizeAfterFailedImageReadAsync(IUsbBulkDuplexSession controlSession, Task<bool> ackTask, CancellationToken ct, ScanRunDiagnostics diagnostics)
+    private async Task FinalizeInterruptedScanAsync(IUsbBulkDuplexSession controlSession, Task<bool> ackTask,
+        CancellationTokenSource monitor, bool waitForLateAck, ScanRunDiagnostics diagnostics)
     {
-        var gotDoneAck = await WaitForStartScanDoneAckAsync(ackTask, ScanDebugConstants.FailureDoneAckWaitMs);
-        diagnostics.Report(gotDoneAck ? "Finalize: done ACK received during grace wait" : "Finalize: done ACK not received during grace wait",
-            gotDoneAck ? PrismLogLevel.Debug : PrismLogLevel.Warning);
-
-        if (gotDoneAck)
-            return;
-
+        // START and STOP share the same ACK queue. The monitor skips unrelated
+        // commands, so it must be finished before the STOP command is sent.
         try
         {
+            if (waitForLateAck)
+            {
+                var done = await WaitForStartScanDoneAckAsync(ackTask, ScanDebugConstants.FailureDoneAckWaitMs);
+                diagnostics.Report(done ? "Finalize: done ACK received during grace wait" : "Finalize: done ACK not received during grace wait",
+                    done ? PrismLogLevel.Debug : PrismLogLevel.Warning);
+                if (done)
+                    return;
+            }
+            monitor.Cancel();
             await ackTask;
         }
         catch (Exception ex)
@@ -274,25 +296,14 @@ internal sealed class ScanExecutionRunner
             diagnostics.Report($"Finalize: ack task ended with error: {ex.Message}", PrismLogLevel.Warning, ex);
         }
 
-        try
-        {
-            await controlSession.WriteBulkOutAsync(_protocol.BuildStopScanCommand(), ScanDebugConstants.AckTimeoutMs, CancellationToken.None);
-            _ = await _ackChannel.ReadAckForCommandAsync(ScanDebugConstants.UsbCmdStopScan, ScanDebugConstants.StopAckTotalTimeoutMs, CancellationToken.None, true);
-            diagnostics.Report("Finalize: STOP_SCAN sent and ACK received");
-        }
-        catch (Exception ex)
-        {
-            diagnostics.Report($"Finalize: STOP_SCAN path failed: {ex.Message}", PrismLogLevel.Warning, ex);
-        }
+        using var timeout = new CancellationTokenSource(ScanDebugConstants.AckTimeoutMs + ScanDebugConstants.StopAckTotalTimeoutMs);
+        var stop = await StopScanAsync(controlSession, timeout.Token);
+        diagnostics.Report($"Finalize: {stop.Message}", stop.Success ? PrismLogLevel.Debug : PrismLogLevel.Error);
 
-        try
+        if (waitForLateAck)
         {
-            var drained = await _ackChannel.DrainPendingAcksAsync(ScanDebugConstants.PreScanAckDrainWindowMs, ct);
+            var drained = await _ackChannel.DrainPendingAcksAsync(ScanDebugConstants.PreScanAckDrainWindowMs, timeout.Token);
             diagnostics.Report($"Finalize: drained {drained} pending ACK frame(s)");
-        }
-        catch (Exception ex)
-        {
-            diagnostics.Report($"Finalize: ACK drain failed: {ex.Message}", PrismLogLevel.Warning, ex);
         }
     }
 
