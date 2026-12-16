@@ -13,6 +13,7 @@ using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
+using PRISM_Utility.Core.Services;
 using PRISM_Utility.Helpers;
 using PRISM_Utility.Models;
 using Windows.UI;
@@ -75,7 +76,7 @@ public partial class ScanViewModel : ObservableRecipient
     private readonly IScanParameterService _parameters;
     private readonly IScanTransferSettingsService _transferSettings;
     private readonly IScanWorkflowService _workflow;
-    private readonly IDebugOutputMirrorService _debugOutputMirror;
+    private readonly IPrismLogger _logger;
     private readonly IScanChannelImageService _channelImages;
     private readonly IScanOutputLocationService? _outputLocationService;
     private readonly IScanDeviceSettingsService _deviceSettings;
@@ -462,7 +463,7 @@ public partial class ScanViewModel : ObservableRecipient
         IScanParameterService parameters,
         IScanTransferSettingsService transferSettings,
         IScanWorkflowService workflow,
-        IDebugOutputMirrorService debugOutputMirror,
+        IPrismLogger logger,
         IScanChannelImageService channelImages,
         IScanDeviceSettingsService deviceSettings,
         IScanColorManagementSettingsService colorManagementSettings,
@@ -480,7 +481,7 @@ public partial class ScanViewModel : ObservableRecipient
         _parameters = parameters;
         _transferSettings = transferSettings;
         _workflow = workflow;
-        _debugOutputMirror = debugOutputMirror;
+        _logger = logger;
         _channelImages = channelImages;
         _outputLocationService = outputLocationService;
         _deviceSettings = deviceSettings;
@@ -737,34 +738,29 @@ public partial class ScanViewModel : ObservableRecipient
 
     partial void OnStatusTextChanged(string value)
     {
-        MirrorOutput("Scan.Status", value);
         UpdateReadinessSummaries();
     }
 
     partial void OnCurrentPassTextChanged(string value)
     {
-        MirrorOutput("Scan.Pass", value);
         OnPropertyChanged(nameof(HeaderScanStatusText));
         UpdateReadinessSummaries();
     }
 
     partial void OnCurrentLedTextChanged(string value)
     {
-        MirrorOutput("Scan.Led", value);
         OnPropertyChanged(nameof(HeaderScanStatusText));
         UpdateReadinessSummaries();
     }
 
     partial void OnCurrentDirectionTextChanged(string value)
     {
-        MirrorOutput("Scan.Direction", value);
         OnPropertyChanged(nameof(HeaderScanStatusText));
         UpdateReadinessSummaries();
     }
 
     partial void OnOutputSummaryTextChanged(string value)
     {
-        MirrorOutput("Scan.Output", value);
         UpdateReadinessSummaries();
     }
 
@@ -1485,7 +1481,7 @@ public partial class ScanViewModel : ObservableRecipient
             if (!IsCurrent())
                 return;
             SetScannerParameters(null);
-            MirrorOutput("Scan.Clock", ex.Message);
+            _logger.TryLog(PrismLogLevel.Error, "Scan.Clock", "Failed to read the scanner clock.", ex);
             StatusText = ClockUnavailableMessage;
             ShowTopRiskBanner("Scan_Runtime_TopRiskConnectFailedTitle".GetLocalizedOrFallback("Scanner connection needs attention"), StatusText);
         }
@@ -1552,12 +1548,14 @@ public partial class ScanViewModel : ObservableRecipient
             var result = await _scanSessionCoordinator.ConnectAsync(CancellationToken.None);
             if (!result.Success)
             {
+                _logger.TryLog(PrismLogLevel.Error, "Scan.Connection", result.Message);
                 StatusText = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(result.Message);
                 ShowTopRiskBanner("Scan_Runtime_TopRiskConnectFailedTitle".GetLocalizedOrFallback("Scanner connection needs attention"), StatusText);
                 return;
             }
 
             ApplyManagerSnapshot(_sessionManager.Snapshot);
+            _logger.TryLog(PrismLogLevel.Info, "Scan.Connection", "Scanner connected.");
             StatusText = "Scan_Runtime_StatusLoadingState".GetLocalized();
             await LoadConnectedSessionStateIfNeededAsync();
         }
@@ -1565,6 +1563,7 @@ public partial class ScanViewModel : ObservableRecipient
         {
             await _scanSessionCoordinator.DisconnectAsync(CancellationToken.None);
             IsConnected = false;
+            _logger.TryLog(PrismLogLevel.Error, "Scan.Connection", "Connection failed.", ex);
             StatusText = "Scan_Runtime_StatusConnectFailed".GetLocalizedFormat(ex.Message);
             ShowTopRiskBanner("Scan_Runtime_TopRiskConnectFailedTitle".GetLocalizedOrFallback("Scanner connection needs attention"), StatusText);
         }
@@ -1594,6 +1593,7 @@ public partial class ScanViewModel : ObservableRecipient
             PreviewImage = null;
             PreviewPlaceholderText = "Scan_Runtime_PreviewPlaceholderInitial".GetLocalized();
             OutputSummaryText = "Scan_Runtime_OutputSummaryEmpty".GetLocalized();
+            _logger.TryLog(PrismLogLevel.Info, "Scan.Connection", "Scanner disconnected.");
             StatusText = IsDevicesPresent ? "Scan_Runtime_StatusDisconnectedReconnect".GetLocalized() : "Scan_Runtime_StatusDisconnected".GetLocalized();
             CurrentPassText = "Scan_Runtime_CurrentPassIdle".GetLocalized();
             CurrentLedText = "Scan_Runtime_CurrentLedIdle".GetLocalized();
@@ -1623,6 +1623,7 @@ public partial class ScanViewModel : ObservableRecipient
             ApplyStartValidationBlockers([new(ScanWorkflowBlockerIds.Configuration, StatusText)]);
             return;
         }
+        using var logScope = PrismLogContext.BeginRun();
         var request = preparedRequest.Request;
         var captureProfileName = preparedRequest.ProfileName;
         var captureStartedAt = DateTimeOffset.UtcNow;
@@ -1655,6 +1656,8 @@ public partial class ScanViewModel : ObservableRecipient
         UpdatePreviewModeOptions();
         UpdatePreviewState();
         OutputSummaryText = "Scan_Runtime_OutputSummaryInProgress".GetLocalized();
+        // The Core workflow reports its own exceptions. Only record failures outside that boundary here.
+        var inWorkflow = false;
 
         try
         {
@@ -1663,7 +1666,8 @@ public partial class ScanViewModel : ObservableRecipient
                 async (session, token) =>
                 {
                     await VerifyScanClockAsync(session, preparedRequest, token);
-                    return await _workflow.ExecuteAsync(
+                    inWorkflow = true;
+                    var completed = await _workflow.ExecuteAsync(
                         session,
                         request,
                         token,
@@ -1685,7 +1689,9 @@ public partial class ScanViewModel : ObservableRecipient
                                         StatusText = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(status);
                                 });
                         },
-                        diagnostic => _debugOutputMirror.Mirror("Scan.Diagnostic", diagnostic));
+                        onDiagnostic: null);
+                    inWorkflow = false;
+                    return completed;
                 },
                 _scanCts.Token,
                 waitForAvailability: false);
@@ -1717,6 +1723,8 @@ public partial class ScanViewModel : ObservableRecipient
             if (uiToken.IsCancellationRequested)
                 return;
 
+            if (!inWorkflow)
+                _logger.TryLog(PrismLogLevel.Warning, "Scan.Status", "Scan canceled.");
             StatusText = "Scan_Runtime_StatusCanceled".GetLocalized();
             OutputSummaryText = StatusText;
             RecordScanCompletion(StatusText, InfoBarSeverity.Warning);
@@ -1730,6 +1738,8 @@ public partial class ScanViewModel : ObservableRecipient
             if (uiToken.IsCancellationRequested)
                 return;
 
+            if (!inWorkflow)
+                _logger.TryLog(PrismLogLevel.Error, "Scan.Status", "Scan failed.", ex);
             StatusText = "Scan_Runtime_StatusFailed".GetLocalizedFormatOrFallback("Scan failed: {0}", ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(ex.Message));
             RecordScanCompletion(StatusText, InfoBarSeverity.Error);
             OutputSummaryText = "Scan_Runtime_OutputSummaryFailed".GetLocalized();
@@ -1794,19 +1804,16 @@ public partial class ScanViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
-            MirrorOutput("Scan.StopMotor", $"Stop motor command failed: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Error, "Scan.StopMotor", "Stop motor command failed.", ex);
         }
     }
 
     private void ReportStopFailure(string message)
     {
         StatusText = ScanRuntimeMessageLocalizer.LocalizeScanViewStatus(message);
-        MirrorOutput("Scan.Stop", StatusText);
+        _logger.TryLog(PrismLogLevel.Error, "Scan.Stop", message);
         ShowTopRiskBanner("Scan_Runtime_TopRiskInterruptedTitle".GetLocalizedOrFallback("Scan interrupted"), StatusText, InfoBarSeverity.Error);
     }
-
-    private void MirrorOutput(string source, string message)
-        => _debugOutputMirror.Mirror(source, message);
 
     [RelayCommand(CanExecute = nameof(CanSaveRgbImage), IncludeCancelCommand = true)]
     private async Task SaveRgbImage(CancellationToken cancellationToken)
@@ -1852,6 +1859,7 @@ public partial class ScanViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
+            _logger.TryLog(PrismLogLevel.Error, "Scan.Output", "Saving RGB image failed.", ex);
             StatusText = "Scan_Runtime_StatusRgbSaveFailed".GetLocalizedFormat(ex.Message);
             SetOutputFeedback(StatusText, InfoBarSeverity.Error);
             ShowTopRiskBanner("Scan_Runtime_TopRiskOutputFailedTitle".GetLocalizedOrFallback("Output failed"), StatusText, InfoBarSeverity.Error);
@@ -1918,6 +1926,7 @@ public partial class ScanViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
+            _logger.TryLog(PrismLogLevel.Error, "Scan.Output", "Exporting DNG failed.", ex);
             StatusText = "Scan_Runtime_StatusDngExportFailed".GetLocalizedFormat(ex.Message);
             SetOutputFeedback(StatusText, InfoBarSeverity.Error);
             ShowTopRiskBanner("Scan_Runtime_TopRiskOutputFailedTitle".GetLocalizedOrFallback("Output failed"), StatusText, InfoBarSeverity.Error);
@@ -2097,6 +2106,7 @@ public partial class ScanViewModel : ObservableRecipient
 
     private void ShowConfigProfileLoadFailure(string error)
     {
+        _logger.TryLog(PrismLogLevel.Error, "Scan.Profile", error);
         StatusText = "Scan_Runtime_StatusLoadConfigProfileFailed".GetLocalizedFormat(error);
         ShowTopRiskBanner("Scan_Runtime_ConfigLoadFailedTitle".GetLocalized(), StatusText);
     }
@@ -2827,7 +2837,7 @@ public partial class ScanViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
-            _debugOutputMirror.Mirror("Scan.DeviceSettings", $"Refresh failed: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Warning, "Scan.DeviceSettings", "Refresh failed.", ex);
         }
     }
 

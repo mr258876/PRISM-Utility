@@ -448,7 +448,7 @@ public sealed class Set005SettingsSaveCoordinatorTests
     {
         using var cancellation = new CancellationTokenSource();
         var settings = new PostCommitCancelLocalSettings(cancellation);
-        var service = new DebugOutputSettingsService(settings);
+        var service = new PrismLogSettingsService(settings);
 
         await service.SetDebugConsoleEnabledAsync(true, cancellation.Token);
 

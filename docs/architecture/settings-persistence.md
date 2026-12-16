@@ -12,9 +12,9 @@
 
 `LocalSettingsService` 是应用层持久化入口。它实现 `ILocalSettingsService.ReadSettingAsync<T>` 和 `SaveSettingAsync<T>`，以 `RuntimeHelper.IsMSIX` 选择两条路径。打包运行时，它把每个值序列化成字符串，写入 `ApplicationData.Current.LocalSettings.Values[key]`。非打包运行时，它把所有 key/value 字符串放入 `_settings` 字典，在 `_settingsGate` 下读取和保存，再通过 `IAtomicFileWriter` 写到本地 JSON 文件。
 
-默认文件位置来自 shared compiled resolver。`appsettings.json` 的 `LocalSettingsOptions.ApplicationDataFolder` 为 `PRISM_Utility/ApplicationData`，`LocalSettingsFile` 为 `LocalSettings.json`。`LocalSettingsService` 和 `DebugOutputMirrorService` 都调用 `ApplicationDataPathResolver.Resolve(...)`；配置为 null、empty 或 whitespace 时回退到同一个 application-data root，custom nonblank root 也被两者共同保留。SET-002 跟踪此共享路径契约。
+默认文件位置来自 shared compiled resolver。`appsettings.json` 的 `LocalSettingsOptions.ApplicationDataFolder` 为 `PRISM_Utility/ApplicationData`，`LocalSettingsFile` 为 `LocalSettings.json`。`LocalSettingsService` 和 `PrismLogService` 都调用 `ApplicationDataPathResolver.Resolve(...)`；配置为 null、empty 或 whitespace 时回退到同一个 application-data root，custom nonblank root 也被两者共同保留。SET-002 跟踪此共享路径契约。
 
-上层设置门面把业务状态拆成固定 key。`DebugOutputSettingsService` 使用 `DebugConsoleMirrorEnabled` 和 `DebugFileLogEnabled`。`ThemeSelectorService` 使用 `AppBackgroundRequestedTheme`。`LanguageSelectorService` 使用 `AppRequestedLanguage`。Core 设置服务还包括 `ScanTransferSettingsService`、`ScanDeviceSettingsService`、`ScanColorManagementSettingsService` 和 `ScanDngGeometrySettingsService`。SET-003 已把传输设置和色彩管理设置收敛为 schema 1 versioned single documents, key 分别是 `ScanTransferSettingsDocument` 和 `ScanColorManagementSettingsDocument`。SET-005 已把 Settings 页面的 language、theme、debug、transfer 和 color 五个 family 保存接入 owner-scoped `SettingsSaveCoordinator`, 包括 restore/default 命令。
+上层设置门面把业务状态拆成固定 key。`PrismLogSettingsService` 沿用 `DebugConsoleMirrorEnabled` 和 `DebugFileLogEnabled`，两项默认关闭，分别控制调试输出和文件写入。开关保存成功后才更新内存值，日志面板始终可读取近期记录。`ThemeSelectorService` 使用 `AppBackgroundRequestedTheme`。`LanguageSelectorService` 使用 `AppRequestedLanguage`。Core 设置服务还包括 `ScanTransferSettingsService`、`ScanDeviceSettingsService`、`ScanColorManagementSettingsService` 和 `ScanDngGeometrySettingsService`。SET-003 已把传输设置和色彩管理设置收敛为 schema 1 versioned single documents, key 分别是 `ScanTransferSettingsDocument` 和 `ScanColorManagementSettingsDocument`。SET-005 已把 Settings 页面的 language、theme、debug、transfer 和 color 五个 family 保存接入 owner-scoped `SettingsSaveCoordinator`, 包括 restore/default 命令。
 
 校准 profile 由 `LocalSettingsScanCalibrationProfileStorage` 适配到同一个本地设置接口。SET-003 后 current document key 是 `ScanCalibrationProfileSettingsDocument`, payload 同时包含 profile 字典和 selected channel。`ProfilesKey` `ScanChannelParameterProfiles` 与 `SelectedChannelKey` `ScanCalibrationSelectedChannel` 只作为 legacy 读取来源保留。`ScanCalibrationProfileRepository` 在 current document 之上提供初始化、快照、保存、清除、替换和选中通道操作。
 
@@ -74,7 +74,7 @@ flowchart TD
     Documents --> Schema[ScanFilmParameterProfileSet schema v7]
 ```
 
-典型读取路径是 ViewModel 调用门面 `InitializeAsync`，门面调用 `ReadSettingAsync<T>`，本地设置服务按运行形态选择 MSIX local settings 或非打包 JSON 文件，JSON helper 反序列化字符串。典型写入路径是 Settings ViewModel 属性变化或 restore/default 命令把 operation 放入 owner-scoped coordinator。coordinator 按 owner 和 scope 产生 result, 门面更新内存状态后调用 `SaveSettingAsync<T>`，非打包路径在 `_settingsGate` 下更新内存字典并通过 atomic writer 发布文件。失败 result 先 mirror diagnostic, 再通过 UI dispatcher rollback visible state 并更新既有 Settings persistence InfoBar；成功 result 清除同 scope error。
+典型读取路径是 ViewModel 调用门面 `InitializeAsync`，门面调用 `ReadSettingAsync<T>`，本地设置服务按运行形态选择 MSIX local settings 或非打包 JSON 文件，JSON helper 反序列化字符串。典型写入路径是 Settings ViewModel 属性变化或 restore/default 命令把 operation 放入 owner-scoped coordinator。coordinator 按 owner 和 scope 产生 result, 门面调用 `SaveSettingAsync<T>`，非打包路径在 `_settingsGate` 下更新内存字典并通过 atomic writer 发布文件。保存失败时，ViewModel 先记录 `Settings.Persistence` 错误，再通过 UI 线程回滚最新操作并更新设置页的 InfoBar。成功时清除同一范围的错误。
 
 校准 profile 路径多一层 repository。应用层注册 `IScanCalibrationProfileStorage` 为 `LocalSettingsScanCalibrationProfileStorage`，repository 优先读 current document, 只在缺失时迁移 legacy 字典和 selected channel。workspace 初始化时从 repository hydrate 默认 draft。导入 JSON 时，workspace 先 stage；`ApplyStagedImportAsync` is draft-only：它只更新内存中的 current/baseline draft、清除 staged state，并执行 zero calibration-repository writes。校准库持久化是独立的显式操作：`SyncCalibrationLibraryAsync` 只同步新增和更新，`ReplaceCalibrationLibraryAsync` 只有在调用方提供确认后才执行完整替换；这两条路径才通过 repository `ReplaceAsync` 写入。
 
@@ -84,7 +84,9 @@ flowchart TD
 - `Host Software/PRISM Utility/Models/LocalSettingsOptions.cs` 定义配置对象。
 - `Host Software/PRISM Utility/appsettings.json` 提供默认文件夹和文件名配置。
 - `Host Software/PRISM Utility.Core/Contracts/Services/ILocalSettingsService.cs` 定义 read/save contract。
-- `Host Software/PRISM Utility.Core/Services/FileService.cs` 负责非打包 JSON 文件读取。
+- `Host Software/PRISM Utility.Core/Services/FileService.cs`
+- `Host Software/PRISM Utility.Core/Services/PrismLogSettingsService.cs`
+- `Host Software/PRISM Utility.Core/Services/PrismLogService.cs` 负责非打包 JSON 文件读取。
 - `Host Software/PRISM Utility.Core/Services/AtomicFileWriter.cs` 负责非打包 JSON 文件原子写入。
 - `Host Software/PRISM Utility.Core/Helpers/Json.cs` 负责序列化。
 - `Host Software/PRISM Utility/Services/LocalSettingsScanCalibrationProfileStorage.cs` 把 profile repository 接到 settings key。
@@ -105,13 +107,13 @@ flowchart TD
 
 ## Error handling
 
-`LocalSettingsService.ReadSettingAsync` 没有捕获 JSON 反序列化异常。`ScanDeviceSettingsService.InitializeAsync` 捕获读取异常并回退到默认值，同时写 `Debug` 和 `Trace`。`ScanDngGeometrySettingsService.InitializeAsync` 捕获异常后回退，但不记录异常。其他门面多以 null 或非法值回退到当前默认值。
+`LocalSettingsService.ReadSettingAsync` 没有捕获 JSON 反序列化异常。设备、传输、色彩管理设置和校准档案读取出错时，通过 `IPrismLogger` 记录 `Warning` 和原始异常，并使用默认设置或空档案。`ScanDngGeometrySettingsService.InitializeAsync` 捕获异常后回退，但不记录异常。其他门面多以 null 或非法值回退到当前默认值。
 
 `ScanFilmProfileDocumentService.Parse` 捕获 malformed JSON 和 Newtonsoft.Json 反序列化异常，返回 `ScanFilmProfileValidationResult`。它对 schema 版本不匹配返回 `UnsupportedSchemaVersion`。`ScanFilmProfileWorkspace.ApplyStagedImportAsync` 在没有 staged import 时返回 `NoStagedImport`；pre-cancelled token 在任何更新前返回 `Canceled` 并保留 staged state；否则它同步更新内存 current/baseline、清除 staged state 并返回 `Applied`。该方法不捕获普通异常，`Update` 或同步 `SnapshotChanged` 订阅者抛出的异常会沿调用栈传播；它不访问 repository 或设置文件。
 
 `ScanCalibrationProfileRepository.InitializeAsync` 接受有效 schema 1/2 document，当前保存写 schema 2。current document 缺失时才迁移 legacy keys；future、malformed 或无效 payload 被拒绝且不回退 legacy。schema 1 缺失白光来源的兼容处理与 schema 2 白光字段验证由专门测试覆盖；这不是通用损坏恢复。
 
-Settings UI 保存失败由 coordinator result 表达。失败先进入 Debug mirror diagnostic, 再派发到 UI thread 执行 rollback 和 InfoBar 更新；dispatcher 不可用或页面 teardown 时走 bounded wait, 不挂住 unload 或 app close。per-scope error 恢复后只清除该 scope, 不清除其它 setting family 的错误。
+Settings UI 保存失败由 coordinator result 表达。`SettingsViewModel` 通过 `IPrismLogger` 记录 `Settings.Persistence` 错误，再派发到 UI 线程执行回滚和 InfoBar 更新。dispatcher 不可用或页面 teardown 时走 bounded wait, 不挂住 unload 或 app close。per-scope error 恢复后只清除该 scope, 不清除其它 setting family 的错误。
 
 ## Test coverage
 
@@ -127,7 +129,7 @@ Issue-ID: SETTINGS-PERSISTENCE-001
 
 Issue-ID: SETTINGS-PERSISTENCE-002
 
-事实: `appsettings.json`、`LocalSettingsService` 和 `DebugOutputMirrorService` 现在通过 `ApplicationDataPathResolver` 使用同一个 application-data root。configured、null、empty、whitespace 和 custom roots 已由 `Set002SettingsPathTests.cs` 的运行时测试锁定。建议: 新增持久化入口时复用 resolver，避免重新引入设置和日志根目录不一致。
+事实: `appsettings.json`、`LocalSettingsService` 和 `PrismLogService` 现在通过 `ApplicationDataPathResolver` 使用同一个 application-data root。configured、null、empty、whitespace 和 custom roots 已由 `Set002SettingsPathTests.cs` 的运行时测试锁定。建议: 新增持久化入口时复用 resolver，避免重新引入设置和日志根目录不一致。
 
 Issue-ID: SETTINGS-PERSISTENCE-006
 
@@ -147,7 +149,7 @@ Issue-ID: SETTINGS-PERSISTENCE-005
 
 Issue-ID: SETTINGS-PERSISTENCE-007
 
-事实: SET-005 已关闭。Settings UI 保存由 owner-scoped `SettingsSaveCoordinator` 管理, language、theme、debug、transfer 和 color 五个 family 以及 restore/default 命令都按 scope 返回 result。latest failure 先写 mirror diagnostic, 再经 UI dispatcher rollback visible state 并显示既有 Settings persistence InfoBar；success 只清除同 scope error。页面 unload 和 app close 都有 bounded flush/cancel。建议: 新增 setting family 时接入同一 owner 和 per-scope error 模型, 不恢复 fire-and-forget 保存。
+事实: SET-005 已关闭。Settings UI 保存由 owner-scoped `SettingsSaveCoordinator` 管理, language、theme、debug、transfer 和 color 五个 family 以及 restore/default 命令都按 scope 返回 result。最新操作失败时先记录 `Settings.Persistence` 错误，再经 UI 线程回滚并显示 InfoBar。成功时只清除同一范围的错误。页面 unload 和 app close 都有 bounded flush/cancel。建议: 新增 setting family 时接入同一 owner 和 per-scope error 模型, 不恢复 fire-and-forget 保存。
 
 Registry links: SETTINGS-PERSISTENCE-001 -> [SET-001](issues-and-remediation.md#set-001); SETTINGS-PERSISTENCE-002 -> [SET-002](issues-and-remediation.md#set-002); SETTINGS-PERSISTENCE-006 -> [SET-003](issues-and-remediation.md#set-003); SETTINGS-PERSISTENCE-003 -> [SET-004](issues-and-remediation.md#set-004); SETTINGS-PERSISTENCE-004 -> [SET-006](issues-and-remediation.md#set-006); SETTINGS-PERSISTENCE-005 -> [SET-007](issues-and-remediation.md#set-007); SETTINGS-PERSISTENCE-007 -> [SET-005](issues-and-remediation.md#set-005).
 
@@ -157,6 +159,8 @@ Registry links: SETTINGS-PERSISTENCE-001 -> [SET-001](issues-and-remediation.md#
 - `Host Software/PRISM Utility/Models/LocalSettingsOptions.cs`
 - `Host Software/PRISM Utility/appsettings.json`
 - `Host Software/PRISM Utility.Core/Services/FileService.cs`
+- `Host Software/PRISM Utility.Core/Services/PrismLogSettingsService.cs`
+- `Host Software/PRISM Utility.Core/Services/PrismLogService.cs`
 - `Host Software/PRISM Utility.Core/Helpers/Json.cs`
 - `Host Software/PRISM Utility/Helpers/SettingsStorageExtensions.cs`
 - `Host Software/PRISM Utility/Services/LocalSettingsScanCalibrationProfileStorage.cs`

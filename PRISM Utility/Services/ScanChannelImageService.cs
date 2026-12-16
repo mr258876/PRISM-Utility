@@ -30,7 +30,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
     private readonly IScanImageDecoder _decoder;
     private readonly IDngWriterService _dngWriter;
     private readonly IScanDngGeometrySettingsService _dngGeometrySettings;
-    private readonly IDebugOutputMirrorService _debugOutputMirror;
+    private readonly IPrismLogger _logger;
 
     public ScanChannelImageService(
         IScanCompositeImageProcessor processor,
@@ -39,7 +39,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         IScanImageDecoder decoder,
         IDngWriterService dngWriter,
         IScanDngGeometrySettingsService dngGeometrySettings,
-        IDebugOutputMirrorService debugOutputMirror)
+        IPrismLogger logger)
     {
         _processor = processor;
         _alignment = alignment;
@@ -47,7 +47,7 @@ public sealed class ScanChannelImageService : IScanChannelImageService
         _decoder = decoder;
         _dngWriter = dngWriter;
         _dngGeometrySettings = dngGeometrySettings;
-        _debugOutputMirror = debugOutputMirror;
+        _logger = logger;
     }
 
     public bool TryBuildRawPreview(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanChannelAlignmentMode alignmentMode, int channelIndex, WriteableBitmap? currentBitmap, out WriteableBitmap? bitmap, out string error)
@@ -368,7 +368,8 @@ public sealed class ScanChannelImageService : IScanChannelImageService
     private void ReportAlignmentDiagnostics(ScanChannelAlignmentResult result)
     {
         if (result.Diagnostics.Count != 0)
-            _debugOutputMirror.Mirror("Scan.Alignment", result.GetDiagnosticSummary());
+            _logger.TryLog(result.HasUsableBuffers ? PrismLogLevel.Warning : PrismLogLevel.Error,
+                "Scan.Alignment", result.GetDiagnosticSummary());
     }
 
     private bool TryBuildPartialRgbCompositeBuffer(ScanWorkflowResult result, ScanChannelAssignment assignment, ScanColorManagementOptions colorManagement, IReadOnlyDictionary<int, int> completedRowsByPassIndex, out ScanCompositePixelBuffer? buffer, out string error, IReadOnlyDictionary<string, ScanChannelCalibrationProfile>? channelProfiles = null, bool applyWhiteLevel = false)

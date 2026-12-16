@@ -22,8 +22,8 @@ UI 层采用直接页面构造注入模式。每个 Page 在构造函数中通�
 | Page | ViewModel | XAML 绑定职责 | code-behind 边界 |
 | --- | --- | --- | --- |
 | `Host Software/PRISM Utility/Views/MainPage.xaml` | `MainViewModel` | 首页卡片按钮绑定 `NavigateToScanCommand`、`NavigateToScanDebugCommand`、`NavigateToSettingsCommand` | `MainPage.xaml.cs` 只解析 ViewModel 和初始化组件 |
-| `Host Software/PRISM Utility/Views/SettingsPage.xaml` | `SettingsViewModel` | 主题 RadioButton 使用 `SwitchThemeCommand` 驱动并以 OneWay `IsChecked` 显示当前主题；语言、日志镜像、Bulk IN 传输和彩色管理设置可使用 `x:Bind` 双向值绑定 | `SettingsPage.xaml.cs` 只解析 ViewModel 和初始化组件 |
-| `Host Software/PRISM Utility/Views/LogPage.xaml` | `LogViewModel` | `Entries`、`StatusText`、`EmptyStateVisibility` 和 `ClearCommand` 驱动日志列表 | `LogPage.xaml.cs` 在 Unloaded 调用 `ViewModel.Dispose()` |
+| `Host Software/PRISM Utility/Views/SettingsPage.xaml` | `SettingsViewModel` | 主题 RadioButton 使用 `SwitchThemeCommand` 驱动并以 OneWay `IsChecked` 显示当前主题；语言、日志输出、Bulk IN 传输和彩色管理设置可使用 `x:Bind` 双向值绑定 | `SettingsPage.xaml.cs` 只解析 ViewModel 和初始化组件 |
+| `Host Software/PRISM Utility/Views/LogPage.xaml` | `LogViewModel` | `Entries` 驱动列表，`SearchText` 和 `LevelFilter` 控制筛选，`IsFollowing` 控制滚动 | `Loaded` 调用 `Activate()`，`Unloaded` 调用 `Deactivate()` |
 | `Host Software/PRISM Utility/Views/DeviceConfigurationPage.xaml` | `DeviceConfigurationViewModel` | 电机机械参数、通道角色和 DNG 几何设置双向绑定 | `DeviceConfigurationPage.xaml.cs` 只解析 ViewModel 和初始化组件 |
 | `Host Software/PRISM Utility/Views/ScanPage.xaml` | `ScanViewModel` | 扫描工作流卡片、状态提示、预览、输出和命令绑定 | `ScanPage.xaml.cs` 负责 Loaded/Unloaded 生命周期、PropertyChanged 订阅和滚动到阻塞卡片 |
 | `Host Software/PRISM Utility/Views/ScanDebugPage.xaml` | `ScanDebugViewModel` | 扫描调试、校准、ROI、预览画布、DNG 导出和胶片档案 workspace；包括 New、Open JSON、Validate、Save JSON、staged review Apply/Discard、current/staged validation 和 dirty-state 投影 | `ScanDebugPage.xaml.cs` 负责 Canvas 绘制、缩放、ROI 鼠标交互、discard confirmation 与其他对话框，以及 ViewModel 事件订阅 |
@@ -47,7 +47,7 @@ UI 层采用直接页面构造注入模式。每个 Page 在构造函数中通�
 
 `PageService.Configure<TPage, TViewModel>` 要求 `TPage : Page, IPageViewModelHost<TViewModel>`。因为 `IPageViewModelHost<TViewModel>` 是不变泛型，缺少 host、Page host 的 ViewModel 类型和 registration 的 ViewModel 类型不一致、或用 derived host 代替 base host 都不能通过 compile harness。当前六个真实页面 `MainPage`、`LogPage`、`ScanPage`、`ScanDebugPage`、`SettingsPage` 和 `DeviceConfigurationPage` 均声明精确 host pair。
 
-Main、Settings、DeviceConfiguration 和 Log 的 code-behind 很薄。Main、Settings、DeviceConfiguration 只解析 ViewModel。Log 额外在卸载时释放 `LogViewModel`，因为 `LogViewModel` 订阅了 `IDebugOutputMirrorService.EntryMirrored`。
+主窗口通过 [ShellPage.Workbench.cs](../../PRISM%20Utility/Views/ShellPage.Workbench.cs) 按需创建并复用底部的 `LogPage`。关闭面板时卸载页面并解除订阅，再次打开时读取近期记录。`PageService` 也保留了 `AppRoute.Log` 路由。日志来源、筛选和文件开关见[日志架构](logging-localization-theme.md)。
 
 Scan 和 ScanDebug 的 code-behind 是 UI 编排边界，不是硬件边界。`ScanPage.xaml.cs` 订阅 `ScanViewModel.PropertyChanged`，当 `FirstBlockingCardId` 改变时把对应卡片滚入视图。`ScanDebugPage.xaml.cs` 处理 Win2D Canvas bitmap、预览缩放、ROI overlay、TextBox 同步和 ContentDialog，底层扫描执行仍由 `ScanDebugViewModel` 调用 Core 服务完成。
 
@@ -61,7 +61,9 @@ flowchart TD
     NavigationService --> Frame[WinUI Frame]
     Frame --> MainPage[MainPage]
     Frame --> SettingsPage[SettingsPage]
-    Frame --> LogPage[LogPage]
+    Frame -->|AppRoute.Log| LogPage[LogPage]
+    Shell[ShellPage] --> LogDock[LogDock]
+    LogDock --> LogPage
     Frame --> DevicePage[DeviceConfigurationPage]
     Frame --> ScanPage[ScanPage NavigationCache]
     Frame --> ScanDebugPage[ScanDebugPage NavigationCache]
@@ -80,7 +82,7 @@ flowchart TD
 
 导航使用 typed `AppRoute`，不再使用 ViewModel `FullName` route 字符串。`MainViewModel.NavigateToScan()`、`NavigateToScanDebug()` 和 `NavigateToSettings()` 调用 `INavigationService.NavigateTo(AppRoute.Scan)`、`AppRoute.ScanDebug` 和 `AppRoute.Settings`。`PageService.GetPageType()` 根据 route 返回 Page 类型。Frame 导航成功后，`NavigationService.OnNavigated()` 通过 `Frame.GetPageViewModel()` 从 `IPageViewModelHost` 找到新页面的 ViewModel，并在其实现 `INavigationAware` 时调用 `OnNavigatedTo()`，再发布 `Navigated`。旧页面的 `OnNavigatedFrom()` 只在 `Frame.Navigate` 或 `GoBack` 成功后执行。
 
-普通数据流是 XAML 直接读写 ViewModel。Settings 属性变化和 restore/default 命令把保存操作交给 owner-scoped `SettingsSaveCoordinator`, 并通过 `IUiDispatcher.TryEnqueue()` 把 latest result 的 rollback、per-scope error 和既有 persistence InfoBar 更新切回 UI 线程。DeviceConfiguration 仍在属性变化回调中保存设置。Scan 和 ScanDebug 使用 ViewModel 属性驱动按钮、InfoBar、ProgressBar 和预览，同时通过 `IUiDispatcher.TryEnqueue()` 接收会话、传输或扫描进度回调。Log 通过 `IDebugOutputMirrorService.EntryMirrored` 接收日志镜像，再由 dispatcher 把 `ObservableCollection` 修改切回 UI 线程。
+普通数据流是 XAML 直接读写 ViewModel。Settings 属性变化和 restore/default 命令把保存操作交给 owner-scoped `SettingsSaveCoordinator`, 并通过 `IUiDispatcher.TryEnqueue()` 把 latest result 的 rollback、per-scope error 和既有 persistence InfoBar 更新切回 UI 线程。DeviceConfiguration 仍在属性变化回调中保存设置。Scan 和 ScanDebug 使用 ViewModel 属性驱动按钮、InfoBar、ProgressBar 和预览，同时通过 `IUiDispatcher.TryEnqueue()` 接收会话、传输或扫描进度回调。`LogViewModel` 合并 `IPrismLogService.EntryMirrored` 通知，在 UI 线程按 `RecentEntries` 快照增量更新列表。级别筛选直接读取 `PrismLogEntry.Level`。复制可见错误时包含筛选结果中的 `Error` 和 `Critical`。
 
 ScanDebug 的 Page 事件形成额外 UI 循环。`PreviewCanvasControl_Draw` 从 `ViewModel.ObservationFrame` 创建或复用 `CanvasBitmap`，因此可显示当前帧、冻结快照或 A 基线。`RefreshPreviewLayout()` 设置 CanvasControl、PreviewCanvas、RoiCanvas 和 AxisCanvas 尺寸，安排初始 fit zoom，并在没有 frame 时清空 overlay、axis、cursor text 和 bitmap。zoom、pan 和 ROI pointer handlers 仍在 code-behind 内更新 `ScrollViewer` offset、捕获 pointer、计算 image x/y、更新 cursor sample text，并把 ROI 或 column sample range mutation 调回 ViewModel。`DrawAxes()` 和 `DrawRoiOverlays()` 仍负责 axis tick、ROI rectangle、label 和 sample overlay 呈现。`OnViewModelPropertyChanged` 通过带 activation epoch 检查的 `EnqueueForCurrentActivation()` 更新画布和编辑器。ContentDialog 仍由 Page 展示，`ScanDebugDialogLifetime` 登记具体 Page/epoch/实例并在卸载时退休；逻辑 completion 与真实 `Hide()` 分别收尾。当前校准照明 TextBox/ComboBox mirror sync 也留在 code-behind。ROI selection、overlay visibility、ROI input TextBox 和 apply/reset command 仍在 XAML/ViewModel 绑定面。这些代码只管理控件和呈现状态，不发送硬件命令。
 
@@ -106,7 +108,7 @@ UI 线程边界有两种。ViewModel 侧通过 `IUiDispatcher.TryEnqueue()` 处�
 
 ## Error handling
 
-多数简单绑定页没有 Page 级异常处理。Settings 保存不再是未观察 fire-and-forget: language、theme、debug、transfer 和 color 五个 family, 包括 restore/default, 都由 `SettingsSaveCoordinator` 返回 result；latest failure 先写 Debug mirror diagnostic, 再经 UI dispatcher rollback visible state 并显示既有 Settings persistence InfoBar。DeviceConfiguration 的保存路径仍使用 fire-and-forget `_ = Save...Async()`，异常路径需要依赖服务层或全局异常处理记录。Log 的 `Dispose()` 防重复释放，避免多次 Unloaded 重复解绑。
+多数简单绑定页没有 Page 级异常处理。Settings 保存不再是未观察 fire-and-forget: language、theme、debug、transfer 和 color 五个 family, 包括 restore/default, 都由 `SettingsSaveCoordinator` 返回 result；最新操作失败后先写入 `Settings.Persistence` 错误，再经 UI 线程回滚并显示设置页的 InfoBar。DeviceConfiguration 的保存路径仍使用 fire-and-forget `_ = Save...Async()`，异常路径需要依赖服务层或全局异常处理记录。日志面板卸载时调用 `Deactivate()` 解除订阅，可再次激活。
 
 ScanDebugPage 的 dialog 事件处理器捕获异常并写入 `TaskCompletionSource`，避免 ViewModel 等待的交互任务永久悬挂。胶片档案 New 的 discard confirmation、校准 prompt 和 notice dialog 都在 ScanDebugPage code-behind 边界完成，ViewModel 通过 operation message、severity 和 validation summary 暴露用户可见状态。
 
@@ -129,7 +131,7 @@ Issue-ID: UI-MVVM-002
 问题：`ScanDebugPage.xaml.cs` 同时承担 Canvas bitmap、display sizing、zoom/pan pointer、ROI drag pointer、cursor sample text、axis and ROI overlay drawing、ContentDialog completion 和校准照明 TextBox/ComboBox sync。ROI selection、overlay visibility、ROI input TextBox 和 apply/reset command 由 XAML/ViewModel 绑定面承担。已有 Loaded guard、实际 VM cleanup、Page owner/epoch 与 dialog 退休机制，但 geometry/display 所有权仍在 Page。短期保持 code-behind 只做 UI 编排，并完成 [TODO T04](../TODO.md#开发与验证) 的原生 host 验证；之后按 [TODO T19](../TODO.md#开发与验证) 选择单一职责提取范围，补齐行为与资源生命周期验证。
 
 Issue-ID: UI-MVVM-003
-事实: SET-005 已关闭 Settings 保存缺口。SettingsViewModel 现在用 owner-scoped `SettingsSaveCoordinator` 管理 language、theme、debug、transfer 和 color 五个 family 的属性保存与 restore/default 命令；latest failure 会先 mirror diagnostic, 再通过 UI dispatcher rollback visible state 并显示既有 Settings persistence InfoBar；页面和 app teardown 都有 bounded flush/cancel。DeviceConfiguration 和 ScanDebug film-profile workspace 仍有双向文本输入到 typed state 的重复状态。短期方案是继续使用各设置 loading guard 和 ScanDebug 的 `_isSynchronizingFilmProfileWorkspace` 防止回写循环。长期方案是提取共享的输入投影和校验模型，减少 TextBox 字符串状态和 typed settings 的漂移。
+事实: SET-005 已关闭 Settings 保存缺口。SettingsViewModel 现在用 owner-scoped `SettingsSaveCoordinator` 管理 language、theme、debug、transfer 和 color 五个 family 的属性保存与 restore/default 命令；最新操作失败时先记录 `Settings.Persistence` 错误，再经 UI 线程回滚并显示设置页的 InfoBar。页面和 app teardown 都有 bounded flush/cancel。DeviceConfiguration 和 ScanDebug film-profile workspace 仍有双向文本输入到 typed state 的重复状态。短期方案是继续使用各设置 loading guard 和 ScanDebug 的 `_isSynchronizingFilmProfileWorkspace` 防止回写循环。长期方案是提取共享的输入投影和校验模型，减少 TextBox 字符串状态和 typed settings 的漂移。
 
 Issue-ID: UI-MVVM-004
 问题：`ScanDebugViewModel` 当前仍是同一 owner 下的扫描调试编排类。绑定面包括 start/stop/export commands、acquisition rows、motor、preview、waterfall、DNG mode、calibration channel/actions、autofocus、illumination、motion、ROI edit/reset/apply commands，以及 film-profile New/Open JSON/Validate/Save JSON/Apply staged/Discard staged workspace commands。事件面仍是 `CalibrationPromptRequested`、`NoticeRequested`、`CalibrationSectionRequested` 和 film-profile discard confirmation request。ScanDebugPage Loaded 通过 `AttachRuntimeBindingsForPage()` 激活，Unloaded 经 `DeactivateForPageAsync()` 停用；ViewModel 内部继续拥有 session target、transfer setting 和 film profile workspace 订阅。`CleanupAsync()` 先设置 terminal 状态、取消交互等待及 VM 自有任务、解绑 coordinator snapshot，再调用 Deactivate。协作者仍包括 scan debug session coordinator、workflow service、calibration/autofocus services、channel image service、parameter service、film profile workspace、file coordinator、document service和 UI dispatcher。partial 文件和局部 helper 不代表 preview、ROI、calibration 等 ownership 已转移。source-contract tests 不证明 runtime safety；后续拆分仍应以具体切片证据为前提。

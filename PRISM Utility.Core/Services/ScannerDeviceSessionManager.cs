@@ -18,6 +18,7 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
     private readonly SemaphoreSlim _mutationGate = new(1, 1);
     private readonly IScanSessionServiceFactory _sessionFactory;
     private readonly IUsbUsageCoordinator _usbUsageCoordinator;
+    private readonly IPrismLogger? _logger;
     private readonly TimeSpan _shutdownCleanupTimeout;
     private readonly TimeSpan _motionStopCommandTimeout;
     private readonly Queue<ScannerDeviceSessionSnapshot> _pendingSnapshotNotifications = [];
@@ -39,10 +40,12 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
         IScanSessionServiceFactory sessionFactory,
         IUsbUsageCoordinator usbUsageCoordinator,
         TimeSpan? shutdownCleanupTimeout = null,
-        TimeSpan? motionStopCommandTimeout = null)
+        TimeSpan? motionStopCommandTimeout = null,
+        IPrismLogger? logger = null)
     {
         _sessionFactory = sessionFactory;
         _usbUsageCoordinator = usbUsageCoordinator;
+        _logger = logger;
         _shutdownCleanupTimeout = shutdownCleanupTimeout ?? DefaultShutdownCleanupTimeout;
         _motionStopCommandTimeout = motionStopCommandTimeout ?? DefaultMotionStopCommandTimeout;
     }
@@ -1551,7 +1554,7 @@ public sealed class ScannerDeviceSessionManager : IScannerDeviceSessionManager, 
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.WriteLine($"Scanner session snapshot subscriber failed: {ex}");
+                _logger.TryLog(PrismLogLevel.Error, nameof(ScannerDeviceSessionManager), "Scanner session snapshot subscriber failed.", ex);
             }
             finally
             {

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 
@@ -9,6 +8,7 @@ public sealed class ScanDeviceSettingsService : IScanDeviceSettingsService
     private const string SettingsKey = "ScanDeviceSettings";
 
     private readonly ILocalSettingsService _localSettingsService;
+    private readonly IPrismLogger? _logger;
     private readonly SemaphoreSlim _initializeGate = new(1, 1);
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _isInitialized;
@@ -17,9 +17,10 @@ public sealed class ScanDeviceSettingsService : IScanDeviceSettingsService
 
     public ScanDeviceSettings Settings { get; private set; } = ScanDeviceSettings.CreateDefault();
 
-    public ScanDeviceSettingsService(ILocalSettingsService localSettingsService)
+    public ScanDeviceSettingsService(ILocalSettingsService localSettingsService, IPrismLogger? logger = null)
     {
         _localSettingsService = localSettingsService;
+        _logger = logger;
     }
 
     public async Task InitializeAsync()
@@ -40,8 +41,7 @@ public sealed class ScanDeviceSettingsService : IScanDeviceSettingsService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[ScanDeviceSettingsService] Failed to read saved device settings: {ex}");
-                Trace.WriteLine($"[ScanDeviceSettingsService] Failed to read saved device settings: {ex}");
+                _logger.TryLog(PrismLogLevel.Warning, nameof(ScanDeviceSettingsService), "Failed to read saved device settings. Using defaults.", ex);
                 saved = null;
             }
 

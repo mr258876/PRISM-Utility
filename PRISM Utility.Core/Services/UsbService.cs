@@ -8,9 +8,9 @@ public class UsbService : IUsbService
     public event EventHandler<BulkInStateChangedEventArgs>? BulkInStateChanged;
     private readonly UsbDeviceCatalog _catalog;
 
-    public UsbService()
+    public UsbService(IPrismLogger? logger = null)
     {
-        _catalog = new UsbDeviceCatalog();
+        _catalog = new UsbDeviceCatalog(logger);
         _catalog.StartWatcher(RaiseDevicesChanged);
         _catalog.RequestRefresh(RaiseDevicesChanged);
     }

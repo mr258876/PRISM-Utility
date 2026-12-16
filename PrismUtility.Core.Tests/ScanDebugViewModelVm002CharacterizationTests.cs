@@ -500,7 +500,7 @@ public sealed class ScanDebugViewModelVm002CharacterizationTests
         Assert.Contains("_scanCts?.Cancel();", stop, StringComparison.Ordinal);
         Assert.Contains("session.StopScanAsync(CancellationToken.None)", stop, StringComparison.Ordinal);
         Assert.Contains("_workflow.ExecuteAsync", workflow, StringComparison.Ordinal);
-        Assert.Contains("_debugOutputMirror.Mirror(\"ScanDebug.WorkflowDiagnostic\", diagnostic)", workflow, StringComparison.Ordinal);
+        Assert.Contains("onDiagnostic: null", workflow, StringComparison.Ordinal);
         Assert.Contains("var handler = CalibrationPromptRequested;", promptRequest, StringComparison.Ordinal);
         Assert.Contains("return false;", promptRequest, StringComparison.Ordinal);
         Assert.Contains("handler(this, request);", promptRequest, StringComparison.Ordinal);

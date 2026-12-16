@@ -18,6 +18,7 @@ using Microsoft.UI.Xaml.Shapes;
 using PRISM_Utility.Contracts.ViewModels;
 using PRISM_Utility.Contracts.Navigation;
 using PRISM_Utility.Contracts.Services;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Core.Services;
@@ -30,6 +31,7 @@ namespace PRISM_Utility.Views;
 
 public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugViewModel>
 {
+    private readonly IPrismLogger _logger = App.GetService<IPrismLogger>();
     private const double AxisMarginLeft = 48;
     private const double AxisMarginTop = 28;
     private const double AxisMarginRight = 16;
@@ -1827,16 +1829,16 @@ public sealed partial class ScanDebugPage : Page, IPageViewModelHost<ScanDebugVi
                     }
                     catch (Exception ex)
                     {
-                        Debugger.Log(0, "ScanDebugDialog", $"Dialog hide failed: {ex}\n");
+                        _logger.TryLog(PrismLogLevel.Warning, "ScanDebug.Dialog", "Dialog hide failed.", ex);
                     }
                 }))
                 {
-                    Debugger.Log(0, "ScanDebugDialog", "Dialog hide dispatch was rejected; request retired.\n");
+                    _logger.TryLog(PrismLogLevel.Warning, "ScanDebug.Dialog", "Dialog hide dispatch was rejected.");
                 }
             }
             catch (Exception ex)
             {
-                Debugger.Log(0, "ScanDebugDialog", $"Dialog hide dispatch failed; request retired: {ex}\n");
+                _logger.TryLog(PrismLogLevel.Warning, "ScanDebug.Dialog", "Dialog hide dispatch failed.", ex);
             }
         });
         if (lease is null)

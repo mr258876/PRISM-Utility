@@ -79,7 +79,7 @@ public sealed class ScanFifoClearTests
         Assert.Equal("clear", scanner.Events.Last());
     }
 
-    private sealed class Scanner
+    internal sealed class Scanner
     {
         public List<string> Events { get; } = [];
         public bool Busy { get; init; }
@@ -91,11 +91,12 @@ public sealed class ScanFifoClearTests
         private int _segment;
         private bool _stale = true;
 
-        public async Task<ScanStartResult> RunAsync(ScanBulkInReadMode mode = ScanBulkInReadMode.SingleRequest, int segments = 1)
+        public async Task<ScanStartResult> RunAsync(ScanBulkInReadMode mode = ScanBulkInReadMode.SingleRequest, int segments = 1,
+            IPrismLogger? logger = null, Action<string>? onDiagnostic = null)
         {
             var protocol = new ScanProtocolService();
             var channel = new ScanAckChannel(protocol);
-            var runner = new ScanExecutionRunner(protocol, new SettingsService(mode), channel);
+            var runner = new ScanExecutionRunner(protocol, new SettingsService(mode), channel, logger);
             using var control = new Session(this, false);
             using var image = new Session(this, true);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -104,8 +105,8 @@ public sealed class ScanFifoClearTests
             try
             {
                 return segments == 1
-                    ? await runner.StartScanAsync(control, image, 1, timeout.Token)
-                    : await runner.StartSegmentedScanAsync(control, image, segments, 1, timeout.Token);
+                    ? await runner.StartScanAsync(control, image, 1, timeout.Token, onDiagnostic: onDiagnostic)
+                    : await runner.StartSegmentedScanAsync(control, image, segments, 1, timeout.Token, onDiagnostic: onDiagnostic);
             }
             finally
             {

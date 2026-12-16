@@ -1,7 +1,7 @@
 using LibUsbDotNet;
 using LibUsbDotNet.Main;
 using PRISM_Utility.Core.Contracts.Models;
-using System.Diagnostics;
+using PRISM_Utility.Core.Contracts.Services;
 using Windows.Devices.Enumeration;
 
 internal sealed class UsbDeviceCatalog : IDisposable
@@ -9,6 +9,7 @@ internal sealed class UsbDeviceCatalog : IDisposable
     private readonly object _gate = new();
     private readonly object _refreshRequestGate = new();
     private readonly Func<UsbDeviceCatalogSnapshot> _readSnapshot;
+    private readonly IPrismLogger? _logger;
     private DeviceWatcher? _watcher;
     private Dictionary<string, UsbRegistry> _byId = new();
     private List<UsbDeviceDto> _devices = new();
@@ -16,13 +17,14 @@ internal sealed class UsbDeviceCatalog : IDisposable
     private bool _refreshRunning;
     private int _disposed;
 
-    public UsbDeviceCatalog() : this(ReadUsbDeviceSnapshot)
+    public UsbDeviceCatalog(IPrismLogger? logger = null) : this(ReadUsbDeviceSnapshot, logger)
     {
     }
 
-    internal UsbDeviceCatalog(Func<UsbDeviceCatalogSnapshot> readSnapshot)
+    internal UsbDeviceCatalog(Func<UsbDeviceCatalogSnapshot> readSnapshot, IPrismLogger? logger = null)
     {
         _readSnapshot = readSnapshot;
+        _logger = logger;
     }
 
     public IReadOnlyList<UsbDeviceDto> GetDevices()
@@ -101,7 +103,7 @@ internal sealed class UsbDeviceCatalog : IDisposable
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[UsbDeviceCatalog] Device refresh failed: {ex}");
+                _logger.TryLog(PrismLogLevel.Error, nameof(UsbDeviceCatalog), "Device refresh failed.", ex);
             }
 
             if (!IsDisposed)
@@ -186,7 +188,7 @@ internal sealed class UsbDeviceCatalog : IDisposable
         }
         catch (InvalidOperationException ex)
         {
-            Debug.WriteLine($"[UsbDeviceCatalog] Failed to stop USB watcher: {ex}");
+            _logger.TryLog(PrismLogLevel.Warning, nameof(UsbDeviceCatalog), "Failed to stop USB watcher.", ex);
         }
 
         _watcher = null;

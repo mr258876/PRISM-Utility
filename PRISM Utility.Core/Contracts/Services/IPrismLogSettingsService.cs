@@ -1,6 +1,6 @@
-namespace PRISM_Utility.Contracts.Services;
+namespace PRISM_Utility.Core.Contracts.Services;
 
-public interface IDebugOutputSettingsService
+public interface IPrismLogSettingsService
 {
     bool IsDebugConsoleEnabled { get; }
 

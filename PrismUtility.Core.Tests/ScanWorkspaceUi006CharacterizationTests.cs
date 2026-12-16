@@ -101,7 +101,7 @@ public sealed class ScanWorkspaceUi006CharacterizationTests
         Assert.DoesNotContain("_channelImages", scanPage, StringComparison.Ordinal);
         Assert.Contains("_scanSessionCoordinator.RunConnectedSessionStateAsync", startScan, StringComparison.Ordinal);
         Assert.Contains("_workflow.ExecuteAsync", startScan, StringComparison.Ordinal);
-        Assert.Contains("_debugOutputMirror.Mirror(\"Scan.Diagnostic\", diagnostic)", startScan, StringComparison.Ordinal);
+        Assert.Contains("onDiagnostic: null", startScan, StringComparison.Ordinal);
         Assert.Contains("_scanSessionCoordinator.StopAsync(CancellationToken.None)", stopScan, StringComparison.Ordinal);
 
         Assert.Contains("_channelImages.TryBuildRgbComposite", updatePreview, StringComparison.Ordinal);

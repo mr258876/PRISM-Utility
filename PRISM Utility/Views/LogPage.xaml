@@ -11,9 +11,12 @@
                 <TextBlock x:Uid="PrototypeShell_LogTitle" Margin="0,0,4,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
                 <TextBox x:Uid="PrototypeShell_LogSearch" Width="170" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 <ComboBox x:Uid="PrototypeShell_LogLevel" MinWidth="100" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.LevelFilter, Mode=TwoWay}">
-                    <ComboBoxItem x:Uid="Log_FilterAll" Tag="All"/><ComboBoxItem x:Uid="Log_FilterError" Tag="Error"/>
-                    <ComboBoxItem x:Uid="Log_FilterWarning" Tag="Warning"/><ComboBoxItem x:Uid="Log_FilterInformation" Tag="Information"/>
-                    <ComboBoxItem x:Uid="Log_FilterUnknown" Tag="Unknown"/>
+                    <ComboBoxItem x:Uid="Log_FilterAll" Tag="All"/>
+                    <ComboBoxItem x:Uid="Log_FilterDebug" Tag="Debug"/>
+                    <ComboBoxItem x:Uid="Log_FilterInfo" Tag="Info"/>
+                    <ComboBoxItem x:Uid="Log_FilterWarning" Tag="Warning"/>
+                    <ComboBoxItem x:Uid="Log_FilterError" Tag="Error"/>
+                    <ComboBoxItem x:Uid="Log_FilterCritical" Tag="Critical"/>
                 </ComboBox>
                 <ToggleButton x:Uid="PrototypeShell_LogFollow" IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"/>
                 <Button x:Uid="Log_Actions">
@@ -39,7 +42,7 @@
                 <ListView.ItemTemplate><DataTemplate>
                     <Grid ColumnSpacing="12" Padding="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding LevelText}" FontSize="12" VerticalAlignment="Top"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Display}" FontFamily="Cascadia Mono,Consolas" FontSize="12"
+                        <TextBlock Grid.Column="1" Text="{Binding RowText}" FontFamily="Cascadia Mono,Consolas" FontSize="12"
                                    IsTextSelectionEnabled="True" TextWrapping="Wrap"/>
                     </Grid>
                 </DataTemplate></ListView.ItemTemplate>

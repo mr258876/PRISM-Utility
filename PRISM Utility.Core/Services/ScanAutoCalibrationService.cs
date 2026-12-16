@@ -32,45 +32,51 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
     private readonly IScanParameterService _parameters;
     private readonly IScanImageDecoder _decoder;
     private readonly IScanTransferSettingsService _transferSettings;
+    private readonly IPrismLogger? _logger;
 
-    public ScanAutoCalibrationService(IScanParameterService parameters, IScanImageDecoder decoder, IScanTransferSettingsService transferSettings)
+    public ScanAutoCalibrationService(IScanParameterService parameters, IScanImageDecoder decoder, IScanTransferSettingsService transferSettings, IPrismLogger? logger = null)
     {
         _parameters = parameters;
         _decoder = decoder;
         _transferSettings = transferSettings;
+        _logger = logger;
     }
 
-    public async Task<ScanParameterSnapshot> AutoCalibrateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
-    {
-        var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        var blackAdjusted = await AutoBlackAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
-        return await AutoWhiteAdjustCoreAsync(session, blackAdjusted, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
-    }
+    public Task<ScanParameterSnapshot> AutoCalibrateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
+        => ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "Auto calibration", async () =>
+        {
+            var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
+            var blackAdjusted = await AutoBlackAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
+            return await AutoWhiteAdjustCoreAsync(session, blackAdjusted, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
+        });
 
     public Task<ScanAutoCalibrationCandidateResult> AutoBlackAdjustCandidateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
     {
         var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        return RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoBlackAdjustCoreAsync, "Auto black");
+        return ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "Black calibration candidate",
+            () => RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoBlackAdjustCoreAsync, "Auto black"));
     }
 
     public Task<ScanAutoCalibrationCandidateResult> AutoWhiteAdjustCandidateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
     {
         var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        return RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoWhiteAdjustCoreAsync, "Auto white");
+        return ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "White calibration candidate",
+            () => RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoWhiteAdjustCoreAsync, "Auto white"));
     }
 
-    public async Task<ScanAutoCalibrationCandidateResult> AutoCalibrateCandidateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
-    {
-        var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        var black = await RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoBlackAdjustCoreAsync, "Auto black");
-        var white = await RunCandidateAsync(session, black.CandidateSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoWhiteAdjustCoreAsync, "Auto white");
-        return new ScanAutoCalibrationCandidateResult(
-            currentSnapshot,
-            white.CandidateSnapshot,
-            ComposeStageMetrics(black.BeforeMetrics, white.BeforeMetrics),
-            ComposeStageMetrics(black.AfterMetrics, white.AfterMetrics),
-            ScanCalibrationCandidateValidation.Valid);
-    }
+    public Task<ScanAutoCalibrationCandidateResult> AutoCalibrateCandidateAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
+        => ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "Calibration candidate", async () =>
+        {
+            var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
+            var black = await RunCandidateAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoBlackAdjustCoreAsync, "Auto black");
+            var white = await RunCandidateAsync(session, black.CandidateSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct, AutoWhiteAdjustCoreAsync, "Auto white");
+            return new ScanAutoCalibrationCandidateResult(
+                currentSnapshot,
+                white.CandidateSnapshot,
+                ComposeStageMetrics(black.BeforeMetrics, white.BeforeMetrics),
+                ComposeStageMetrics(black.AfterMetrics, white.AfterMetrics),
+                ScanCalibrationCandidateValidation.Valid);
+        });
 
     private async Task<ScanAutoCalibrationCandidateResult> RunCandidateAsync(
         IScanSessionService session,
@@ -121,7 +127,8 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
     public Task<ScanParameterSnapshot> AutoBlackAdjustAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
     {
         var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        return AutoBlackAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
+        return ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "Black calibration",
+            () => AutoBlackAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct));
     }
 
     private async Task<ScanParameterSnapshot> AutoBlackAdjustCoreAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanAdcCalibrationRoi roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
@@ -230,7 +237,7 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
         }
         finally
         {
-            try { await session.SetWarmUpEnabledAsync(false, CancellationToken.None); } catch { }
+            await DisableWarmUpAsync(session, suppressFailure: true);
         }
 
         if (bestSnapshot is not null)
@@ -310,7 +317,8 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
     public Task<ScanParameterSnapshot> AutoWhiteAdjustAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanCalibrationRoiSettings roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
     {
         var validatedRoi = ScanAdcCalibrationRoi.Require(roiSettings, _decoder.GetDecodedPixelsPerLine());
-        return AutoWhiteAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct);
+        return ScanOperationLog.RunAsync(_logger, "Scan.Calibration", "White calibration",
+            () => AutoWhiteAdjustCoreAsync(session, currentSnapshot, validatedRoi, promptAsync, onStatus, onSnapshotApplied, onFrameCaptured, ct));
     }
 
     private async Task<ScanParameterSnapshot> AutoWhiteAdjustCoreAsync(IScanSessionService session, ScanParameterSnapshot currentSnapshot, ScanAdcCalibrationRoi roiSettings, Func<ScanCalibrationPrompt, Task<bool>> promptAsync, Action<string>? onStatus, Action<ScanParameterSnapshot>? onSnapshotApplied, Action<byte[], int, string>? onFrameCaptured, CancellationToken ct)
@@ -436,7 +444,7 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
         }
         finally
         {
-            try { await session.SetWarmUpEnabledAsync(false, CancellationToken.None); } catch { }
+            await DisableWarmUpAsync(session, suppressFailure: true);
         }
 
         if (bestSnapshot is not null)
@@ -631,8 +639,21 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
         }
         finally
         {
-            try { await session.SetWarmUpEnabledAsync(false, CancellationToken.None); }
-            catch when (captureFailure is not null) { }
+            await DisableWarmUpAsync(session, suppressFailure: captureFailure is not null);
+        }
+    }
+
+    private async Task DisableWarmUpAsync(IScanSessionService session, bool suppressFailure)
+    {
+        try
+        {
+            var result = await session.SetWarmUpEnabledAsync(false, CancellationToken.None);
+            if (!result.Success)
+                _logger.TryLog(PrismLogLevel.Warning, "Scan.Calibration", $"Disabling warm-up failed: {result.Message}");
+        }
+        catch (Exception ex) when (suppressFailure)
+        {
+            _logger.TryLog(PrismLogLevel.Warning, "Scan.Calibration", "Disabling warm-up failed.", ex);
         }
     }
 
@@ -644,7 +665,10 @@ public sealed class ScanAutoCalibrationService : IScanAutoCalibrationService
             ? await session.StartSegmentedScanAsync(rows, ct, status => onStatus?.Invoke($"{phase}: {status}"))
             : await session.StartScanAsync(rows, ct, status => onStatus?.Invoke($"{phase}: {status}"));
         if (!result.Success || result.ImageBytes is null)
+        {
+            result.ThrowIfCanceled(ct);
             throw new IOException($"{phase} failed: {result.Message}");
+        }
 
         onFrameCaptured?.Invoke(result.ImageBytes, rows, phase);
 

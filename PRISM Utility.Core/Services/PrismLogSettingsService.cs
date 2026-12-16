@@ -1,22 +1,23 @@
-using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
 
-namespace PRISM_Utility.Services;
+namespace PRISM_Utility.Core.Services;
 
-public sealed class DebugOutputSettingsService : IDebugOutputSettingsService
+public sealed class PrismLogSettingsService : IPrismLogSettingsService
 {
     private const string DebugConsoleEnabledKey = "DebugConsoleMirrorEnabled";
     private const string FileLogEnabledKey = "DebugFileLogEnabled";
 
     private readonly ILocalSettingsService _localSettingsService;
     private readonly SemaphoreSlim _initializeGate = new(1, 1);
-    private bool _isInitialized;
+    private volatile bool _isInitialized;
 
-    public bool IsDebugConsoleEnabled { get; private set; }
+    private volatile bool _isDebugConsoleEnabled;
+    private volatile bool _isFileLogEnabled;
 
-    public bool IsFileLogEnabled { get; private set; }
+    public bool IsDebugConsoleEnabled => _isDebugConsoleEnabled;
+    public bool IsFileLogEnabled => _isFileLogEnabled;
 
-    public DebugOutputSettingsService(ILocalSettingsService localSettingsService)
+    public PrismLogSettingsService(ILocalSettingsService localSettingsService)
     {
         _localSettingsService = localSettingsService;
     }
@@ -33,8 +34,8 @@ public sealed class DebugOutputSettingsService : IDebugOutputSettingsService
                 return;
 
             cancellationToken.ThrowIfCancellationRequested();
-            IsDebugConsoleEnabled = await _localSettingsService.ReadSettingAsync<bool?>(DebugConsoleEnabledKey) ?? false;
-            IsFileLogEnabled = await _localSettingsService.ReadSettingAsync<bool?>(FileLogEnabledKey) ?? false;
+            _isDebugConsoleEnabled = await _localSettingsService.ReadSettingAsync<bool?>(DebugConsoleEnabledKey) ?? false;
+            _isFileLogEnabled = await _localSettingsService.ReadSettingAsync<bool?>(FileLogEnabledKey) ?? false;
             _isInitialized = true;
         }
         finally
@@ -51,7 +52,7 @@ public sealed class DebugOutputSettingsService : IDebugOutputSettingsService
 
         cancellationToken.ThrowIfCancellationRequested();
         await _localSettingsService.SaveSettingAsync(DebugConsoleEnabledKey, enabled);
-        IsDebugConsoleEnabled = enabled;
+        _isDebugConsoleEnabled = enabled;
     }
 
     public async Task SetFileLogEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
@@ -62,6 +63,6 @@ public sealed class DebugOutputSettingsService : IDebugOutputSettingsService
 
         cancellationToken.ThrowIfCancellationRequested();
         await _localSettingsService.SaveSettingAsync(FileLogEnabledKey, enabled);
-        IsFileLogEnabled = enabled;
+        _isFileLogEnabled = enabled;
     }
 }

@@ -141,7 +141,18 @@ public sealed record ScanTargetState(bool IsDevicesPresent, string? BulkInDevice
 
 public sealed record ScanOperationResult(bool Success, string Message);
 
-public sealed record ScanStartResult(bool Success, string Message, byte[]? ImageBytes);
+public sealed record ScanStartResult(bool Success, string Message, byte[]? ImageBytes)
+{
+    // A stopped capture returns a result. Preserve that reason across the workflow and UI boundaries.
+    public bool IsCanceled { get; init; }
+
+    internal void ThrowIfCanceled(CancellationToken ct)
+    {
+        if (IsCanceled)
+            throw new OperationCanceledException(Message, ct);
+        ct.ThrowIfCancellationRequested();
+    }
+}
 
 public sealed record ScanStopResult(bool Success, string Message);
 

@@ -472,7 +472,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
     private readonly IScanCalibrationProfileRepository _calibrationProfiles;
     private readonly IScanFilmProfileWorkspace _filmProfileWorkspace;
     private readonly IScanFilmProfileFileCoordinator _filmProfileFiles;
-    private readonly IDebugOutputMirrorService _debugOutputMirror;
+    private readonly IPrismLogger _logger;
     private readonly IScanDebugSessionCoordinator _sessionCoordinator;
     private readonly IUiDispatcher _dispatcher;
     private readonly ScanDebugRuntimeOperationClaims _runtimeOperationClaims = new();
@@ -1816,6 +1816,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     private void ReportOperationFailure(string target, string message)
     {
+        _logger.TryLog(PrismLogLevel.Error, $"ScanDebug.{target}", message);
         if (_operationNotices.Any(notice => notice.Target == target && notice.Message == message))
             return;
 
@@ -1877,18 +1878,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     partial void OnIsScanReadProgressVisibleChanged(bool value)
         => ScanReadProgressVisibility = value ? Visibility.Visible : Visibility.Collapsed;
 
-    partial void OnCalibrationChannelStatusTextChanged(string value)
-        => MirrorOutput("ScanDebug.Calibration", value);
-
-    partial void OnRoiStatusTextChanged(string value)
-        => MirrorOutput("ScanDebug.Roi", value);
-
-    partial void OnRoiInputStatusTextChanged(string value)
-        => MirrorOutput("ScanDebug.RoiInput", value);
-
     partial void OnStatusTextChanged(string value)
     {
-        MirrorOutput("ScanDebug.Status", value);
         OnPropertyChanged(nameof(CurrentDiagnosticText));
     }
 
@@ -1913,33 +1904,23 @@ public partial class ScanDebugViewModel : ObservableRecipient
         NotifyManualReferenceAvailabilityChanged();
     }
 
-    partial void OnIlluminationSummaryTextChanged(string value)
-        => MirrorOutput("ScanDebug.Illumination", value);
-
-    partial void OnMotionSummaryTextChanged(string value)
-        => MirrorOutput("ScanDebug.Motion", value);
-
     partial void OnMotor1StatusTextChanged(string value)
     {
-        MirrorOutput("ScanDebug.Motor1", value);
         OnPropertyChanged(nameof(Motor1DisplayStatusText));
     }
 
     partial void OnMotor2StatusTextChanged(string value)
     {
-        MirrorOutput("ScanDebug.Motor2", value);
         OnPropertyChanged(nameof(Motor2DisplayStatusText));
     }
 
     partial void OnMotor3StatusTextChanged(string value)
     {
-        MirrorOutput("ScanDebug.Motor3", value);
         OnPropertyChanged(nameof(Motor3DisplayStatusText));
     }
 
     partial void OnAutofocusSummaryTextChanged(string value)
     {
-        MirrorOutput("ScanDebug.Autofocus", value);
         OnPropertyChanged(nameof(AutofocusDisplayStatusText));
     }
 
@@ -2715,7 +2696,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
 
     public event Action<ScanFilmProfileIssueNavigationRequest>? CurrentFilmProfileIssueNavigationRequested;
 
-    public ScanDebugViewModel(IScanSessionService session, IScanParameterService parameters, IScanImageDecoder imageDecoder, IScanPreviewPresenter previewPresenter, IScanChannelImageService channelImages, IScanAutoCalibrationService autoCalibration, IScanAutoFocusService autoFocus, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings, IScanWorkflowService workflow, IScanDeviceSettingsService deviceSettings, IScanCalibrationProfileRepository calibrationProfiles, IScanFilmProfileWorkspace filmProfileWorkspace, IScanFilmProfileFileCoordinator filmProfileFiles, IDebugOutputMirrorService debugOutputMirror, IScanDebugSessionCoordinator sessionCoordinator, IUiDispatcher dispatcher, TimeProvider? operationTimeProvider = null)
+    public ScanDebugViewModel(IScanSessionService session, IScanParameterService parameters, IScanImageDecoder imageDecoder, IScanPreviewPresenter previewPresenter, IScanChannelImageService channelImages, IScanAutoCalibrationService autoCalibration, IScanAutoFocusService autoFocus, IScanIlluminationService illumination, IScanTransferSettingsService transferSettings, IScanWorkflowService workflow, IScanDeviceSettingsService deviceSettings, IScanCalibrationProfileRepository calibrationProfiles, IScanFilmProfileWorkspace filmProfileWorkspace, IScanFilmProfileFileCoordinator filmProfileFiles, IPrismLogger logger, IScanDebugSessionCoordinator sessionCoordinator, IUiDispatcher dispatcher, TimeProvider? operationTimeProvider = null)
     {
         var totalStopwatch = Stopwatch.StartNew();
         var stepStopwatch = Stopwatch.StartNew();
@@ -2734,7 +2715,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         _calibrationProfiles = calibrationProfiles;
         _filmProfileWorkspace = filmProfileWorkspace;
         _filmProfileFiles = filmProfileFiles;
-        _debugOutputMirror = debugOutputMirror;
+        _logger = logger;
         _sessionCoordinator = sessionCoordinator;
         _sessionCoordinator.SnapshotChanged += OnSessionCoordinatorSnapshotChanged;
         _dispatcher = dispatcher;
@@ -4568,7 +4549,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             }
 
             var exportResult = await WriteSampleDngAsync(folder, source, mode, cancellationToken);
-            MirrorOutput("ScanDebug.DngExport", $"view={view}, capture={source.Id:N}, latest={latestId:N}, channels={source.Channels}, rows={source.Rows}");
+            _logger.TryLog(PrismLogLevel.Info, "ScanDebug.DngExport", $"view={view}, capture={source.Id:N}, latest={latestId:N}, channels={source.Channels}, rows={source.Rows}");
             if (exportResult is null)
             {
                 StatusText = "ScanDebug_Runtime_StatusMonochromeDngExported".GetLocalizedFormat(folder.Path);
@@ -6189,7 +6170,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Manual focus motion refresh failed: {ex.Message}");
+                    _logger.TryLog(PrismLogLevel.Warning, "ScanDebug.Focus", "Manual focus motion refresh failed.", ex);
                     QueueManualFocusFailure("ManualFocusMotionRead", ex.Message, noticeOrigin);
                 }
             }
@@ -6290,7 +6271,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Manual focus release stop failed: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Error, "ScanDebug.Focus", "Manual focus release stop failed.", ex);
             QueueManualFocusFailure("ManualFocusStop", ex.Message, noticeOrigin);
         }
     }
@@ -6322,7 +6303,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
         catch (Exception ex)
         {
             MarkMotionStateReadRequired();
-            Debug.WriteLine($"Manual focus stop motor {motorId} failed: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Error, "ScanDebug.Focus", $"Manual focus stop motor {motorId} failed.", ex);
             QueueManualFocusFailure("ManualFocusStop", $"Motor {motorId}: {ex.Message}", noticeOrigin);
         }
     }
@@ -6453,6 +6434,11 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 else
                     await RunSingleScanAsync(rows, _scanCts.Token);
             }
+            catch (OperationCanceledException) when (_scanCts.IsCancellationRequested)
+            {
+                StatusText = "ScanDebug_Runtime_StatusScanStopped".GetLocalized();
+                _logger.TryLog(PrismLogLevel.Warning, "ScanDebug.Scan", "Scan stopped.");
+            }
             catch (Exception ex)
             {
                 _motionRuntimeState.MarkReadRequired(motionMayBeActive: workflowRequest?.EnableMotorTransport == true);
@@ -6539,7 +6525,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                     rows,
                     token,
                     status => _dispatcher.TryEnqueue(() => StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status)),
-                    diagnostic => _debugOutputMirror.Mirror("ScanDebug.Diagnostic", diagnostic),
+                    onDiagnostic: null,
                     ReportScanReadProgress));
                 },
                 ct,
@@ -6554,21 +6540,19 @@ public partial class ScanDebugViewModel : ObservableRecipient
                 rows,
                 token,
                 status => _dispatcher.TryEnqueue(() => StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status)),
-                diagnostic => _debugOutputMirror.Mirror("ScanDebug.Diagnostic", diagnostic),
+                onDiagnostic: null,
                 ReportScanReadProgress));
             },
             ct,
             waitForAvailability: false);
     }
 
-    private void MirrorOutput(string source, string message)
-        => _debugOutputMirror.Mirror(source, message);
-
     private async Task RunSingleScanAsync(int rows, CancellationToken ct)
     {
         var capture = CreateCaptureEvidence(rows, "ScanDebug_CaptureSingleMode".GetLocalized(),
             GetSingleSelectedAcquisitionChannelRole() ?? SelectedCalibrationChannel,
             "ScanDebug_CaptureParametersUnknown".GetLocalized());
+        using var logScope = PrismLogContext.BeginRun(capture.Id.ToString("N"));
         BeginCapture(capture);
         ScanStartResult result;
         if (CanRunExtendedScan() || rows <= _session.SingleTransferMaxRows)
@@ -6584,7 +6568,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         rows,
                         token,
                         status => _dispatcher.TryEnqueue(() => StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status)),
-                        diagnostic => _debugOutputMirror.Mirror("ScanDebug.Diagnostic", diagnostic),
+                        onDiagnostic: null,
                         ReportScanReadProgress,
                         (imageBytes, completedRows) =>
                         {
@@ -6609,6 +6593,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
         if (!IsRawPageCaptureCurrent())
             return;
         StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(result.Message);
+        if (result.IsCanceled)
+            return;
         if (!result.Success || result.ImageBytes is null)
         {
             ReportOperationFailure("Scan", StatusText);
@@ -6633,6 +6619,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             var capture = CreateCaptureEvidence(rows, "ScanDebug_CaptureContinuousMode".GetLocalized(),
                 GetSingleSelectedAcquisitionChannelRole() ?? SelectedCalibrationChannel,
                 "ScanDebug_CaptureParametersUnknown".GetLocalized());
+            using var logScope = PrismLogContext.BeginRun(capture.Id.ToString("N"));
             BeginCapture(capture);
             var result = await RunScanAsync(rows, ct);
             if (!IsRawPageCaptureCurrent())
@@ -6640,7 +6627,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
             if (!result.Success)
             {
                 StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(result.Message);
-                ReportOperationFailure("ContinuousScan", StatusText);
+                if (!result.IsCanceled)
+                    ReportOperationFailure("ContinuousScan", StatusText);
                 return;
             }
 
@@ -6797,6 +6785,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
             firstPassIndex >= 0 && firstPassIndex < request.PassParameterProfiles.Length
                 ? "ScanDebug_CaptureSubmittedParameters".GetLocalizedFormatOrFallback("submitted parameters {0}", request.PassParameterProfiles[firstPassIndex])
                 : "ScanDebug_CaptureParametersUnknown".GetLocalized(), illuminationUncontrolled: !request.EnableLedAutoControl);
+        using var logScope = PrismLogContext.BeginRun(capture.Id.ToString("N"));
         BeginCapture(capture);
         var previewSessionVersion = BeginStreamingScanPreview(request.Rows);
         var pageEpoch = _rawPageEpoch;
@@ -6837,7 +6826,7 @@ public partial class ScanDebugViewModel : ObservableRecipient
                         if (IsCurrentWorkflowPublication())
                             StatusText = ScanRuntimeMessageLocalizer.LocalizeScanDebugStatus(status);
                     }),
-                    diagnostic => _debugOutputMirror.Mirror("ScanDebug.WorkflowDiagnostic", diagnostic),
+                    onDiagnostic: null,
                     ReportScanReadProgress,
                     snapshot => QueueStreamingWorkflowPreviewFrame(previewSessionVersion, request, snapshot)),
                 ct,
@@ -8359,6 +8348,8 @@ public partial class ScanDebugViewModel : ObservableRecipient
     {
         if (severity == InfoBarSeverity.Error)
             ReportOperationFailure("FilmProfile", message);
+        else
+            _logger.TryLog(severity == InfoBarSeverity.Warning ? PrismLogLevel.Warning : PrismLogLevel.Info, "ScanDebug.FilmProfile", message);
         var publicationId = Interlocked.Increment(ref _filmProfileOperationPublicationId);
         CancelFilmProfileOperationAutoCloseTimer();
         FilmProfileOperationMessage = message;

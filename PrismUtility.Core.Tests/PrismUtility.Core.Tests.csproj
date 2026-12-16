@@ -35,8 +35,6 @@
     <Compile Include="..\PRISM Utility\Contracts\Navigation\NavigationTransitionDecision.cs" Link="Contracts\Navigation\NavigationTransitionDecision.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Navigation\NavigationViewRouteResolver.cs" Link="Contracts\Navigation\NavigationViewRouteResolver.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IPageService.cs" Link="Services\IPageService.cs" />
-    <Compile Include="..\PRISM Utility\Contracts\Services\IDebugOutputMirrorService.cs" Link="Services\IDebugOutputMirrorService.cs" />
-    <Compile Include="..\PRISM Utility\Contracts\Services\IDebugOutputSettingsService.cs" Link="Services\IDebugOutputSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanChannelImageService.cs" Link="Services\IScanChannelImageService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanOutputLocationService.cs" Link="Services\IScanOutputLocationService.cs" />
     <Compile Include="..\PRISM Utility\Contracts\Services\IScanPreviewPresenter.cs" Link="Services\IScanPreviewPresenter.cs" />
@@ -61,8 +59,6 @@
     <Compile Include="..\PRISM Utility\Models\ScanCaptureRecord.cs" Link="Models\ScanCaptureRecord.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanPreviewModeOption.cs" Link="Models\ScanPreviewModeOption.cs" />
     <Compile Include="..\PRISM Utility\Models\ScanDngOutputPlan.cs" Link="Models\ScanDngOutputPlan.cs" />
-    <Compile Include="..\PRISM Utility\Services\DebugOutputMirrorService.cs" Link="Services\DebugOutputMirrorService.cs" />
-    <Compile Include="..\PRISM Utility\Services\DebugOutputSettingsService.cs" Link="Services\DebugOutputSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Services\LanguageSelectorService.cs" Link="Services\LanguageSelectorService.cs" />
     <Compile Include="..\PRISM Utility\Services\LocalSettingsService.cs" Link="Services\LocalSettingsService.cs" />
     <Compile Include="..\PRISM Utility\Services\LocalSettingsScanCalibrationProfileStorage.cs" Link="Services\LocalSettingsScanCalibrationProfileStorage.cs" />

@@ -133,8 +133,8 @@ public sealed class AppCloseLifecycleSourceContractTests
         var qaBlock = Regex.Match(shutdown, @"#if PRISM_VISUAL_QA(?<body>[\s\S]*?)#endif");
 
         Assert.True(qaBlock.Success);
-        Assert.Matches(@"catch \(Exception ex\)\s*\{\s*Debugger\.Log\([^\r\n]*\);\s*throw;\s*\}", qaBlock.Groups["body"].Value);
-        Assert.Matches(@"catch \(Exception ex\)\s*\{\s*Debugger\.Log\([^\r\n]*\);\s*#if PRISM_VISUAL_QA\s*PrismVisualQaCaptureService\.CancelShutdown\(\);\s*#endif\s*Interlocked\.Exchange\(ref _windowShutdownStarted, 0\);\s*return;\s*\}\s*_allowWindowClose = true;\s*MainWindow.Close\(\);", closing);
+        Assert.Matches(@"catch \(Exception ex\)\s*\{\s*_logger\.TryLog\(PrismLogLevel\.Error,[^\r\n]*, ex\);\s*throw;\s*\}", qaBlock.Groups["body"].Value);
+        Assert.Matches(@"catch \(Exception ex\)\s*\{\s*_logger\.TryLog\(PrismLogLevel\.Error,[^\r\n]*, ex\);\s*#if PRISM_VISUAL_QA\s*PrismVisualQaCaptureService\.CancelShutdown\(\);\s*#endif\s*Interlocked\.Exchange\(ref _windowShutdownStarted, 0\);\s*return;\s*\}\s*_allowWindowClose = true;\s*MainWindow.Close\(\);", closing);
         Assert.DoesNotContain("finally", closing, StringComparison.Ordinal);
         Assert.DoesNotContain("IsEnabled = false", closing, StringComparison.Ordinal);
     }
@@ -185,19 +185,19 @@ public sealed class AppCloseLifecycleSourceContractTests
         var source = ReadAppSource("App.xaml.cs");
         var shutdown = ExtractMethod(source, "private async Task ShutdownAsync()");
         var cleanup = ExtractMethod(source, "private async Task CleanupCreatedViewModelsAsync()");
-        var cleanupOne = ExtractMethod(source, "private static async Task CleanupViewModelAsync(");
+        var cleanupOne = ExtractMethod(source, "private async Task CleanupViewModelAsync(");
 
         AssertBefore(shutdown, "_settingsSaveCoordinator.CancelPendingOperations();", "_settingsSaveCoordinator.WhenIdleAsync().WaitAsync(settingsShutdownTimeout.Token)");
         AssertBefore(shutdown, "_settingsSaveCoordinator.WhenIdleAsync()", "_scannerDeviceSessionManager.ShutdownAsync");
         AssertBefore(shutdown, "_scannerDeviceSessionManager.ShutdownAsync", "_settingsSaveCoordinator.Dispose();");
-        AssertBefore(shutdown, "_settingsSaveCoordinator.Dispose();", "GetService<IDebugOutputMirrorService>().ShutdownAsync");
+        AssertBefore(shutdown, "_settingsSaveCoordinator.Dispose();", "GetService<IPrismLogService>().ShutdownAsync");
         Assert.Contains("new CancellationTokenSource(SettingsShutdownTimeout)", shutdown, StringComparison.Ordinal);
         Assert.Contains("new CancellationTokenSource(ScannerShutdownTimeout)", shutdown, StringComparison.Ordinal);
         Assert.Contains(".WaitAsync(scannerShutdownTimeout.Token)", shutdown, StringComparison.Ordinal);
         Assert.Contains("Task.WhenAll(cleanupTasks).WaitAsync(ViewModelShutdownTimeout)", cleanup, StringComparison.Ordinal);
         Assert.Contains("catch (TimeoutException", cleanup, StringComparison.Ordinal);
         Assert.Contains("catch (Exception", cleanupOne, StringComparison.Ordinal);
-        Assert.Contains("Debugger.Log", cleanupOne, StringComparison.Ordinal);
+        Assert.Contains("PrismLogLevel.Error", cleanupOne, StringComparison.Ordinal);
         Assert.True(Regex.Matches(shutdown, @"catch \(Exception").Count >= 4, "Settings, VM, scanner, disposal and mirror failures must not escape their stages.");
         Assert.Contains("Debugger.Log", shutdown, StringComparison.Ordinal);
     }

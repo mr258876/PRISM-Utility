@@ -11067,22 +11067,9 @@ public sealed partial class ScanDebugCalibrationStatusTests
             => PendingImport ?? Task.FromResult(ImportResult ?? new ScanFilmProfileFileImportResult(false, ImportedProfile, null));
     }
 
-    private sealed class StatusDebugOutputMirror : IDebugOutputMirrorService
+    private sealed class StatusDebugOutputMirror : IPrismLogger
     {
-        public event EventHandler<DebugOutputMirrorEntry>? EntryMirrored;
-
-        public IReadOnlyList<DebugOutputMirrorEntry> RecentEntries { get; } = [];
-
-        public void Mirror(string source, string message)
-            => EntryMirrored?.Invoke(this, new DebugOutputMirrorEntry(DateTimeOffset.UnixEpoch, source, message, message));
-
-        public Task FlushAsync() => Task.CompletedTask;
-
-        public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
-
-        public void ClearRecentEntries()
-        {
-        }
+        public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null) { }
     }
 
     private sealed class StatusSessionCoordinator : IScanDebugSessionCoordinator

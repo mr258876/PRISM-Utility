@@ -3,18 +3,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using PRISM_Utility.Contracts.Services;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Helpers;
 
 namespace PRISM_Utility.ViewModels;
 
 public partial class LogViewModel : ObservableRecipient, IDisposable
 {
-    private readonly IDebugOutputMirrorService _debugOutputMirror;
+    private readonly IPrismLogService _log;
     private readonly IUiDispatcher _dispatcher;
-    private const int MaximumEntries = 500;
-    private readonly List<LogDisplayEntry> _recentEntries = new();
+    private readonly Queue<LogDisplayEntry> _recentEntries = new();
     private bool _isActive;
-    private int _generation;
+    private int _refreshQueued;
     private bool _disposed;
 
     [ObservableProperty]
@@ -40,15 +40,15 @@ public partial class LogViewModel : ObservableRecipient, IDisposable
     public partial string CopyStatusText { get; set; } = string.Empty;
 
     public bool HasSelectedEntry => SelectedEntry is not null;
-    public bool HasVisibleErrors => Entries.Any(entry => entry.Level == LogEntryLevel.Error);
+    public bool HasVisibleErrors => Entries.Any(entry => entry.IsError);
     public string EmptyStateText => _recentEntries.Count == 0
         ? "Log_StatusEmpty".GetLocalizedOrFallback("No log entries yet.")
         : "Log_NoMatches".GetLocalizedOrFallback("No entries match these filters.");
     public event EventHandler? VisibleEntriesChanged;
 
-    public LogViewModel(IDebugOutputMirrorService debugOutputMirror, IUiDispatcher dispatcher)
+    public LogViewModel(IPrismLogService log, IUiDispatcher dispatcher)
     {
-        _debugOutputMirror = debugOutputMirror;
+        _log = log;
         _dispatcher = dispatcher;
         StatusText = string.Empty;
         EmptyStateVisibility = Visibility.Visible;
@@ -63,19 +63,15 @@ public partial class LogViewModel : ObservableRecipient, IDisposable
         if (_disposed || _isActive)
             return;
         _isActive = true;
-        Interlocked.Increment(ref _generation);
-        _debugOutputMirror.EntryMirrored += OnEntryMirrored;
-        _recentEntries.Clear();
-        foreach (var entry in _debugOutputMirror.RecentEntries.TakeLast(MaximumEntries))
-            _recentEntries.Add(new(entry, LogEntryPresentation.Classify(entry)));
-        RefreshVisibleEntries();
+        CopyStatusText = string.Empty;
+        _log.EntryMirrored += OnEntryMirrored;
+        RefreshFromLog();
     }
 
     public void Deactivate()
     {
         _isActive = false;
-        Interlocked.Increment(ref _generation);
-        _debugOutputMirror.EntryMirrored -= OnEntryMirrored;
+        _log.EntryMirrored -= OnEntryMirrored;
     }
 
     partial void OnSearchTextChanged(string value) => RefreshVisibleEntries();
@@ -87,13 +83,12 @@ public partial class LogViewModel : ObservableRecipient, IDisposable
     }
 
     public string GetVisibleErrorsText()
-        => string.Join(Environment.NewLine, Entries.Where(entry => entry.Level == LogEntryLevel.Error).Select(entry => entry.Display));
+        => string.Join(Environment.NewLine, Entries.Where(entry => entry.IsError).Select(entry => entry.Display));
 
     [RelayCommand(CanExecute = nameof(CanClear))]
     private void Clear()
     {
-        Interlocked.Increment(ref _generation);
-        _debugOutputMirror.ClearRecentEntries();
+        _log.ClearRecentEntries();
         _recentEntries.Clear();
         RefreshVisibleEntries();
     }
@@ -101,36 +96,41 @@ public partial class LogViewModel : ObservableRecipient, IDisposable
     private bool CanClear()
         => _recentEntries.Count > 0;
 
-    private void OnEntryMirrored(object? sender, DebugOutputMirrorEntry entry)
+    private void OnEntryMirrored(object? sender, PrismLogEntry entry)
     {
-        var generation = Volatile.Read(ref _generation);
-        _dispatcher.TryEnqueue(() =>
-        {
-            if (_isActive && !_disposed && generation == Volatile.Read(ref _generation))
-                AppendEntry(entry);
-        });
+        // Drain bursts once per dispatcher turn, without keeping a second backlog of log messages.
+        if (Interlocked.Exchange(ref _refreshQueued, 1) == 0 && !_dispatcher.TryEnqueue(DrainPendingEntries))
+            Interlocked.Exchange(ref _refreshQueued, 0);
     }
 
-    private void AppendEntry(DebugOutputMirrorEntry entry)
+    private void DrainPendingEntries()
     {
-        // Mirror publishes after recording. Clear may remove an entry before its notification arrives.
-        if (!_debugOutputMirror.RecentEntries.Any(retained => ReferenceEquals(retained, entry)))
-            return;
-        // An entry may be in both the activation snapshot and an already queued notification.
-        if (_recentEntries.Any(existing => ReferenceEquals(existing.Entry, entry)))
-            return;
-        var display = new LogDisplayEntry(entry, LogEntryPresentation.Classify(entry));
-        _recentEntries.Add(display);
-        if (_recentEntries.Count > MaximumEntries)
+        Interlocked.Exchange(ref _refreshQueued, 0);
+        if (_isActive && !_disposed)
+            RefreshFromLog();
+    }
+
+    private void RefreshFromLog()
+    {
+        // The current snapshot is authoritative even after Clear, reentry or out-of-order callbacks.
+        var snapshot = _log.RecentEntries;
+        var start = Math.Max(0, snapshot.Count - PrismLogEntry.RecentLimit);
+        while (_recentEntries.TryPeek(out var expired)
+            && (snapshot.Count == 0 || !ReferenceEquals(expired.Entry, snapshot[start])))
         {
-            var expired = _recentEntries[0];
-            _recentEntries.RemoveAt(0);
-            Entries.Remove(expired);
+            _recentEntries.Dequeue();
+            if (Entries.Count > 0 && ReferenceEquals(Entries[0], expired))
+                Entries.RemoveAt(0);
             if (ReferenceEquals(SelectedEntry, expired))
                 SelectedEntry = null;
         }
-        if (LogEntryPresentation.Matches(display, SearchText, LevelFilter))
-            Entries.Add(display);
+        for (var index = start + _recentEntries.Count; index < snapshot.Count; index++)
+        {
+            var display = new LogDisplayEntry(snapshot[index]);
+            _recentEntries.Enqueue(display);
+            if (LogEntryPresentation.Matches(display, SearchText, LevelFilter))
+                Entries.Add(display);
+        }
         RefreshStatus();
         VisibleEntriesChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -149,7 +149,7 @@ public partial class LogViewModel : ObservableRecipient, IDisposable
 
     private void RefreshStatus()
     {
-        StatusText = "Log_FilteredStatus".GetLocalizedFormatOrFallback("Showing {0} of {1} entries · latest {2} retained", Entries.Count, _recentEntries.Count, MaximumEntries);
+        StatusText = "Log_FilteredStatus".GetLocalizedFormatOrFallback("Showing {0} of {1} entries · latest {2} retained", Entries.Count, _recentEntries.Count, PrismLogEntry.RecentLimit);
         EmptyStateVisibility = Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         OnPropertyChanged(nameof(EmptyStateText));
         OnPropertyChanged(nameof(HasVisibleErrors));

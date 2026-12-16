@@ -1,25 +1,24 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Options;
-using PRISM_Utility.Contracts.Services;
+using System.Text;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
-using PRISM_Utility.Models;
 
-namespace PRISM_Utility.Services;
+namespace PRISM_Utility.Core.Services;
 
-public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
+public sealed class PrismLogService : IPrismLogService
 {
-    private const int MaxRecentEntryCount = 500;
+    public const long DefaultFileSizeLimit = 10 * 1024 * 1024;
+    public const int BackupCount = 4;
+    private readonly long _fileSizeLimit;
 
     [ThreadStatic]
-    private static Stack<DebugOutputMirrorService>? s_diagnosticDispatchStack;
+    private static Stack<PrismLogService>? s_diagnosticDispatchStack;
 
-    private readonly IDebugOutputSettingsService _settingsService;
-    private readonly object _defaultAppendGate = new();
-    private readonly SemaphoreSlim _logFileGate = new(1, 1);
+    private readonly IPrismLogSettingsService _settingsService;
     private readonly object _appendWorkGate = new();
     private readonly object _recentEntriesGate = new();
     private readonly List<AppendWork> _appendWork = new();
-    private readonly List<DebugOutputMirrorEntry> _recentEntries = new();
+    private readonly Queue<PrismLogEntry> _recentEntries = new();
     private readonly string _logFilePath;
     private readonly Func<string, Task> _fileAppendScheduler;
     private readonly Action<string> _diagnosticSink;
@@ -27,22 +26,25 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
     private Task _defaultAppendTail = Task.CompletedTask;
     private Task? _shutdownTask;
 
-    public DebugOutputMirrorService(
-        IDebugOutputSettingsService settingsService,
-        IOptions<LocalSettingsOptions> options,
+    public PrismLogService(
+        IPrismLogSettingsService settingsService,
+        string? applicationDataFolder = null,
         Func<string, Task>? fileAppendScheduler = null,
-        Action<string>? diagnosticSink = null)
+        Action<string>? diagnosticSink = null,
+        long fileSizeLimit = DefaultFileSizeLimit)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fileSizeLimit);
+        _fileSizeLimit = fileSizeLimit;
         _settingsService = settingsService;
 
-        _logFilePath = ApplicationDataPathResolver.Resolve(options.Value.ApplicationDataFolder).DebugOutputLogPath;
+        _logFilePath = ApplicationDataPathResolver.Resolve(applicationDataFolder).DebugOutputLogPath;
         _fileAppendScheduler = fileAppendScheduler ?? ScheduleDefaultAppendAsync;
         _diagnosticSink = diagnosticSink ?? WriteDefaultDiagnostic;
     }
 
-    public event EventHandler<DebugOutputMirrorEntry>? EntryMirrored;
+    public event EventHandler<PrismLogEntry>? EntryMirrored;
 
-    public IReadOnlyList<DebugOutputMirrorEntry> RecentEntries
+    public IReadOnlyList<PrismLogEntry> RecentEntries
     {
         get
         {
@@ -53,26 +55,45 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
         }
     }
 
-    public void Mirror(string source, string message)
+    public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null)
     {
-        if (string.IsNullOrWhiteSpace(message))
+        if (string.IsNullOrWhiteSpace(message) && exception is null)
             return;
 
-        var timestamp = DateTimeOffset.Now;
-        var line = $"[{timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{source}] {message}";
-        var entry = new DebugOutputMirrorEntry(timestamp, source, message, line);
+        var entry = new PrismLogEntry(DateTimeOffset.Now, source, message, level,
+            runId ?? PrismLogContext.CurrentRunId, FormatException(exception));
         AddRecentEntry(entry);
 
         if (_settingsService.IsDebugConsoleEnabled)
         {
-            Debug.WriteLine(line);
-            Trace.WriteLine(line);
+            try
+            {
+                var line = entry.Display;
+                Debug.WriteLine(line);
+                Trace.WriteLine(line);
+            }
+            catch (Exception ex)
+            {
+                ReportDiagnostic($"[PrismLog] Console listener failed: {ex.Message}");
+            }
         }
 
         if (_settingsService.IsFileLogEnabled)
-            QueueFileAppend(line);
+            QueueFileAppend(entry.Display);
 
         NotifySubscribers(entry);
+    }
+
+    private static string? FormatException(Exception? exception)
+    {
+        try
+        {
+            return exception?.ToString();
+        }
+        catch (Exception)
+        {
+            return exception?.GetType().FullName;
+        }
     }
 
     public Task FlushAsync()
@@ -115,17 +136,17 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
         }
     }
 
-    private void AddRecentEntry(DebugOutputMirrorEntry entry)
+    private void AddRecentEntry(PrismLogEntry entry)
     {
         lock (_recentEntriesGate)
         {
-            _recentEntries.Add(entry);
-            if (_recentEntries.Count > MaxRecentEntryCount)
-                _recentEntries.RemoveRange(0, _recentEntries.Count - MaxRecentEntryCount);
+            if (_recentEntries.Count == PrismLogEntry.RecentLimit)
+                _recentEntries.Dequeue();
+            _recentEntries.Enqueue(entry);
         }
     }
 
-    private void NotifySubscribers(DebugOutputMirrorEntry entry)
+    private void NotifySubscribers(PrismLogEntry entry)
     {
         var subscribers = EntryMirrored?.GetInvocationList();
         if (subscribers is null)
@@ -135,7 +156,7 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
         {
             try
             {
-                ((EventHandler<DebugOutputMirrorEntry>)subscriber)(this, entry);
+                ((EventHandler<PrismLogEntry>)subscriber)(this, entry);
             }
             catch (Exception ex)
             {
@@ -146,7 +167,7 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
 
     private void ReportSubscriberFailure(Exception exception)
     {
-        ReportDiagnostic($"[DebugOutputMirror] EntryMirrored subscriber failed: {exception.Message}");
+        ReportDiagnostic($"[PrismLog] EntryMirrored subscriber failed: {exception.Message}");
     }
 
     private bool IsDispatchingDiagnosticOnCurrentThread
@@ -154,7 +175,7 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
 
     private void ReportDiagnostic(string diagnostic)
     {
-        var dispatchStack = s_diagnosticDispatchStack ??= new Stack<DebugOutputMirrorService>();
+        var dispatchStack = s_diagnosticDispatchStack ??= new Stack<PrismLogService>();
         dispatchStack.Push(this);
         try
         {
@@ -182,7 +203,7 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
     }
 
     private static void WriteDefaultDiagnostic(string diagnostic)
-        => Debugger.Log(0, "DebugOutputMirror", diagnostic + Environment.NewLine);
+        => Debugger.Log(0, "PrismLog", diagnostic + Environment.NewLine);
 
     private void QueueFileAppend(string line)
     {
@@ -212,7 +233,7 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
 
         if (rejectedAfterShutdown)
         {
-            ReportDiagnostic($"[DebugOutputMirror] Skipped log file append after shutdown: {line}");
+            ReportDiagnostic($"[PrismLog] Skipped log file append after shutdown: {line}");
             return;
         }
 
@@ -252,41 +273,34 @@ public sealed class DebugOutputMirrorService : IDebugOutputMirrorService
     }
 
     private void ReportAppendFailure(Exception exception)
-        => ReportDiagnostic($"[DebugOutputMirror] Failed to append log file: {exception.Message}");
+        => ReportDiagnostic($"[PrismLog] Failed to append log file: {exception.Message}");
 
+    // Called under _appendWorkGate. Serialize rotation and appends on the same background chain.
     private Task ScheduleDefaultAppendAsync(string line)
     {
-        lock (_defaultAppendGate)
-        {
-            _defaultAppendTail = _defaultAppendTail
-                .ContinueWith(
-                    _ => Task.Run(() => AppendLineAsync(line)),
-                    CancellationToken.None,
-                    TaskContinuationOptions.None,
-                    TaskScheduler.Default)
-                .Unwrap();
-
-            return _defaultAppendTail;
-        }
+        _defaultAppendTail = _defaultAppendTail.ContinueWith(
+            _ => AppendLineAsync(line), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default)
+            .Unwrap();
+        return _defaultAppendTail;
     }
 
     private async Task AppendLineAsync(string line)
     {
-        var directoryPath = Path.GetDirectoryName(_logFilePath);
-        if (string.IsNullOrWhiteSpace(directoryPath))
-            return;
-
-        Directory.CreateDirectory(directoryPath);
-
-        await _logFileGate.WaitAsync().ConfigureAwait(false);
-        try
+        Directory.CreateDirectory(Path.GetDirectoryName(_logFilePath)!);
+        var text = line + Environment.NewLine;
+        var file = new FileInfo(_logFilePath);
+        if (file.Exists && file.Length > 0 && file.Length + Encoding.UTF8.GetByteCount(text) > _fileSizeLimit)
         {
-            await File.AppendAllTextAsync(_logFilePath, line + Environment.NewLine).ConfigureAwait(false);
+            // Keep a large exception in one piece, even if the one entry exceeds the limit.
+            for (var i = BackupCount; i > 0; i--)
+            {
+                var previous = i == 1 ? _logFilePath : $"{_logFilePath}.{i - 1}";
+                if (File.Exists(previous))
+                    File.Move(previous, $"{_logFilePath}.{i}", overwrite: true);
+            }
         }
-        finally
-        {
-            _logFileGate.Release();
-        }
+
+        await File.AppendAllTextAsync(_logFilePath, text).ConfigureAwait(false);
     }
 
     private sealed class AppendWork(Task appendTask)

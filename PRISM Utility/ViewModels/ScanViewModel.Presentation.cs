@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
+using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Helpers;
 using PRISM_Utility.Core.Models;
 using PRISM_Utility.Helpers;
@@ -107,6 +108,7 @@ public partial class ScanViewModel
 
     private void RecordOutputSuccess(string path, bool isFile, string message)
     {
+        _logger.TryLog(PrismLogLevel.Info, "Scan.Output", message);
         _lastOutputPath = path;
         _lastOutputIsFile = isFile;
         _lastOutputSuccessText = message;

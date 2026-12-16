@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 
@@ -67,18 +66,18 @@ internal sealed class ScanAckChannel
         _readLoopTask = null;
     }
 
-    public async Task EnsureControlChannelIdleAsync(CancellationToken ct, string runId, Stopwatch scanWatch, Action<string>? onDiagnostic)
+    public async Task EnsureControlChannelIdleAsync(CancellationToken ct, ScanRunDiagnostics diagnostics)
     {
         for (var attempt = 1; attempt <= ScanDebugConstants.IdleProbeAttempts; attempt++)
         {
             var drained = await DrainPendingAcksAsync(ScanDebugConstants.IdleProbeWindowMs, ct);
             if (drained <= 0)
             {
-                onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] Idle probe attempt {attempt}: no pending ACK.");
+                diagnostics.Report($"Idle probe attempt {attempt}: no pending ACK.");
                 return;
             }
 
-            onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] Idle probe attempt {attempt}: drained {drained} ACK frame(s).");
+            diagnostics.Report($"Idle probe attempt {attempt}: drained {drained} ACK frame(s).");
             if (attempt < ScanDebugConstants.IdleProbeAttempts)
                 await Task.Delay(ScanDebugConstants.IdleProbeRetryDelayMs, ct);
         }
@@ -154,9 +153,15 @@ internal sealed class ScanAckChannel
         }
     }
 
-    public async Task<bool> MonitorStartScanAcksAsync(int rows, int totalTimeoutMs, CancellationToken ct, string runId, Stopwatch scanWatch, Action<string>? onStatus, Action<string>? onDiagnostic)
+    public async Task<bool> MonitorStartScanAcksAsync(int rows, int totalTimeoutMs, CancellationToken ct, ScanRunDiagnostics diagnostics, Action<string>? onStatus)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(totalTimeoutMs);
+        void ReportWarning(string message)
+        {
+            diagnostics.Report(message, PrismLogLevel.Warning);
+            onStatus?.Invoke(message);
+        }
+
         var hasAcceptAck = false;
         var busyCount = 0;
         var timeoutCount = 0;
@@ -167,7 +172,7 @@ internal sealed class ScanAckChannel
             if (remaining <= 0)
             {
                 onStatus?.Invoke("START_SCAN ACK monitor timed out.");
-                onDiagnostic?.Invoke($"[ScanDebug][run={runId}][{scanWatch.ElapsedMilliseconds,6} ms] ACK monitor timed out. busy={busyCount}, timeoutSlices={timeoutCount}");
+                diagnostics.Report($"ACK monitor timed out. busy={busyCount}, timeoutSlices={timeoutCount}", PrismLogLevel.Warning);
                 return false;
             }
 
@@ -185,7 +190,7 @@ internal sealed class ScanAckChannel
                     onStatus?.Invoke($"Device busy (cmd=0x{ack.Command:X2})");
                     if (busyCount >= ScanDebugConstants.StartScanBusyMaxCount)
                     {
-                        onStatus?.Invoke("Device stayed busy for too long.");
+                        ReportWarning("Device stayed busy for too long.");
                         return false;
                     }
 
@@ -196,13 +201,13 @@ internal sealed class ScanAckChannel
 
                 if (ack.Status != 0x00)
                 {
-                    onStatus?.Invoke($"START_SCAN ACK status: {_protocol.MapStatus(ack.Status)} (0x{ack.Status:X2})");
+                    ReportWarning($"START_SCAN ACK status: {_protocol.MapStatus(ack.Status)} (0x{ack.Status:X2})");
                     return false;
                 }
 
                 if (ack.Target != (uint)rows)
                 {
-                    onStatus?.Invoke($"START_SCAN ACK target mismatch: {ack.Target} (expected {rows})");
+                    ReportWarning($"START_SCAN ACK target mismatch: {ack.Target} (expected {rows})");
                     return false;
                 }
 
@@ -227,8 +232,9 @@ internal sealed class ScanAckChannel
             {
                 timeoutCount++;
             }
-            catch
+            catch (Exception ex)
             {
+                diagnostics.Report("ACK monitor failed.", PrismLogLevel.Warning, ex);
                 return false;
             }
         }

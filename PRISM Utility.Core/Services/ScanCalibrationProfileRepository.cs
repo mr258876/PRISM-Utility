@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 
@@ -9,15 +8,17 @@ public sealed class ScanCalibrationProfileRepository : IScanCalibrationProfileRe
     private const int SchemaVersion = 2;
 
     private readonly IScanCalibrationProfileStorage _storage;
+    private readonly IPrismLogger? _logger;
     private readonly SemaphoreSlim _settingsGate = new(1, 1);
     private ScanCalibrationProfileRepositorySnapshot _current = CreateSnapshot(
         new Dictionary<string, ScanChannelCalibrationProfile>(StringComparer.OrdinalIgnoreCase),
         null);
     private bool _isInitialized;
 
-    public ScanCalibrationProfileRepository(IScanCalibrationProfileStorage storage)
+    public ScanCalibrationProfileRepository(IScanCalibrationProfileStorage storage, IPrismLogger? logger = null)
     {
         _storage = storage;
+        _logger = logger;
     }
 
     public ScanCalibrationProfileRepositorySnapshot Snapshot
@@ -193,7 +194,7 @@ public sealed class ScanCalibrationProfileRepository : IScanCalibrationProfileRe
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Failed to read versioned calibration settings: {ex}");
+            WriteDiagnostic("Failed to read versioned calibration settings.", ex);
             Volatile.Write(ref _isInitialized, true);
             return;
         }
@@ -249,7 +250,7 @@ public sealed class ScanCalibrationProfileRepository : IScanCalibrationProfileRe
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Ignoring malformed {description}: {ex}");
+            WriteDiagnostic($"Ignoring malformed {description}.", ex);
             return default;
         }
     }
@@ -276,9 +277,6 @@ public sealed class ScanCalibrationProfileRepository : IScanCalibrationProfileRe
     private static ScanCalibrationProfileRepositorySnapshot CloneSnapshot(ScanCalibrationProfileRepositorySnapshot snapshot)
         => CreateSnapshot(snapshot.Profiles, snapshot.SelectedChannel, snapshot.WhiteChannelSettings);
 
-    private static void WriteDiagnostic(string message)
-    {
-        Debug.WriteLine($"[ScanCalibrationProfileRepository] {message}");
-        Trace.WriteLine($"[ScanCalibrationProfileRepository] {message}");
-    }
+    private void WriteDiagnostic(string message, Exception? exception = null)
+        => _logger.TryLog(PrismLogLevel.Warning, nameof(ScanCalibrationProfileRepository), message, exception);
 }

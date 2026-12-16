@@ -30,8 +30,8 @@ public partial class SettingsViewModel : ObservableRecipient
 
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly ILanguageSelectorService _languageSelectorService;
-    private readonly IDebugOutputSettingsService _debugOutputSettingsService;
-    private readonly IDebugOutputMirrorService _debugOutputMirrorService;
+    private readonly IPrismLogSettingsService _debugOutputSettingsService;
+    private readonly IPrismLogger _logger;
     private readonly IScanTransferSettingsService _scanTransferSettingsService;
     private readonly IScanColorManagementSettingsService _colorManagementSettingsService;
     private readonly SettingsSaveCoordinator _settingsSaveCoordinator;
@@ -146,12 +146,12 @@ public partial class SettingsViewModel : ObservableRecipient
     public IAsyncRelayCommand<string> ChangeLanguageCommand { get; }
     public Func<Task<bool>>? ConfirmDeviceSettingsLeaveAsync { get; set; }
 
-    public SettingsViewModel(IThemeSelectorService themeSelectorService, ILanguageSelectorService languageSelectorService, IDebugOutputSettingsService debugOutputSettingsService, IDebugOutputMirrorService debugOutputMirrorService, IScanTransferSettingsService scanTransferSettingsService, IScanColorManagementSettingsService colorManagementSettingsService, SettingsSaveCoordinator settingsSaveCoordinator, IUiDispatcher uiDispatcher, IScanDeviceSettingsService? deviceSettingsService = null, IScanDngGeometrySettingsService? dngGeometrySettingsService = null)
+    public SettingsViewModel(IThemeSelectorService themeSelectorService, ILanguageSelectorService languageSelectorService, IPrismLogSettingsService debugOutputSettingsService, IPrismLogger logger, IScanTransferSettingsService scanTransferSettingsService, IScanColorManagementSettingsService colorManagementSettingsService, SettingsSaveCoordinator settingsSaveCoordinator, IUiDispatcher uiDispatcher, IScanDeviceSettingsService? deviceSettingsService = null, IScanDngGeometrySettingsService? dngGeometrySettingsService = null)
     {
         _themeSelectorService = themeSelectorService;
         _languageSelectorService = languageSelectorService;
         _debugOutputSettingsService = debugOutputSettingsService;
-        _debugOutputMirrorService = debugOutputMirrorService;
+        _logger = logger;
         _scanTransferSettingsService = scanTransferSettingsService;
         _colorManagementSettingsService = colorManagementSettingsService;
         _settingsSaveCoordinator = settingsSaveCoordinator;
@@ -219,7 +219,7 @@ public partial class SettingsViewModel : ObservableRecipient
         }
         catch (OperationCanceledException ex)
         {
-            _debugOutputMirrorService.Mirror("Settings.Persistence", $"teardown flush canceled: {ex.GetType().Name}: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Warning, "Settings.Persistence", "Teardown flush canceled.", ex);
         }
         finally
         {
@@ -259,12 +259,12 @@ public partial class SettingsViewModel : ObservableRecipient
         try
         {
             var result = await _settingsSaveCoordinator.EnqueueAsync(_settingsSaveOwner.OwnerId, scope, operation, _settingsLifecycleCancellation.Token);
-            MirrorSettingsOperationFailure(result);
+            LogSettingsOperationFailure(result);
             await RunOnUiAsync(() => ApplySettingsOperationResult(result, labelResourceKey, rollback));
         }
         catch (Exception ex)
         {
-            _debugOutputMirrorService.Mirror("Settings.Persistence", $"{scope} observer failed: {ex.GetType().Name}: {ex.Message}");
+            _logger.TryLog(PrismLogLevel.Error, "Settings.Persistence", $"{scope} observer failed.", ex);
             await RunOnUiAsync(() => SetSettingsPersistenceError(scope, labelResourceKey, ex));
         }
     }
@@ -304,14 +304,12 @@ public partial class SettingsViewModel : ObservableRecipient
         SetSettingsPersistenceError(result.Scope, labelResourceKey, result.Error);
     }
 
-    private void MirrorSettingsOperationFailure(SettingsSaveOperationResult result)
+    private void LogSettingsOperationFailure(SettingsSaveOperationResult result)
     {
         if (result.Status != SettingsSaveOperationStatus.Failed || result.Error is null || !_settingsSaveCoordinator.IsLatest(result))
             return;
 
-        _debugOutputMirrorService.Mirror(
-            "Settings.Persistence",
-            $"{result.Scope} save failed: {result.Error.GetType().Name}: {result.Error.Message}");
+        _logger.TryLog(PrismLogLevel.Error, "Settings.Persistence", $"{result.Scope} save failed.", result.Error);
     }
 
     private void SetSettingsPersistenceError(string scope, string labelResourceKey, Exception error)
@@ -453,7 +451,7 @@ public partial class SettingsViewModel : ObservableRecipient
         catch (Exception ex)
         {
             RollBackLanguageSettings();
-            _debugOutputMirrorService.Mirror("Settings.Persistence", $"language change failed: {ex}");
+            _logger.TryLog(PrismLogLevel.Error, "Settings.Persistence", "Language change failed.", ex);
             SetSettingsPersistenceError(ScopeLanguage, "Settings_PersistenceScopeLanguage", ex);
         }
     }

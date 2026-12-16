@@ -2,6 +2,7 @@
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,6 +11,7 @@ using PRISM_Utility.Activation;
 using PRISM_Utility.Contracts.Services;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Services;
+using PRISM_Utility.Helpers;
 using PRISM_Utility.Models;
 using PRISM_Utility.Services;
 using PRISM_Utility.ViewModels;
@@ -24,6 +26,7 @@ public partial class App : Application
     private static readonly TimeSpan SettingsShutdownTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ViewModelShutdownTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ScannerShutdownTimeout = TimeSpan.FromSeconds(10);
+    private readonly IPrismLogger _logger;
     private readonly IScannerDeviceSessionManager _scannerDeviceSessionManager;
     private readonly SettingsSaveCoordinator _settingsSaveCoordinator;
     private readonly object _viewModelGate = new();
@@ -122,8 +125,11 @@ public partial class App : Application
 
             // Services
             services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
-            services.AddSingleton<IDebugOutputSettingsService, DebugOutputSettingsService>();
-            services.AddSingleton<IDebugOutputMirrorService, DebugOutputMirrorService>();
+            services.AddSingleton<IPrismLogSettingsService, PrismLogSettingsService>();
+            services.AddSingleton<IPrismLogService>(provider => new PrismLogService(
+                provider.GetRequiredService<IPrismLogSettingsService>(),
+                provider.GetRequiredService<IOptions<LocalSettingsOptions>>().Value.ApplicationDataFolder));
+            services.AddSingleton<IPrismLogger>(provider => provider.GetRequiredService<IPrismLogService>());
             services.AddSingleton<IScanTransferSettingsService, ScanTransferSettingsService>();
             services.AddSingleton<IScanDeviceSettingsService, ScanDeviceSettingsService>();
             services.AddSingleton<IScanColorManagementSettingsService, ScanColorManagementSettingsService>();
@@ -199,6 +205,9 @@ public partial class App : Application
         }).
         Build();
 
+        _logger = Host.Services.GetRequiredService<IPrismLogger>();
+        NavigationTimingLogger.Logger = _logger;
+        ResourceExtensions.Logger = _logger;
         _scannerDeviceSessionManager = Host.Services.GetRequiredService<IScannerDeviceSessionManager>();
         _settingsSaveCoordinator = Host.Services.GetRequiredService<SettingsSaveCoordinator>();
         InitializeComponent();
@@ -213,7 +222,7 @@ public partial class App : Application
     {
         UnhandledExceptionReporter.Report(
             e.Exception,
-            (source, message) => GetService<IDebugOutputMirrorService>().Mirror(source, message),
+            _logger,
             message => Debug.WriteLine(message),
             message => Trace.WriteLine(message));
     }
@@ -230,7 +239,7 @@ public partial class App : Application
 #if PRISM_VISUAL_QA
         PrismVisualQaPendingCalibrationHook.ApplyLanguageOverride();
 #endif
-        await App.GetService<IDebugOutputSettingsService>().InitializeAsync();
+        await App.GetService<IPrismLogSettingsService>().InitializeAsync();
 
         MainWindow.AppWindow.Closing -= MainWindow_Closing;
         MainWindow.AppWindow.Closing += MainWindow_Closing;
@@ -270,7 +279,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"Window shutdown failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "Window shutdown failed.", ex);
 #if PRISM_VISUAL_QA
             PrismVisualQaCaptureService.CancelShutdown();
 #endif
@@ -291,7 +300,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"Visual QA capture drain failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "Visual QA capture drain failed.", ex);
             throw;
         }
 #endif
@@ -305,7 +314,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"View model shutdown failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "View model shutdown failed.", ex);
         }
 
         using var settingsShutdownTimeout = new CancellationTokenSource(SettingsShutdownTimeout);
@@ -316,11 +325,11 @@ public partial class App : Application
         }
         catch (OperationCanceledException) when (settingsShutdownTimeout.IsCancellationRequested)
         {
-            Debugger.Log(0, "AppShutdown", "Settings persistence shutdown flush timed out.\n");
+            _logger.TryLog(PrismLogLevel.Warning, "App.Shutdown", "Settings persistence shutdown flush timed out.");
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"Settings persistence shutdown failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "Settings persistence shutdown failed.", ex);
         }
 
         using var scannerShutdownTimeout = new CancellationTokenSource(ScannerShutdownTimeout);
@@ -328,15 +337,15 @@ public partial class App : Application
         {
             var result = await _scannerDeviceSessionManager.ShutdownAsync(scannerShutdownTimeout.Token).WaitAsync(scannerShutdownTimeout.Token);
             if (!result.Success)
-                Debugger.Log(0, "AppShutdown", $"Scanner shutdown cleanup incomplete: {result.Message}\n");
+                _logger.TryLog(PrismLogLevel.Warning, "App.Shutdown", $"Scanner shutdown cleanup incomplete: {result.Message}");
         }
         catch (OperationCanceledException) when (scannerShutdownTimeout.IsCancellationRequested)
         {
-            Debugger.Log(0, "AppShutdown", "Scanner shutdown cleanup timed out.\n");
+            _logger.TryLog(PrismLogLevel.Warning, "App.Shutdown", "Scanner shutdown cleanup timed out.");
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"Scanner shutdown cleanup failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "Scanner shutdown cleanup failed.", ex);
         }
 
         try
@@ -345,21 +354,21 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"Settings persistence disposal failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", "Settings persistence disposal failed.", ex);
         }
 
         using var mirrorShutdownTimeout = new CancellationTokenSource(MirrorShutdownTimeout);
         try
         {
-            await GetService<IDebugOutputMirrorService>().ShutdownAsync(mirrorShutdownTimeout.Token);
+            await GetService<IPrismLogService>().ShutdownAsync(mirrorShutdownTimeout.Token);
         }
         catch (OperationCanceledException) when (mirrorShutdownTimeout.IsCancellationRequested)
         {
-            Debugger.Log(0, "DebugOutputMirror", "Timed out waiting for debug output mirror shutdown.\n");
+            Debugger.Log(0, "PrismLog", "Timed out waiting for log shutdown.\n");
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "DebugOutputMirror", $"Debug output mirror shutdown failed: {ex}\n");
+            Debugger.Log(0, "PrismLog", $"Log shutdown failed: {ex}\n");
         }
     }
 
@@ -391,11 +400,11 @@ public partial class App : Application
         }
         catch (TimeoutException)
         {
-            Debugger.Log(0, "AppShutdown", "View model shutdown cleanup timed out.\n");
+            _logger.TryLog(PrismLogLevel.Warning, "App.Shutdown", "View model shutdown cleanup timed out.");
         }
     }
 
-    private static async Task CleanupViewModelAsync(Func<Task> cleanup, string viewModelName)
+    private async Task CleanupViewModelAsync(Func<Task> cleanup, string viewModelName)
     {
         try
         {
@@ -403,7 +412,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Debugger.Log(0, "AppShutdown", $"{viewModelName} shutdown cleanup failed: {ex}\n");
+            _logger.TryLog(PrismLogLevel.Error, "App.Shutdown", $"{viewModelName} shutdown cleanup failed.", ex);
         }
     }
 }

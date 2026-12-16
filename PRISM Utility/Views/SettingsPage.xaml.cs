@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Diagnostics;
+using PRISM_Utility.Core.Contracts.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -14,6 +14,7 @@ namespace PRISM_Utility.Views;
 
 public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsViewModel>
 {
+    private readonly IPrismLogger _logger = App.GetService<IPrismLogger>();
     private enum SettingsSection { Connection, Motors, Lights, Geometry, Transfer, Output, Application, About }
     private SettingsSection _section;
     private readonly Dictionary<SettingsSection, double> _sectionOffsets = [];
@@ -212,7 +213,7 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
                 navigation.NavigateTo(route, parameter, clearNavigation);
             }
         }
-        catch (Exception error) { Debug.WriteLine($"Unable to leave device settings: {error}"); }
+        catch (Exception error) { _logger.TryLog(PrismLogLevel.Error, "Settings", "Unable to leave device settings.", error); }
         finally { _allowNavigationAfterSave = false; }
     }
 
@@ -345,6 +346,6 @@ public sealed partial class SettingsPage : Page, IPageViewModelHost<SettingsView
         await PrismVisualQaCaptureService.StopAsync(this);
 #endif
         try { await ViewModel.TeardownSettingsPersistenceAsync(); }
-        catch (OperationCanceledException) { Debug.WriteLine("Settings persistence unload flush timed out."); }
+        catch (OperationCanceledException) { _logger.TryLog(PrismLogLevel.Warning, "Settings.Persistence", "Settings persistence unload flush timed out."); }
     }
 }

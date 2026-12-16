@@ -4762,18 +4762,20 @@
   <data name="Log_SearchTextBox.PlaceholderText" xml:space="preserve"><value>Message, source, or time</value></data>
   <data name="Log_LevelFilter.Header" xml:space="preserve"><value>Level</value></data>
   <data name="Log_FilterAll.Content" xml:space="preserve"><value>All</value></data>
-  <data name="Log_FilterError.Content" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterDebug.Content" xml:space="preserve"><value>Debug</value></data>
+  <data name="Log_FilterInfo.Content" xml:space="preserve"><value>Info</value></data>
   <data name="Log_FilterWarning.Content" xml:space="preserve"><value>Warning</value></data>
-  <data name="Log_FilterInformation.Content" xml:space="preserve"><value>Information</value></data>
-  <data name="Log_FilterUnknown.Content" xml:space="preserve"><value>Unclassified</value></data>
-  <data name="Log_LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterError.Content" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_FilterCritical.Content" xml:space="preserve"><value>Critical</value></data>
+  <data name="Log_LevelDebug" xml:space="preserve"><value>Debug</value></data>
+  <data name="Log_LevelInfo" xml:space="preserve"><value>Info</value></data>
   <data name="Log_LevelWarning" xml:space="preserve"><value>Warning</value></data>
-  <data name="Log_LevelInformation" xml:space="preserve"><value>Info</value></data>
-  <data name="Log_LevelUnknown" xml:space="preserve"><value>Unclassified</value></data>
+  <data name="Log_LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_LevelCritical" xml:space="preserve"><value>Critical</value></data>
   <data name="Log_FollowToggle.Header" xml:space="preserve"><value>Auto-scroll</value></data>
   <data name="Log_FollowToggle.OnContent" xml:space="preserve"><value>Following new entries</value></data>
   <data name="Log_FollowToggle.OffContent" xml:space="preserve"><value>Following paused</value></data>
-  <data name="Log_FilterHelp.Text" xml:space="preserve"><value>Levels are inferred from log text; unrecognized entries stay unclassified. New entries still arrive while following is paused.</value></data>
+  <data name="Log_FilterHelp.Text" xml:space="preserve"><value>Filter by the recorded log level. New entries still arrive while following is paused.</value></data>
   <data name="Log_CopyVisibleErrorsButton.Content" xml:space="preserve"><value>Copy visible errors</value></data>
   <data name="Log_CopySelectedButton.Content" xml:space="preserve"><value>Copy selected entry</value></data>
   <data name="Log_CopySucceeded" xml:space="preserve"><value>Copied to clipboard.</value></data>
@@ -5261,9 +5263,9 @@
   <data name="PrototypeShell_ResumeImportFile" xml:space="preserve"><value>Continue reviewing {0}</value></data>
   <data name="PrototypeShell_ResumeImport" xml:space="preserve"><value>Continue import review</value></data>
   <data name="Log_Actions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Log actions</value></data>
-  <data name="Log_CopyVisibleErrorsItem.Text" xml:space="preserve"><value>Copy visible errors</value></data>
+  <data name="Log_CopyVisibleErrorsItem.Text" xml:space="preserve"><value>Copy visible errors and critical entries</value></data>
   <data name="Log_CopySelectedItem.Text" xml:space="preserve"><value>Copy selected entry</value></data>
-  <data name="Log_ClearItem.Text" xml:space="preserve"><value>Clear log</value></data>
+  <data name="Log_ClearItem.Text" xml:space="preserve"><value>Clear recent entries</value></data>
   <data name="PrototypeShell_LogTitle.Text" xml:space="preserve"><value>Logs</value></data>
   <data name="PrototypeShell_CloseLogs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close logs</value></data>
   <data name="PrototypeShell_ChangesTitle" xml:space="preserve"><value>Current changes</value></data>

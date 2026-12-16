@@ -433,7 +433,7 @@ internal sealed class RecordingLanguageSelectorService : ILanguageSelectorServic
     }
 }
 
-internal sealed class RecordingDebugOutputSettingsService : IDebugOutputSettingsService
+internal sealed class RecordingDebugOutputSettingsService : IPrismLogSettingsService
 {
     public bool IsDebugConsoleEnabled { get; private set; }
     public bool IsFileLogEnabled { get; private set; }
@@ -459,23 +459,16 @@ internal sealed class RecordingDebugOutputSettingsService : IDebugOutputSettings
     }
 }
 
-internal sealed class RecordingDebugOutputMirrorService : IDebugOutputMirrorService
+internal sealed class RecordingDebugOutputMirrorService : IPrismLogger
 {
-    public IReadOnlyList<DebugOutputMirrorEntry> RecentEntries => [];
     public List<string> Messages { get; } = [];
     public Action? OnMirror { get; set; }
-    public event EventHandler<DebugOutputMirrorEntry>? EntryMirrored;
 
-    public void Mirror(string source, string message)
+    public void Log(PrismLogLevel level, string source, string message, Exception? exception = null, string? runId = null)
     {
-        Messages.Add($"{source}:{message}");
+        Messages.Add($"{source}:{message} {exception}");
         OnMirror?.Invoke();
-        EntryMirrored?.Invoke(this, new DebugOutputMirrorEntry(DateTimeOffset.UtcNow, source, message, message));
     }
-
-    public void ClearRecentEntries() { }
-    public Task FlushAsync() => Task.CompletedTask;
-    public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 
 internal sealed class RecordingTransferSettingsService : IScanTransferSettingsService

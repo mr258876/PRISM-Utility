@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using PRISM_Utility.Core.Contracts.Services;
 using PRISM_Utility.Core.Models;
 
@@ -19,6 +18,7 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
     private static readonly string[] LegacyKeys = [EnabledKey, RedWavelengthNmKey, GreenWavelengthNmKey, BlueWavelengthNmKey, OutputGammaKey, TargetWhitePointModeKey, ManualWhitePointColorTemperatureKKey];
 
     private readonly ILocalSettingsService _localSettingsService;
+    private readonly IPrismLogger? _logger;
     private readonly SemaphoreSlim _settingsGate = new(1, 1);
     private bool _isInitialized;
 
@@ -26,9 +26,10 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
 
     public ScanColorManagementOptions Settings { get; private set; } = ScanColorManagementOptions.CreateDefault();
 
-    public ScanColorManagementSettingsService(ILocalSettingsService localSettingsService)
+    public ScanColorManagementSettingsService(ILocalSettingsService localSettingsService, IPrismLogger? logger = null)
     {
         _localSettingsService = localSettingsService;
+        _logger = logger;
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -81,7 +82,7 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Failed to read versioned color settings: {ex}");
+            WriteDiagnostic("Failed to read versioned color settings. Using defaults.", ex);
             _isInitialized = true;
             return;
         }
@@ -138,7 +139,7 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Ignoring malformed color legacy setting '{key}': {ex}");
+            WriteDiagnostic($"Ignoring malformed color legacy setting '{key}'.", ex);
             return default;
         }
     }
@@ -157,7 +158,7 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
         }
         catch (Exception ex)
         {
-            WriteDiagnostic($"Color legacy cleanup failed after document commit: {ex}");
+            WriteDiagnostic("Color legacy cleanup failed after document commit.", ex);
         }
     }
 
@@ -193,9 +194,6 @@ public sealed class ScanColorManagementSettingsService : IScanColorManagementSet
     private static bool IsSupportedColorTemperature(double? colorTemperatureK)
         => colorTemperatureK is >= 1667.0 and <= 25000.0;
 
-    private static void WriteDiagnostic(string message)
-    {
-        Debug.WriteLine($"[ScanColorManagementSettingsService] {message}");
-        Trace.WriteLine($"[ScanColorManagementSettingsService] {message}");
-    }
+    private void WriteDiagnostic(string message, Exception? exception = null)
+        => _logger.TryLog(PrismLogLevel.Warning, nameof(ScanColorManagementSettingsService), message, exception);
 }
